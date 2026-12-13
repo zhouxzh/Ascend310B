@@ -1,21 +1,17 @@
 /* @theme ascend310 */
-/* Metropolis-inspired Marp theme: dark slate, one orange accent, thin rules. */
+/* 教室投影配色。橙色用于分隔线，文字使用高对比度深色。 */
 @import 'default';
 
 :root {
-  --ink: #1b2a2f;
-  --muted: #6b7c80;
+  --ink: #17212b;
+  --heading: #102a43;
+  --muted: #394b5d;
   --paper: #ffffff;
-  --panel: #f4f7f7;
-  --teal: #2e7d6f;
-  --teal-dark: #07544f;
-  --amber: #eb811b;
-  --red: #a43b3b;
-  --line: #d8e2e1;
-  --code: #1f2d31;
-  --bg-dark: #23373b;
-  --bg-darker: #1b2b2f;
-  --accent-soft: #f6d7b0;
+  --panel: #f1f4f7;
+  --link: #134a78;
+  --emphasis: #913500;
+  --amber: #dc670c;
+  --line: #8795a4;
 }
 
 section {
@@ -50,14 +46,14 @@ section::after {
   color: var(--muted);
   right: 40px;
   bottom: 20px;
-  font-size: 14px;
+  font-size: 17px;
 }
 
 header,
 footer {
   position: absolute;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.15;
   letter-spacing: 0;
 }
@@ -81,7 +77,7 @@ h2,
 h3 {
   flex: 0 0 auto;
   margin: 0 0 0.4em;
-  color: var(--ink);
+  color: var(--heading);
   font-weight: 750;
   line-height: 1.08;
   letter-spacing: 0;
@@ -89,7 +85,7 @@ h3 {
 
 h1 { font-size: 44px; }
 h2 { font-size: 36px; }
-h3 { font-size: 27px; color: var(--teal); }
+h3 { font-size: 28px; }
 
 p,
 ul,
@@ -106,9 +102,14 @@ ol { padding-left: 1.25em; }
 
 li { margin: 0.16em 0; }
 
-strong { color: var(--teal); }
+strong { color: var(--emphasis); }
 
-a { color: var(--teal); }
+a { color: var(--link); }
+
+section :is(h1, h2, h3, h4, h5, h6),
+section :is(h1, h2, h3, h4, h5, h6) :is(strong, code, a) {
+  color: var(--heading);
+}
 
 blockquote {
   padding: 14px 20px 14px 22px;
@@ -122,36 +123,38 @@ section table {
   display: table;
   border-collapse: collapse;
   background: var(--paper);
-  font-size: 21px;
+  color: var(--ink);
+  font-size: 23px;
   line-height: 1.18;
 }
 
-th,
-td {
-  padding: 7px 10px;
+section th,
+section td {
+  padding: 6px 10px;
   border: 1px solid var(--line);
   vertical-align: top;
 }
 
-th {
-  color: #fff;
-  background: var(--bg-dark);
+section th {
+  color: #101820;
+  background: #e2e7ed;
   border-bottom: 2px solid var(--amber);
   font-weight: 700;
   text-align: left;
 }
 
-tr:nth-child(even) td { background: #f2f6f5; }
+section td { background: var(--paper); }
+section tr:nth-child(even) td { background: #f5f7fa; }
 
-code {
-  color: var(--teal-dark);
-  background: #e7efee;
+section code {
+  color: var(--heading);
+  background: #e9eef3;
   border-radius: 3px;
   padding: 0.06em 0.25em;
   font-family: "Fira Code", "Cascadia Mono", Consolas, monospace;
 }
 
-pre {
+section pre {
   box-sizing: border-box;
   width: 100%;
   max-height: 430px;
@@ -160,24 +163,24 @@ pre {
   border: 0;
   border-left: 6px solid var(--amber);
   border-radius: 0;
-  background: var(--code);
-  color: #e7f1ef;
+  background: var(--panel);
+  color: var(--ink);
   font-family: "Fira Code", "Cascadia Mono", Consolas, monospace;
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.22;
   white-space: pre-wrap;
 }
 
-pre code {
+section pre code {
   color: inherit;
   background: transparent;
   padding: 0;
 }
 
-section.terminal-commands pre code,
-section.terminal-commands pre code span {
-  color: #f1f7f6;
-}
+section pre code span { color: var(--ink); }
+section pre code :is(.hljs-keyword, .hljs-built_in, .hljs-title) { color: var(--link); }
+section pre code :is(.hljs-number, .hljs-string) { color: var(--emphasis); }
+section pre code .hljs-comment { color: var(--muted); }
 
 img {
   display: block;
@@ -195,73 +198,59 @@ figure {
 figcaption {
   margin-top: 0.2em;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1.15;
 }
 
 section.cover,
-section.title {
+section.title,
+section.section {
   justify-content: center;
-  background: var(--bg-dark);
-  color: #f7fbfa;
 }
 
 section.cover::before,
-section.title::before {
+section.title::before,
+section.section::before {
   height: 10px;
 }
 
 section.cover h1,
-section.title h1,
-section.cover h2,
-section.title h2 {
-  color: #fff;
+section.title h1 {
+  font-size: 58px;
+  border-bottom: 5px solid var(--amber);
+  padding-bottom: 0.36em;
+  margin-bottom: 0.32em;
 }
 
-section.cover h1,
-section.title h1 { font-size: 54px; }
-
 section.cover h2,
 section.title h2 {
-  color: #cfe3e0;
-  font-size: 29px;
-  font-weight: 400;
-}
-
-section.cover p,
-section.title p,
-section.cover li,
-section.title li {
-  color: #d8e8e5;
+  font-size: 32px;
+  font-weight: 600;
 }
 
 section.cover .byline,
 section.title .byline {
   margin: 0.1em 0 0.9em;
-  color: var(--accent-soft);
-  font-size: 20px;
+  color: var(--ink);
+  font-size: 23px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: 0;
 }
 
-section.section {
-  justify-content: center;
-  background: var(--bg-dark);
-  color: #fff;
+section.section h1 {
+  font-size: 92px;
+  line-height: 1;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  width: 156px;
+  border-bottom: 7px solid var(--amber);
 }
 
-section.section::before { height: 10px; }
-
-section.section h1,
-section.section h2 { color: #fff; }
-
-section.section h1 { font-size: 58px; }
-
 section.section h2 {
-  color: #cfe3e0;
-  font-size: 30px;
-  font-weight: 400;
+  font-size: 46px;
+  font-weight: 750;
+  line-height: 1.2;
 }
 
 section.center {
@@ -317,7 +306,7 @@ section.screenshot figcaption {
   left: 72px;
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.1;
   text-align: left;
   white-space: nowrap;
@@ -325,14 +314,8 @@ section.screenshot figcaption {
   text-overflow: ellipsis;
 }
 
-section.cover .source,
-section.title .source,
-section.section .source {
-  color: #9fb3b6;
-}
-
 .source a {
-  color: var(--teal);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -355,7 +338,7 @@ section.section .source {
 }
 
 .compact {
-  font-size: 20px;
+  font-size: 26px;
   line-height: 1.14;
   padding-top: 58px;
   padding-bottom: 84px;
@@ -372,7 +355,7 @@ section.compact img { max-height: 420px; }
 section.compact .compact-note { font-size: 18px; line-height: 1.2; }
 
 section.tight {
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1.1;
 }
 

@@ -242,7 +242,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 预测降低搜索范围，全局匹配避免贪心算法在同一目标之间重复分配。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h45"><code>src/experiment/case2.md</code>「卡尔曼滤波在做什么」</a>、<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h49"><code>「IOU+匈牙利算法」</a></div>
+<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h45"><code>src/experiment/case2.md</code>「卡尔曼滤波在做什么」</a>、<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h49">「IOU+匈牙利算法」</a></div>
 
 <!--
 卡尔曼滤波器提供预测，匈牙利算法在当前帧求全局匹配。匹配失败后，还要依据轨迹生命周期创建、保持或删除目标。

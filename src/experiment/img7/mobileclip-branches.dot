@@ -1,0 +1,22 @@
+digraph mobileclip_branches {
+    // neato -n2 -Tpng:cairo mobileclip-branches.dot -o mobileclip-branches.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    i0 [pos="48,146!", width=1.2778, height=0.5556, label="MCi0 输入\n256×256×3", fillcolor="#F1F5F8", color="#617587"];
+    i1 [pos="171,146!", width=1.5556, height=0.5556, label="RepMixer ×2\n64×64×64", fillcolor="#E5EFFA", color="#355E89"];
+    i2 [pos="306,146!", width=1.5556, height=0.5556, label="RepMixer ×6\n32×32×128", fillcolor="#E5EFFA", color="#355E89"];
+    i3 [pos="442,146!", width=1.5556, height=0.5556, label="RepMixer ×10\n16×16×256", fillcolor="#E5EFFA", color="#355E89"];
+    i0 -> i1 -> i2 -> i3;
+    j0 [pos="442,86!", width=1.5556, height=0.5556, label="自注意力 ×2\n8×8×512", fillcolor="#E5EFFA", color="#355E89"];
+    j1 [pos="306,86!", width=1.5556, height=0.5556, label="通道扩展\n8×8×1024", fillcolor="#E5EFFA", color="#355E89"];
+    j2 [pos="171,86!", width=1.5556, height=0.5556, label="全局平均\n1024 维", fillcolor="#FFF0CC", color="#92713A"];
+    j3 [pos="48,86!", width=1.2778, height=0.5556, label="图像投影\n512 维", fillcolor="#DFF3EA", color="#40745F"];
+    j0 -> j1 -> j2 -> j3;
+    i3 -> j0;
+    t0 [pos="48,24!", width=1.2778, height=0.5556, label="MCt 输入\n77 个位置", fillcolor="#F1F5F8", color="#617587"];
+    t1 [pos="171,24!", width=1.5556, height=0.5556, label="词与位置嵌入\nRepMixer", fillcolor="#EAE5F8", color="#665A8C"];
+    t2 [pos="306,24!", width=1.5556, height=0.5556, label="Transformer ×4\nRepMixer", fillcolor="#EAE5F8", color="#665A8C"];
+    t3 [pos="442,24!", width=1.5556, height=0.5556, label="结束标记投影\n512 维", fillcolor="#DFF3EA", color="#40745F"];
+    t0 -> t1 -> t2 -> t3;
+}

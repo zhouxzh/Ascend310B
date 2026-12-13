@@ -2,7 +2,7 @@ digraph networkarchitecturetextbook {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
     node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
-    edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
 
     phone [pos="60,253!", label="手机浏览器\n上传、搜索、配置", width=1.5, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
     touch [pos="190,253!", label="10 寸触摸屏\n图库、控制、设置", width=1.5, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];

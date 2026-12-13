@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOST="0.0.0.0"
 PORT="7860"
-PID_FILE="${ROOT_DIR}/run/smart_album.pid"
-LOG_FILE="${ROOT_DIR}/logs/smart_album.log"
+PID_FILE=""
+LOG_FILE=""
 ACTION="start"
 
 while [[ $# -gt 0 ]]; do
@@ -20,11 +20,24 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-case "$ROOT_DIR" in
-  /home/HwHiAiUser/Documents/ai-album/*) ;;
-  *) echo "refusing project root outside /home/HwHiAiUser/Documents/ai-album: $ROOT_DIR" >&2; exit 1 ;;
-esac
-
+ROOT_DIR="$(realpath -e "$ROOT_DIR")"
+PROJECT=/home/HwHiAiUser/Documents/Ascend310
+if [[ ! "$ROOT_DIR" =~ ^$PROJECT/deployments/case7/(8t|20t)/([[:alnum:]][[:alnum:]_.-]*)$ ]]; then
+  echo "Expected a versioned Case7 deployment: $ROOT_DIR" >&2
+  exit 1
+fi
+library="$PROJECT/workspaces/case7/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/library"
+export SMART_ALBUM_PHOTO_DIR="$library"
+export SMART_ALBUM_IMPORT_DIR="$library/imports"
+export SMART_ALBUM_UPLOAD_TMP_DIR="$library/.upload-tmp"
+PID_FILE="${PID_FILE:-$ROOT_DIR/run/smart_album.pid}"
+LOG_FILE="${LOG_FILE:-$ROOT_DIR/logs/smart_album.log}"
+for path in "$PID_FILE" "$LOG_FILE"; do
+  [[ "$path" == "$ROOT_DIR/"* && "$(realpath -m "$path")" == "$path" ]] || exit 1
+done
+for path in "$SMART_ALBUM_IMPORT_DIR" "$SMART_ALBUM_UPLOAD_TMP_DIR"; do
+  [[ "$(realpath -m "$path")" == "$path" ]] || exit 1
+done
 
 mkdir -p "$(dirname "$PID_FILE")" "$(dirname "$LOG_FILE")"
 
@@ -68,7 +81,14 @@ if [[ "$ACTION" == "stop" ]]; then
   exit 0
 fi
 
-stop_service
+if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+  echo "Existing process in $PID_FILE. Verify it before using --stop." >&2
+  exit 1
+fi
+if ss -H -lnt "sport = :$PORT" | grep -q .; then
+  echo "Port $PORT already in use" >&2
+  exit 1
+fi
 
 # shellcheck disable=SC1091
 source /usr/local/miniconda3/etc/profile.d/conda.sh

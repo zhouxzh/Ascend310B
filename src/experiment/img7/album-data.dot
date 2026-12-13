@@ -1,0 +1,30 @@
+digraph album_data {
+    // neato -n2 -Tpng album-data.dot -o album-data.png
+    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=11, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    upload [pos="49,200!", label="上传或扫描\n照片", width=1.3056, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    check [pos="171,200!", label="校验路径、解码\n大小和 SHA-256", width=1.6111, height=0.5000, fillcolor="#FFF0CC", color="#92713A"];
+    upload -> check [pos="e,113,200 96,200 96,200 106.5,200 106.5,200"];
+    meta [pos="306,200!", label="写入 EXIF、时间、尺寸\n保留兼容元数据", width=1.6944, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    check -> meta [pos="e,245,200 229,200 229,200 238.5,200 238.5,200"];
+    encode [pos="435,200!", label="三模型 NPU\n图像编码", width=1.4444, height=0.5000, fillcolor="#EAE5F8", color="#665A8C"];
+    meta -> encode [pos="e,383,200 367,200 367,200 376.5,200 376.5,200"];
+    db [pos="435,140!", label="SQLite 存向量\nFAISS 建索引", width=1.4444, height=0.5278, fillcolor="#FFF0CC", color="#92713A"];
+    encode -> db [pos="e,435,159 435,182 435,182 435,165.5 435,165.5"];
+    query [pos="49,100!", label="文本、图片\n或轮播时隙", width=1.3056, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    route [pos="171,100!", label="选择模型\n或轮播策略", width=1.4444, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    query -> route [pos="e,119,100 96,100 96,100 112.5,100 112.5,100"];
+    search [pos="306,140!", label="归一化向量\n内积检索", width=1.6944, height=0.5278, fillcolor="#EAE5F8", color="#665A8C"];
+    db -> search [pos="e,367,148 383,148 383,148 373.5,148 373.5,148"];
+    score [pos="306,62!", label="按日期、天气、历史\n和兼容元数据评分", width=1.6944, height=0.6111, fillcolor="#EAE5F8", color="#665A8C"];
+    route -> search [pos="e,245,140 171,118 171,118 171,140 171,140 171,140 238.5,140 238.5,140"];
+    route -> score [pos="e,245,62 171,82 171,82 171,62 171,62 171,62 238.5,62 238.5,62"];
+    rev [pos="435,62!", label="当前照片\nrevision", width=1.4444, height=0.5278, fillcolor="#DFF3EA", color="#40745F"];
+    score -> rev [pos="e,383,62 367,62 367,62 376.5,62 376.5,62"];
+    search -> rev [pos="e,410,81 333,121 333,121 333,100 333,100 333,100 410,100 410,100 410,100 410,87.5 410,87.5"];
+    render [pos="280,0!", label="调整尺寸、处理 EXIF 和叠加层\n渲染 JPEG 或 E6 帧", width=2.5000, height=0.5278, fillcolor="#E5EFFA", color="#35516A"];
+    rev -> render [pos="e,370,0 435,43 435,43 435,0 435,0 435,0 376.5,0 376.5,0"];
+    out [pos="87,0!", label="触摸屏、手机、ESP32 或 E6", width=2.3056, height=0.5278, fillcolor="#DFF3EA", color="#40745F"];
+    render -> out [pos="e,170,0 190,0 190,0 176.5,0 176.5,0"];
+}

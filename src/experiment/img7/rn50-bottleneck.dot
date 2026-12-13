@@ -1,0 +1,15 @@
+digraph rn50_bottleneck {
+    // neato -n2 -Tpng:cairo rn50-bottleneck.dot -o rn50-bottleneck.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    c0 [pos="38,30!", width=1.0000, height=0.6111, label="输入\n256 通道", fillcolor="#F1F5F8", color="#617587"];
+    c1 [pos="141,30!", width=1.2639, height=0.6111, label="1×1 降维\n64 通道", fillcolor="#E5EFFA", color="#355E89"];
+    c2 [pos="253,30!", width=1.2639, height=0.6111, label="3×3 卷积\n64 通道", fillcolor="#EAE5F8", color="#665A8C"];
+    c3 [pos="365,30!", width=1.2639, height=0.6111, label="1×1 升维\n256 通道", fillcolor="#E5EFFA", color="#355E89"];
+    c4 [pos="465,30!", width=0.8750, height=0.6111, label="相加\nReLU", fillcolor="#DFF3EA", color="#40745F"];
+    c0 -> c1 -> c2 -> c3 -> c4;
+    skip [pos="253,95!", width=2.1389, height=0.4028, label="捷径保留 256 通道", fillcolor="#FFF0CC", color="#92713A"];
+    c0 -> skip [pos="e,176,95 38,52 38,95 38,95 168,95"];
+    skip -> c4 [pos="e,465,52 330,95 465,95 465,95 465,60"];
+}

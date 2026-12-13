@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUTPUT="${1:-/home/HwHiAiUser/Documents/ai-album/shared/reports/system-status-$(date +%Y%m%d-%H%M%S).txt}"
-case "$OUTPUT" in
-  /home/HwHiAiUser/Documents/ai-album/*) ;;
-  *) echo "refusing output outside project directory: $OUTPUT" >&2; exit 1 ;;
-esac
+ROOT="$(realpath -e "$(dirname "${BASH_SOURCE[0]}")/..")"
+[[ "$ROOT" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case7/(8t|20t)/[[:alnum:]][[:alnum:]_.-]*$ ]] || exit 1
+OUTPUT="$(realpath -m "${1:-$ROOT/reports/system-status-$(date +%Y%m%d-%H%M%S).txt}")"
+[[ "$OUTPUT" == "$ROOT/reports/"* ]] || exit 1
 mkdir -p "$(dirname "$OUTPUT")"
 {
   date --iso-8601=seconds

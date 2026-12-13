@@ -1,0 +1,20 @@
+digraph mobileclip_fusion {
+    // neato -n2 -Tpng:cairo mobileclip-fusion.dot -o mobileclip-fusion.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    x [pos="41,115!", width=1.0556, height=0.4444, label="训练输入", fillcolor="#F1F5F8", color="#617587"];
+    sum [pos="322,115!", width=0.4444, height=0.4444, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=17];
+    y [pos="444,115!", width=1.4444, height=0.4444, label="激活函数", fillcolor="#DFF3EA", color="#40745F"];
+    k0 [pos="185,162!", width=1.8056, height=0.4167, label="3×3 卷积 + BN", fillcolor="#E5EFFA", color="#355E89"];
+    x -> k0 -> sum;
+    k1 [pos="185,115!", width=1.8056, height=0.4167, label="1×1 卷积 + BN", fillcolor="#E5EFFA", color="#355E89"];
+    x -> k1 -> sum;
+    k2 [pos="185,68!", width=1.8056, height=0.4167, label="恒等映射 + BN", fillcolor="#E5EFFA", color="#355E89"];
+    x -> k2 -> sum;
+    sum -> y;
+    f0 [pos="41,19!", width=1.0556, height=0.4444, label="推理输入", fillcolor="#F1F5F8", color="#617587"];
+    f1 [pos="224,19!", width=2.7778, height=0.4444, label="融合后的 3×3 卷积与偏置", fillcolor="#EAE5F8", color="#665A8C"];
+    f2 [pos="444,19!", width=1.4444, height=0.4444, label="激活函数", fillcolor="#DFF3EA", color="#40745F"];
+    f0 -> f1 -> f2;
+}

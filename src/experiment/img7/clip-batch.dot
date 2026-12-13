@@ -1,0 +1,22 @@
+digraph clip_batch {
+    // neato -n2 -Tpng:cairo clip-batch.dot -o clip-batch.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    h [pos="63,157!", width=1.7361, height=0.4306, label="照片 ↓   描述 →", fillcolor="#F1F5F8", color="#617587"];
+    t0 [pos="192,157!", width=1.5694, height=0.4306, label="海边日落", fillcolor="#EAE5F8", color="#665A8C"];
+    i0 [pos="63,114!", width=1.7361, height=0.5000, label="海滩晚霞照", fillcolor="#E5EFFA", color="#355E89"];
+    s00 [pos="192,114!", width=1.5694, height=0.5000, label="配对  s11", fillcolor="#DFF3EA", color="#40745F"];
+    s01 [pos="312,114!", width=1.5694, height=0.5000, label="未配对  s12", fillcolor="#F1F5F8", color="#617587"];
+    s02 [pos="432,114!", width=1.5694, height=0.5000, label="未配对  s13", fillcolor="#F1F5F8", color="#617587"];
+    t1 [pos="312,157!", width=1.5694, height=0.4306, label="林间小路", fillcolor="#EAE5F8", color="#665A8C"];
+    i1 [pos="63,71!", width=1.7361, height=0.5000, label="树林照片", fillcolor="#E5EFFA", color="#355E89"];
+    s10 [pos="192,71!", width=1.5694, height=0.5000, label="未配对  s21", fillcolor="#F1F5F8", color="#617587"];
+    s11 [pos="312,71!", width=1.5694, height=0.5000, label="配对  s22", fillcolor="#DFF3EA", color="#40745F"];
+    s12 [pos="432,71!", width=1.5694, height=0.5000, label="未配对  s23", fillcolor="#F1F5F8", color="#617587"];
+    t2 [pos="432,157!", width=1.5694, height=0.4306, label="街头汽车", fillcolor="#EAE5F8", color="#665A8C"];
+    i2 [pos="63,28!", width=1.7361, height=0.5000, label="汽车照片", fillcolor="#E5EFFA", color="#355E89"];
+    s20 [pos="192,28!", width=1.5694, height=0.5000, label="未配对  s31", fillcolor="#F1F5F8", color="#617587"];
+    s21 [pos="312,28!", width=1.5694, height=0.5000, label="未配对  s32", fillcolor="#F1F5F8", color="#617587"];
+    s22 [pos="432,28!", width=1.5694, height=0.5000, label="配对  s33", fillcolor="#DFF3EA", color="#40745F"];
+}

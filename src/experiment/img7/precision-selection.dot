@@ -1,0 +1,29 @@
+digraph precision_selection {
+    // neato -n2 -Tpng precision-selection.dot -o precision-selection.png
+    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=11, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    source [pos="60,188!", label="生产 ONNX", width=1.5556, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    candidate [pos="223,188!", label="生成 C0 至 C4 白名单", width=1.8889, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    source -> candidate [pos="e,155,188 116,188 116,188 148.5,188 148.5,188"];
+    convert [pos="398,188!", label="单线程 ATC 隔离转换", width=1.9722, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    candidate -> convert [pos="e,327,188 291,188 291,188 320.5,188 320.5,188"];
+    numeric [pos="398,112!", label="36 个输入的余弦相似度\n均 ≥ 0.995？", width=1.9722, height=0.6111, fillcolor="#FFF0CC", color="#92713A"];
+    recall [pos="223,112!", label="500 张图库的 Recall\n不下降？", width=1.9722, height=0.6111, fillcolor="#FFF0CC", color="#92713A"];
+    latency [pos="60,112!", label="P50 ≤ 生产基线\n的 90%？", width=1.6667, height=0.6111, fillcolor="#FFF0CC", color="#92713A"];
+    convert -> numeric [pos="e,398,134 398,170 398,170 398,140.5 398,140.5"];
+    numeric -> recall [pos="e,294,112 327,112 327,112 300.5,112 300.5,112"];
+    recall -> latency [pos="e,120,112 152,112 152,112 126.5,112 126.5,112"];
+    admit [pos="60,22!", label="候选可推广", width=1.5556, height=0.4444, fillcolor="#DFF3EA", color="#40745F"];
+    reject [pos="310,22!", label="保留日志，拒绝候选", width=3.3333, height=0.4444, fillcolor="#FCE8E6", color="#963E39"];
+    latency -> admit [pos="e,60,38 60,90 60,90 60,44.5 60,44.5"];
+    latency -> reject [pos="e,190,22 104,90 104,90 104,22 104,22 104,22 183.5,22 183.5,22"];
+    numeric -> reject [pos="e,398,38 398,90 398,90 398,44.5 398,44.5"];
+    recall -> reject [pos="e,223,38 223,90 223,90 223,44.5 223,44.5"];
+    answer0 [pos="310,123!", label="是", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+    answer1 [pos="136,123!", label="是", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+    answer2 [pos="47,64!", label="是", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+    answer3 [pos="116,64!", label="否", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+    answer4 [pos="236,64!", label="否", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+    answer5 [pos="411,64!", label="否", width=0.2222, height=0.2222, fillcolor="#FFFFFF", color="#FFFFFF"];
+}

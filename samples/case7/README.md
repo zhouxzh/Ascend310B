@@ -47,39 +47,23 @@ http://<BOARD_IP>:7860/
 310B 上的用户照片目录：
 
 ```text
-~/Pictures/ai-album/imports/
-~/Pictures/ai-album/.upload-tmp/
+/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/imports/
+/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/.upload-tmp/
 ```
 
 照片不放在仓库发布目录。`models/`、`data/`、`photos/` 和 `reports/` 是模型、兼容数据和证据资产目录，不要复制个人照片进去。
 
 ## 部署和启动
 
-在开发机进入 Case7 目录，先查看部署白名单：
+新板按[部署说明](docs/01-deployment-and-operation.md)准备环境、模型和独立的版本目录。下例用于启动已准备好的 8T 实例，20T 原生版改用 `20t/album-b1`。若健康接口已就绪，直接使用已有服务。
 
 ```bash
-cd samples/case7
-bash scripts/deploy_ascend8t.sh --ssh-target HwHiAiUser@<BOARD_IP>
-```
-
-确认目标后应用部署：
-
-```bash
-bash scripts/deploy_ascend8t.sh \
-  --ssh-target HwHiAiUser@<BOARD_IP> \
-  --apply
-```
-
-在 310B 上启动：
-
-```bash
-cd /home/HwHiAiUser/Documents/ai-album/current
-bash scripts/collect_system_status.sh
+cd /home/HwHiAiUser/Documents/Ascend310/deployments/case7/8t/album-v1
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-bash setup.sh board
+bash scripts/collect_system_status.sh
 bash scripts/run_smart_album_service.sh --root "$PWD"
 ```
 
@@ -91,7 +75,7 @@ bash scripts/run_smart_album_service.sh --root "$PWD"
 curl http://127.0.0.1:7860/api/health
 curl http://127.0.0.1:7860/api/models
 curl http://127.0.0.1:7860/api/index/stats
-curl -I http://127.0.0.1:7860/
+curl -fsS -o /dev/null http://127.0.0.1:7860/
 ```
 
 重启只操作 Case7 自己的 PID：
@@ -149,7 +133,7 @@ curl http://<BOARD_IP>:7860/api/jobs/<job_id>
 
 服务按 SHA-256 去重，优先读取 EXIF `DateTimeOriginal`，缺失时使用上传时间。损坏图片、路径逃逸、符号链接逃逸和不支持格式会被拒绝或跳过。
 
-原图保存到 `~/Pictures/ai-album/imports/`，临时上传文件位于 `~/Pictures/ai-album/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
+原图保存到 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/imports/`，临时上传文件位于 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
 
 ```bash
 curl -X DELETE \

@@ -2,7 +2,7 @@ digraph programflowtextbookdisplay {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
     node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
-    edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
 
     state [pos="63,230!", label="读取显示状态\n与最近 12 张照片", width=1.56, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
     select [pos="191,230!", label="智能选图\n用已有天气数据", width=1.56, height=0.5, shape=box, fillcolor="#EAE5F8", color="#665A8C"];

@@ -26,6 +26,7 @@ from embedding_backend import (
     ACL_DTYPE_CODES,
     AclModel,
     AscendResource,
+    NpuEmbeddingBackend,
     NUMPY_DTYPES,
     l2_normalize,
 )
@@ -782,7 +783,12 @@ def _reference_input(record, kind, component):
     rng = np.random.default_rng(310)
     dtype = NUMPY_DTYPES[component.input_dtype]
     if kind == "image":
-        return rng.normal(0, 0.25, component.input_shape).astype(dtype)
+        # Match the precision sweep and the service, including RGB and normalization.
+        height, width = component.input_shape[-2:]
+        bgr = rng.integers(0, 256, (height, width, 3), dtype=np.uint8)
+        backend = object.__new__(NpuEmbeddingBackend)
+        backend.record = record
+        return backend.preprocess_image(bgr).astype(dtype, copy=False)
     if record.model_id == MOBILECLIP_ID:
         high = 49408
     elif record.model_id == CHINESE_CLIP_ID:
@@ -817,8 +823,10 @@ def check(records):
             reference_backend = "onnxruntime" if ort is not None else "onnx.reference.ReferenceEvaluator"
             if ort is not None:
                 try:
+                    options = ort.SessionOptions()
+                    options.intra_op_num_threads = options.inter_op_num_threads = 1
                     session = ort.InferenceSession(
-                        str(component.onnx_path), providers=["CPUExecutionProvider"]
+                        str(component.onnx_path), sess_options=options, providers=["CPUExecutionProvider"]
                     )
                     input_meta = session.get_inputs()[0]
                     if input_meta.name != component.input_name:
@@ -872,6 +880,7 @@ def check(records):
                 "output_shape": list(output.shape),
                 "reference": _display_path(reference),
                 "reference_backend": reference_backend,
+                "input_source": "uint8_bgr_seed_310_preprocessed" if kind == "image" else "token_ids_seed_310",
             }
         report["models"][record.model_id] = model_report
     target = REPORT_DIR / "onnx_check.json"
@@ -1071,6 +1080,10 @@ def convert(
                         "om_size": destination.stat().st_size,
                     }
                 )
+                if not explicit_output:
+                    # Preserve per-component provenance across serial, low-memory runs.
+                    evidence = report_root / f"{record.model_id}__{kind}.atc.json"
+                    evidence.write_text(json.dumps(dict(component_report, soc_version=soc_version)), encoding="utf-8")
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[convert] wrote {target}")
 
@@ -1301,7 +1314,24 @@ def validate_candidate(
     return results
 
 
+def _conversion_soc(model_id, kind, hashes, report):
+    entry = report.get("models", {}).get(model_id, {}).get("components", {}).get(kind, {})
+    evidence = REPORT_DIR / f"{model_id}__{kind}.atc.json"
+    if not entry and evidence.is_file():
+        entry = json.loads(evidence.read_text(encoding="utf-8"))
+        soc = entry.get("soc_version")
+    else:
+        soc = report.get("soc_version")
+    if (not soc or entry.get("status") != "passed"
+            or f"--soc_version={soc}" not in entry.get("command", [])
+            or any(entry.get(key) != hashes[key] for key in ("onnx_sha256", "om_sha256"))):
+        raise PipelineError(f"missing or mismatched ATC evidence for {model_id}/{kind}")
+    return soc
+
+
 def _write_registry(records, validation):
+    report = json.loads((REPORT_DIR / "atc_conversion.json").read_text(encoding="utf-8"))
+    targets = set()
     candidates = {value["model_id"]: value for value in _candidate_payload()["models"]}
     admitted = []
     for record in records:
@@ -1310,17 +1340,24 @@ def _write_registry(records, validation):
         for kind, component in record.components.items():
             value["components"][kind]["onnx_sha256"] = sha256_file(component.onnx_path)
             value["components"][kind]["om_sha256"] = validation["models"][record.model_id]["components"][kind]["om_sha256"]
+            targets.add(_conversion_soc(record.model_id, kind, value["components"][kind], report))
+        if value.get("precision_strategy", {}).get("om_sha256"):
+            value["precision_strategy"]["om_sha256"] = value["components"]["image"]["om_sha256"]
         admitted.append(value)
-    existing = {value["model_id"]: value for value in []}
+    existing = {}
     if DEFAULT_REGISTRY.is_file():
         payload = json.loads(DEFAULT_REGISTRY.read_text(encoding="utf-8"))
         existing = {value["model_id"]: value for value in payload.get("models", [])}
+        if existing.keys() - {value["model_id"] for value in admitted}:
+            targets.add(payload.get("hardware", {}).get("soc_version"))
+    if len(targets) != 1 or None in targets:
+        raise PipelineError("refusing to mix ATC targets in one registry")
     for value in admitted:
         existing[value["model_id"]] = value
     payload = {
         "schema_version": 1,
         "generated_at": time.time(),
-        "hardware": {"soc_version": "Ascend310B4", "cann": _detect_cann_version()},
+        "hardware": {"soc_version": targets.pop(), "cann": _detect_cann_version()},
         "models": list(existing.values()),
     }
     DEFAULT_REGISTRY.parent.mkdir(parents=True, exist_ok=True)

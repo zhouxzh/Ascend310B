@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SSH_TARGET="HwHiAiUser@192.168.1.135"
-REMOTE_DIR="/home/HwHiAiUser/Documents/ai-album"
+SSH_TARGET=""
+REMOTE_DIR="/home/HwHiAiUser/Documents/Ascend310/deployments/case7/8t"
 RELEASE_ID="$(date +%Y%m%d-%H%M%S)"
 APPLY=0
 SSH_BIN="${CASE7_SSH_BIN:-ssh}"
@@ -25,8 +25,8 @@ usage() {
 Usage: deploy_ascend8t.sh [options]
 
 Options:
-  --ssh-target USER@HOST  SSH target (default: HwHiAiUser@192.168.1.135)
-  --remote-dir PATH       Must be /home/HwHiAiUser/Documents/ai-album
+  --ssh-target USER@HOST  Required board target
+  --remote-dir PATH       Versioned Case7 root ending in /8t or /20t
   --release-id ID          Release directory suffix
   CASE7_SSH_BIN=PATH       SSH executable (useful from WSL)
   CASE7_SCP_BIN=PATH       SCP executable (useful from WSL)
@@ -50,20 +50,23 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-EXPECTED_REMOTE="/home/HwHiAiUser/Documents/ai-album"
-if [[ "$REMOTE_DIR" != "$EXPECTED_REMOTE" ]]; then
-  echo "refusing remote directory: $REMOTE_DIR" >&2
+if [[ ! "$SSH_TARGET" =~ ^HwHiAiUser@[a-zA-Z0-9._-]+$ ]]; then
+  echo "Specify --ssh-target HwHiAiUser@BOARD" >&2
   exit 1
 fi
-if [[ ! "$RELEASE_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
+if [[ ! "$REMOTE_DIR" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case7/(8t|20t)$ ]]; then
+  echo "Invalid Case7 tier directory" >&2
+  exit 1
+fi
+if [[ ! "$RELEASE_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
   echo "release id contains unsupported characters" >&2
   exit 1
 fi
 
 CASE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RELEASE_DIR="$REMOTE_DIR/releases/$RELEASE_ID"
+RELEASE_DIR="$REMOTE_DIR/$RELEASE_ID"
 FILES=(
-  app.py candidate_manifest.json config.py embedding_backend.py epaper_album.py
+  models/README.md app.py candidate_manifest.json config.py embedding_backend.py epaper_album.py
   epaper_display.py feature_extractor.py model_registry.py photo_index.py
   admin_auth.py display_policy.py server_config.py device_registry.py
   smart_selector.py photoframe_push.py photoframe_provisioning.py prepare_models.py requirements.txt requirements-board.txt
@@ -95,10 +98,16 @@ FILES=(
   docs/07-validation-and-troubleshooting.md
 )
 
+if [[ "$REMOTE_DIR" == */8t ]]; then
+  FILES+=(models/registry.json)
+else
+  echo "20T requires a verified native registry and assets under assets/case7/20t/album-b1/models."
+fi
 for file in "${FILES[@]}"; do
   [[ -f "$CASE_ROOT/$file" ]] || { echo "deployment source is missing: $file" >&2; exit 1; }
 done
 
+echo "Offline debug bundle only. Pre-stage verified model assets on the target."
 echo "Target: $SSH_TARGET:$RELEASE_DIR"
 printf '  %s\n' "${FILES[@]}"
 if [[ "$APPLY" != "1" ]]; then
@@ -106,12 +115,14 @@ if [[ "$APPLY" != "1" ]]; then
   exit 0
 fi
 
-ARCHIVE="$(mktemp "${TMPDIR:-/tmp}/case7-${RELEASE_ID}.XXXXXX.tgz")"
+STAGE="$CASE_ROOT/../../tmp/case7-deploy"
+mkdir -p "$STAGE"
+ARCHIVE="$(mktemp "$STAGE/case7-${RELEASE_ID}.XXXXXX.tgz")"
 cleanup() { rm -f "$ARCHIVE"; }
 trap cleanup EXIT
 
 tar -C "$CASE_ROOT" -czf "$ARCHIVE" -- "${FILES[@]}"
-"$SSH_BIN" "${SSH_ARGS[@]}" "$SSH_TARGET" "mkdir -p '$RELEASE_DIR'"
+"$SSH_BIN" "${SSH_ARGS[@]}" "$SSH_TARGET" "test \"\$(realpath -m '$RELEASE_DIR')\" = '$RELEASE_DIR' && mkdir -p '$REMOTE_DIR' && mkdir '$RELEASE_DIR'"
 "$SCP_BIN" "${SSH_ARGS[@]}" "$ARCHIVE" "$SSH_TARGET:$RELEASE_DIR/release.tgz"
 "$SSH_BIN" "${SSH_ARGS[@]}" "$SSH_TARGET" "cd '$RELEASE_DIR' && tar -xzf release.tgz && rm -f release.tgz && chmod +x setup.sh scripts/*.sh && bash scripts/activate_release.sh '$RELEASE_DIR' '$REMOTE_DIR'"
 echo "Deployed: http://${SSH_TARGET##*@}:7860"

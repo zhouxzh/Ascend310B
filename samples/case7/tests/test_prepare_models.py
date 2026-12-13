@@ -3,10 +3,29 @@ from pathlib import Path
 from unittest import mock
 
 from model_registry import load_candidates
-from prepare_models import SERIAL_ATC_ENV, _atc_parallel_option, parser
+from prepare_models import (SERIAL_ATC_ENV, PipelineError, _atc_parallel_option,
+                            _conversion_soc, _reference_input, parser)
 
 
 class SerialAtcContractTests(unittest.TestCase):
+    def test_soc_bound_to_command_and_artifact_hashes(self):
+        hashes = {"onnx_sha256": "source", "om_sha256": "native"}
+        entry = dict(hashes, status="passed", command=["atc", "--soc_version=Ascend310B1"])
+        report = {"soc_version": "Ascend310B1", "models": {"m": {"components": {"image": entry}}}}
+        self.assertEqual(_conversion_soc("m", "image", hashes, report), "Ascend310B1")
+        with self.assertRaises(PipelineError):
+            _conversion_soc("m", "image", dict(hashes, om_sha256="other"), report)
+        with self.assertRaises(PipelineError):
+            _conversion_soc("m", "image", hashes, dict(report, soc_version="Ascend310B4"))
+
+    def test_mobileclip_reference_uses_photo_range(self):
+        model = next(m for m in load_candidates() if m.model_id.startswith("mobileclip_"))
+        component = model.components["image"]
+        image = _reference_input(model, "image", component)
+        self.assertEqual(image.shape, tuple(component.input_shape))
+        self.assertGreaterEqual(image.min(), 0)
+        self.assertLessEqual(image.max(), 1)
+
     def test_atc_environment_is_serial(self):
         self.assertEqual(SERIAL_ATC_ENV["MAX_COMPILE_CORE_NUMBER"], "1")
         self.assertEqual(SERIAL_ATC_ENV["MULTI_THREAD_COMPILE"], "0")

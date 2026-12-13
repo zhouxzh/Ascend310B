@@ -206,7 +206,7 @@ async function controlDisplay(action) {
     buttons.forEach(button => {
       button.disabled = false;
       const label = button.querySelector('span:last-child');
-      if (label && label.dataset.original) label.textContent = label.dataset.original;
+      if (label && label.textContent === '切换中…') label.textContent = label.dataset.original;
     });
   }
   armIdle();
@@ -1740,7 +1740,7 @@ document.querySelector('#upload-form').onsubmit = async event => {
     detail: `准备处理 ${files.length} 张照片。`,
   });
   try {
-    const allPhotoIds = new Set();
+    const totals = {indexed: 0, duplicates: 0, skipped: 0};
     for (let offset = 0; offset < files.length; offset += batchSize) {
       const batch = files.slice(offset, offset + batchSize);
       const batchNumber = Math.floor(offset / batchSize) + 1;
@@ -1776,17 +1776,15 @@ document.querySelector('#upload-form').onsubmit = async event => {
         });
       });
       if (current.status !== 'completed') throw new Error(current.error || '上传索引失败');
-      for (const photoId of (current.photo_ids || current.summary?.photo_ids || [])) {
-        allPhotoIds.add(Number(photoId));
-      }
       const summary = current.summary || {};
+      for (const key of Object.keys(totals)) totals[key] += Number(summary[key] || 0);
       status.textContent = `第 ${batchNumber}/${totalBatches} 批完成：新增 ${summary.indexed || 0}，重复 ${summary.duplicates || 0}，跳过 ${summary.skipped || 0}`;
     }
     form.reset();
     state.uploadFiles = [];
     state.uploadIgnored = 0;
     renderUploadSelection();
-    status.textContent = `全部完成：${files.length} 张已处理，${allPhotoIds.size} 张进入图库。`;
+    status.textContent = `全部完成：${files.length} 张已处理，新增 ${totals.indexed}，重复 ${totals.duplicates}，跳过 ${totals.skipped}。`;
     setUploadProgress({
       transfer: 1,
       transferLabel: `${formatBytes(totalBytes)} / ${formatBytes(totalBytes)}`,

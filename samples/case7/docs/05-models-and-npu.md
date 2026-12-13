@@ -31,7 +31,7 @@ python prepare_models.py check --model all
 
 ## ATC 转换
 
-ATC 只在真实开发板执行。以 `Ascend310B4` 为例，转换参数必须与输入合同和实际芯片匹配：
+ATC 只在真实开发板执行。先确认当前目录是新的版本目录，`models/om` 不指向其他版本的模型。已具备校验过的 ONNX 和分词文件时，可以从 `check` 开始。以下示例用于 20T 的 Ascend310B1，需先启用 `ascend` 和 CANN。
 
 ```bash
 export MAX_COMPILE_CORE_NUMBER=1
@@ -47,9 +47,9 @@ export NUMEXPR_NUM_THREADS=1
 export CMAKE_BUILD_PARALLEL_LEVEL=1
 export MAKEFLAGS=-j1
 
-python prepare_models.py convert \
-  --model mobileclip_s0__npu__mixed_fp16 \
-  --soc-version Ascend310B4
+bash scripts/collect_system_status.sh
+python prepare_models.py check --model all
+python prepare_models.py convert --model all --soc-version Ascend310B1
 ```
 
 转换要求：
@@ -57,9 +57,9 @@ python prepare_models.py convert \
 - 使用固定 batch=1；
 - 使用 `allow_fp32_to_fp16`；
 - 对精度敏感算子使用明确的 `keep_dtype` 配置；
-- 使用 `high_precision_for_all`；
-- 禁用图并行和编译缓存；
-- 单个组件串行转换，不能使用 `--model all` 并行编译；
+- 本次使用 `high_precision`，MobileCLIP 图像分支采用 C0，不传 `--keep_dtype`；
+- 在支持该开关的版本关闭图并行，禁用编译缓存；
+- `--model all` 依次转换五个组件。8T 使用 `--soc-version Ascend310B4`，若触发低内存保护，逐个指定 `--model` 和 `--component image` 或 `--component text`，核对内存后再加 `--allow-low-memory-single-thread`；
 - 不增加 swap 或持久化编译缓存。
 
 `--soc-version` 必须对应实际运行处理器。不同 310B 计算等级的 OM 不预设通用，跨板运行必须单独验证。
@@ -79,6 +79,10 @@ python prepare_models.py convert \
 ```bash
 python prepare_models.py validate --model all --admit
 ```
+
+`check` 用种子 310 生成三通道 uint8 图片，调用相册的图像预处理，然后用 ONNX 计算参考向量。文本使用固定种子的词元编号。参考向量计算和 ACL 校验分进程执行。修改预处理后要重新运行 `check`，避免复用旧的输入。
+
+`--admit` 从 ATC 记录读取目标芯片，核对转换命令、ONNX 和 OM 的 SHA-256。分次编译时保留 `reports/model_pipeline/` 下每个组件的 `.atc.json`。更换芯片时要一次登记完整的三个模型，不能在同一份登记表里混用两套 OM。20T 的模型目录连同新生成的 `registry.json` 按[部署说明](01-deployment-and-operation.md)独立保存，仓库默认的 8T 登记表保持不变。
 
 服务端只加载已注册且 hash 匹配的 OM。ACL 初始化失败、模型缺失或准入失败时请求直接报错，不切换 CPU/PyTorch。
 

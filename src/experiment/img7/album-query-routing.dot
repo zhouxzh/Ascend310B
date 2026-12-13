@@ -1,0 +1,22 @@
+digraph album_query_routing {
+    // neato -n2 -Tpng:cairo album-query-routing.dot -o album-query-routing.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    txt [pos="47,142!", width=1.1944, height=0.4861, label="自动 · 文字", fillcolor="#F1F5F8", color="#617587"];
+    yes [pos="191,169!", width=1.8194, height=0.4583, label="含中日韩字符", fillcolor="#E5EFFA", color="#355E89"];
+    no [pos="191,116!", width=1.8194, height=0.4583, label="其他文字", fillcolor="#E5EFFA", color="#355E89"];
+    zh [pos="334,169!", width=1.5417, height=0.4583, label="Chinese-CLIP", fillcolor="#EAE5F8", color="#665A8C"];
+    en [pos="334,90!", width=1.5417, height=0.4583, label="MobileCLIP", fillcolor="#EAE5F8", color="#665A8C"];
+    img [pos="47,64!", width=1.1944, height=0.4583, label="自动 · 图片", fillcolor="#F1F5F8", color="#617587"];
+    defaultImg [pos="191,64!", width=1.8194, height=0.4583, label="默认图像模型", fillcolor="#E5EFFA", color="#355E89"];
+    txt -> yes -> zh -> index;
+    txt -> no -> en -> index;
+    img -> defaultImg -> en;
+    s0 [pos="47,16!", width=1.1944, height=0.4583, label="手动指定", fillcolor="#F1F5F8", color="#617587"];
+    s1 [pos="191,16!", width=1.8194, height=0.4583, label="核对模型与输入类型", fillcolor="#E5EFFA", color="#355E89"];
+    s2 [pos="334,16!", width=1.5417, height=0.4583, label="指定模型", fillcolor="#EAE5F8", color="#665A8C"];
+    s0 -> s1 -> s2;
+    index [pos="463,90!", width=1.2222, height=0.6667, label="查询对应\n向量索引", fillcolor="#DFF3EA", color="#40745F"];
+    s2 -> index;
+}

@@ -1,0 +1,18 @@
+digraph clip_transformer {
+    // neato -n2 -Tpng:cairo clip-transformer.dot -o clip-transformer.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    a0 [pos="33,28!", width=0.8611, height=0.4306, label="输入 X", fillcolor="#F1F5F8", color="#617587"];
+    a1 [pos="109,28!", width=0.8056, height=0.4306, label="层归一化", fillcolor="#E5EFFA", color="#355E89"];
+    a2 [pos="199,28!", width=1.2083, height=0.4306, label="多头注意力", fillcolor="#E5EFFA", color="#355E89"];
+    a3 [pos="276,28!", width=0.4028, height=0.4306, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=17];
+    a4 [pos="347,28!", width=0.8056, height=0.4306, label="层归一化", fillcolor="#EAE5F8", color="#665A8C"];
+    a5 [pos="427,28!", width=0.9028, height=0.4306, label="前馈网络", fillcolor="#EAE5F8", color="#665A8C"];
+    a6 [pos="492,28!", width=0.4028, height=0.4306, label="+", fillcolor="#DFF3EA", color="#40745F", shape=circle, fontsize=17];
+    a0 -> a1 -> a2 -> a3 -> a4 -> a5 -> a6;
+    x [pos="154,85!", width=1.1389, height=0.3611, label="保留 X", fillcolor="#F1F5F8", color="#617587"];
+    z [pos="389,85!", width=1.1389, height=0.3611, label="保留中间值", fillcolor="#F1F5F8", color="#617587"];
+    a0 -> x -> a3;
+    a3 -> z -> a6;
+}

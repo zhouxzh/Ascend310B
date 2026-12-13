@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -1290,8 +1291,10 @@ def _npu_snapshot():
         completed = subprocess.run(["npu-smi", "info"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=4)
         for line in completed.stdout.splitlines():
             if "310B" in line:
-                snapshot["device"] = "Ascend 310B4" if "310B4" in line else "Ascend 310B"
-                snapshot["health"] = "Alarm" if "Alarm" in line else "Normal"
+                device = re.search(r"310B\d*", line)
+                snapshot["device"] = f"Ascend {device.group()}"
+                fields = line.split("|")
+                snapshot["health"] = fields[2].strip() if len(fields) > 2 else None
                 break
     except (OSError, subprocess.SubprocessError):
         pass

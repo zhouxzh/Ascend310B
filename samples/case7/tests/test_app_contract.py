@@ -27,6 +27,15 @@ class FakeEpaper:
 
 
 class AppContractTests(unittest.TestCase):
+    @mock.patch("app.shutil.which", return_value="/usr/local/bin/npu-smi")
+    @mock.patch("app.subprocess.run")
+    def test_npu_snapshot_preserves_board_model(self, run, _which):
+        for soc in ("310B1", "310B4"):
+            run.return_value.stdout = f"| 0    {soc}   | Alarm |"
+            result = app._npu_snapshot()
+            self.assertEqual(result["device"], f"Ascend {soc}")
+            self.assertEqual(result["health"], "Alarm")
+
     def test_portrait_capability_keeps_its_encoded_aspect(self):
         options = app._render_options(
             {"width": "480", "height": "800", "orientation": "portrait"},

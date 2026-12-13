@@ -6,7 +6,8 @@
 
 ```bash
 export TIER=20t
-export RELEASE_ID=<full-git-commit>
+export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
+[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
 export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
 export ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case9"
 cd "$RELEASE_ROOT/samples/case9"
@@ -15,7 +16,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models"
+export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/d1e5ed88"
 cp configs/release.env.example .env
 chmod 600 .env
 ```

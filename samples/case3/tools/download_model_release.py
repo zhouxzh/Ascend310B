@@ -1,10 +1,4 @@
-"""Download a verified ONNX/OM model release from Hugging Face.
-
-The downloader always resolves a user-supplied immutable revision, fetches the
-release ``SHA256SUMS`` manifest first, then resumes and verifies every selected
-asset.  It deliberately has no TensorFlow, TFLite, or model-export dependency.
-"""
-
+"""案例 3 的模型下载入口及旧版校验辅助函数。"""
 from __future__ import annotations
 
 import argparse
@@ -20,8 +14,8 @@ import urllib.parse
 import urllib.request
 
 
-REPOSITORY = "zhouxzh/piano-ddsp-ascend310"
-DEFAULT_PIANO_COMMIT = "c41911aa7de454aeacf0b3edbb2d06a0801fb3ff"
+REPOSITORY = "zhouxzh/Ascend310B-Models"
+DEFAULT_PIANO_COMMIT = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910"
 # Pin the immutable commit directly so the tutorial repository does not need a
 # separate source-release tag in the Hugging Face revision selector.
 DEFAULT_PIANO_REVISION = DEFAULT_PIANO_COMMIT
@@ -207,127 +201,18 @@ def default_release_files(hashes: dict[str, str]) -> tuple[str, ...]:
     )
 
 
-def parse_args() -> argparse.Namespace:
+def main():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from download_case_models import main as download
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repository", default=REPOSITORY)
-    parser.add_argument(
-        "--revision",
-        default=DEFAULT_PIANO_REVISION,
-        help="Immutable HF tag or commit; it is resolved to and recorded as a commit SHA.",
-    )
-    parser.add_argument(
-        "--release-dir",
-        default="",
-        help="Directory below the repository containing SHA256SUMS and release assets.",
-    )
-    parser.add_argument("--target-dir", type=Path, default=DEFAULT_PIANO_TARGET)
-    parser.add_argument("--manifest", default="SHA256SUMS")
-    parser.add_argument(
-        "--manifest-sha256",
-        default=DEFAULT_PIANO_MANIFEST_SHA256,
-        help="Expected SHA256SUMS digest. Pass an explicit release digest for non-default releases.",
-    )
-    parser.add_argument(
-        "--files",
-        nargs="*",
-        help="Optional manifest-relative asset names; defaults to every SHA256SUMS entry.",
-    )
-    parser.add_argument("--proxy")
-    parser.add_argument("--token", default=os.environ.get("HF_TOKEN"))
-    parser.add_argument("--timeout", type=float, default=30.0)
-    parser.add_argument("--retries", type=int, default=2)
-    return parser.parse_args()
-
-
-def main() -> None:
-    args = parse_args()
-    if args.timeout <= 0 or args.retries < 0:
-        raise ValueError("timeout must be positive and retries must be non-negative")
-    if len(args.manifest_sha256) != 64 or any(
-        char not in "0123456789abcdef" for char in args.manifest_sha256
-    ):
-        raise ValueError("--manifest-sha256 must be a lowercase 64-character SHA256")
-    validate_requested_revision(args.revision)
-
-    target = args.target_dir.resolve()
-    target.mkdir(parents=True, exist_ok=True)
-    opener = build_opener(args.proxy)
-    commit = resolve_revision(opener, args.repository, args.revision, args.token, args.timeout)
-    validate_pinned_revision(args.repository, args.revision, commit)
-
-    manifest_name = safe_release_path(args.manifest)
-    manifest_path = target / manifest_name
-    manifest_remote_path = release_path(args.release_dir, manifest_name)
-    if not verified(manifest_path, args.manifest_sha256):
-        download_http(
-            opener,
-            hf_url(args.repository, commit, manifest_remote_path),
-            manifest_path,
-            args.token,
-            args.timeout,
-        )
-    actual_manifest_hash = sha256_file(manifest_path)
-    if actual_manifest_hash != args.manifest_sha256:
-        raise ValueError(
-            f"SHA256 mismatch for manifest: {actual_manifest_hash} != {args.manifest_sha256}"
-        )
-    hashes = parse_sha256s(manifest_path.read_text(encoding="utf-8"))
-    selected = tuple(args.files) if args.files else default_release_files(hashes)
-    if manifest_name not in selected and manifest_name in hashes:
-        selected = (manifest_name, *selected)
-
-    diagnostics: list[dict[str, object]] = []
-    for name in selected:
-        safe_name = safe_release_path(name)
-        expected = hashes.get(safe_name)
-        if expected is None:
-            raise ValueError(f"SHA256SUMS does not contain {safe_name}")
-        destination = target / safe_name
-        if verified(destination, expected):
-            diagnostics.append({"file": safe_name, "status": "verified-skip"})
-            continue
-
-        last_error: BaseException | None = None
-        for attempt in range(args.retries + 1):
-            try:
-                download_http(
-                    opener,
-                    hf_url(args.repository, commit, release_path(args.release_dir, safe_name)),
-                    destination,
-                    args.token,
-                    args.timeout,
-                )
-                validate_release(target, hashes, (safe_name,))
-                diagnostics.append(
-                    {"file": safe_name, "status": "downloaded", "attempt": attempt + 1}
-                )
-                last_error = None
-                break
-            except (OSError, ValueError, urllib.error.URLError) as exc:
-                last_error = exc
-                diagnostics.append(
-                    {"file": safe_name, "status": "retry", "attempt": attempt + 1, "error": str(exc)}
-                )
-                if attempt < args.retries:
-                    time.sleep(min(2**attempt, 4))
-        if last_error is not None:
-            raise RuntimeError(f"Failed to download {safe_name}: {last_error}") from last_error
-
-    validate_release(target, hashes, selected)
-    report = {
-        "schema": "case3-model-release-download/v1",
-        "repository": args.repository,
-        "revision": args.revision,
-        "resolved_commit": commit,
-        "release_dir": args.release_dir,
-        "manifest": manifest_name,
-        "manifest_sha256": actual_manifest_hash,
-        "files": diagnostics,
-    }
-    (target / "download-report.json").write_text(
-        json.dumps(report, indent=2) + "\n", encoding="utf-8"
-    )
-    print(f"Verified {len(selected)} release files in {target}")
+    parser.add_argument("--tier", required=True)
+    parser.add_argument("--target-dir", default=str(Path(__file__).resolve().parents[1] / "models"))
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    download(["--case", "3", "--tier", args.tier, "--output", args.target_dir]
+             + (["--check"] if args.check else []))
 
 
 if __name__ == "__main__":

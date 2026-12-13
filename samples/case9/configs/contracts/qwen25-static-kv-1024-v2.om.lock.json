@@ -1,0 +1,22 @@
+{
+  "atc_command": "atc --framework=5 --model=/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.onnx --output=/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2 --input_format=ND --input_shape=derived-from-controller-contract --soc_version=Ascend310B4 --precision_mode=must_keep_origin_dtype",
+  "atc_dependency": {
+    "mode": "isolated-symlink-for-atc-only",
+    "path": "/usr/local/miniconda3/lib/python3.9/site-packages/decorator.py",
+    "sha256": "7a5e5c0048284c4a5140deb9b4ec4684496e7be09c70cbf4c6897e27633039cd"
+  },
+  "atc_log": "/home/HwHiAiUser/case9-qwen25-kv1024/logs/atc-retry1-20260823T110028Z.log",
+  "bytes": 1266010586,
+  "contract_path": "/home/HwHiAiUser/case9-qwen25-kv1024/contracts/qwen25-static-kv-1024-v2-om-contract.json",
+  "contract_sha256": "923255c717165a2529e15563f2acd5cb1e31b67769e2a4afa4d3233053e310b6",
+  "model_id": "qwen2.5-0.5b-instruct-static-kv-1024-fp32-acl-om",
+  "om_path": "/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.om",
+  "recorded_at_utc": "2026-08-23T11:14:15.052367+00:00",
+  "schema_version": 1,
+  "sha256": "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8",
+  "source_onnx": {
+    "bytes": 1261082122,
+    "path": "/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.onnx",
+    "sha256": "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e"
+  }
+}

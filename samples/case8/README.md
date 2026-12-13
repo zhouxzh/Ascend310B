@@ -77,30 +77,25 @@ ls -l /dev/video0 /dev/video1
 
 发布复现必须在板端从固定源码 commit 和 Hugging Face 模型 revision 重建。PC 上导出 ONNX 只能作为开发步骤，不能作为公开复现证据。
 
-```bash
-# 在板端获取固定源码，不复制作者电脑上的 samples/case8
-git clone https://github.com/zhouxzh/Ascend310B.git "$HOME/Ascend310-case-run/case8/src"
-git -C "$HOME/Ascend310-case-run/case8/src" checkout --detach <commit-sha>
-cd "$HOME/Ascend310-case-run/case8/src/samples/case8"
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case08)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
-# 模型必须来自固定 HF revision；没有公开模型 manifest 时，离线包只能标为 offline-bundle
-export HF_ENDPOINT=https://hf-mirror.com
-hf download <owner>/<case8-model-repo> \
-  --revision <revision-sha> \
-  --local-dir weights
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 8 --tier "$TIER" --output models
+python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
 ```
 
-如果该案例暂时还没有公开的 Hugging Face 模型仓库，应先补齐 `weights/README.md` 中的来源、revision、文件大小、SHA-256 和许可证，再允许发布测试；不要把本地 `.pt`/ONNX/OM 直接复制到板端。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-在开发板上加载 CANN 并转换 OM：
+每档下载四个模型及配套标签和元数据。确认 16 个文件均显示 `OK` 后，可直接进行 OM 推理。
+
+在目标板的 `samples/case8` 目录中激活环境。使用下载的 OM 时跳过 ATC。
 
 ```bash
-cd "$HOME/Ascend310-case-run/case8/src/samples/case8"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
 ```
 
 开发阶段的 PC 导出命令仍然可以用于制作候选 ONNX，但不是发布测试的下载来源。

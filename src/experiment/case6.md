@@ -34,6 +34,18 @@ ResNet18 将图像特征变为五类场景的分数。类别顺序由代码定�
 
 ## 在开发板上完成第一次道路感知 {#src-experiment-case6-h22}
 
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case6`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case06)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 6 --tier "$TIER" --output models
+python ../download_case_models.py --case 6 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+下载成功后可直接使用 `models/resnet18_scene.om`。手动转换和重新训练时另用目录，避免覆盖已校验的模型。
+
 ### 准备项目和板端环境 {#src-experiment-case6-h7}
 
 使用课程提供的版本化 Case6 发布目录。以下命令会提示输入实际部署目录。请在同一个板端终端完成准备和启动。开发板需已安装 CANN、具备课程的 `ascend` 环境，并能获取 Python 依赖和 torchvision 的 ImageNet 权重。

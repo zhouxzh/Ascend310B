@@ -43,68 +43,14 @@ ONNX, TFLite, weights, and reference files are not duplicated in `models/om/`.
 `ecbc733bc9a17516dc00897e64eaae70114aa79ed97e2bbc59dedb334f356058`;
 the Web service rejects playback if this runtime asset changes.
 
-Published release assets are downloaded from `zhouxzh/piano-ddsp-ascend310` with
-`tools/download_model_release.py`. The downloader requires a fixed revision,
-downloads `SHA256SUMS` first, resumes partial files, and records the resolved
-commit. It does not create or delete TFLite files, old ONNX files, checkpoints,
-or upstream material. Piano-DDSP pins source commit
-`c41911aa7de454aeacf0b3edbb2d06a0801fb3ff` directly. Each OM bundle preserves
-source/OM hashes, raw ATC logs, the exact command, environment evidence, and the
-PyACL-validated I/O contract. Completed bundles are immutable; rollback
-atomically changes only `models/piano_ddsp/active-bundle.json`.
-
-The Hugging Face repository intentionally keeps only one moving branch (`main`)
-and one immutable release tag (`case3-runtime-v1.0.1`). The historical
-`model-suite-v1.0.0` and `model-suite-v1.0.1` Git tags were retired from the
-revision selector. `model-suite-v1.0.1` remains the internal model-release
-identifier and source commit pin, not a second branch or active HF tag.
-
-The complete Ascend 310B runtime overlay is published as:
-
-```text
-repository: zhouxzh/piano-ddsp-ascend310
-tag: case3-runtime-v1.0.1
-commit: bd04b503920860896fbbf504993046ea099b45f8
-prefix: ascend310b4-runtime-v1.0.1/
-files: 166
-SHA256SUMS: e178f3db214437e45a00660f509b4b19611b3a1d44cb554f37c732292a347660
-```
-
-It contains the Piano-DDSP FP32 bundle, MIDI-DDSP stateful bundle, DDSP-VST
-Feature and 22 Control OMs, metadata, active-bundle pointer, ATC provenance,
-validation evidence, licenses, and runtime checksum manifest. Source ONNX,
-TFLite, training checkpoints, datasets, MIDI inputs, and rendered WAV files are
-not duplicated in this runtime overlay.
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-hf download zhouxzh/piano-ddsp-ascend310 \
-  --repo-type model \
-  --revision case3-runtime-v1.0.1 \
-  --include "ascend310b4-runtime-v1.0.1/*" \
-  --local-dir artifacts/case3-runtime
-
-cd artifacts/case3-runtime/ascend310b4-runtime-v1.0.1
-sha256sum -c SHA256SUMS
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 3 --tier "$TIER" --output models
+python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
 ```
 
-A public cold-download verification from `huggingface.co` passed all 166 checks
-in GitHub Actions run `39926902169`. The earlier `case3-runtime-v1.0.0` staging
-tag was invalidated and deleted before release.
+Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
 
-The DDSP-VST Effect release is included in the fixed runtime overlay above,
-with its license, source/ONNX/OM hashes, ATC log, and validation reports. Its
-standalone source remains staged locally under
-`models/ddsp_vst_effect/release-v1.0.0/`; consumers should use the immutable
-runtime tag rather than a moving branch.
-
-Piano-DDSP FP32 bundles must record `precision_mode_v2=origin`. A model is not
-runtime-eligible until its hashed validation report passes at least 10,000
-continuous frames. The CANN 8.0.0 native `DynamicGRUV2` path only accepts FP16,
-so the FP32 baseline uses the separately verified `gru-unrolled` ONNX variant;
-failed native-conversion logs remain as provenance rather than being relabeled.
-
-On Linux, verify all runtime models with:
-
-```bash
-sha256sum -c manifests/SHA256SUMS.txt
-```
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。

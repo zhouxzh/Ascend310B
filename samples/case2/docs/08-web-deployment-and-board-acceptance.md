@@ -7,7 +7,7 @@
 在开发机从公开仓库检出计划部署的完整提交。网页部署应选包含`scripts/tracking_web.py`和`web/index.html`的提交。在Git检出目录执行下列命令，将结果传给板端。其中`revision`为选定的完整提交。
 
 ```bash
-git -c core.quotepath=false ls-tree -r "$revision" samples/case2 > github-tree.txt
+git -c core.quotepath=false ls-tree -r "$revision" samples/download_case_models.py samples/case2 > github-tree.txt
 ```
 
 在板端创建新的`deployments/case2/<tier>/<release-id>`，将清单放在`workspaces/case2/`下的独立任务目录。进入版本化发布目录后执行以下命令。传入清单绝对路径和相同的`revision`。GitHub代理返回的内容须通过原提交中的Git blob摘要校验。
@@ -17,8 +17,9 @@ set -o pipefail
 git_proxy=https://gh-proxy.com
 while IFS=$'\t' read -r entry path; do
   read -r mode type digest <<< "$entry"
-  [[ "$type" == blob && "$path" == samples/case2/* && "$path" != *../* ]] || exit 1
-  [[ "$(realpath -m "$path")" == "$PWD/samples/case2/"* ]] || exit 1
+  [[ "$type" == blob && "$path" != *../* ]] || exit 1
+  resolved=$(realpath -m "$path") || exit 1
+  [[ "$resolved" == "$PWD/samples/case2/"* || "$resolved" == "$PWD/samples/download_case_models.py" ]] || exit 1
   mkdir -p "$(dirname "$path")" || exit 1
   curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 \
     "$git_proxy/https://raw.githubusercontent.com/zhouxzh/Ascend310B/$revision/$path" \
@@ -42,11 +43,10 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 name=ssd320_mobilenetv3_large_100
-base=https://hf-mirror.com/zhouxzh/SSDLite320/resolve/c453c2162f8d685e47c95dd3bc63d5e090ba3562
-mkdir -p models
-curl -fsSL --retry 2 "$base/$name.onnx" -o "models/$name.onnx.part"
-printf '%s  %s\n' ddbd534ca6913e2955cd54e7a3f6161a8b209b31f482a7bae16ccfd830b88a18 \
-  "models/$name.onnx.part" | sha256sum -c - && mv "models/$name.onnx.part" "models/$name.onnx"
+TIER=8T  # 20T 开发板改为 20T
+case_root="$PWD"
+python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output models
+python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output models --check
 ```
 
 核验成功后，将`soc`设为实际型号，8T用`Ascend310B4`，20T用`Ascend310B1`。在板端任务目录运行ATC，完成后才将OM安装到发布目录。下例的`case_root`和`task`分别为已核验的样例目录和任务目录绝对路径。

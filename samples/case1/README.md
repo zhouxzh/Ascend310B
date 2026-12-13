@@ -98,7 +98,17 @@ cd samples/case1
 python -m pip install -r requirements.txt
 ```
 
-运行 `python scripts/prepare_models.py --download-only` 下载 ONNX，或[从 Hugging Face 镜像下载并校验固定版本](docs/01-model-contract.md#从-hugging-face-下载-onnx)。按[模型下载与转换指南](docs/08-onnx-to-om.md)选择 8T 或 20T 的参数，在目标板生成并安装两份 OM。已有同配置且验收通过的本地 OM 时，可核验摘要后复用。模型文件不纳入 Git。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case1`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case01)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 1 --tier "$TIER" --output models
+python ../download_case_models.py --case 1 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+若要练习板端转换，在新目录运行 `python scripts/prepare_models.py --tier "$TIER" --download-only`，再按[模型下载与转换指南](docs/08-onnx-to-om.md)生成两份 OM。
 
 ### 构建和启动界面
 

@@ -256,7 +256,7 @@ class ReleaseAcceptanceClientTests(unittest.TestCase):
 
     def test_static_kv_model_provenance_uses_verified_public_artifacts(self) -> None:
         verified = {
-            "source_repository": "zhouxzh/ascend310b-llm-om-zoo",
+            "source_repository": "zhouxzh/Ascend310B-Models",
             "source_revision": "b" * 40,
             "target": {"soc": "Ascend310B4", "tier": "8T"},
             "artifacts": [
@@ -276,7 +276,7 @@ class ReleaseAcceptanceClientTests(unittest.TestCase):
             return_value=verified,
         ):
             result = release_acceptance._static_kv_model_provenance(ROOT, "hf")
-        self.assertEqual(result["repository"], "zhouxzh/ascend310b-llm-om-zoo")
+        self.assertEqual(result["repository"], "zhouxzh/Ascend310B-Models")
         self.assertEqual(result["target"]["soc"], "Ascend310B4")
         self.assertEqual(result["profile_status"], "formal")
         self.assertEqual(result["artifacts"][0]["observed_bytes"], 10)

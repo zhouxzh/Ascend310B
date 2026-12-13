@@ -1,0 +1,66 @@
+"""不访问网络的目录与摘要回归测试。"""
+import hashlib
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import download_case_models as models
+
+
+class DownloadTests(unittest.TestCase):
+    def test_each_tier_selects_one_om_with_shared_onnx(self):
+        rows = [{"path": p} for p in ("onnx/a.onnx", "om/8T/a.om", "om/20T/a.om")]
+        raw = json.dumps({"files": rows}).encode()
+        with patch.dict(models.MANIFESTS, {1: hashlib.sha256(raw).hexdigest()}):
+            for tier in ("8T", "20T"):
+                selected = models.plan(1, tier, raw)
+                self.assertEqual(set(selected), {Path("a.onnx"), Path("a.om")})
+                self.assertEqual(selected[Path("a.om")]["path"], f"om/{tier}/a.om")
+            with self.assertRaises(ValueError):
+                models.plan(1, "8T", raw + b" ")
+
+    def test_wrong_digest_never_installs_or_overwrites(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            source = root / "payload"
+            source.write_bytes(b"bad")
+            row = {"bytes": 3, "sha256": hashlib.sha256(b"abc").hexdigest(),
+                   "path": source.name}
+            name = Path("model.om")
+            with self.assertRaises(ValueError):
+                models.fetch(root.as_uri() + "/", root, name, row, False)
+            self.assertFalse((root / name).exists())
+            (root / name).write_bytes(b"old")
+            with self.assertRaises(ValueError):
+                models.fetch("", root, name, row, True)
+            self.assertEqual((root / name).read_bytes(), b"old")
+
+    def test_piano_uses_only_pinned_manifest_paths(self):
+        rows = []
+        for tier in ("8T", "20T"):
+            for index in range(4):
+                relative = f"piano_ddsp/bundles/demo/validation/{index}.json"
+                rows.append({"path": f"metadata/{tier}/{relative}", "runtime_path": relative})
+            rows.append({"path": f"om/{tier}/demo.om", "runtime_path": "om/demo.om"})
+        raw = json.dumps({"files": rows}).encode()
+        with patch.dict(models.MANIFESTS, {3: hashlib.sha256(raw).hexdigest()}):
+            for tier in ("8T", "20T"):
+                files = models.plan(3, tier, raw)
+                self.assertEqual(len(files), 5)
+                for path, row in files.items():
+                    self.assertEqual(path.as_posix(), row["runtime_path"])
+                    self.assertIn("/" + tier + "/", row["path"])
+
+    def test_runtime_paths(self):
+        self.assertEqual(models.destination(5, {"path": "om/8T/fft.om"}),
+                         Path("generated/fft.om"))
+        self.assertEqual(models.destination(7, {"path": "metadata/20T/registry.json"}),
+                         Path("registry.json"))
+        self.assertEqual(models.destination(8, {"path": "labels/x_labels.txt"}),
+                         Path("x_labels.txt"))
+
+
+if __name__ == "__main__":
+    unittest.main()

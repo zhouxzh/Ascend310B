@@ -32,17 +32,19 @@
 * 实时演示：接入 USB 摄像头，使用 `--source 0` 作为输入
 * 离线演示：直接读取本地视频文件，例如 `--source demo.mp4`
 
-如果只运行 `cpu` 模式，可以没有昇腾 NPU；如果运行 `npu` 模式，则还需要本机正确安装 Ascend ACL Python 运行时，并准备对应的 `.om` 模型文件。当前模型下载脚本默认使用 `zhouxzh/SSDLite320`，该仓库发布的是 `.onnx` 模型；在 Ascend 310B 上运行 NPU 模式前，需要使用 `scripts/convert_onnx_to_om.py` 将 ONNX 转成 OM。
+CPU 推理使用 ONNX，NPU 推理使用对应算力的 OM，并需要板端 ACL 环境。默认模型为 `ssd320_mobilenetv3_large_100`。
 
-常用准备流程如下：
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case02)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-python scripts/download_models.py --onnx
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 2 --tier "$TIER" --output models
+python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
 ```
 
-转换脚本默认读取 `models/*.onnx`，并把同名 `.om` 文件写回 `models/`。如果板端 SoC 版本不是 `Ascend310B4`，需要按实际环境修改 `--soc-version`。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+如需自行转换，给两条命令都加上 `--format onnx`，再在目标板用 `scripts/convert_onnx_to_om.py` 转换。
 
 ## SSD模型及其输入尺寸 {#src-experiment-case2-h3}
 

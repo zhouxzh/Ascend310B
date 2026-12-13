@@ -28,15 +28,17 @@ cd ..
 python -m palmprint_tools.board.verify_frontend_assets --dist frontend/dist --strict
 ```
 
-构建产物随该固定源码生成的发行包交付，保留产物哈希。模型下载仅使用发布记录明确列出的文件；在已审核的资产目录中可使用以下获取方式，输入为不可变revision及文件清单，输出仍须逐文件核验：
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-export HF_ENDPOINT=https://hf-mirror.com
-hf download <model-repo> <file-from-release-manifest> \
-  --revision <immutable-revision> --local-dir <verified-asset-root>
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 4 --tier "$TIER" --output models
+python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
 ```
 
-获取工具必须事先由操作者安装；该命令不代表全部模型已公开可下载。OM-only运行不要求同时部署ONNX和checkpoint，但需要registry与运行合同元数据。没有许可或访问权限时不公开上传、不以作者本地文件冒充在线获取。明确标记的`offline-bundle`须附来源、缺失项、文件清单与哈希，不能作为公开固定来源复现证据。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+下载器仅依赖 Python 标准库。OM-only运行不要求同时部署ONNX和checkpoint，但需要registry与运行合同元数据。没有许可或访问权限时不公开上传、不以作者本地文件冒充在线获取。明确标记的`offline-bundle`须附来源、缺失项、文件清单与哈希，不能作为公开固定来源复现证据。
 
 ## 关键配置
 

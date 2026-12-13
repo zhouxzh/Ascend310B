@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -112,7 +113,10 @@ def load_bundle(
         raise ValueError(
             "Piano-DDSP bundle must be converted with precision_mode_v2=origin"
         )
-    if data.get("soc_version") != EXPECTED_SOC:
+    expected_soc = os.environ.get("CASE3_MODEL_SOC", EXPECTED_SOC)
+    if expected_soc not in {"Ascend310B4", "Ascend310B1"}:
+        raise ValueError(f"Unsupported CASE3_MODEL_SOC: {expected_soc!r}")
+    if data.get("soc_version") != expected_soc:
         raise ValueError(f"Unexpected Piano-DDSP SoC: {data.get('soc_version')!r}")
     raw_models = data.get("models")
     if not isinstance(raw_models, dict) or not raw_models:

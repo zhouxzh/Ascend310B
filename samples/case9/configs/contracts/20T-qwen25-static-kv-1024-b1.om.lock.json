@@ -1,0 +1,12 @@
+{
+  "atc_log": "/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/logs/atc-20260827T053058Z.log",
+  "bytes": 1266009438,
+  "chip_tier": "20T",
+  "contract_path": "/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/contracts/qwen25-static-kv-1024-fp32-contract.json",
+  "contract_sha256": "fcc423f24fdf36c5d364ad7bd535943fb0c8545ab546a5724ab0261330639498",
+  "om_path": "/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/artifacts/qwen25-static-kv-1024-b1.om",
+  "recorded_at_utc": "2026-08-27T05:42:02.183266+00:00",
+  "schema_version": 1,
+  "sha256": "6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609",
+  "soc_version": "Ascend310B1"
+}

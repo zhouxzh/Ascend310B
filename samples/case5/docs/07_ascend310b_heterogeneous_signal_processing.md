@@ -4,6 +4,20 @@
 
 文中的数字、哈希和日志属于带日期的证据记录。结论只适用于当次板卡、软件版本、输入形状和测量方法，不外推到其他昇腾型号，也不能代替本工作树当前版本的测试结果。
 
+## 按算力下载教材模型
+
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case5`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case05)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 5 --tier "$TIER" --output models
+python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+这里只包含 Hantek 主实验的 DFT 模型，TorchSig 课堂包需另备。
+
 ## 测量方法和边界
 
 VOLK、FFTW、ONNX Runtime CPU 和 OM 的计时都从主机输入开始，到主机输出结束。NPU

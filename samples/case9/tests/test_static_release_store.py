@@ -57,8 +57,8 @@ def _lock(*artifacts: store.StaticReleaseArtifact) -> store.StaticReleaseLock:
 class StaticReleaseLockTests(unittest.TestCase):
     def test_lock_pins_public_source_base_model_target_and_artifact_facts(self) -> None:
         lock = store.load_static_release_lock()
-        self.assertEqual(lock.source_repository, "zhouxzh/ascend310b-llm-om-zoo")
-        self.assertEqual(lock.source_revision, "0f516070e1c0566e3c652d43c488cd3cfbad89a3")
+        self.assertEqual(lock.source_repository, "zhouxzh/Ascend310B-Models")
+        self.assertEqual(lock.source_revision, "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910")
         self.assertEqual(lock.base_model_repository, "Qwen/Qwen2.5-0.5B-Instruct")
         self.assertEqual(lock.base_model_revision, "7ae557604adf67be50417f59c2c2f167def9a775")
         self.assertEqual(dict(lock.target), {"soc": "Ascend310B4", "tier": "8T", "cann": "8.0.0", "python": "3.9.25"})
@@ -68,13 +68,13 @@ class StaticReleaseLockTests(unittest.TestCase):
         by_name = {item.name: item for item in lock.artifacts}
         self.assertEqual(by_name["onnx"].expected_bytes, 1261082122)
         self.assertEqual(by_name["onnx"].sha256, "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e")
-        self.assertEqual(by_name["license"].source_path, "licenses/qwen/LICENSE")
+        self.assertEqual(by_name["license"].source_path, "cases/case09/licenses/licenses/qwen/LICENSE")
         self.assertEqual(by_name["license"].sha256, "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e")
         self.assertEqual(by_name["b4-om"].expected_bytes, 1266010586)
         self.assertEqual(by_name["b4-om"].sha256, "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8")
         self.assertEqual(
             by_name["controller-contract"].source_path,
-            "models/qwen2.5-0.5b-instruct-static-kv-1024/common/qwen25-static-kv-1024-fp32-contract.json",
+            "contracts/qwen25-static-kv-1024-fp32-contract.json",
         )
         self.assertEqual(by_name["tokenizer-lock"].expected_bytes, 258)
         self.assertEqual(by_name["tokenizer-lock"].sha256, "02643b3266f05fe36f5067f0142d0a6f2346bc13722702c901b9d8550f779aab")
@@ -99,7 +99,7 @@ class StaticReleaseTransferTests(unittest.TestCase):
             self.assertFalse((target.parent / ".fixture.bin.part").exists())
             self.assertEqual(result["source_kind"], "hf")
             request = opened.call_args.args[0]
-            self.assertTrue(request.full_url.startswith("https://hf-mirror.com/zhouxzh/ascend310b-llm-om-zoo/resolve/"))
+            self.assertTrue(request.full_url.startswith("https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/"))
             self.assertIn(store.SOURCE_REVISION, request.full_url)
 
     def test_download_allows_chunked_response_when_bytes_and_sha_match(self) -> None:

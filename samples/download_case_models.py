@@ -1,0 +1,182 @@
+"""按案例、算力下载固定版本，在独立目录中恢复程序需要的相对路径。"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+from urllib.parse import quote
+from urllib.request import urlopen
+
+REPO = "zhouxzh/Ascend310B-Models"
+REVISION = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910"
+# 固定清单本身的摘要，镜像返回的清单和模型必须同时匹配。
+MANIFESTS = {
+    1: "4584d0ef660f8ea50c77cd27d0ed180165e01b41827515ffb58a1ea9d5539717",
+    2: "a9ba4b6b345398f09c84cabb788bcc614e8e6e960b1b9002077d643b66c5ca2d",
+    3: "0c33c2bcfe71984e7cbdcf4304fc0cdae00db2254f9bbc177779ab81ad5f122c",
+    4: "737422ce73ce2e41a00cdced0d0bf1bedcd8439b49f3fcbcd3862ca3a88fcb63",
+    5: "efbd294c4e9e6359e84c97c92e8c1e7978a4c5d537ca89d143a10c1239bb9ef8",
+    6: "a22f21f02f7c279d46fe92a47a9f02ff5a160cefdce6581bc3aedb8b44e40f0b",
+    7: "2550a689fcf10cee7a7f66821a971806796f6a0507384d97ab07308957b911da",
+    8: "d416497a95fefa3907e3bff75913cc261c49e105396b29863a35993eab310b01",
+    9: "36fe0c90068ec4767e8f2c06f05c68d2b388050049e23abd4059e1272d5e4699",
+}
+
+
+def destination(case, row):
+    path = Path(row["path"])
+    parts = path.parts
+    if case in (1, 6):
+        return Path(path.name)
+    if case == 2:
+        return Path(*parts[2:]) if parts[0] == "om" else Path(path.name)
+    if case == 3:
+        return Path(row["runtime_path"])
+    if case == 4:
+        return Path(row["source"].split("/models/", 1)[1])
+    if case == 5:
+        return Path("generated", path.name)
+    if case == 7:
+        if parts[0] == "metadata":
+            return Path("registry.json")
+        if parts[0] == "om":
+            return Path("om", path.name)
+    if case == 8:
+        return Path(path.name)
+    return path
+
+
+def plan(case, tier, manifest, mode="all", profile=None):
+    if hashlib.sha256(manifest).hexdigest() != MANIFESTS[case]:
+        raise ValueError("模型清单 SHA-256 不匹配")
+    selected = {}
+    for row in json.loads(manifest)["files"]:
+        path = Path(row["path"])
+        parts = path.parts
+        if len(parts) > 1 and parts[1] in ("8T", "20T") and parts[1] != tier:
+            continue
+        if mode != "all" and parts[0] in ("onnx", "om") and parts[0] != mode:
+            continue
+        if case == 9:
+            if profile:
+                if parts[:2] != ("mindspore", profile):
+                    continue
+            elif parts[0] == "mindspore" or (tier == "20T" and "tinyllama-1.1b-chat" in parts):
+                continue
+        target = destination(case, row)
+        if target.anchor or ".." in target.parts or target in selected:
+            raise ValueError(f"无效路径或重名文件 {target}")
+        selected[target] = row
+    if not selected or not any(p.suffix in (".om", ".onnx", ".safetensors") for p in selected):
+        raise ValueError("没有匹配的模型")
+    return selected
+
+
+def verify(path, row):
+    if path.stat().st_size != row["bytes"]:
+        raise ValueError(f"文件大小不符 {path}")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if digest.hexdigest() != row["sha256"]:
+        raise ValueError(f"SHA-256 不符 {path}")
+
+
+def fetch(base, root, relative, row, check):
+    path = root / relative
+    if path.resolve() != path or path.is_symlink():
+        raise ValueError(f"拒绝符号链接 {path}")
+    if path.exists() or check:
+        verify(path, row)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as staging:
+        tmp = Path(staging) / "payload"
+        with urlopen(base + quote(row["path"]), timeout=120) as source, tmp.open("wb") as out:
+            shutil.copyfileobj(source, out, 1024 * 1024)
+        verify(tmp, row)
+        tmp.replace(path)
+
+
+def piano_metadata(root, files, check):
+    """用模型包中的摘要再次核对已经下载的四份验证记录。"""
+    bundles = [p for p in files if p.name == "manifest.json"
+               and p.parts[:2] == ("piano_ddsp", "bundles")]
+    if len(bundles) != 1:
+        raise ValueError("每档应有一份 Piano-DDSP 模型包清单")
+    path = bundles[0]
+    bundle = json.loads((root / path).read_bytes())
+    records = set()
+    for model in bundle["models"].values():
+        record = model["validation"]
+        target = path.parent / record["path"]
+        if target not in files or files[target]["sha256"] != record["sha256"]:
+            raise ValueError(f"验证记录缺失或摘要不符 {target}")
+        records.add(target)
+    if len(records) != 4:
+        raise ValueError("Piano-DDSP 需要四份独立验证记录")
+
+    checksums = root / "manifests" / "SHA256SUMS.txt"
+    if checksums.resolve() != checksums or checksums.is_symlink():
+        raise ValueError("校验文件路径无效")
+    expected = {p.as_posix(): r["sha256"] for p, r in files.items() if p.parts[0] == "om"}
+    if not check and not checksums.exists():
+        checksums.parent.mkdir(exist_ok=True)
+        with checksums.open("x", encoding="utf8", newline="\n") as stream:
+            for name, digest in sorted(expected.items()):
+                stream.write(f"{digest}  {name}\n")
+    actual = {}
+    for line in checksums.read_text(encoding="utf8").splitlines():
+        digest, name = line.split(maxsplit=1)
+        if name in actual:
+            raise ValueError(f"重复校验项 {name}")
+        actual[name] = digest
+    for name, digest in expected.items():
+        if name.endswith(".om") and actual.get(name) != digest:
+            raise ValueError(f"DDSP-VST 校验清单不匹配 {name}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", type=int, choices=MANIFESTS, required=True)
+    parser.add_argument("--tier", type=str.upper, choices=["8T", "20T"], required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--profile", help="案例 9 的 MindSpore 目录名")
+    parser.add_argument("--format", choices=["om", "onnx", "all"], default="all")
+    parser.add_argument("--check", action="store_true", help="离线复核已下载文件")
+    parser.add_argument("--endpoint", default=os.getenv("HF_ENDPOINT", "https://hf-mirror.com"))
+    args = parser.parse_args(argv)
+    if args.profile and (args.case != 9 or args.format != "all"):
+        parser.error("--profile 仅用于案例 9 的 MindSpore 权重")
+    base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{REVISION}/cases/case{args.case:02}/"
+    root = args.output.resolve()
+    index = root / f"case{args.case:02}-{args.tier}.manifest.json"
+    other = "20T" if args.tier == "8T" else "8T"
+    if (root / f"case{args.case:02}-{other}.manifest.json").exists():
+        parser.error("请为 8T 和 20T 使用独立的模型目录")
+    if index.is_symlink():
+        parser.error("清单不能为符号链接")
+    if index.exists() or args.check:
+        manifest = index.read_bytes()
+    else:
+        with urlopen(base + "manifest.json", timeout=60) as response:
+            manifest = response.read()
+    files = plan(args.case, args.tier, manifest, args.format, args.profile)
+    if not args.check:
+        root.mkdir(parents=True, exist_ok=True)
+        if not index.exists():
+            with index.open("xb") as out:
+                out.write(manifest)
+    for target, row in files.items():
+        fetch(base, root, target, row, args.check)
+        print("OK", target)
+    if args.case == 3 and args.format != "onnx":
+        piano_metadata(root, files, args.check)
+    print(f"案例 {args.case} {args.tier} 已校验 {len(files)} 个文件")
+
+
+if __name__ == "__main__":
+    main()

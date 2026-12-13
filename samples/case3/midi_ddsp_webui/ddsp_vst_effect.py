@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 import hashlib
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -124,11 +125,20 @@ def _manifest_hash(path: Path, manifest_path: Path) -> str:
     raise ValueError(f"Model manifest does not contain {expected_name}")
 
 
+def expected_feature_sha256(
+    feature_path: Path = FEATURE_OM_PATH,
+    manifest_path: Path = MODEL_MANIFEST_PATH,
+) -> str:
+    if os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1":
+        return _manifest_hash(feature_path, manifest_path)
+    return FEATURE_OM_SHA256
+
+
 def validate_runtime_models(
     feature_path: Path,
     control_path: Path,
     *,
-    feature_sha256: str = FEATURE_OM_SHA256,
+    feature_sha256: str | None = None,
     manifest_path: Path = MODEL_MANIFEST_PATH,
 ) -> dict[str, str]:
     for label, path in (("Feature", feature_path), ("Control", control_path)):
@@ -137,8 +147,9 @@ def validate_runtime_models(
         if not path.is_file():
             raise FileNotFoundError(f"{label} OM not found: {path}")
     actual_feature = sha256_file(feature_path)
-    if actual_feature != feature_sha256.lower():
-        raise ValueError("Feature OM SHA256 does not match the published release")
+    expected_feature = feature_sha256 or expected_feature_sha256(feature_path, manifest_path)
+    if actual_feature != expected_feature.lower():
+        raise ValueError("Feature OM SHA256 does not match the release checksum")
     expected_control = _manifest_hash(control_path, manifest_path)
     actual_control = sha256_file(control_path)
     if actual_control != expected_control:

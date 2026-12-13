@@ -19,6 +19,10 @@ flowchart LR
     acl --> npu2["当前Ascend NPU"]
 ```
 
+## 教材模型下载来源
+
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。MindSpore 从 `cases/case09/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
+
 ## 支持范围
 
 | 项目 | `v0.2.0`状态 |
@@ -35,18 +39,21 @@ flowchart LR
 
 ## 可选PyACL静态KV后端
 
-MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/ascend310b-llm-om-zoo`的固定revision`0f516070e1c0566e3c652d43c488cd3cfbad89a3`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
+MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/Ascend310B-Models`的固定revision`d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
 
 共享8T启动路径与20T使用同一个固定MindSpore模型和启动器：
 
 ```bash
 export TIER=8t
-export RELEASE_ID=<git-commit-or-release-id>
+export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
+[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
 export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
-cd "$RELEASE_ROOT"
+cd "$RELEASE_ROOT/samples/case9"
+export ASCEND_EDGE_CHAT_CONDA_ENV=ascend
+export ASCEND_EDGE_CHAT_DATA_DIR="/home/HwHiAiUser/Documents/Ascend310/assets/case9/models/$TIER/d1e5ed88"
 cp configs/release-8t.env.example .env
 # 替换网关token；保留B4目录和8T HBM阈值。
-export ASCEND_EDGE_CHAT_ENV_FILE="$RELEASE_ROOT/.env"
+export ASCEND_EDGE_CHAT_ENV_FILE="$PWD/.env"
 bash scripts/import/download-model.sh
 bash scripts/run/run-chat.sh
 ```
@@ -86,8 +93,9 @@ browser :7865 -> UI -> supervisor :7863 -> MindSpore worker :8090 + gateway :786
 在任一受支持的板上，若统一的`ascend`环境以及匹配的CANN/MindSpore/MindNLP已安装，请从GitHub固定commit获取本仓库，再通过配置的镜像从Hugging Face下载同一个锁定模型。唯一的部署选择是板级环境示例：20T使用`release.env.example`，8T使用`release-8t.env.example`。这些命令不会安装或升级驱动、CANN、MindSpore或模型框架。
 
 ```bash
-export TIER=<8t-or-20t>
-export RELEASE_ID=<full-git-commit>
+export TIER=8t  # 20T 改为 20t
+export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
+[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
 export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
 export ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case9"
 git clone https://github.com/zhouxzh/Ascend310B.git "$RELEASE_ROOT"
@@ -98,9 +106,12 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models"
-# 8T请改用configs/release-8t.env.example。
-cp configs/release.env.example .env
+export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/d1e5ed88"
+if [[ "$TIER" == 8t ]]; then
+  cp configs/release-8t.env.example .env
+else
+  cp configs/release.env.example .env
+fi
 # 编辑.env并替换ASCEND_EDGE_CHAT_GATEWAY_API_KEY。
 # 验收报告必须说明锁定模型的获取方式。
 export ASCEND_EDGE_CHAT_MODEL_SOURCE=hf

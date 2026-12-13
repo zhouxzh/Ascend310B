@@ -88,9 +88,9 @@ def load_b1_download_lock(path: Path = DEFAULT_B1_DOWNLOAD_LOCK) -> B1DownloadLo
         raise B1DownloadError("B1 source-download lock source and target are required")
     repository = source.get("repository")
     revision = source.get("revision")
-    if not isinstance(repository, str) or repository != "zhouxzh/ascend310b-llm-om-zoo":
+    if not isinstance(repository, str) or repository != "zhouxzh/Ascend310B-Models":
         raise B1DownloadError("B1 source-download lock repository is invalid")
-    if not isinstance(revision, str) or len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision.lower()):
+    if revision != "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910":
         raise B1DownloadError("B1 source-download lock revision must be a 40-character commit")
     if source.get("mirror") != DEFAULT_HF_MIRROR:
         raise B1DownloadError("B1 source-download lock mirror is invalid")
@@ -161,6 +161,8 @@ def _verify(path: Path, artifact: B1Artifact) -> None:
 
 
 def _url(lock: B1DownloadLock, artifact: B1Artifact) -> str:
+    if artifact.source_path.startswith("contracts/"):
+        return (PROJECT_ROOT / "configs" / artifact.source_path).as_uri()
     repository = quote(lock.repository, safe="/")
     revision = quote(lock.revision, safe="")
     source_path = quote(artifact.source_path, safe="/")

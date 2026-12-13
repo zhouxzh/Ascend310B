@@ -20,7 +20,7 @@ class ReleaseCliAndSurfaceTests(unittest.TestCase):
     def test_acl_verify_command_uses_the_fixed_public_release_lock(self) -> None:
         verified = {
             "source_kind": "verified-local",
-            "source_repository": "zhouxzh/ascend310b-llm-om-zoo",
+            "source_repository": "zhouxzh/Ascend310B-Models",
             "source_revision": "a" * 40,
             "target": {"soc": "Ascend310B4", "tier": "8T"},
             "artifacts": [],
@@ -47,7 +47,13 @@ class ReleaseCliAndSurfaceTests(unittest.TestCase):
         ]
         legacy_identifier = "case" + "9"
         for path in files:
-            self.assertNotIn(legacy_identifier, path.read_text(encoding="utf-8").lower(), path)
+            content = path.read_text(encoding="utf-8").lower()
+            if path == root / "README.md":
+                # 教材规定的板端目录包含案例编号，不属于旧版服务名称。
+                content = content.replace("$release_root/samples/case9", "")
+                for folder in ("assets", "deployments"):
+                    content = content.replace("/documents/ascend310/" + folder + "/case9", "")
+            self.assertNotIn(legacy_identifier, content, path)
 
     def test_release_acceptance_requires_provenance_and_bounded_cleanup(self) -> None:
         root = Path(__file__).resolve().parents[1]

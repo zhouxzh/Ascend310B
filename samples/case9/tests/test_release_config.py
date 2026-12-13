@@ -17,7 +17,7 @@ class ReleaseConfigTests(unittest.TestCase):
         verify_release_lock()
         profile = release_profile()
         self.assertEqual(profile.id, "qwen1.5-0.5b-chat")
-        self.assertEqual(profile.revision, "4d14e384a4b037942bb3f3016665157c8bcb70ea")
+        self.assertEqual(profile.revision, "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910")
         self.assertEqual(profile.board_soc, "Ascend310B1")
         self.assertEqual(profile.board_tier, "20T")
         self.assertEqual(

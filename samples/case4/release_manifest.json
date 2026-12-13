@@ -87,14 +87,14 @@
     "source": "deployment environment"
   },
   "model_publication": {
-    "repository": "zhouxzh/ascend310-palmprint",
-    "repository_url": "https://huggingface.co/zhouxzh/ascend310-palmprint",
-    "verified_assets_revision": "a165ece2c6d980ec8a8799f73a95d858fd9a3aa5",
-    "verified_commit_url": "https://huggingface.co/zhouxzh/ascend310-palmprint/commit/a165ece2c6d980ec8a8799f73a95d858fd9a3aa5",
-    "manifest_path": "catalogs/model-hub-manifest.json",
-    "file_count": 202,
-    "total_bytes": 4861838131,
-    "verification": "154 LFS SHA-256 checks + 48 small-file SHA-256 checks; 0 issues",
-    "scope": "all files under samples/case4/models; no templates or captures"
+    "repository": "zhouxzh/Ascend310B-Models",
+    "repository_url": "https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04",
+    "verified_assets_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+    "verified_commit_url": "https://huggingface.co/zhouxzh/Ascend310B-Models/commit/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+    "manifest_path": "cases/case04/manifest.json",
+    "file_count": 160,
+    "total_bytes": 3606238723,
+    "verification": "160 model files checked against pinned manifest and SHA256SUMS",
+    "scope": "55 ONNX, 50 OM for 8T, 55 OM for 20T"
   }
 }

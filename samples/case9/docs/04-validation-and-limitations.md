@@ -156,7 +156,7 @@ MindSpore后端还接受可选的`ASCEND_EDGE_CHAT_MAX_DEVICE_MEMORY`；设置�
 
 测试服务仅监听回环地址的`8084`端口，并在请求后停止。对于一块B4板卡上的一个转换器、描述符、PyACL、短生成和API序列，这是`observed-pass`。它不是性能、长生成、中文质量或稳定性结果。
 
-上述转换属于开发证据，因为其源代码包和工作树并未公开。正式发布路径现在从公共Hugging Face仓库`zhouxzh/ascend310b-llm-om-zoo`的修订版本`0f516070e1c0566e3c652d43c488cd3cfbad89a3`下载九个锁定产物。基础检查点`Qwen/Qwen2.5-0.5B-Instruct`已在修订版本`7ae557604adf67be50417f59c2c2f167def9a775`上独立验证。
+上述转换属于开发证据，因为其源代码包和工作树并未公开。当时从旧模型仓库的修订版本`0f516070e1c0566e3c652d43c488cd3cfbad89a3`下载九个锁定产物。基础检查点`Qwen/Qwen2.5-0.5B-Instruct`已在修订版本`7ae557604adf67be50417f59c2c2f167def9a775`上独立验证。
 
 公开B4 OM为1,266,010,586字节，SHA-256为`f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8`。第二次8T运行验证了全部九个公共产物及其推导出的schema-2锁，然后执行了完整的固定链路`7865 -> 7861 -> 8084`：未授权的网关访问返回401；`/v1/models`只暴露`ascend-edge-chat`；网关JSON和SSE完成；浏览器`/api/chat`完成；模型切换请求返回409。ACL健康状态报告`ready=true`、`healthy=true`、`launch_policy=PASS`和`descriptor_validated=true`。停止启动器后释放了全部三个端口和ACL进程的NPU内存。
 

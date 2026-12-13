@@ -16,23 +16,15 @@
 
 ## 从 Hugging Face 下载 ONNX
 
-在开发板的 `samples/case1` 目录运行以下命令。固定提交来自第三方镜像，文件摘要已在板端验证。任一下载或校验失败时，停止转换。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case1`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case01)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-set -e
-mkdir -p models
-test ! -e models/det_500m.onnx
-test ! -e models/w600k_mbf.onnx
-base=https://hf-mirror.com/deepghs/insightface/resolve/4e1f33d3fe0e50a0945f3a53ab94ae8977ae7ddb/buffalo_s
-curl -fL "$base/det_500m.onnx" -o models/det_500m.onnx.part
-curl -fL "$base/w600k_mbf.onnx" -o models/w600k_mbf.onnx.part
-sha256sum -c <<'EOF'
-5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a  models/det_500m.onnx.part
-9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f  models/w600k_mbf.onnx.part
-EOF
-mv -n models/det_500m.onnx.part models/det_500m.onnx
-mv -n models/w600k_mbf.onnx.part models/w600k_mbf.onnx
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 1 --tier "$TIER" --output models
+python ../download_case_models.py --case 1 --tier "$TIER" --output models --check
 ```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
 已有同名 ONNX 时，先核对其摘要。这些预训练权重适用于非商业研究，相关限制见 [InsightFace 上游条款](https://github.com/deepinsight/insightface#license)。
 

@@ -23,8 +23,8 @@ Ascend Edge Chat使用语义化版本。补丁版本修复实现缺陷，不改�
 python -m compileall -q ascend_edge_chat
 python -m pytest -q tests
 python -m ascend_edge_chat --version
-python -m ascend_edge_chat verify --data-dir <verified-20t-model-directory>
-python -m ascend_edge_chat acl verify --data-dir <verified-8t-data-directory>
+python -m ascend_edge_chat verify --data-dir "${MODEL_DIR_20T:?请先指定已下载的20T模型目录}"
+python -m ascend_edge_chat acl verify --data-dir "${MODEL_DIR_8T:?请先指定已下载的8T静态KV数据目录}"
 git diff --check
 ```
 

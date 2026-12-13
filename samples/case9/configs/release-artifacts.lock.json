@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Ascend Edge Chat",
   "profile": "qwen1.5-0.5b-chat",
-  "revision": "4d14e384a4b037942bb3f3016665157c8bcb70ea",
+  "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
   "license": "Tongyi Qianwen Research License Agreement",
   "license_url": "https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat/blob/4d14e384a4b037942bb3f3016665157c8bcb70ea/LICENSE",
   "target": {

@@ -22,8 +22,8 @@ from urllib.request import Request, urlopen
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STATIC_RELEASE_LOCK = PROJECT_ROOT / "configs" / "release-8t-static-kv.lock.json"
 DEFAULT_HF_MIRROR = "https://hf-mirror.com"
-SOURCE_REPOSITORY = "zhouxzh/ascend310b-llm-om-zoo"
-SOURCE_REVISION = "0f516070e1c0566e3c652d43c488cd3cfbad89a3"
+SOURCE_REPOSITORY = "zhouxzh/Ascend310B-Models"
+SOURCE_REVISION = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910"
 BASE_MODEL_REPOSITORY = "Qwen/Qwen2.5-0.5B-Instruct"
 BASE_MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 TARGET = {"soc": "Ascend310B4", "tier": "8T", "cann": "8.0.0", "python": "3.9.25"}
@@ -375,6 +375,8 @@ def _fixed_mirror_url(artifact: StaticReleaseArtifact, mirror: str) -> str:
     endpoint = urlsplit(mirror)
     if endpoint.scheme != "https" or endpoint.netloc != "hf-mirror.com" or endpoint.path not in {"", "/"}:
         raise StaticReleaseError("static release mirror must be exactly https://hf-mirror.com")
+    if artifact.source_path.startswith("contracts/"):
+        return (PROJECT_ROOT / "configs" / artifact.source_path).as_uri()
     quoted_path = quote(artifact.source_path, safe="/")
     path = "/%s/resolve/%s/%s" % (SOURCE_REPOSITORY, SOURCE_REVISION, quoted_path)
     return urlunsplit((endpoint.scheme, endpoint.netloc, path, "download=true", ""))

@@ -228,6 +228,20 @@ Control 模型覆盖巴松、单簧管、长笛、口风琴、萨克斯、西塔
 
 ## 模型转换与 Ascend 部署 {#src-experiment-case3-model-deployment}
 
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 3 --tier "$TIER" --output models
+python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+```
+
+Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+脚本按三条演奏链路恢复子目录。20T 启动前设置 `export CASE3_MODEL_SOC=Ascend310B1`。
+
 ### 两类模型来源 {#src-experiment-case3-model-download}
 
 三套网络进入 Ascend 部署链之前具有两种不同来源，不能将其笼统表述为同一种“模型下载”过程。
@@ -678,7 +692,7 @@ Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏�
 [ref-piano-ddsp]: https://github.com/lrenault/ddsp-piano "DDSP-Piano upstream repository"
 [ref-piano-pytorch]: https://github.com/zhouxzh/piano-ddsp-pytorch/tree/main "Piano-DDSP PyTorch training and ONNX export"
 [ref-maestro]: https://magenta.withgoogle.com/datasets/maestro "MAESTRO paired piano audio and MIDI dataset"
-[ref-hf-models]: https://huggingface.co/zhouxzh/piano-ddsp-ascend310 "Piano-DDSP model repository"
+[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03 "Piano-DDSP model repository"
 [ref-onnx]: https://onnx.ai/onnx/ "ONNX official documentation"
 [ref-ascend]: https://www.hiascend.com/document "Ascend CANN official documentation"
 [ref-orange-pi]: https://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-AIpro%288-12t%29.html "Orange Pi AIpro product page"

@@ -1,28 +1,18 @@
-"""Prepare, publish, and verify Ascend OM assets on Hugging Face.
-
-This tool deliberately has no implicit download, delete, or model activation
-behavior.  The ``manifest`` command only hashes local files.  ``upload``
-uploads exactly the paths listed in that manifest and refuses to overwrite a
-remote file whose digest differs.  ``verify`` downloads each listed file to a
-temporary directory and checks its byte count and SHA-256 against the manifest.
-
-The Hugging Face client is an optional dependency.  Keep this module usable in
-the board lock without installing it unless an operator explicitly wants to
-publish or verify a Hub repository.
-"""
-
+"""为教材掌纹识别模型生成分板清单、上传并核验。默认只做本地检查。"""
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
 import sys
-import tempfile
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from publish_case_models import (
+    REPO, SOC, PublishError as AssetError, check_local, digest as _sha256,
+    hub_api, missing_files, publish, snapshot,
+)
 
 DEFAULT_FILES = (
     "palm_ccnet__8t__cann8.0.0__mixed_fp16.om",
@@ -32,7 +22,13 @@ DEFAULT_FILES = (
     "compnet_xjtu_flash_200__8t__cann8.0.0__mixed_fp16.om",
     "compnet_xjtu_natural_200__8t__cann8.0.0__mixed_fp16.om",
 )
-DEFAULT_HUB_PREFIX = "models/om"
+DEFAULT_HUB_PREFIX = "cases/case04/om"
+FILES = {
+    "8T": DEFAULT_FILES,
+    "20T": ("ccnet_20t_cann8.0_mixed_fp16.om",) + tuple(
+        name.replace("__8t__", "__20t__") for name in DEFAULT_FILES[1:]
+    ),
+}
 SHA256_LENGTH = 64
 
 MODEL_METADATA: Dict[str, Dict[str, Any]] = {
@@ -81,18 +77,6 @@ MODEL_METADATA: Dict[str, Dict[str, Any]] = {
 }
 
 
-class AssetError(RuntimeError):
-    """Raised when an asset or remote repository fails a release check."""
-
-
-def _sha256(path: Path, chunk_size: int = 1024 * 1024) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(chunk_size), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _relative_name(path: str) -> str:
     """Return a safe basename and reject path traversal in user manifests."""
     candidate = Path(path)
@@ -108,8 +92,18 @@ def _load_manifest(path: Path) -> dict[str, Any]:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise AssetError(f"cannot read manifest {path}: {exc}") from exc
+    _validate_manifest(payload)
+    return payload
+
+
+def _validate_manifest(payload):
     if not isinstance(payload, dict):
         raise AssetError("manifest root must be an object")
+    hardware = payload.get("hardware")
+    tier = hardware.get("compute_tier") if isinstance(hardware, dict) else None
+    if (payload.get("repo_id") != REPO or tier not in SOC or
+            hardware.get("soc") != SOC[tier] or hardware.get("cann") != "8.0.0"):
+        raise AssetError("仓库、算力、芯片或 CANN 版本不匹配")
     assets = payload.get("assets")
     if not isinstance(assets, list) or not assets:
         raise AssetError("manifest.assets must be a non-empty list")
@@ -132,11 +126,10 @@ def _load_manifest(path: Path) -> dict[str, Any]:
         if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
             raise AssetError(f"{name}: bytes must be a positive integer")
         hub_path = item.get("hub_path")
-        if not isinstance(hub_path, str) or not hub_path.startswith(f"{DEFAULT_HUB_PREFIX}/"):
-            raise AssetError(f"{name}: hub_path must be below {DEFAULT_HUB_PREFIX}/")
-        if Path(hub_path).name != name:
-            raise AssetError(f"{name}: hub_path basename does not match filename")
-    return payload
+        if name not in FILES[tier] or hub_path != f"{DEFAULT_HUB_PREFIX}/{tier}/{name}":
+            raise AssetError(f"{name}: invalid hub_path for {tier}")
+    if seen != set(FILES[tier]):
+        raise AssetError("分板文件清单不完整")
 
 
 def _iter_assets(manifest: Mapping[str, Any]) -> Iterable[Mapping[str, Any]]:
@@ -171,6 +164,7 @@ def make_manifest(
     *,
     repo_id: str,
     release_id: str,
+    tier: str = "8T",
     redistribution: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Any]:
     """Hash the six expected OM files without copying them into the repo."""
@@ -179,18 +173,20 @@ def make_manifest(
         raise AssetError(f"input directory does not exist: {input_dir}")
     redistribution = redistribution or {}
     assets: list[dict[str, Any]] = []
-    for filename in DEFAULT_FILES:
+    if repo_id != REPO or tier not in FILES:
+        raise AssetError("未知仓库或算力")
+    for template, filename in zip(DEFAULT_FILES, FILES[tier]):
         path = input_dir / filename
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             raise AssetError(f"missing OM asset: {path}")
         assets.append(
             {
                 "filename": filename,
-                "hub_path": f"{DEFAULT_HUB_PREFIX}/{filename}",
+                "hub_path": f"{DEFAULT_HUB_PREFIX}/{tier}/{filename}",
                 "bytes": path.stat().st_size,
                 "sha256": _sha256(path),
                 "redistribution_status": redistribution.get(filename, "review_required"),
-                **MODEL_METADATA[filename],
+                **MODEL_METADATA[template],
             }
         )
     return {
@@ -198,8 +194,8 @@ def make_manifest(
         "repo_id": repo_id,
         "release_id": release_id,
         "hardware": {
-            "soc": "Ascend310B4",
-            "compute_tier": "8T",
+            "soc": SOC[tier],
+            "compute_tier": tier,
             "cann": "8.0.0",
         },
         "contract": {
@@ -209,7 +205,7 @@ def make_manifest(
         },
         "assets": assets,
         "excluded": [
-            "FP32 origin OM: ATC MaxPoolV3 DT_FLOAT unsupported on Ascend 310B4/CANN 8.0.0",
+            "FP32 origin OM",
             "legacy compnet_static_gabor__8t__cann8.0.0__mixed_fp16.om",
             "checkpoints, ONNX files, datasets, templates, reports, and real biometric images",
         ],
@@ -217,119 +213,33 @@ def make_manifest(
 
 
 def validate_local_assets(input_dir: Path, manifest: Mapping[str, Any]) -> None:
-    input_dir = input_dir.resolve()
+    _validate_manifest(manifest)
     for item in _iter_assets(manifest):
-        filename = _relative_name(str(item["filename"]))
-        path = input_dir / filename
-        if not path.is_file():
-            raise AssetError(f"missing local asset: {path}")
-        expected_size = int(item["bytes"])
-        actual_size = path.stat().st_size
-        actual_hash = _sha256(path)
-        expected_hash = str(item["sha256"]).lower()
-        if actual_size != expected_size or actual_hash != expected_hash:
-            raise AssetError(
-                f"{filename}: bytes {actual_size} != {expected_size}; "
-                f"SHA-256 {actual_hash} != {expected_hash}"
-            )
+        check_local(input_dir.resolve() / item["filename"], item)
 
 
-def _hub_api(endpoint: Optional[str] = None) -> Any:
-    try:
-        from huggingface_hub import HfApi
-    except ImportError as exc:
-        raise AssetError(
-            "huggingface_hub is required for upload/verify; install it explicitly "
-            "in the operator environment"
-        ) from exc
-    kwargs: dict[str, Any] = {}
-    configured_endpoint = endpoint or os.environ.get("HF_ENDPOINT") or os.environ.get("PALMPRINT_HF_ENDPOINT")
-    if configured_endpoint:
-        kwargs["endpoint"] = configured_endpoint.rstrip("/")
-    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_TOKEN")
-    if token:
-        kwargs["token"] = token
-    return HfApi(**kwargs)
+def verify_remote(repo_id, manifest, revision=None, endpoint=None):
+    _validate_manifest(manifest)
+    if repo_id != REPO:
+        raise AssetError("仓库不匹配")
+    api = hub_api(endpoint)
+    resolved, files = snapshot(api, revision)
+    if missing_files(api, manifest["assets"], resolved, files):
+        raise AssetError("远端缺少清单文件")
+    return resolved
 
 
-def _remote_file_hash(api: Any, repo_id: str, hub_path: str, revision: Optional[str]) -> Tuple[int, str]:
-    """Download one remote file into a temp directory and hash it."""
-    from huggingface_hub import hf_hub_download
-
-    kwargs: dict[str, Any] = {"repo_id": repo_id, "filename": hub_path, "repo_type": "model"}
-    if revision:
-        kwargs["revision"] = revision
-    token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_TOKEN")
-    if token:
-        kwargs["token"] = token
-    temp_root = Path(tempfile.mkdtemp(prefix="hf-om-verify-"))
-    try:
-        downloaded = Path(hf_hub_download(local_dir=str(temp_root), **kwargs))
-        return downloaded.stat().st_size, _sha256(downloaded)
-    finally:
-        shutil.rmtree(temp_root, ignore_errors=True)
-
-
-def verify_remote(repo_id: str, manifest: Mapping[str, Any], revision: Optional[str] = None) -> str:
-    api = _hub_api()
-    info = api.model_info(repo_id, revision=revision)
-    resolved_revision = getattr(info, "sha", None) or revision or "main"
-    for item in _iter_assets(manifest):
-        hub_path = str(item["hub_path"])
-        expected_size = int(item["bytes"])
-        expected_hash = str(item["sha256"]).lower()
-        actual_size, actual_hash = _remote_file_hash(api, repo_id, hub_path, resolved_revision)
-        if actual_size != expected_size or actual_hash != expected_hash:
-            raise AssetError(
-                f"remote {hub_path}: {actual_size}/{actual_hash} != "
-                f"{expected_size}/{expected_hash}"
-            )
-        print(f"verified {hub_path} {actual_size} {actual_hash}")
-    return str(resolved_revision)
-
-
-def upload(repo_id: str, input_dir: Path, manifest: Mapping[str, Any], commit_message: str) -> str:
-    _check_license(manifest)
+def upload(repo_id, input_dir, manifest, commit_message, *, dry_run=False, endpoint=None):
+    if repo_id != REPO:
+        raise AssetError("仓库不匹配")
     validate_local_assets(input_dir, manifest)
-    api = _hub_api()
-    api.create_repo(repo_id=repo_id, repo_type="model", private=False, exist_ok=True)
-
-    existing = set(api.list_repo_files(repo_id=repo_id, repo_type="model"))
-    operations: list[tuple[Path, str]] = []
-    for item in _iter_assets(manifest):
-        filename = _relative_name(str(item["filename"]))
-        hub_path = str(item["hub_path"])
-        local_path = input_dir.resolve() / filename
-        if hub_path in existing:
-            remote_size, remote_hash = _remote_file_hash(api, repo_id, hub_path, None)
-            if remote_size != int(item["bytes"]) or remote_hash != str(item["sha256"]).lower():
-                raise AssetError(
-                    f"refusing to overwrite existing remote file with different hash: {hub_path}"
-                )
-            print(f"unchanged {hub_path} {remote_hash}")
-            continue
-        operations.append((local_path, hub_path))
-
-    if operations:
-        # upload_file creates/updates only the listed paths; it never deletes
-        # files that are already in the repository.
-        try:
-            from huggingface_hub import CommitOperationAdd
-        except ImportError as exc:  # pragma: no cover - guarded by _hub_api
-            raise AssetError("huggingface_hub does not expose CommitOperationAdd") from exc
-        commit = api.create_commit(
-            repo_id=repo_id,
-            repo_type="model",
-            operations=[
-                CommitOperationAdd(path_in_repo=hub_path, path_or_fileobj=str(local_path))
-                for local_path, hub_path in operations
-            ],
-            commit_message=commit_message,
-        )
-        revision = getattr(commit, "oid", None) or getattr(commit, "commit_hash", None)
-    else:
-        revision = None
-    return verify_remote(repo_id, manifest, revision=revision)
+    rows = [dict(item, local=input_dir.resolve() / item["filename"]) for item in manifest["assets"]]
+    if dry_run:
+        for item in rows:
+            print(item["hub_path"], item["sha256"])
+        return None
+    _check_license(manifest)
+    return publish(hub_api(endpoint), rows, commit_message)
 
 
 def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
@@ -344,7 +254,8 @@ def _parser() -> argparse.ArgumentParser:
     manifest_parser = subparsers.add_parser("manifest", help="hash local OM files")
     manifest_parser.add_argument("--input-dir", type=Path, required=True)
     manifest_parser.add_argument("--output", type=Path, required=True)
-    manifest_parser.add_argument("--repo-id", default="zhouxzh/ascend310-palmprint")
+    manifest_parser.add_argument("--repo-id", choices=[REPO], default=REPO)
+    manifest_parser.add_argument("--tier", choices=SOC, type=str.upper, required=True)
     manifest_parser.add_argument("--release-id", default="1.0.0")
     manifest_parser.add_argument(
         "--approve", action="append", default=[], metavar="FILENAME",
@@ -352,14 +263,17 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     upload_parser = subparsers.add_parser("upload", help="upload approved files, then verify")
-    upload_parser.add_argument("--repo-id", default="zhouxzh/ascend310-palmprint")
+    upload_parser.add_argument("--repo-id", choices=[REPO], default=REPO)
     upload_parser.add_argument("--input-dir", type=Path, required=True)
     upload_parser.add_argument("--manifest", type=Path, required=True)
-    upload_parser.add_argument("--commit-message", default="Publish verified Ascend 310B4 mixed-FP16 OM assets")
+    upload_parser.add_argument("--commit-message", default="Publish verified palmprint OM assets")
     upload_parser.add_argument("--endpoint", default=None)
+    mode = upload_parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--apply", action="store_true", help="实际提交，默认仅核查")
 
     verify_parser = subparsers.add_parser("verify", help="download and verify remote files")
-    verify_parser.add_argument("--repo-id", default="zhouxzh/ascend310-palmprint")
+    verify_parser.add_argument("--repo-id", choices=[REPO], default=REPO)
     verify_parser.add_argument("--manifest", type=Path, required=True)
     verify_parser.add_argument("--revision", default=None)
     verify_parser.add_argument("--endpoint", default=None)
@@ -371,9 +285,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         if arguments.command == "manifest":
             approved = {_relative_name(name) for name in arguments.approve}
+            if not approved.issubset(FILES[arguments.tier]):
+                raise AssetError("批准名单含其他档位或未知文件")
             payload = make_manifest(
                 arguments.input_dir,
                 repo_id=arguments.repo_id,
+                tier=arguments.tier,
                 release_id=arguments.release_id,
                 redistribution={name: "approved" for name in approved},
             )
@@ -384,15 +301,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
         manifest = _load_manifest(arguments.manifest)
         if arguments.command == "upload":
-            if arguments.endpoint:
-                os.environ["HF_ENDPOINT"] = arguments.endpoint.rstrip("/")
-            revision = upload(arguments.repo_id, arguments.input_dir, manifest, arguments.commit_message)
+            revision = upload(arguments.repo_id, arguments.input_dir, manifest, arguments.commit_message,
+                              dry_run=arguments.dry_run or not arguments.apply, endpoint=arguments.endpoint)
+            if revision is None:
+                return 0
             print(f"uploaded and verified {arguments.repo_id}@{revision}")
             return 0
         if arguments.command == "verify":
-            if arguments.endpoint:
-                os.environ["HF_ENDPOINT"] = arguments.endpoint.rstrip("/")
-            revision = verify_remote(arguments.repo_id, manifest, arguments.revision)
+            revision = verify_remote(arguments.repo_id, manifest, arguments.revision, arguments.endpoint)
             print(f"verified {arguments.repo_id}@{revision}")
             return 0
         raise AssetError(f"unknown command: {arguments.command}")

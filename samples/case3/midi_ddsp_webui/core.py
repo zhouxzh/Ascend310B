@@ -218,6 +218,8 @@ def _load_ddsp_vst_metadata(instrument: str) -> dict[str, float]:
 
 def _load_midi_ddsp_bundle(path: Path) -> dict[str, object]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1" and data.get("soc_version") != "Ascend310B1":
+        raise ValueError(f"Expected an Ascend310B1 MIDI-DDSP bundle: {path}")
     schema_version = int(data.get("schema_version", 0))
     if schema_version not in {1, 2, 3}:
         raise ValueError(f"Unsupported MIDI-DDSP bundle schema: {path}")

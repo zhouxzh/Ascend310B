@@ -9,7 +9,7 @@ from ascend_edge_chat.static_kv.b1_store import B1DownloadError, load_b1_downloa
 
 
 class B1StoreTests(unittest.TestCase):
-    def _document(self, *, revision: str = "a" * 40) -> dict[str, object]:
+    def _document(self, *, revision: str = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910") -> dict[str, object]:
         entries = []
         names = (
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",
@@ -30,7 +30,7 @@ class B1StoreTests(unittest.TestCase):
             "candidate_id": "qwen2.5-0.5b-instruct-static-kv-1024-b1-offline",
             "release_status": "experimental-machine",
             "source": {
-                "repository": "zhouxzh/ascend310b-llm-om-zoo",
+                "repository": "zhouxzh/Ascend310B-Models",
                 "revision": revision,
                 "mirror": "https://hf-mirror.com",
             },
@@ -54,7 +54,7 @@ class B1StoreTests(unittest.TestCase):
             path = Path(directory) / "b1.json"
             path.write_text(json.dumps(self._document()), encoding="utf-8")
             lock = load_b1_download_lock(path)
-        self.assertEqual(lock.revision, "a" * 40)
+        self.assertEqual(lock.revision, "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910")
         self.assertEqual(len(lock.artifacts), 9)
         self.assertEqual({artifact.name for artifact in lock.artifacts}, {
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",

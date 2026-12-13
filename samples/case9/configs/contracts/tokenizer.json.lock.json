@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "artifact": "tokenizer.json",
+  "bytes": 7031645,
+  "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "recorded_at_utc": "2026-08-29T01:56:29.471532+00:00",
+  "source": "sync_qwen25_repro_bundle.sh"
+}

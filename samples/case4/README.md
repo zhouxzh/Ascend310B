@@ -147,7 +147,8 @@ rsync -a --protect-args \
 ```bash
 cd "$RELEASE_ROOT"
 export PALMPRINT_ROOT="$RELEASE_ROOT"
-export PALMPRINT_MODEL_ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/$TIER/<verified-asset-id>"
+# 已将模型下载到当前发行目录的 models/，使用本版随附的 registry.json。
+export PALMPRINT_MODEL_ASSET_ROOT="$RELEASE_ROOT"
 python -m palmprint_workbench.tools.verify_assets --model ccnet --strict
 export PALMPRINT_PROFILE=test
 unset PALMPRINT_TEMPLATE_KEY_FILE
@@ -235,7 +236,17 @@ python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
 python -m palmprint_workbench.tools.verify_assets --strict
 ```
 
-`zhouxzh/ascend310-palmprint`的`models/single-palm-v001/`历史归档包含PicoDet ONNX、20T OM和评测证据，固定revision为`851fcb862e61970838fda639503c772a962910ff`，稳定tag为`case4-single-palm-v001-20261123`。该仓库只作为用户自行管理的外部资产位置；本源码版本不包含上传凭据，也不把远程可下载性当作上游再分发授权。按人工评测结论，当前程序保留8个letterbox检测器，其中新增NanoDet仅供人工测试，数值与任务质量限制见[模型目录](docs/07-models-data-and-training.md)，direct-stretch检测器已从源码清单、转换输入和运行矩阵中删除。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 4 --tier "$TIER" --output models
+python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+按人工评测结论，当前程序保留8个letterbox检测器，其中新增NanoDet仅供人工测试，数值与任务质量限制见[模型目录](docs/07-models-data-and-training.md)，direct-stretch检测器已从源码清单、转换输入和运行矩阵中删除。
 
 五个 CompNet 的分档OM路径、字节数、SHA-256、许可证和`validation_pending=true`状态以`candidate_manifest.json`及对应板端资产清单为准；`om_manifest.json`保留早期CCNet-only发布快照，不能替代当前双档运行时合同。下载和文件哈希通过只说明技术可运行，不说明稳定性、数值一致性或数据集质量已通过。
 

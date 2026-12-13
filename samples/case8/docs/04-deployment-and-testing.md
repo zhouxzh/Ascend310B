@@ -39,30 +39,30 @@ Atlas 验证中，缺少这一步会出现首帧等待超时。`/dev/video0` 是
 
 ## 📦 获取源码和模型
 
-发布测试从固定 GitHub commit 获取源码，从固定 Hugging Face revision 获取模型；不要把整个用户目录或作者本地模型复制到开发板：
+请使用包含统一下载脚本的固定 GitHub 提交。
+
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case08)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-git clone https://github.com/zhouxzh/Ascend310B.git \
-  "$HOME/Ascend310-case-run/case8/src"
-git -C "$HOME/Ascend310-case-run/case8/src" checkout --detach <commit-sha>
-cd "$HOME/Ascend310-case-run/case8/src/samples/case8"
-export HF_ENDPOINT=https://hf-mirror.com
-hf download <owner>/<case8-model-repo> \
-  --revision <revision-sha> \
-  --local-dir weights
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 8 --tier "$TIER" --output models
+python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
 ```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+每档下载四个模型及配套标签和元数据。确认 16 个文件均显示 `OK` 后，可直接进行 OM 推理。
 
 模型权重、数据集和运行报告不进入 Git；下载后记录 repo、revision、文件大小、SHA-256 和许可证。离线包只能是明确标注的 `offline-bundle`，不能把本地 `.pt`、ONNX 或 OM 的 `scp`/`rsync` 当作在线 HF 下载证据。
 
 ## 🧪 激活板端环境
 
 ```bash
-ssh HwHiAiUser@192.168.1.100
+# 继续在板端的 samples/case8 目录操作
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/case8
 ```
 
 如果板端使用其他已配置的 conda 环境，只替换 `conda activate`，不要跳过

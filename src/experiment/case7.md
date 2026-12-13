@@ -912,23 +912,22 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 已有课堂相册的同学可以跳过本节。自己搭建相册时，先确认板上已有 `ascend` 环境、CANN 8.0.0 和相册依赖。模型包只包含推理所需的文件和相关说明，程序从 GitHub 单独取得。使用前请阅读包内的 `NOTICE.txt` 和许可文件，MobileCLIP 衍生模型仅供非商业科学研究与学术开发。
 
-**第一步，按芯片下载。** 在板上运行 `npu-smi info`，读取芯片型号。下面的链接都固定到同一次发布，每块板只需下载对应的一个目录，约 1.03 GB。
+**第一步，确认算力。** 运行 `npu-smi info`。310B4 选择 8T，310B1 选择 20T。
 
-- 看到 `310B4`，选 [8T 原生模型包](https://huggingface.co/zhouxzh/smart-album-ascend310/tree/39aca8ac556fcf4232a4d4222b97c58680239e06/8t-ascend310b4-v1.0.0)。
-- 看到 `310B1`，选 [20T 原生模型包](https://huggingface.co/zhouxzh/smart-album-ascend310/tree/39aca8ac556fcf4232a4d4222b97c58680239e06/20t-ascend310b1-v1.0.0)。
+**第二步，下载并复核。** 请 ChatGPT 或 DSH 在新目录执行下列步骤。
 
-用 ChatGPT 时，把所选链接和下面的要求一起发给它，检查生成的命令后在板上执行。使用有板端执行权限的 DSH 时，可以让它先核对目录，再执行下载和校验。
-
-> 请从 Hugging Face 的 `zhouxzh/smart-album-ascend310` 下载我选中的目录，固定提交 `39aca8ac556fcf4232a4d4222b97c58680239e06`（标签 `case7-native-v1.0.0`）。优先用 `https://hf-mirror.com`。把目录内容放在 `/home/HwHiAiUser/Documents/Ascend310/assets/case7/<板型>/native-v1.0.0/`，板型填 `8t` 或 `20t`。保留子目录结构。若目标目录已存在，先停下核对，不能覆盖。
-
-**第二步，校验文件。** 进入刚才的目录，应能同时看到 `SHA256SUMS`、`manifest.json` 和 `models/`。先用[固定版本的总清单](https://huggingface.co/zhouxzh/smart-album-ascend310/raw/39aca8ac556fcf4232a4d4222b97c58680239e06/SHA256SUMS)核对所选包的清单摘要，再检查包内文件。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case07)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-sha256sum SHA256SUMS
-sha256sum -c SHA256SUMS
+TIER=8T  # 20T 开发板改为 20T
+ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/d1e5ed88"
+python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
+python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
 ```
 
-第一行输出的 64 位摘要要与总清单中对应板型的那一行完全相同。第二条命令应显示 21 项 `OK`。若出现 `FAILED` 或文件缺失，重新下载对应文件并复核。不要只取五个 OM，程序还会核对五个 ONNX、两个分词文件和模型登记表。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+确认 20 项均显示 `OK`，包括 5 个 ONNX、5 个 OM、两个分词文件、登记表和许可说明。
 
 **第三步，部署并试搜。** 从 [GitHub 固定提交](https://github.com/zhouxzh/Ascend310B/tree/9b7f87594a0bbbc9cd996572abbfe99a1052a860/samples/case7)取得程序。继续让助手按下面的要求操作。完整命令见[部署手册](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/01-deployment-and-operation.md)。
 

@@ -90,49 +90,21 @@ Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `base`。部署脚本�
 
 ### 已发布模型下载
 
-Piano-DDSP、DDSP-VST 和 MIDI-DDSP 的 ONNX/OM 都从
-`zhouxzh/piano-ddsp-ascend310` 已发布 release 获取，不在 case3 重新导出。下载器先读取
-固定 revision 的 `SHA256SUMS`，再断点下载并逐项校验：
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-# 默认是锁定的 Piano-DDSP release。
-python tools/download_model_release.py
-
-# DDSP-VST 或 MIDI-DDSP 使用发布清单中固定的 revision、目录和 manifest SHA256。
-python tools/download_model_release.py \
-  --revision <immutable-release> --release-dir <published-directory> \
-  --target-dir models/<family> --manifest-sha256 <sha256-of-SHA256SUMS>
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 3 --tier "$TIER" --output models
+python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
 ```
 
-下载报告会保存解析后的提交 SHA。不要用移动的分支名替代发布 revision，也不要让部署脚本
-依赖本地 `.tflite`、checkpoint 或旧 ONNX 文件。
+Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
 
-完整 Ascend 310B runtime overlay 使用固定 tag `case3-runtime-v1.0.1`：
-
-```bash
-hf download zhouxzh/piano-ddsp-ascend310 \
-  --repo-type model \
-  --revision case3-runtime-v1.0.1 \
-  --include "ascend310b4-runtime-v1.0.1/*" \
-  --local-dir artifacts/case3-runtime
-
-cd artifacts/case3-runtime/ascend310b4-runtime-v1.0.1
-sha256sum -c SHA256SUMS
-```
-
-该 tag 固定到 commit `bd04b503920860896fbbf504993046ea099b45f8`，包含
-Piano-DDSP、MIDI-DDSP 和 DDSP-VST 的运行 OM、metadata、校验清单、许可证和验证证据。
-GitHub Actions run `39926902169` 已从官方 Hugging Face 冷下载并验证 166 个文件。
-HF 仓库只保留 `main` branch 和该唯一 runtime tag；Piano source 固定到 commit
-`c41911aa7de454aeacf0b3edbb2d06a0801fb3ff`，不再占用额外 tag。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
 ### Piano-DDSP 模型与板端转换
 
-开发电脑下载固定发布版本：
-
-```bash
-python tools/download_model_release.py
-```
+仅转换 ONNX 时，给上述两条命令都加上 `--format onnx`。
 
 仅在 Ascend 310B 板端激活已有环境后转换；脚本在非 ARM/无 ATC 环境会直接拒绝：
 

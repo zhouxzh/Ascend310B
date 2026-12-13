@@ -2,6 +2,10 @@
 
 本文记录Ascend310B4/8T单独锁定的PyACL/静态KV后端。在Ascend310B4/8T和Ascend310B1/20T上，默认Case9聊天程序均使用共享MindSpore工作进程和Qwen1.5-0.5B模型。静态KV是一种替代推理实现，具有自己的ONNX转OM制品、tokenizer、张量契约、序列化KV缓存执行、输出限制和验收证据；其结果不会替代或继承MindSpore证据。
 
+## 教材模型下载来源
+
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。MindSpore 从 `cases/case09/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
+
 ## 发布标识
 
 | 项目 | 固定值 |
@@ -10,8 +14,8 @@
 | CANN | `8.0.0` |
 | Python | `3.9.25`、`cpython-39-aarch64-linux-gnu` |
 | 运行时 | 原生PyACL，无CPU或云端回退 |
-| 公共模型制品仓库 | `zhouxzh/ascend310b-llm-om-zoo` |
-| 制品修订 | `0f516070e1c0566e3c652d43c488cd3cfbad89a3` |
+| 公共模型制品仓库 | `zhouxzh/Ascend310B-Models` |
+| 制品修订 | `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910` |
 | 基础模型 | `Qwen/Qwen2.5-0.5B-Instruct` |
 | 基础模型修订 | `7ae557604adf67be50417f59c2c2f167def9a775` |
 | 许可证 | Apache-2.0 |

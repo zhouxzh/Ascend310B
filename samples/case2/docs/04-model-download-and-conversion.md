@@ -2,18 +2,17 @@
 
 ## 下载
 
-`scripts/download_models.py` 默认使用 `hf-mirror.com`：
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case02)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-python scripts/download_models.py
-python scripts/download_models.py --onnx
-python scripts/download_models.py --om
-python scripts/download_models.py --all
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 2 --tier "$TIER" --output models
+python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
 ```
 
-默认下载 `ssd320_mobilenetv3_large_100.onnx`；`--repo`/`--endpoint` 可指定其他 HF 镜像。脚本会枚举仓库 siblings、匹配 SSD 文件名，并把部分旧名称映射到 `ssd300_`/`ssd320_`。
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-当前下载器只做 HTTP 下载和文件名映射，没有内置 SHA-256 验证。使用发布资产前必须按仓库模型 manifest 或外部记录补充校验。
+也可用 `python scripts/download_models.py --tier "$TIER" --om` 只取 OM。8T 的对照模型位于 `models/SSDLite320/`，主线模型位于 `models/`。
 
 ## ONNX → OM
 

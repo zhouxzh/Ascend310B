@@ -139,7 +139,7 @@
 - 根因：`confirmed`。隔离环境没有包含完整 ATC Python 依赖；CANN 默认 `MAX_COMPILE_CORE_NUMBER=8`，多编译进程同时占用主机内存。
 - 修复：在 `ascend` 中安装版本已记录的 ATC 依赖；转换入口使用 `MAX_COMPILE_CORE_NUMBER=1`，保留 `TE_PARALLEL_COMPILER=1`，并从 controller contract 生成 51 个输入 shape。
 - 回归：`Ascend310B4` OM 1,266,010,489 bytes，SHA-256 `76396189f4d52ca34affa87d8670d32e0b8c5ea658b50d1b8bb3a36f689cb507`；schema-2 lock、51/49 descriptor、2-token PyACL smoke 和 8-token JSON 均通过。
-- 证据边界：ATC 重转 OM 是开发诊断证据；正式发布改用 Hugging Face `zhouxzh/ascend310b-llm-om-zoo@0f516070…` 的 B4 OM `f6650e…40eb8`，九个工件全部重新校验。该修复不代表 MindSpore 8T HBM 问题已解决。
+- 证据边界：ATC 重转 OM 是开发诊断证据；正式发布改用 Hugging Face `历史模型提交 0f516070…` 的 B4 OM `f6650e…40eb8`，九个工件全部重新校验。该修复不代表 MindSpore 8T HBM 问题已解决。
 
 ## CHATBOT-ISS-20261025-02：8T UI 忽略 16-token 默认值
 

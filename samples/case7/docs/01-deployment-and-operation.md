@@ -29,7 +29,7 @@ Case7 是运行在 Orange Pi AIpro / Ascend 310B 上的 FastAPI 相册服务器�
 
 ### 选择芯片并核对文件
 
-[Hugging Face 模型库](https://huggingface.co/zhouxzh/smart-album-ascend310/tree/39aca8ac556fcf4232a4d4222b97c58680239e06)的标签为 `case7-native-v1.0.0`。每套约 1.03 GB，含 5 个 OM、5 个 ONNX、两个分词文件和对应登记表。另有来源说明、字节数、许可与 SHA-256。MobileCLIP 衍生模型仅供非商业科学研究与学术开发，使用前请阅读包内的 `NOTICE.txt` 和 `licenses/`。
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case07)提供分板模型和登记表。MobileCLIP 衍生模型仅供非商业科学研究与学术开发。先进入包含统一下载脚本的教材源码 `samples/case7` 目录。
 
 ```bash
 set -e
@@ -40,29 +40,18 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 TIER=8t  # 20T 改为 20t
 ROOT=/home/HwHiAiUser/Documents/Ascend310
 case "$TIER" in
-  8t)  SOC=Ascend310B4; SUM=b6864083e28f78dfea1e2086bcb1e085cd2bdef9e81eedd6ff90994c523bf677 ;;
-  20t) SOC=Ascend310B1; SUM=3b433ab042db37859287a6bd6ca64cce3ec46a0110527fc11a3e1ba6bca1a5c2 ;;
+  8t) SOC=Ascend310B4 ;;
+  20t) SOC=Ascend310B1 ;;
   *) exit 1 ;;
 esac
 npu-smi info | grep -w "${SOC#Ascend}"
-PKG="$TIER-${SOC,,}-v1.0.0"
-REV=39aca8ac556fcf4232a4d4222b97c58680239e06
-URL="${HF_ENDPOINT:-https://hf-mirror.com}/zhouxzh/smart-album-ascend310/resolve/$REV/$PKG"
-ASSET="$ROOT/assets/case7/$TIER/native-v1.0.0"
+ASSET="$ROOT/assets/case7/models/$TIER/d1e5ed88"
 test "$(realpath -m "$ASSET")" = "$ASSET"
-mkdir -p "$(dirname "$ASSET")"
-mkdir "$ASSET"
-cd "$ASSET"
-curl -fsSL --retry 3 "$URL/SHA256SUMS" -o SHA256SUMS
-echo "$SUM  SHA256SUMS" | sha256sum -c -
-while read -r hash file; do
-  mkdir -p "$(dirname "$file")"
-  curl -fsSL --retry 3 "$URL/$file" -o "$file"
-done < SHA256SUMS
-sha256sum -c SHA256SUMS
+python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
+python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
 ```
 
-第一条 `OK` 校验清单本身。其余 21 条校验目录中的模型、配置、来源说明和许可。若下载中断，先确认是本次新建的下载目录，再重新校验清单并从 `while` 循环继续。若校验失败，停止部署，检查镜像返回内容、板型、版本号及文件大小。不要重写校验清单。
+两次均应显示 20 项通过，包括模型、配置、来源说明和许可。
 
 ### 取得程序并在新目录启动
 

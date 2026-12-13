@@ -8,59 +8,19 @@
 
 ## 获取已发布模型
 
-Piano-DDSP、DDSP-VST 和 MIDI-DDSP 的 ONNX/OM 均从
-`zhouxzh/piano-ddsp-ascend310` 的已发布 release 下载。不要在 case3 重新执行
-TensorFlow checkpoint 或 TFLite 导出。下载器必须使用固定 `--revision`，先下载和校验
-`SHA256SUMS`，再断点下载每个资产。默认 source 版本直接固定到 commit
-`c41911aa7de454aeacf0b3edbb2d06a0801fb3ff`，HF revision 选择器中不再保留历史
-source tag。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-# 当前锁定的 Piano-DDSP release。
-python tools/download_model_release.py
-
-# 其他模型族：数值取目标发布的 release 清单，不使用 branch 名。
-python tools/download_model_release.py \
-  --revision <immutable-release> --release-dir <published-directory> \
-  --target-dir models/<family> --manifest-sha256 <sha256-of-SHA256SUMS>
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 3 --tier "$TIER" --output models
+python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
 ```
 
-下载报告会记录解析后的 commit SHA。下载失败、manifest SHA256 不符或任何资产哈希不符时
-必须停止，不得用未校验文件继续 ATC。现有 `.tflite`、旧 ONNX、模型、报告和上游素材不会
-由下载器或部署脚本删除；当前运行和部署流程只依赖已校验的发布资产。
+Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
 
-## Ascend 310B 完整 Runtime 发布
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-Piano-DDSP、MIDI-DDSP 和 DDSP-VST 的板端运行资产统一发布在：
-
-```text
-repo: zhouxzh/piano-ddsp-ascend310
-tag: case3-runtime-v1.0.1
-commit: bd04b503920860896fbbf504993046ea099b45f8
-path: ascend310b4-runtime-v1.0.1/
-files: 166
-SHA256SUMS sha256: e178f3db214437e45a00660f509b4b19611b3a1d44cb554f37c732292a347660
-```
-
-该目录包含四个 Piano-DDSP FP32 OM、MIDI-DDSP stateful bundle、DDSP-VST
-Feature OM、22 个 Control OM、reverb IR、metadata、active-bundle 指针、ATC
-provenance、validation、许可证和完整 checksum 清单。ONNX/TFLite、训练
-checkpoint、数据集、MIDI 输入和渲染 WAV 不在 runtime overlay 中。
-
-```bash
-hf download zhouxzh/piano-ddsp-ascend310 \
-  --repo-type model \
-  --revision case3-runtime-v1.0.1 \
-  --include "ascend310b4-runtime-v1.0.1/*" \
-  --local-dir artifacts/case3-runtime
-
-cd artifacts/case3-runtime/ascend310b4-runtime-v1.0.1
-sha256sum -c SHA256SUMS
-```
-
-GitHub Actions run `39926902169` 从官方 Hugging Face 全新下载该 tag，166 个文件
-checksum 与三套 canonical runtime 路径全部验证通过。部署时把该目录下的
-`models/` 覆盖到匹配版本的 case3 checkout，不删除用户 MIDI、WAV、报告或测试资产。
+脚本恢复 Piano-DDSP、MIDI-DDSP 和 DDSP-VST 的模型目录。前端和 Python 程序来自同一份教材源码。
 
 ## 工作台版本化部署
 
@@ -105,6 +65,8 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python ../download_case_models.py --case 3 --tier 8T --output models
+python ../download_case_models.py --case 3 --tier 8T --output models --check
 python -m pip install -r requirements.txt
 python -m pytest -q
 python scripts/check_webui_env.py
@@ -122,35 +84,16 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 
 ### 20T 原生包下载、校验与部署
 
-20T包的标签为`case3-runtime-ascend310b1-v1.0.0`，下载命令锁定到提交`1b9f99f5c307f873096aa5560dd349f565a08d59`。包内有24个310B1原生OM、模型清单、校验报告、运行时代码覆盖文件以及实测所用的`webui/dist`。可直接查看[固定版本模型包](https://huggingface.co/zhouxzh/piano-ddsp-ascend310/tree/1b9f99f5c307f873096aa5560dd349f565a08d59/ascend310b1-runtime-v1.0.0)。
-
-在20T终端激活`ascend`，将模型包下载到独立暂存目录。先验证校验清单的固定摘要，再用清单逐个验证文件。若板端无法联网，可在开发电脑用同一提交和路径下载，然后将整个`ascend310b1-runtime-v1.0.0`目录传到板端暂存目录并执行相同校验。
+先在开发电脑用同一源码提交生成前端。下列命令在 20T 板上执行，使用全新的发行目录。
 
 ```bash
 set -e
-PROJECT_ROOT=/home/HwHiAiUser/Documents/Ascend310
-PACKAGE=ascend310b1-runtime-v1.0.0
-MODEL_STAGE="$PROJECT_ROOT/workspaces/case3/hf-310b1-v1.0.0"
-HF_REVISION=1b9f99f5c307f873096aa5560dd349f565a08d59
-MANIFEST_SHA256=2945eee6d89f4bb5a971e22e58fb0003c1388e47b94ec82baaadf61c1def29f0
-test "$(realpath -m "$MODEL_STAGE")" = "$MODEL_STAGE"
-mkdir -p "$MODEL_STAGE"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
-HF_ENDPOINT=https://hf-mirror.com hf download zhouxzh/piano-ddsp-ascend310 \
-  --revision "$HF_REVISION" --include "$PACKAGE/*" --local-dir "$MODEL_STAGE"
-(
-  cd "$MODEL_STAGE/$PACKAGE"
-  printf '%s  SHA256SUMS\n' "$MANIFEST_SHA256" | sha256sum -c -
-  sha256sum -c SHA256SUMS
-)
-```
-
-在同一个终端，从公开仓库获取固定提交并将验证过的覆盖文件复制到新发行目录。下面的`RELEASE_ROOT`必须尚未使用。确认旧服务的演奏或渲染任务已结束，再通过旧服务终端停止进程并启动新版本。
-
-```bash
-SOURCE_COMMIT=84d121d678ee45cf8450603679ccc98ccba925e7
-RELEASE_ROOT="$PROJECT_ROOT/deployments/case3/20t/84d121d-hf-310b1-v1.0.0"
+PROJECT_ROOT=/home/HwHiAiUser/Documents/Ascend310
+SOURCE_COMMIT='<包含统一下载脚本的40位Git提交>'
+[[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+RELEASE_ROOT="$PROJECT_ROOT/deployments/case3/20t/${SOURCE_COMMIT:0:10}-hf-d1e5ed88"
 test "$(realpath -m "$RELEASE_ROOT")" = "$RELEASE_ROOT"
 mkdir -p "$(dirname "$RELEASE_ROOT")"
 mkdir "$RELEASE_ROOT"
@@ -161,8 +104,10 @@ git -C "$RELEASE_ROOT" fetch --depth=1 --filter=blob:none \
 git -C "$RELEASE_ROOT" checkout --detach FETCH_HEAD
 test "$(git -C "$RELEASE_ROOT" rev-parse HEAD)" = "$SOURCE_COMMIT"
 CASE_DIR="$RELEASE_ROOT/samples/case3"
-PKG_DIR="$MODEL_STAGE/$PACKAGE"
-cp -a "$PKG_DIR"/{models,midi_ddsp_webui,piano_ddsp_runtime,webui} "$CASE_DIR/"
+cd "$CASE_DIR"
+python ../download_case_models.py --case 3 --tier 20T --output models
+python ../download_case_models.py --case 3 --tier 20T --output models --check
+# 此处将同一源码提交构建的 webui/dist 放到新发行目录，再继续。
 test -s "$CASE_DIR/webui/dist/index.html"
 cd "$CASE_DIR"
 export PYTHONNOUSERSITE=1 CASE3_MODEL_SOC=Ascend310B1

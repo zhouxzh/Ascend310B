@@ -132,20 +132,17 @@ NPU 模式不通过 pip 安装 ACL；它由板端 CANN Toolkit 提供。启动�
 
 ### 准备模型
 
-模型目录为 `models/`。当前模型下载脚本默认使用 Hugging Face 仓库 `zhouxzh/SSDLite320`，该仓库目前发布的是 `.onnx` 模型；如果要运行 NPU 模式，需要先在 Ascend 310B 设备上把 `.onnx` 转成 `.om`。
-
-下载默认模型：
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case02)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
-python scripts/download_models.py
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 2 --tier "$TIER" --output models
+python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
 ```
 
-下载仓库中的全部 ONNX 模型：
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-```bash
-python scripts/download_models.py --onnx
-```
-
+仅下载 ONNX 时使用 `python scripts/download_models.py --tier "$TIER" --onnx`。
 在 Ascend 310B 设备上转换 OM 模型：
 
 ```bash

@@ -1384,7 +1384,12 @@ def parser():
     )
     root = argparse.ArgumentParser(description=__doc__)
     commands = root.add_subparsers(dest="command", required=True)
-    commands.add_parser("download", parents=[common], help="pin sources and download checkpoints/tokenizers")
+    release = commands.add_parser("download", help="下载教材原生模型及登记表")
+    release.add_argument("--tier", required=True)
+    release.add_argument("--output", required=True, help="独立的模型目录，保留源码自带的登记表")
+    release.add_argument("--hf-endpoint", default=DEFAULT_HF_ENDPOINT)
+    release.add_argument("--check", action="store_true")
+    commands.add_parser("download-upstream", parents=[common], help="仅用于从上游权重重新导出")
     commands.add_parser("export", parents=[common], help="export fixed-shape FP32 ONNX models")
     commands.add_parser("check", parents=[common], help="validate ONNX contracts and write numerical references")
     conversion = commands.add_parser("convert", parents=[common], help="convert ONNX to OM with board ATC")
@@ -1480,8 +1485,15 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        records = _selected(args.model)
         if args.command == "download":
+            import sys
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from download_case_models import main as download_release
+            download_release(["--case", "7", "--tier", args.tier, "--output", args.output,
+                              "--endpoint", args.hf_endpoint] + (["--check"] if args.check else []))
+            return 0
+        records = _selected(args.model)
+        if args.command == "download-upstream":
             download(
                 records,
                 hf_endpoint=args.hf_endpoint,

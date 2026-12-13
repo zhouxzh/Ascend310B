@@ -143,11 +143,13 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 模型目录应位于源代码目录之外，例如 `/opt/ascend-edge-chat-data`。模型、日志、缓存和报告都不应提交到 Git。源代码使用 Apache-2.0；锁定的 Qwen revision 使用 [Tongyi Qianwen Research License Agreement](https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat/blob/4d14e384a4b037942bb3f3016665157c8bcb70ea/LICENSE)，仅覆盖非商业用途；商业使用需要向模型发布方另行取得许可。不能从代码许可证推断模型使用权。
 
-20T 正式发布锁是 `configs/release-model.json` 与 `configs/release-artifacts.lock.json`。8T 正式发布锁是 `configs/release-8t-static-kv.lock.json`，固定公开工件仓库 `zhouxzh/ascend310b-llm-om-zoo` 的完整 revision、上游 Qwen2.5 基座 revision、九个文件的字节数和 SHA-256。下载器只接受固定 `hf-mirror.com` 地址，拒绝路径穿越和符号链接，并在数据目录内派生 schema-2 运行时 OM/tokenizer 锁。模型、ONNX、OM 和派生锁都不进入 Git。
+20T 正式发布锁是 `configs/release-model.json` 与 `configs/release-artifacts.lock.json`。8T 正式发布锁是 `configs/release-8t-static-kv.lock.json`，固定公开工件仓库 `zhouxzh/Ascend310B-Models` 的完整 revision、上游 Qwen2.5 基座 revision、九个文件的字节数和 SHA-256。下载器只接受固定 `hf-mirror.com` 地址，拒绝路径穿越和符号链接，并在数据目录内派生 schema-2 运行时 OM/tokenizer 锁。模型、ONNX、OM 和派生锁都不进入 Git。
 
 教学实验使用 `configs/tutorial-model-catalog.json` 展示模型的技术状态、质量状态和失败原因，使用 `configs/tutorial-models.json` 作为显式 worker registry，并使用 `configs/tutorial-artifacts.lock.json` 校验教程模型的 repository、revision、每个文件的字节数和 SHA-256。页面会按当前 SoC、缓存完整性和固定哈希决定是否可启动；历史 8T/20T 证据仍可展示，但不能因为另一种 SoC 曾经通过就允许本板启动。
 
 ## 环境准备
+
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。默认 MindSpore 模型从 `cases/case09/mindspore/` 按配置下载，两块板共用权重。选择 PyACL 时，8T 使用 `om/8T`，20T 使用 `om/20T`。两套静态 KV 下载器都从模型库取五个文件，另从源码的 `configs/contracts/` 读取四份配套说明和锁文件，按各自的九项清单核验。下文的上游链接用于核对来源和许可。
 
 本案例不安装或升级驱动、固件、CANN、OPP、MindSpore 或 MindNLP。所有启动进程必须使用统一 conda `ascend` 环境（Python 3.9.25、`PYTHONNOUSERSITE=1`），并在同一个 shell 中激活 CANN 环境；不得以 base 或 `~/.local` 补齐依赖。
 
@@ -185,7 +187,7 @@ bash scripts/verify/release-preflight.sh
 
 ## 获取或导入模型
 
-通过镜像下载时：
+在 `samples/case9` 源码目录执行。MindSpore 使用以下命令。8T 的 PyACL 路径请直接按下文的 `download-static-release.sh` 步骤下载到独立目录。
 
 ```bash
 bash scripts/import/download-model.sh
@@ -200,7 +202,7 @@ bash scripts/import/import-model.sh /mnt/offline/qwen1.5-0.5b
 两种方法都会先写入临时文件，再检查服务端声明长度、本地实际长度和 SHA-256。离线目录还必须带有 `offline-bundle.manifest.json`，声明来源 repository、revision、license 与每个 artifact 的字节数/哈希；验收报告会明确标记为 `offline-bundle`，不能冒充 HF 在线下载。校验失败的临时文件会被删除，已验证的目标文件不会被覆盖。可在启动前再次核验：
 
 ```bash
-ascend-edge-chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
+python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 ```
 
 ## 启动服务
@@ -497,7 +499,7 @@ Too many request bodies are being read
 
 ### 2026-10-25 8T 发布链验收
 
-本轮在 **Ascend310B4 / 8T** 上验证了从公开 Hugging Face 工件到 `:8084 -> :7861 -> :7865` 的正式发布链。模型工件固定为 `zhouxzh/ascend310b-llm-om-zoo` revision `0f516070e1c0566e3c652d43c488cd3cfbad89a3`；基座 `Qwen/Qwen2.5-0.5B-Instruct` 的公开 checkpoint 另行固定到 revision `7ae557604adf67be50417f59c2c2f167def9a775`。
+本轮在 **Ascend310B4 / 8T** 上验证了从公开 Hugging Face 工件到 `:8084 -> :7861 -> :7865` 的正式发布链。当时的模型提交为 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`；基座 `Qwen/Qwen2.5-0.5B-Instruct` 的公开 checkpoint 另行固定到 revision `7ae557604adf67be50417f59c2c2f167def9a775`。
 
 **表8　8T Qwen2.5-0.5B静态KV发布验收结果**
 

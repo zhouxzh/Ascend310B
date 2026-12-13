@@ -212,7 +212,7 @@ SQLite保存用户名、人脸特征、头像文件名和考勤事件。BLOB只�
 ```bash
 git clone https://github.com/zhouxzh/Ascend310B.git ascend-attendance
 cd ascend-attendance
-git checkout --detach d081bef5bd2c2f83c9001743bebdada7483f6247
+git rev-parse HEAD  # 记录包含 samples/download_case_models.py 的完整提交号
 cd samples/case1/frontend
 npm ci
 npm test
@@ -223,14 +223,15 @@ npm run build
 
 ```bash
 tier=20t
-revision=d081bef5bd2c2f83c9001743bebdada7483f6247
+revision='<开发机记录的完整提交号>'
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
 release=/home/HwHiAiUser/Documents/Ascend310/deployments/case1/$tier/$revision
 set -o pipefail
 test "$(realpath -m "$release")" = "$release" &&
   test ! -e "$release" &&
   mkdir -p "$release" &&
   curl -fsSL "https://codeload.github.com/zhouxzh/Ascend310B/tar.gz/$revision" |
-  tar -xz -C "$release" --strip-components=1 "Ascend310-$revision/samples/case1"
+  tar -xz -C "$release" --strip-components=1 "Ascend310B-$revision/samples/case1" "Ascend310B-$revision/samples/download_case_models.py"
 ```
 
 将开发机生成的`frontend/dist`复制到板端的`$release/samples/case1/frontend/dist`。进入板端的`samples/case1`，使用与设备匹配的CANN和`ascend`环境。
@@ -243,8 +244,20 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 cd "$release/samples/case1"
 python -m pip install -r requirements.txt
 ```
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case1`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case01)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
-按上文下载、校验并转换两份ONNX。两份OM安装到`models/`后，执行`python app.py --host 127.0.0.1 --port 5000`，再从板端访问`http://127.0.0.1:5000/`。完整操作见[样例运行指南](https://github.com/zhouxzh/Ascend310B/tree/d081bef/samples/case1)。
+```bash
+TIER="${tier^^}"  # 沿用上面选择的算力
+python ../download_case_models.py --case 1 --tier "$TIER" --output models
+python ../download_case_models.py --case 1 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+两份 ONNX 和对应的检测、识别 OM 都放在 `models/`。InsightFace 预训练模型仅供非商业研究。
+
+
+两份 OM 安装到 `models/` 后，执行 `python app.py --host 127.0.0.1 --port 5000`，再从板端访问 `http://127.0.0.1:5000/`。完整操作见[样例运行指南](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case1)。
 
 ### 开发机上的纯 Python 检查
 

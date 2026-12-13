@@ -2,7 +2,7 @@
 
 > 这是历史导出流程的技术记录，不再随 case3 源码提供 TensorFlow 导出器或对应测试。
 > 当前部署从 Hugging Face 已发布的 ONNX/OM release 下载资产，固定 revision，并先校验
-> `SHA256SUMS`。下载入口为 `tools/download_model_release.py`；当前部署步骤见
+> `manifest.json` 的摘要和各文件 SHA-256。下载入口为 `python tools/download_model_release.py --tier 8T`（20T 换成 `--tier 20T`）；当前部署步骤见
 > [模型与 OM 部署](03-om-deployment.md)。[返回文档索引](README.md)。
 
 ## 目标与版本锁定

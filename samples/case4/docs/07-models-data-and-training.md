@@ -62,17 +62,17 @@
 
 ## 公开模型发布记录
 
-2026-12-05按仓库所有者授权，将Case4的`models/`目录和活动模型清单发布到[`zhouxzh/ascend310-palmprint`](https://huggingface.co/zhouxzh/ascend310-palmprint)。范围包括checkpoint、ONNX、Ascend OM、上游模型源码与模型合同，不包含模板、真实掌纹采集、运行报告或凭据。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
-| 项目 | 记录 |
-| --- | --- |
-| 文件清单 | [`catalogs/model-hub-manifest.json`](https://huggingface.co/zhouxzh/ascend310-palmprint/blob/main/catalogs/model-hub-manifest.json) |
-| 模型卡 | [`README.md`](https://huggingface.co/zhouxzh/ascend310-palmprint/blob/main/README.md) |
-| 文件数 | `202` |
-| 总字节数 | `4861838131` |
-| 校验revision | `a165ece2c6d980ec8a8799f73a95d858fd9a3aa5` |
-| 最终远端提交 | `885558241a32eb5acd806bc03d3930f406a1ae6b` |
-| 校验结果 | `202/202`文件存在，154个LFS文件和48个小文件SHA-256通过，异常`0` |
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 4 --tier "$TIER" --output models
+python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+
+本版包含 55 个 ONNX、50 个 8T OM 和 55 个 20T OM。旧版 202 项核查记录含其他材料，不用于本版下载。
 
 仓库所有者授权上传不改变各模型自身的上游许可。`NOASSERTION`、非商业、GPL和`other`条目仍按各自合同处理；公开可下载不等于质量通过，也不自动授予训练数据或权重再分发权。
 
@@ -149,3 +149,17 @@ ATC只允许在目标Ascend 310B板上执行。每次转换必须保存：
 历史CCNet和泛化CompNet的`mixed_fp16` ATC在Ascend310B4 / 8T、CANN 8.0.0成功，但origin FP32路径因`MaxPoolV3 DT_FLOAT`不受支持而失败。该事实只阻断对应FP32转换路径，不能扩展为模型或310B整体不支持；当前在线合同固定为`mixed_fp16`。
 
 转换成功不代表数值一致，ACL成功不代表任务质量，数值通过也不代表性能达标。各门禁独立记录，8T和20T分别保存。
+
+## 维护分板 OM 发布清单
+
+在 `samples/case4` 执行，保留上一级的 `download_case_models.py` 和 `publish_case_models.py`。每次选择一档，核对 CCNet 和五个 CompNet 文件。20T 的 CCNet 文件名为 `ccnet_20t_cann8.0_mixed_fp16.om`。示例只在本地生成和复核清单。
+
+```bash
+TIER=8T  # 20T 板改为 20T
+TOOL=palmprint_tools.board.hf_om_publish
+MANIFEST="../../tmp/palmprint-publish/$TIER.json"
+python -m "$TOOL" manifest --tier "$TIER" --input-dir models/om --output "$MANIFEST"
+python -m "$TOOL" upload --manifest "$MANIFEST" --input-dir models/om --dry-run
+```
+
+核对输出均在 `zhouxzh/Ascend310B-Models` 的 `cases/case04/om/$TIER/` 下。正式提交前需核实每个模型的再分发许可，并在生成清单时逐个指定已获批准的 `--approve 文件名`。仅显式设置 `--apply` 才写入。工具跳过相同文件，遇到同名不同摘要则停止。新提交不会自动修改教材固定版本。历史清单继续用于回查当时的来源。

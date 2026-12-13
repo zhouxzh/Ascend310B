@@ -339,12 +339,13 @@ ATC命令仍单独指定实际`--soc_version`；文件名只带算力档位和CA
 | `aclImport` / `aclImportSourced` | 基础探测中 source `set_env.sh`（有 conda 时先 `conda activate base`）后的系统结果 |
 | `aclImportBare` | 裸 SSH shell 的结果；与 sourced 相反时保留下来，并生成 `aclImportNote` |
 | `ascendEnvPresent` / `ascendEnvPrefix` | 统一 `ascend` 环境是否存在及其绝对路径 |
-| `ascendEnvVersion` / `ascendEnvAbi` | 必须为 Python `3.9.25` / `cpython-39-...` |
+| `ascendEnvVersion` / `ascendEnvAbi` | 必须为 Python `3.9.25` / `cpython-39-aarch64-linux-gnu` |
 | `ascendEnvIsolated` | 直接运行解释器时的 user-site 状态，仅作诊断 |
 | `ascendEnvPolicyIsolated` | 以案例启动策略设置 `PYTHONNOUSERSITE=1` 后必须禁用 user-site |
 | `ascendEnvAclImport` | 在 `ascend` 内 source CANN 后导入 PyACL 的结果 |
 | `ascendEnvAclruntime` | 在 `ascend` 内 source CANN 后导入 `aclruntime` 的结果 |
 | `ascendEnvMindsporeContext` | 在 `ascend` 内实际设置 MindSpore `device_target=Ascend` 的结果；仅找到包文件不算通过 |
+| `ascendEnvImports` | 实际逐包导入结果。默认检查核心依赖，`case1` 至 `case9` 追加案例依赖，`all` 检查全部登记依赖。缺项为 `incomplete`，已测不符为 `failed` |
 | `ascendEnvPackages` | 统一案例依赖的关键模块覆盖情况，包括 FAISS、Torch、aiortc、PySide6、USB 和 MIDI |
 | `atcOnPath` / `atcPath` | 从 `PATH` 或 `latest/bin/atc` 解析到的可执行文件；某些 CANN 构建不认 `--version`，此时以路径为证据 |
 

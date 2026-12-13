@@ -1,9 +1,9 @@
 ---
 name: ascend310b-runtime-debug
-description: Ascend 310B1/310B4 的 CANN 运行时错误分层排查。用于 import acl、aclrt/ACLNN 返回码、Tiling、Kernel 查找、设备初始化、plog 和环境变量问题；错误码只作为线索，最终结论必须结合 310B 板端输出。
+description: 昇腾310B专用。定位 import acl、设备初始化、ACLNN 返回码与算子加载错误。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 运行时错误排查
+# 昇腾310B运行时错误排查
 
 本 skill 参考 CANNBot `ascendc-runtime-debug` 的分层和错误码思路，但平台范围、探针和停止条件已改为 310B；不替代 CANNBot 原技能。
 

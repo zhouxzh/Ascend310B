@@ -490,7 +490,7 @@ export function assessVersionPairing(facts) {
 /** Unified conda environment contract for every case on an Ascend 310B board. */
 export const UNIFIED_ENV_NAME = 'ascend';
 export const UNIFIED_PYTHON_VERSION = '3.9.25';
-export const UNIFIED_PYTHON_ABI_PREFIX = 'cpython-39';
+export const UNIFIED_PYTHON_ABI = 'cpython-39-aarch64-linux-gnu';
 export const UNIFIED_REQUIRED_PACKAGES = Object.freeze(['numpy']);
 export const UNIFIED_OPTIONAL_PACKAGES = Object.freeze([
 	'mindspore',
@@ -538,7 +538,10 @@ export const CASE_PACKAGE_GROUPS = Object.freeze({
 /** Packages required by the shared environment and one optional case. */
 export function packagesForCase(caseId = null) {
 	const key = typeof caseId === 'string' ? caseId.trim().toLowerCase() : '';
-	const casePackages = CASE_PACKAGE_GROUPS[key] ?? [];
+	if (caseId === null) return [...UNIFIED_REQUIRED_PACKAGES];
+	if (key === 'all') return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...UNIFIED_OPTIONAL_PACKAGES])];
+	if (!Object.hasOwn(CASE_PACKAGE_GROUPS, key)) throw new RangeError('案例编号必须为 case1 至 case9 或 all。');
+	const casePackages = CASE_PACKAGE_GROUPS[key];
 	return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...casePackages])];
 }
 
@@ -549,8 +552,13 @@ export function packagesForCase(caseId = null) {
  * application deployment failure, not evidence against the NPU stack.
  */
 export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
+	let selectedPackages;
+	try { selectedPackages = packagesForCase(caseId); }
+	catch (error) {
+		return { verdict: 'incomplete', evidence: EVIDENCE.UNTESTED, reasons: [error.message], nextActions: ['确认案例编号后重试。'] };
+	}
 	const presentFact = facts?.ascendEnvPresent;
-	if (presentFact === undefined) {
+	if (typeof presentFact?.value !== 'boolean') {
 		return {
 			verdict: 'incomplete',
 			evidence: EVIDENCE.UNTESTED,
@@ -570,49 +578,41 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 	const abi = facts?.ascendEnvAbi?.value ?? null;
 	// The policy probe is the launch contract. The direct interpreter field is
 	// diagnostic only and must not make a non-isolated launch pass.
-	const isolated = facts?.ascendEnvPolicyIsolated?.value === true;
+	const isolated = facts?.ascendEnvPolicyIsolated?.value;
 	const acl = facts?.ascendEnvAclImport?.value ?? null;
 	const aclruntime = facts?.ascendEnvAclruntime?.value ?? null;
 	const mindsporeContext = facts?.ascendEnvMindsporeContext?.value ?? null;
 	const packageText = facts?.ascendEnvPackages?.value ?? '';
 	const importText = facts?.ascendEnvImports?.value ?? null;
-	const importState = importText === null ? null : new Map(String(importText).split(',').filter(Boolean).map((item) => {
-		const separator = item.indexOf(':');
-		return separator < 0 ? [item, false] : [item.slice(0, separator), item.slice(separator + 1) === 'ok'];
-	}));
-	const packageState = new Map(
-		String(packageText)
-			.split(',')
-			.filter(Boolean)
-			.map((item) => {
-				const [name, value] = item.split(':');
-				return [name, value === 'true'];
-			})
-	);
-	const selectedPackages = packagesForCase(caseId);
-	const missingPackages = selectedPackages.filter((name) => packageState.get(name) !== true);
-	const missingImports = importState === null ? [] : selectedPackages.filter((name) => importState.get(name) !== true);
-	const optionalMissingPackages = UNIFIED_OPTIONAL_PACKAGES
-		.filter((name) => !selectedPackages.includes(name))
-		.filter((name) => packageState.get(name) !== true);
+	const pairs = (text) => new Map(String(text ?? '').split(',').filter(Boolean).map(item => item.split(':', 2)));
+	const packageState = pairs(packageText);
+	const importState = pairs(importText);
+	const optionalMissingPackages = UNIFIED_OPTIONAL_PACKAGES.filter(name => !selectedPackages.includes(name) && packageState.get(name) === 'false');
 	const problems = [];
-	if (version !== UNIFIED_PYTHON_VERSION) {
-		problems.push(`Python 版本为 ${version ?? '未采集'}，统一环境要求 ${UNIFIED_PYTHON_VERSION}。`);
+	const missing = [];
+	function expect(label, actual, expected) {
+		if (actual == null || actual === '') missing.push(label);
+		else if (actual !== expected) problems.push(`${label} 为 ${actual}，要求 ${expected}。`);
 	}
-	if (typeof abi !== 'string' || !abi.startsWith(UNIFIED_PYTHON_ABI_PREFIX)) {
-		problems.push(`Python ABI 为 ${abi ?? '未采集'}，统一环境要求 ${UNIFIED_PYTHON_ABI_PREFIX}。`);
+	expect('conda 环境', facts?.ascendEnvName?.value, UNIFIED_ENV_NAME);
+	expect('Python 版本', version, UNIFIED_PYTHON_VERSION);
+	expect('Python ABI', abi, UNIFIED_PYTHON_ABI);
+	expect('user-site 隔离', isolated, true);
+	expect('CANN 环境', facts?.ascendEnvCannActive?.value, 'true');
+	expect('PyACL', acl, 'ok');
+	expect('aclruntime', aclruntime, 'ok');
+	if (selectedPackages.includes('mindspore')) expect('MindSpore Ascend context', mindsporeContext, 'ok');
+	for (const name of selectedPackages) {
+		expect(name + ' 包', packageState.get(name), 'true');
+		expect(name + ' 导入', importState.get(name), 'ok');
 	}
-	if (!isolated) problems.push('ascend 环境未证明禁用了 user-site。');
-	if (acl !== 'ok') problems.push(`ascend 环境中 CANN source 后 PyACL 导入为 ${acl ?? '未采集'}。`);
-	if (aclruntime !== 'ok') problems.push(`ascend 环境中 CANN source 后 aclruntime 导入为 ${aclruntime ?? '未采集'}。`);
-	if (selectedPackages.includes('mindspore') && mindsporeContext !== 'ok') {
-		problems.push(`ascend 环境中 MindSpore Ascend context 为 ${mindsporeContext ?? '未采集'}。`);
-	}
-	if (missingPackages.length > 0) {
-		problems.push(`${caseId ? `案例 ${caseId} ` : '公共'}环境缺少按需包：${missingPackages.join('、')}。`);
-	}
-	if (missingImports.length > 0) {
-		problems.push(`所选环境的包实际导入失败：${missingImports.join('、')}。`);
+	if (missing.length) {
+		const reason = '尚未采集：' + missing.join('、') + '。';
+		if (!problems.length) return {
+			verdict: 'incomplete', evidence: EVIDENCE.UNTESTED, reasons: [reason],
+			nextActions: ['重新采集统一环境记录，不使用 base 或用户目录补齐。'], caseId, selectedPackages, optionalMissingPackages
+		};
+		problems.push(reason);
 	}
 	if (problems.length === 0) {
 		return {
@@ -621,7 +621,7 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 			reasons: [
 				`${UNIFIED_ENV_NAME} 使用 Python ${version}，ABI ${abi}，已禁用 user-site。`,
 				'CANN source 后 PyACL 与 aclruntime 可导入。',
-				caseId
+				caseId === 'all' ? '全部登记依赖已检查。' : caseId
 					? `案例 ${caseId} 的按需包检查通过。`
 					: '公共核心包检查通过；案例专用包不纳入公共环境门。'
 			],

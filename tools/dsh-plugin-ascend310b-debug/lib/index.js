@@ -1253,7 +1253,10 @@ function prepareTaskCommand(command, environment) {
 		'if [ -r /usr/local/miniconda3/etc/profile.d/conda.sh ]; then . /usr/local/miniconda3/etc/profile.d/conda.sh >/dev/null 2>&1 || true; fi',
 		`if ! conda activate ${condaEnvironment} >/dev/null 2>&1; then echo "Required conda environment ${condaEnvironment} is unavailable" >&2; exit 2; fi`
 	];
-	if (environment === 'ascend') lines.push('export PYTHONNOUSERSITE=1');
+	if (environment === 'ascend') {
+		lines.push('if ! . /usr/local/Ascend/ascend-toolkit/set_env.sh >/dev/null 2>&1; then echo "CANN activation failed" >&2; exit 2; fi', 'export PYTHONNOUSERSITE=1', command);
+		return lines.join('; ');
+	}
 	lines.push(
 		'if [ -r /usr/local/Ascend/ascend-toolkit/set_env.sh ]; then . /usr/local/Ascend/ascend-toolkit/set_env.sh >/dev/null 2>&1 || true; fi',
 		command
@@ -1309,7 +1312,7 @@ async function runTask({ config, targetSelector, command, cwd, timeoutMs = 12000
 			stderr: ''
 		};
 	}
-	if (allowStateChange !== true) {
+	if (dryRun !== true && allowStateChange !== true) {
 		return {
 			allowed: false,
 			executed: false,
@@ -1359,7 +1362,7 @@ async function runTask({ config, targetSelector, command, cwd, timeoutMs = 12000
 	const sandboxed = sandbox === true && allowPrivileged !== true && allowUnsandboxed !== true;
 	const executionCommand = sandboxed ? prepareSandboxedCommand(taskCommand, workingDir) : taskCommand;
 	const started = Date.now();
-	if (dryRun) {
+	if (dryRun === true) {
 		return {
 			allowed: true,
 			executed: false,
@@ -2547,7 +2550,7 @@ export function apply(ctx, config) {
 			parameters: {
 				target: { type: 'string', description: 'Configured target id, configured `user@host`, or `local`.' },
 				rawText: { type: 'string', description: 'Probe output or saved snapshot to parse instead of probing.' },
-				case: { type: 'string', description: 'Optional case id for case-specific package checks, e.g. case9.' },
+				case: { type: 'string', description: 'Omit for core only, case1 to case9 for one case, all for complete package coverage.' },
 				repoRoot: { type: 'string', description: 'Textbook repository root. Defaults to config.repoRoot.' }
 			},
 			output: {
@@ -2611,7 +2614,7 @@ export function apply(ctx, config) {
 					`- 结论：${runtimeEnvironment.verdict}（证据：${runtimeEnvironment.evidence}）`,
 					...runtimeEnvironment.reasons.map((reason) => `- ${reason}`),
 					...(runtimeEnvironment.caseId
-						? [`- 按需检查案例：${runtimeEnvironment.caseId}`]
+						? [runtimeEnvironment.caseId === 'all' ? '- 全量依赖检查' : `- 按需检查案例：${runtimeEnvironment.caseId}`]
 						: ['- 当前只检查公共核心；MindSpore、GUI、FAISS、WebRTC、语音等按案例运行时安装。']),
 					...((runtimeEnvironment.optionalMissingPackages ?? []).length > 0
 						? [`- 未安装的可选包（不影响公共环境）：${runtimeEnvironment.optionalMissingPackages.join('、')}`]
@@ -3147,7 +3150,7 @@ export function apply(ctx, config) {
 						stderr: ''
 					};
 				}
-				if (args.allowStateChange !== true) {
+				if (args.dryRun !== true && args.allowStateChange !== true) {
 					const reason = 'apt 安装会修改板端系统，必须显式 allowStateChange=true。';
 					return {
 						text: `apt 安装被拒绝：${reason}`,

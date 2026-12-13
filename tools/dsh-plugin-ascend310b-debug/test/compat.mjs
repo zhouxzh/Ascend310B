@@ -120,6 +120,8 @@ check(ACCEPTANCE_GATES.includes('CANN 与 PyACL'), '验收门必须包含 CANN �
 const completePackages = UNIFIED_REQUIRED_PACKAGES.map((name) => `${name}:true`).join(',');
 const unifiedPass = assessUnifiedEnvironment({
 	ascendEnvPresent: { value: true },
+	ascendEnvName: { value: 'ascend' },
+	ascendEnvCannActive: { value: 'true' },
 	ascendEnvVersion: { value: '3.9.25' },
 	ascendEnvAbi: { value: 'cpython-39-aarch64-linux-gnu' },
 	ascendEnvIsolated: { value: false },
@@ -127,6 +129,7 @@ const unifiedPass = assessUnifiedEnvironment({
 	ascendEnvAclImport: { value: 'ok' },
 	ascendEnvAclruntime: { value: 'ok' },
 	ascendEnvMindsporeContext: { value: 'ok' },
+	ascendEnvImports: { value: 'numpy:ok' },
 	ascendEnvPackages: { value: completePackages }
 });
 equal(unifiedPass.verdict, 'passed', '完整的 Python 3.9.25 ascend 环境应通过统一环境门');
@@ -134,6 +137,8 @@ const unifiedMissing = assessUnifiedEnvironment({ ascendEnvPresent: { value: fal
 equal(unifiedMissing.verdict, 'failed', '缺少 ascend 环境必须失败，不能回退 base');
 const unifiedWrongVersion = assessUnifiedEnvironment({
 	ascendEnvPresent: { value: true },
+	ascendEnvName: { value: 'ascend' },
+	ascendEnvCannActive: { value: 'true' },
 	ascendEnvVersion: { value: '3.11.17' },
 	ascendEnvAbi: { value: 'cpython-311-aarch64-linux-gnu' },
 	ascendEnvIsolated: { value: false },
@@ -141,6 +146,7 @@ const unifiedWrongVersion = assessUnifiedEnvironment({
 	ascendEnvAclImport: { value: 'ok' },
 	ascendEnvAclruntime: { value: 'ok' },
 	ascendEnvMindsporeContext: { value: 'ok' },
+	ascendEnvImports: { value: 'numpy:ok' },
 	ascendEnvPackages: { value: completePackages }
 });
 equal(unifiedWrongVersion.verdict, 'failed', '统一环境不能使用未获 CANN 8.0 官方矩阵覆盖的 Python 3.11');
@@ -158,17 +164,28 @@ check(packagesForCase('case9').includes('mindspore'), 'case9 must request MindSp
 check(!packagesForCase('case1').includes('mindspore'), 'case1 must not require MindSpore');
 const coreOnlyFacts = {
 	ascendEnvPresent: { value: true },
+	ascendEnvName: { value: 'ascend' },
+	ascendEnvCannActive: { value: 'true' },
 	ascendEnvVersion: { value: '3.9.25' },
 	ascendEnvAbi: { value: 'cpython-39-aarch64-linux-gnu' },
 	ascendEnvPolicyIsolated: { value: true },
 	ascendEnvAclImport: { value: 'ok' },
 	ascendEnvAclruntime: { value: 'ok' },
+	ascendEnvImports: { value: 'numpy:ok' },
 	ascendEnvPackages: { value: completePackages }
 };
+for (const caseId of ['case04', 'case99', 'constructor', '']) {
+	equal(assessUnifiedEnvironment(coreOnlyFacts, { caseId }).verdict, 'incomplete', 'invalid case must not pass: ' + caseId);
+}
+equal(assessUnifiedEnvironment({ ...coreOnlyFacts, ascendEnvAbi: { value: 'cpython-39-x86_64-linux-gnu' } }).verdict, 'failed', 'wrong architecture');
+equal(assessUnifiedEnvironment({ ...coreOnlyFacts, ascendEnvImports: undefined }).verdict, 'incomplete', 'missing imports');
+equal(assessUnifiedEnvironment({ ...coreOnlyFacts, ascendEnvImports: { value: 'numpy:ImportError' } }).verdict, 'failed', 'broken import');
+check(packagesForCase('all').includes('mindspore') && packagesForCase('all').includes('cv2'), 'full coverage');
+equal(assessUnifiedEnvironment(coreOnlyFacts, { caseId: 'all' }).verdict, 'incomplete', 'partial report is not full coverage');
 equal(assessUnifiedEnvironment(coreOnlyFacts).verdict, 'passed', 'public environment must pass without optional packages');
-equal(assessUnifiedEnvironment(coreOnlyFacts, { caseId: 'case1' }).verdict, 'failed', 'selected case1 must report its missing packages');
+equal(assessUnifiedEnvironment(coreOnlyFacts, { caseId: 'case1' }).verdict, 'incomplete', 'unreported case1 packages remain unknown');
 check(
-	assessUnifiedEnvironment(coreOnlyFacts).optionalMissingPackages.includes('mindspore'),
+	assessUnifiedEnvironment({ ...coreOnlyFacts, ascendEnvPackages: { value: completePackages + ',mindspore:false' } }).optionalMissingPackages.includes('mindspore'),
 	'optional package report should mention MindSpore without failing the public environment'
 );
 

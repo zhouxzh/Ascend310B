@@ -1,9 +1,9 @@
 ---
 name: ascend310b-debug
-description: 昇腾 310B（Ascend 310B1/310B4）程序调试工作流。当用户要调试 Ascend310 教材样例、案例或自写程序，需要确认开发板型号、CANN/驱动版本配套，定位 import acl、ATC 转换、OM 加载、DVPP/VENC、摄像头 V4L2、torch_npu/MindSpore 运行时、服务健康但推理失败、性能不达标等问题，或需要把症状映射到对应样例入口与只读板端命令时使用。触发后先 ascend_probe 采集真实板端事实，再 ascend_debug_plan 生成分层计划，按停止条件逐层定位；缺证据时写 untested，不写成不支持。
+description: 昇腾310B专用。先确认设备和环境，再定位转换、加载、推理或服务故障。仅适用于 Ascend 310B1/310B4。
 ---
 
-# 昇腾 310B 程序调试
+# 昇腾310B程序调试
 
 这个工作流只做一件事：**把失败定位到具体的一层，并且只用板端真实读到的证据下结论。**
 
@@ -11,7 +11,9 @@ description: 昇腾 310B（Ascend 310B1/310B4）程序调试工作流。当用�
 
 开发新程序或整理样例时，同时遵守仓库中的 `tools/dsh-plugin-ascend310b-debug/docs/ascend310b-development-standard.md`。该规范覆盖工程目录、ACL/ATC 合同、资源生命周期、文档结构、证据等级和 M0-M8 验收门；调试工作流负责定位失败，不能替代开发规范中的交付条件。
 
-## 三条硬规则
+## 调试规则
+
+`ascend_board_run` 只预演时传 `dryRun: true`，无需写入授权。执行前核对目标、环境、路径与命令，得到授权后再传 `allowStateChange: true` 并关闭预演。
 
 1. **版本必须来自板端。** 板卡型号、SoC、CANN、驱动和 npu-smi 版本一律由 `ascend_probe` 或 `ascend_check` 从板端读取。当前 310B 的非特权探测不采集固件版本，不能把驱动号当作固件号；任何"应该是 8.0"的推断都不能写进结论。
 2. **证据分层标注。** 只能用 `documented`、`inferred`、`observed-pass`、`observed-fail`、`untested`。文档没写某个型号，是 `unknown`/`untested`，不是 `unsupported`。

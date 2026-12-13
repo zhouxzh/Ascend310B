@@ -1,9 +1,9 @@
 ---
 name: ascend310b-sync-audit
-description: Ascend 310B1/310B4 Ascend C 同步与流水审计。用于检查 SetFlag/WaitFlag、EnQue/DeQue、CrossCore、双缓冲、事件和 stream 同步的配对与顺序，定位卡死、竞态、输出未完成或偶发错误；不得使用 Ascend 950 专属 BufferID/Lock 语义替代 310B 的同步模型。
+description: 昇腾310B专用。审查 Ascend C 事件、队列、双缓冲和跨核同步。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 同步审计
+# 昇腾310B同步审计
 
 本 skill 参考 CANNBot `ascendc-sync-audit` 的同步审查思想，但明确排除 950 专属语义，并按 310B 的流水和证据门重写；不替代 CANNBot 原技能。
 

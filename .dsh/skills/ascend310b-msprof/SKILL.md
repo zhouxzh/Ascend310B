@@ -1,6 +1,6 @@
 ---
 name: ascend310b-msprof
-description: 在 Ascend 310B1/310B4 板端使用 CANN msprof 采集 OM 推理的设备迭代、算子、ACL API 和数据复制耗时。适用于解释 NPU 推理瓶颈、定位单张延迟异常，以及复核已有 profiling 报告。
+description: 昇腾310B专用。解读已有 msprof 记录，定位数据复制、算子与等待开销。仅适用于 Ascend 310B1/310B4。
 ---
 
 # 昇腾310B推理性能分析
@@ -25,8 +25,8 @@ export PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 task=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/msprof-smoke
 entry="$task/profile_detection.py"
-test "$(realpath -m "$task")" = "$task"
-test -r "$entry"
+test -d "$task" && test "$(realpath -e "$task")" = "$task" || exit 1
+test -r "$entry" || exit 1
 npu-smi info > "$task/system-status.txt"
 timeout 120 msprof --output="$task/profile" \
   --ascendcl=on --runtime-api=on --model-execution=on --task-time=on \

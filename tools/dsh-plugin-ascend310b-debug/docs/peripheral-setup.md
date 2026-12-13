@@ -81,7 +81,7 @@ done
 case4 的 8T 在另一次运行中曾出现相反顺序：USB 在 `/dev/video2`、ISP 在 `/dev/video0`。因此**设备号不是稳定硬件标识**，每次上电或插拔后都要重新确认。参考：
 
 - [`case1/README.md`](../../../samples/case1/README.md)
-- [`case4 设备部署与功能验收`](../../../samples/case4/docs/02-device-deployment-and-acceptance-report.md)
+- [`case4 设备部署与功能验收`](../../../samples/case4/docs/02-deployment-and-configuration.md)
 - [`case8/README.md`](../../../samples/case8/README.md)
 
 ### 2.4 摄像头的采集合同
@@ -148,10 +148,10 @@ pactl list short sources 2>/dev/null || true
 真实录音测试会写文件，必须显式执行：
 
 ```bash
-arecord -D plughw:<card>,<device> -f S16_LE -r 48000 -c 1 -d 5 /tmp/mic-test.wav
-file /tmp/mic-test.wav
-soxi /tmp/mic-test.wav 2>/dev/null || ffprobe -v error -show_format -show_streams /tmp/mic-test.wav
-sox /tmp/mic-test.wav -n stat 2>&1
+arecord -D plughw:<card>,<device> -f S16_LE -r 48000 -c 1 -d 5 /tmp/ascend310b-debug/peripherals/mic-test.wav
+file /tmp/ascend310b-debug/peripherals/mic-test.wav
+soxi /tmp/ascend310b-debug/peripherals/mic-test.wav 2>/dev/null || ffprobe -v error -show_format -show_streams /tmp/ascend310b-debug/peripherals/mic-test.wav
+sox /tmp/ascend310b-debug/peripherals/mic-test.wav -n stat 2>&1
 ```
 
 验收条件：

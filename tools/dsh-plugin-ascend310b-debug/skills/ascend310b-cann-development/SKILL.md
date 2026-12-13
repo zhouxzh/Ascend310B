@@ -1,9 +1,9 @@
 ---
 name: ascend310b-cann-development
-description: 面向 Ascend 310B1/310B4（8T/20T）的 CANN 程序开发工作流。用于新写或改造 PyACL/ACL、ATC/OM、DVPP/VENC、摄像头 V4L2、torch_npu、MindSpore/MindIR/MindSpore Lite 程序，以及需要设计 310B 工程目录、接口契约、板端验证和性能/精度证据时。案例发布复现必须从 GitHub 固定 commit 获取源码、从 Hugging Face 固定 revision 获取模型，不能把作者本地模型复制到板端。不得把 Ascend 910/950 的工作流、编译参数或性能结论直接套到 310B；先用 ascend_probe 确认真实板和软件组合，再按本 skill 的分层门推进。
+description: 昇腾310B专用。审查 CANN 初始化、ATC 参数和 OM 加载顺序。仅适用于 Ascend 310B1/310B4。
 ---
 
-# 昇腾 310B CANN 程序开发
+# 昇腾310BCANN 程序开发
 
 这个 skill 负责**从程序结构到板端证据**的 310B 开发流程。它不替代调试 skill：开发时用它建立工程和验收门，失败后再用 `ascend310b-debug` 定位失败层。案例发布测试先经过 `ascend310b-case-testing` 的 GitHub commit / Hugging Face revision 来源门，不能把作者本地模型复制到板端后当作复现结果。
 
@@ -32,12 +32,12 @@ description: 面向 Ascend 310B1/310B4（8T/20T）的 CANN 程序开发工作流
 | `atcOnPath` / `setEnvPresent` | 判断转换链是否可达 |
 | `deviceNodes` / `kernelModules` | 先确认设备层存在，再写业务代码 |
 | `pythonExecutable` / `pythonVersion` | 记录系统解释器和包来源 |
-| `ascendEnvPresent` / `ascendEnvVersion` / `ascendEnvAbi` | 统一案例环境必须存在，Python 固定为 `3.9.25` / `cpython-39` |
-| `ascendEnvIsolated` | 必须禁用 user-site，案例不得依赖 `~/.local` |
+| `ascendEnvPresent` / `ascendEnvVersion` / `ascendEnvAbi` | 统一案例环境必须存在，Python 固定为 `3.9.25` / `cpython-39-aarch64-linux-gnu` |
+| `ascendEnvPolicyIsolated` | 必须禁用 user-site，案例不得依赖 `~/.local` |
 | `ascendEnvAclImport` | `ascend` 环境 source CANN 后必须可导入 PyACL |
-| `ascendEnvAclruntime` | `aclruntime` 是 case5 等 OM 推理路径的附加环境门 |
-| `ascendEnvMindsporeContext` | 必须实际设置 `device_target=Ascend`；仅有 MindSpore 包不等于与 CANN ABI 匹配 |
-| `ascendEnvPackages` | 统一环境必须覆盖所有案例依赖，不用 base/user-site 补洞 |
+| `ascendEnvAclruntime` | `aclruntime` 属于公共环境检查项 |
+| `ascendEnvMindsporeContext` | 案例 9 和全量检查必须实际设置 `device_target=Ascend`；仅有 MindSpore 包不等于与 CANN ABI 匹配 |
+| `ascendEnvPackages` | 结合 `ascendEnvImports` 验证所选案例的实际导入，`all` 检查全部登记依赖 |
 | `ipAddress` / `hostname` / MAC | IP 和 hostname 是当前网络信息；同一块板的多个 MAC 是别名，不能把单个 MAC 或 machine-id 当成整板唯一身份 |
 
 当前 310B 默认探测**不采集固件版本**：板端没有为非特权 SSH 用户提供可信、可读的版本来源。不要把驱动号伪装成固件号，也不要把“未采集”写成“版本不匹配”。固件只有在用户提供独立外部证据时才记录。

@@ -1,9 +1,9 @@
 ---
 name: ascend310b-code-review
-description: Ascend 310B1/310B4 程序代码审查。用于审查 Ascend C、PyACL、ATC、torch_npu、MindSpore、DVPP、摄像头和服务的工程实现，重点检查 8T/20T 区分、输入输出合同、资源生命周期、同步、错误处理、平台参数和证据记录；不把 A2/A3/A5/950 的代码直接判为适合 310B。
+description: 昇腾310B专用。按风险审查 PyACL、DVPP、推理服务与资源生命周期。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 代码审查
+# 昇腾310B代码审查
 
 本 skill 参考 CANNBot `ascendc-code-review` 的规则组织方式，但平台范围、8T/20T 边界和证据要求已按本仓库重写；不替代 CANNBot 原技能。
 

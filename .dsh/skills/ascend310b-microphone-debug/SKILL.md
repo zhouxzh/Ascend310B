@@ -1,9 +1,9 @@
 ---
 name: ascend310b-microphone-debug
-description: Debug microphone capture on Ascend 310B1/310B4 boards through ALSA/PulseAudio enumeration, hardware capability checks, real WAV capture, and level verification.
+description: 昇腾310B专用。分析实体输入源、采样率与静音录音问题。仅适用于 Ascend 310B1/310B4。
 ---
 
-# 昇腾 310B 麦克风调试
+# 昇腾310B麦克风调试
 
 ## 适用范围
 
@@ -54,26 +54,26 @@ arecord -D plughw:0,0 --dump-hw-params -d 1 /dev/null
 需要手工复现时，通过 `ascend_board_run` 显式执行，并选择任务允许的输出路径：
 
 ```bash
-arecord -D plughw:0,0 -f S16_LE -r 48000 -c 1 -d 5 /tmp/mic-test.wav
+arecord -D plughw:0,0 -f S16_LE -r 48000 -c 1 -d 5 /tmp/ascend310b-debug/peripherals/mic-test.wav
 ```
 
 检查文件：
 
 ```bash
-file /tmp/mic-test.wav
-soxi /tmp/mic-test.wav 2>/dev/null || ffprobe -v error -show_format -show_streams /tmp/mic-test.wav
+file /tmp/ascend310b-debug/peripherals/mic-test.wav
+soxi /tmp/ascend310b-debug/peripherals/mic-test.wav 2>/dev/null || ffprobe -v error -show_format -show_streams /tmp/ascend310b-debug/peripherals/mic-test.wav
 ```
 
 检查电平：
 
 ```bash
-sox /tmp/mic-test.wav -n stat 2>&1
+sox /tmp/ascend310b-debug/peripherals/mic-test.wav -n stat 2>&1
 ```
 
 如果系统提供实时 VU 表，可先做短时测试：
 
 ```bash
-arecord -D plughw:0,0 -f S16_LE -r 48000 -c 1 -d 3 -V mono /tmp/mic-vu.wav
+arecord -D plughw:0,0 -f S16_LE -r 48000 -c 1 -d 3 -V mono /tmp/ascend310b-debug/peripherals/mic-vu.wav
 ```
 
 输出文件只是采集证据；没有人工听测、电平统计或识别链路验证时，不能宣称语音质量合格。

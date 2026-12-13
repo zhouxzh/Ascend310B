@@ -1,9 +1,11 @@
 ---
 name: ascend310b-env-check
-description: Ascend 310B1/310B4 的 CANN 与统一案例环境检查。用于运行 npu-smi、确认设备节点、检查 set_env.sh、验证 conda ascend 环境（Python 3.9.25、user-site 隔离、关键包和 PyACL）、区分裸 SSH 与 source CANN 的 import acl，并在环境门失败时停止后续 ATC、ACL、摄像头或服务测试。
+description: 昇腾310B专用。核对 conda 激活、Python 3.9.25、cpython-39-aarch64-linux-gnu、PYTHONNOUSERSITE=1、CANN、PyACL 和 aclruntime。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B CANN 与统一环境检查
+# 昇腾310B统一环境检查
+
+`ascend_check` 省略 `case` 时只检查核心依赖，`case1` 至 `case9` 追加对应案例，`all` 检查全部登记依赖。核对 `ascendEnvImports` 中的实际导入结果。缺项为 `incomplete`，已测不符为 `failed`。直接启动时的 `ascendEnvIsolated` 仅供诊断。
 
 ## 适用范围
 
@@ -19,7 +21,7 @@ description: Ascend 310B1/310B4 的 CANN 与统一案例环境检查。用于运
 - 进程必须设置 `PYTHONNOUSERSITE=1`，不得依赖 `~/.local`。
 - 案例不得回退到 `base`；`base` 只用于系统诊断或显式排障。
 - CANN、NPU driver 和固件由开发板系统提供，不复制进 conda 环境。
-- `ascend` 必须在 source CANN 后可以导入 PyACL 和 `aclruntime`，并成功设置 MindSpore Ascend context。
+- `ascend` 必须在 source CANN 后可以导入 PyACL 和 `aclruntime`。案例 9 和全量检查还需成功设置 MindSpore Ascend context。
 - 统一关键包必须覆盖所有案例；全案例通过前不删除旧环境，通过后再生成锁文件并清理。
 - CANN 8.0 官方安装文档支持 Python 3.7.x 至 3.10.x。本项目结合已验证的 MindSpore/MindNLP 组合选择 Python 3.9.25；不能把未经官方矩阵覆盖的本机 Python 3.11 测试扩大成教程兼容结论。
 
@@ -43,9 +45,9 @@ description: Ascend 310B1/310B4 的 CANN 与统一案例环境检查。用于运
 | --- | --- | --- |
 | `ascendEnvPresent=false` | conda env list、解释器路径 | 不启动案例，不回退 base |
 | Python 不是 3.9.25 | `ascendEnvVersion`、ABI | 不锁定环境，不继续全案例验收 |
-| `ascendEnvIsolated=false` | `PYTHONNOUSERSITE`、`site.ENABLE_USER_SITE` | 不把 user-site 依赖写成案例依赖 |
+| `ascendEnvPolicyIsolated=false` | `PYTHONNOUSERSITE`、`site.ENABLE_USER_SITE` | 不把 user-site 依赖写成案例依赖 |
 | `ascendEnvAclImport` 不是 ok | CANN source、Python ABI、PyACL 包 | 不执行 NPU 模型测试 |
-| `ascendEnvAclruntime` 不是 ok | CANN source、`aclruntime` 包 | 不执行 case5 OM 推理 |
+| `ascendEnvAclruntime` 不是 ok | CANN source、`aclruntime` 包 | 不进入案例执行 |
 | `ascendEnvMindsporeContext` 不是 ok | MindSpore/CANN ABI、Ascend 插件动态库 | 不执行 MindSpore 模型；不得用 find_spec 冒充可运行 |
 | `ascendEnvPackages` 缺包 | 对应案例依赖清单 | 不用 base/user-site 掩盖缺包 |
 | `npu-smi` 不可用 | PATH、驱动、设备节点 | 设备不可见时不跑模型 |

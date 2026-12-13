@@ -1,0 +1,15 @@
+{
+  "repoRoot": "D:\\Github\\Ascend310",
+  "defaultTarget": "board-8t",
+  "targets": [
+    {
+      "id": "board-8t",
+      "label": "开发板 1（8T / Ascend310B4）",
+      "transport": "ssh",
+      "host": "orangepiaipro.local",
+      "port": 22,
+      "user": "HwHiAiUser",
+      "workdir": "/home/HwHiAiUser/Documents/Ascend310/workspaces"
+    }
+  ]
+}

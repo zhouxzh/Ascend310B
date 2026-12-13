@@ -1,9 +1,9 @@
 ---
 name: ascend310b-speaker-debug
-description: Debug speaker and headphone playback on Ascend 310B1/310B4 boards through ALSA/PulseAudio enumeration, sink routing, volume checks, and a real audible test.
+description: 昇腾310B专用。检查 ALSA 与 PulseAudio 播放设备、输出路由和静音状态。仅适用于 Ascend 310B1/310B4。
 ---
 
-# 昇腾 310B 喇叭调试
+# 昇腾310B扬声器调试
 
 ## 适用范围
 

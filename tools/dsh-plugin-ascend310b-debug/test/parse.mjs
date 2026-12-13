@@ -285,7 +285,7 @@ const script = buildProbeScript();
 for (const section of ['npu_smi_info', 'cann_version_cfg', 'driver_version_info', 'acl_import', 'ascend_env', 'devices', 'sound_cards', 'audio_playback', 'audio_capture', 'audio_sinks', 'audio_sources', 'pulse_cards', 'pulse_card_details', 'bluetooth_controller', 'bluetooth_devices', 'bluetooth_info', 'usb_devices', 'video_devices', 'video_details', 'video_formats', 'mac', 'machine_id', 'ip_address', 'primary_ip']) {
 	check(script.includes(`abs_section ${section}`), `探测脚本应包含 ${section} 节`);
 }
-check(script.includes('.conda/envs/ascend'), '探测脚本应检查统一 ascend 环境');
+check(script.includes('if ! conda activate ascend') && script.includes('$CONDA_PREFIX/bin/python'), '探测脚本应检查统一 ascend 环境');
 check(script.includes('PYTHONNOUSERSITE=1'), 'ascend 环境检查必须禁用 user-site');
 check(!script.includes('abs_section firmware_version_info'), '默认探测不应请求不可读的固件版本文件');
 check(!script.includes('abs_section firmware_access'), '默认探测不应把固件文件权限作为版本探测项');

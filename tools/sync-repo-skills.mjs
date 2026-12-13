@@ -19,7 +19,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -70,6 +70,23 @@ if (skills.length === 0) {
 
 let drift = 0;
 let filesCopied = 0;
+const debugRoot = join(scriptDir, 'chatgpt-plugin-ascend310b-debug');
+const debugNames = root => readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory() && existsSync(join(root, entry.name, 'SKILL.md'))).map(entry => entry.name).sort();
+if (debugNames(sources[0]).join() !== debugNames(join(debugRoot, 'skills')).join()) throw new Error('两端的昇腾310B调试技能名称不一致。');
+const debugFiles = ['compat.js', 'parse-probe.js', 'env-probe.js'].map(name => join(scriptDir, 'dsh-plugin-ascend310b-debug', 'lib', name));
+debugFiles.push(join(repoRoot, 'samples', 'case-index.json'));
+for (const source of debugFiles) {
+	const target = join(debugRoot, 'lib', 'shared', basename(source));
+	const content = readFileSync(source, 'utf8');
+	if (existsSync(target) && readFileSync(target, 'utf8') === content) continue;
+	drift++;
+	if (checkOnly) console.error('未同步', relative(repoRoot, target));
+	else {
+		mkdirSync(dirname(target), { recursive: true });
+		writeFileSync(target, content, 'utf8');
+		filesCopied++;
+	}
+}
 const tutorialReference = join('skills', 'ascend310b-tutorial-writing', 'references');
 const syncDirectories = [
 	...skills,

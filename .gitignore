@@ -27,6 +27,7 @@ eggs/
 .eggs/
 lib/
 # Runtime sources for the local textbook plugin
+!/tools/chatgpt-plugin-ascend310b-debug/lib/
 !/tools/chatgpt-plugin-ascend310b-writing/lib/
 /tools/chatgpt-plugin-ascend310b-writing/lib/*
 !/tools/chatgpt-plugin-ascend310b-writing/lib/book/

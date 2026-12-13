@@ -443,13 +443,12 @@ try {
 			target: 'board-8t',
 			command: 'python samples/chapter5/check_mindspore_env.py',
 			cwd: '/home/HwHiAiUser/Documents/Ascend310/workspaces/chapter5/env-check',
-			allowStateChange: true,
 			dryRun: true
 		},
 		{}
 	);
 	validateOutput('ascend_board_run', taskPreview);
-	check(taskPreview.allowed === true && taskPreview.executed === false, 'an approved dry-run task must be previewed');
+	check(taskPreview.allowed === true && taskPreview.executed === false, 'a dry-run without execution permission must only be previewed');
 	check(taskPreview.text.includes('python samples/chapter5/check_mindspore_env.py'), 'task preview must echo the command');
 	const taskRefusal = await runTool.execute(
 		{ target: 'board-8t', command: 'wget -O /tmp/x https://example.com/x', cwd: '/tmp' },
@@ -466,7 +465,6 @@ try {
 			repoId: 'org/model',
 			filename: 'config.json',
 			destination: '/tmp/ascend310b-debug/downloads/model-config.json',
-			allowStateChange: true,
 			dryRun: true
 		},
 		{}

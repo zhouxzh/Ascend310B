@@ -1,9 +1,9 @@
 ---
 name: ascend310b-precision-debug
-description: Ascend 310B1/310B4 的数值精度问题排查。用于 ACL/ACLNN、ATC/OM、torch_npu、MindSpore 和自定义算子的输出偏差、NaN/Inf、dtype 或 layout 问题；必须建立 golden、输入合同、8T/20T 独立证据和明确容差，不能用一次输出看似正常代替精度验证。
+description: 昇腾310B专用。定位模型转换前后的输出偏差与精度下降。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 精度排查
+# 昇腾310B精度排查
 
 本 skill 参考 CANNBot `ascendc-precision-debug` 的精度排查思路，但平台范围、8T/20T 证据和停止条件已改为 310B；不替代 CANNBot 原技能。
 

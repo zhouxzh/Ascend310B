@@ -1,9 +1,9 @@
 ---
 name: ascend310b-case-testing
-description: Ascend 310B1/310B4 案例的可发布复现测试。用于从 GitHub 拉取指定 commit 的案例程序、从 Hugging Face（默认 hf-mirror.com）按固定 revision 下载模型、在板端完成环境预检/测试/ATC/ACL 验收，并禁止把控制器本地模型或源码通过 scp/rsync 当作发布链路。
+description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检查发布复现记录。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 案例测试与发布复现
+# 昇腾310B案例复现测试
 
 这个 skill 解决的是“作者电脑上能跑，但读者无法复现”的问题。案例测试必须从**公开源码来源**和**模型来源**重建运行现场，不能把控制器上的本地模型、OM、数据集或未提交源码复制到开发板后宣称通过。
 
@@ -84,7 +84,7 @@ hf download "$MODEL_REPO" \
   --local-dir "$MODEL_DIR"
 ```
 
-如果案例使用单个文件，也可以用插件的板端下载工具：先 `ascend_model_download` 的 `dryRun: true`，再以 `source: "hf"`、固定 `repoId`、`filename`、`revision` 和可选 `sha256` 执行。工具输出中的 `integrity` 必须为 `verified`，否则不能进入 ATC/ACL。
+如果案例使用单个文件，也可以用插件的板端下载工具：先 `ascend_model_download` 的 `dryRun: true`，再以 `source: "hf"`、固定 `repoId`、`filename`、`revision` 和预期 `sha256` 执行。核对来源记录的字节数和 SHA-256。工具输出中的 `integrity` 必须为 `verified`，否则不能进入 ATC/ACL。
 
 下载后必须：
 

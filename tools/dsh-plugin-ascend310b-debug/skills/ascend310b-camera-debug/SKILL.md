@@ -1,9 +1,9 @@
 ---
 name: ascend310b-camera-debug
-description: Debug camera capture on Ascend 310B1/310B4 boards by separating V4L2 enumeration, permissions, formats, real frame capture, and optional DVPP/AI processing.
+description: 昇腾310B专用。定位 V4L2 枚举、格式协商和空帧问题。仅适用于 Ascend 310B1/310B4。
 ---
 
-# 昇腾 310B 摄像头调试
+# 昇腾310B摄像头调试
 
 ## 适用范围
 
@@ -56,14 +56,14 @@ lsusb
 需要手工复现时，通过 `ascend_board_run` 显式执行，不要把它当成只读命令。`/dev/videoN`必须来自本次`v4l2-ctl --list-devices`，不能写死：
 
 ```bash
-v4l2-ctl -d /dev/videoN --stream-mmap --stream-count=1 --stream-to=/tmp/camera-frame.raw
+v4l2-ctl -d /dev/videoN --stream-mmap --stream-count=1 --stream-to=/tmp/ascend310b-debug/peripherals/camera-frame.raw
 ```
 
 更推荐先让驱动选择MJPG，再采集为浏览器可直接显示的JPEG：
 
 ```bash
 v4l2-ctl -d /dev/videoN --set-fmt-video=width=640,height=480,pixelformat=MJPG
-v4l2-ctl -d /dev/videoN --stream-mmap --stream-count=1 --stream-to=/tmp/camera-frame.jpg
+v4l2-ctl -d /dev/videoN --stream-mmap --stream-count=1 --stream-to=/tmp/ascend310b-debug/peripherals/camera-frame.jpg
 ```
 
 `--set-fmt-video`会改变设备当前格式，必须得到用户的任务授权；记录命令、实际格式和输出文件，不要只记录“命令成功”。

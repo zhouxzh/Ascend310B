@@ -1,9 +1,9 @@
 ---
 name: ascend310b-api-best-practices
-description: Ascend 310B1/310B4 的 Ascend C/ACL API 使用审查。用于检查 DataCopy 对齐、dtype、Buffer、同步、Tiling、Host Runtime 和算子实现中的平台假设；当前 CANN 文档和板端实测优先，禁止复制 A2/A3/A5 或 950 专用 API 限制。
+description: 昇腾310B专用。审查 Ascend C 和 ACL 的接口、参数与平台限制。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B API 最佳实践
+# 昇腾310BAPI 使用审查
 
 ## 适用范围
 

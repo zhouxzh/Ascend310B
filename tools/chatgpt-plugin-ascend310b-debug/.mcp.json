@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "ascend310b_debug": {
+      "command": "node",
+      "args": [
+        "./mcp/server.js",
+        "stdio"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "ASCEND310B_CONFIG"
+      ]
+    }
+  }
+}

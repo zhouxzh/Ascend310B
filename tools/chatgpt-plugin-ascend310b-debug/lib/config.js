@@ -1,0 +1,70 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+export const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Documents/Ascend310/workspaces';
+
+const SAFE_TARGET_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/iu;
+const SAFE_HOST = /^[A-Za-z0-9._-]{1,253}$/u;
+
+function nonEmptyString(value, label) {
+	if (typeof value !== 'string' || value.trim() === '') throw new Error(`${label} 必须是非空字符串。`);
+	return value.trim();
+}
+
+function normalizeTarget(value) {
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('target 必须是对象。');
+	const id = nonEmptyString(value.id, 'target.id');
+	if (!SAFE_TARGET_ID.test(id)) throw new Error(`target.id 不安全：${id}`);
+	const host = nonEmptyString(value.host, `target ${id}.host`);
+	if (!SAFE_HOST.test(host)) throw new Error(`target ${id}.host 含有不允许的字符。`);
+	const user = nonEmptyString(value.user, `target ${id}.user`);
+	if (user !== 'HwHiAiUser') throw new Error(`target ${id}.user 必须是 HwHiAiUser。`);
+	const workdir = nonEmptyString(value.workdir, `target ${id}.workdir`).replace(/\/+$/u, '');
+	if (workdir !== REMOTE_WORKSPACE_ROOT) {
+		throw new Error(`target ${id}.workdir 必须严格为 ${REMOTE_WORKSPACE_ROOT}。`);
+	}
+	const port = value.port === undefined ? 22 : Number(value.port);
+	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`target ${id}.port 无效。`);
+	return Object.freeze({ id, label: typeof value.label === 'string' ? value.label.trim() || id : id, host, user, port, workdir });
+}
+
+export function normalizeConfig(value) {
+	if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('配置根节点必须是对象。');
+	if (!Array.isArray(value.targets) || value.targets.length === 0) throw new Error('配置必须包含至少一个 SSH target。');
+	const targets = value.targets.map(normalizeTarget);
+	const ids = new Set(targets.map((target) => target.id));
+	if (ids.size !== targets.length) throw new Error('target.id 不能重复。');
+	const defaultTarget = value.defaultTarget === undefined ? null : nonEmptyString(value.defaultTarget, 'defaultTarget');
+	if (defaultTarget !== null && !ids.has(defaultTarget)) throw new Error(`defaultTarget 未出现在 targets 中：${defaultTarget}`);
+	const repoRoot = value.repoRoot === undefined ? null : nonEmptyString(value.repoRoot, 'repoRoot');
+	return Object.freeze({ repoRoot, defaultTarget, targets });
+}
+
+export function defaultConfigPath() {
+	return join(homedir(), '.ascend310b-debug', 'config.json');
+}
+
+export function loadConfig(path = process.env.ASCEND310B_CONFIG ?? defaultConfigPath()) {
+	if (typeof path !== 'string' || path.trim() === '') {
+		throw new Error(`配置路径为空；请设置 ASCEND310B_CONFIG，或创建 ${defaultConfigPath()}。`);
+	}
+	const configPath = resolve(path);
+	if (!existsSync(configPath)) throw new Error(`找不到配置文件：${configPath}`);
+	try {
+		return normalizeConfig(JSON.parse(readFileSync(configPath, 'utf8')));
+	} catch (error) {
+		throw new Error(`无法读取 ASCEND310B_CONFIG：${String(error?.message ?? error)}`);
+	}
+}
+
+export function resolveTarget(config, selected = undefined) {
+	const selector = typeof selected === 'string' && selected.trim() !== '' ? selected.trim() : config.defaultTarget;
+	if (selector !== null && selector !== undefined) {
+		const target = config.targets.find((candidate) => candidate.id === selector);
+		if (target === undefined) throw new Error(`没有名为 ${selector} 的 target。`);
+		return target;
+	}
+	if (config.targets.length === 1) return config.targets[0];
+	throw new Error('配置了多块开发板，请在调用中显式传入 target。');
+}

@@ -1,9 +1,9 @@
 ---
 name: ascend310b-crash-debug
-description: Ascend 310B1/310B4 的崩溃、卡死、进程退出、设备异常和内存问题排查。用于 ACL/ACLNN 进程崩溃、exit 139、卡在 stream 同步、设备丢失、显存/内存泄漏或内核模块异常；结合 310B 设备节点、CANN 日志和原始进程状态，不把 910/950 的 crash 工具结论直接移植。
+description: 昇腾310B专用。分析退出码、卡死、设备丢失与内存增长。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B 崩溃与稳定性排查
+# 昇腾310B崩溃与卡死排查
 
 本 skill 参考 CANNBot `ascendc-crash-debug` 的稳定性排查路径，但平台范围、探针和停止条件已改为 310B；不替代 CANNBot 原技能。
 

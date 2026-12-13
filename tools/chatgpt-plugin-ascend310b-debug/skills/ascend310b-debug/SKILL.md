@@ -1,0 +1,48 @@
+---
+name: ascend310b-debug
+description: 昇腾310B专用。对 310B1/310B4 进行只读环境探测、离线日志分析和分层调试。
+---
+
+# 昇腾310B程序调试
+
+## 板端调试范围
+
+这个工作流仅覆盖 **Ascend 310B1 / Ascend 310B4**，并且只从目标开发板实际读取的事实中得出结论。
+
+## 调用顺序
+
+`ascend_check` 省略 `case` 检查核心依赖，指定 `case1` 至 `case9` 检查对应案例，`all` 检查全部登记包。离线记录不足时标为 `incomplete`，禁止为补证自动连接开发板。
+
+1. 首先调用 `ascend_probe`。若用户已经提供探测记录，传给 `rawText`，不要重复连接开发板。
+2. SoC 不在范围内时，停止套用本工作流，明确标记 `out-of-scope`。
+3. 然后调用 `ascend_check`，区分缺少事实、观察到的 ACL 导入失败和仍未完成端到端验证的组合。
+4. 使用 `ascend_debug_plan` 将症状映射到最早的失败层，遵守每一层的停止条件。
+5. 需要补充事实时，仅用 `ascend_board_exec` 执行一条白名单内的只读命令；不要尝试通过该插件调用任意 shell、sudo、下载、ATC、重启或设备复位。
+6. 在建议修改代码或命令前，先用 `ascend_sample_index` 找到相关教材样例。
+
+## 证据纪律
+
+- 结论只使用 `documented`、`inferred`、`observed-pass`、`observed-fail` 或 `untested`。
+- 文档没有列出某型号或模型时，结论是 `unknown` 或 `untested`，不是 `unsupported`。
+- 分开记录环境、转换、数值一致性、任务准确率、性能和 UI 证据。
+- 8T 与 20T 是独立证据集，不能合并或互相替代。
+- HTTP 健康检查不等于真实 NPU 推理已通过。
+
+## 边界
+
+此插件不会改变开发板状态。需要 ATC、安装依赖、下载模型、摄像头/音频测试、串口登录或部署时，说明该能力不在当前 ChatGPT MCP 的范围内，并交由受审计的本地开发流程执行。
+
+## 受控依赖例外
+
+用户明确授权进行 COCO 评测时，允许通过受审计的本地开发流程向目标板的
+`ascend` 环境安装 `pycocotools`。这是评测依赖例外，不改变本插件只读的
+MCP 工具边界，也不代表允许安装其他包或修改 CANN。
+
+- 只安装到用户的 `ascend` conda 环境；禁止 `pip install --user`，禁止写入
+  `base`，禁止替换 Python、CANN、驱动或固件。
+- 安装前记录板卡 SoC、Python 路径、`pip` 版本和目标包版本；安装命令必须
+  固定版本并使用 `python -m pip`。
+- 安装后在同一 `ascend` 环境执行 `import pycocotools`，记录导入路径和版本，
+  并将结果分别归档到 8T/20T 证据集。
+- 若安装失败，只将该板的 COCOeval 标记为 `observed-fail`；ACL 推理、ATC、
+  数值一致性和性能证据仍分别记录，不以缺少评测包推断 NPU 不支持。

@@ -1,9 +1,9 @@
 ---
 name: ascend310b-npu-arch
-description: Ascend 310B1/310B4 的架构与能力核对流程。用于确认 8T/20T 档位、DAV_3002 架构线索、设备能力、条件编译和平台差异；禁止把 Ascend 910/950 的 NpuArch、Cube/RegBase/SIMT、tiling 或性能参数直接套到 310B。
+description: 昇腾310B专用。确认芯片型号、算力档位和条件编译假设。仅适用于 Ascend 310B1/310B4。
 ---
 
-# Ascend 310B NPU 架构核对
+# 昇腾310BNPU 架构核对
 
 ## 适用范围
 

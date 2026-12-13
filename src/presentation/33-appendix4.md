@@ -15,12 +15,12 @@ footer: "附录 4：Vibe Coding"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## DSH 桌面版、写作插件与调试插件
+## 昇腾310B写作技能与板端调试
 
 对应教材：`src/appendix/appendix4.md`
 
 <!--
-授课提示：先说明本讲不再讲 npx 安装，学生只需要一个桌面安装包；后面再解释插件和 Skill 的分工。
+授课提示：教材审校可以选用ChatGPT/Codex或DSH，板端练习使用DSH。
 -->
 
 ---
@@ -29,7 +29,7 @@ footer: "附录 4：Vibe Coding"
 
 ## 本讲目标与路线
 
-- 装好 DSH 桌面版，能确认版本、模型和工作区
+- 选择ChatGPT/Codex或DSH，核对插件版本与工作区
 - 分清插件（工具）与 Skill（操作规程）
 - 用写作插件检查教材，用调试插件复核板端证据
 - 留下可复现的命令、截图和失败边界
@@ -136,7 +136,47 @@ footer: "附录 4：Vibe Coding"
 
 <!-- _class: center -->
 
-## 插件与 Skill 的协作关系
+## 在Codex中安装昇腾310B写作套件
+
+在控制机上准备Codex CLI和Node.js 20或更高版本，从仓库根目录执行。
+
+```powershell
+npm ci --prefix tools/chatgpt-plugin-ascend310b-writing
+codex plugin marketplace add (Get-Location).Path
+codex plugin add ascend310b-writing-suite@ascend310-local
+codex plugin list --marketplace ascend310-local
+```
+
+核对版本 `2.1.0` 和状态 `installed, enabled`，新建会话后试用。
+
+<div class="source">[附录4的安装步骤](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-codex-install)</div>
+
+<!--
+授课提示：已登记当前仓库时跳过第二行。在能访问本地仓库的ChatGPT桌面端或Codex中选择昇腾310B教材与技术文档写作套件。
+-->
+
+---
+
+## 按读者任务选择昇腾310B技能
+
+- 讲清概念与先修知识，用 `ascend310b-writing-theory`。
+- 设计案例练习，用 `ascend310b-writing-case`。
+- 核对启动步骤，用 `ascend310b-writing-docs`。
+- 查函数参数与返回值，用 `ascend310b-code-docs`。
+
+18个技能都以 `ascend310b-` 开头，仅用于本仓库或明确指定的昇腾310B任务。
+
+<div class="source">[附录4的技能选择指南](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-skill-guide)</div>
+
+<!--
+授课提示：让学生解释同一段代码写入教材和运行手册时，读者分别需要什么信息。
+-->
+
+---
+
+<!-- _class: center -->
+
+## DSH中的插件与技能
 
 ![DSH 插件与 Skill 的协作关系](../appendix/img4/dsh-plugin-architecture.png)
 
@@ -154,15 +194,15 @@ footer: "附录 4：Vibe Coding"
 
 | 插件 | 管什么 | 典型工具 |
 | --- | --- | --- |
-| 写作套件 | 教材/论文是否写对 | `audit` / `render` / `push_check` |
+| 写作套件 | 教材与工程文档是否准确 | `audit` / `render` / `push_check` |
 | 调试插件 | 板端为什么不对 | `ascend_probe` / `ascend_debug_plan` |
 
 > 写作套件检查文档与产物，调试插件读取板端事实；两类结论不能互相替代。
 
-<div class="source">图片：`src/appendix/img4/dsh-plugin-architecture.png`；写作套件源码：`dsh-writing-suite`；调试插件源码：`tools/dsh-plugin-ascend310b-debug`</div>
+<div class="source">图片：`src/appendix/img4/dsh-plugin-architecture.png`；DSH写作工具源码：`dsh-writing-suite`；调试插件源码：`tools/dsh-plugin-ascend310b-debug`</div>
 
 <!--
-授课提示：强调两条产物流不同——写作插件产出可交付教材，调试插件产出可复核的板端证据。
+授课提示：强调两条产物流不同——写作插件产出可交付教材，调试插件产出可检查的板端记录。
 -->
 
 ---
@@ -178,9 +218,9 @@ footer: "附录 4：Vibe Coding"
 | `push_check` | 提交内链接、产物新鲜度、预览确认 |
 | `style` | 营销腔、空话、元话语、对话残留 |
 
-写作插件的结论只覆盖"教材"，不替代板端实测。
+工具全名以 `ascend310b_writing_` 开头。文稿检查不能证明板端推理成功。
 
-<div class="source">教材：`src/appendix/appendix4.md` §3.4</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
 授课提示：现场跑一次 audit，让学生看到工具输出，而不是只听介绍。
@@ -201,7 +241,7 @@ footer: "附录 4：Vibe Coding"
 
 调试插件先采事实，再给计划；没有证据的结论只能写 `untested`。
 
-<div class="source">教材：`src/appendix/appendix4.md` §3.4</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
 授课提示：提醒学生不要在本地冒充板端结果；所有板端结论必须有设备输出。
@@ -209,7 +249,7 @@ footer: "附录 4：Vibe Coding"
 
 ---
 
-## Skill 的优先级
+## DSH读取技能的顺序
 
 | 优先级 | 位置 | 适用 |
 | --- | --- | --- |
@@ -224,7 +264,7 @@ footer: "附录 4：Vibe Coding"
 .dsh/skills/ascend310b-debug/SKILL.md
 ```
 
-<div class="source">教材：`src/appendix/appendix4.md` §3.5</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
 授课提示：项目级优先于用户级，所以仓库里的规则不会被个人旧版本覆盖。
@@ -232,23 +272,22 @@ footer: "附录 4：Vibe Coding"
 
 ---
 
-## Skill 怎么生效
+## 验证昇腾310B技能是否生效
 
 - Skill 只是一份 `SKILL.md`，告诉模型何时调用哪个工具
 - DSH 在**会话启动时**加载，更新后要新建会话
-- 改完插件里的 Skill 后执行：
+- 在仓库根目录运行 `npm run skills:check`，有差异时先核对本地修改，再按需执行 `npm run skills:sync`。
 
-```bash
-pnpm run skills:sync
-pnpm run skills:check
+```text
+使用 ascend310b-writing-theory 只读检查附录4。
+调用 ascend310b_writing_audit，root 填当前仓库绝对路径，
+scope 填 appendix。列出本页的问题、行号和核对依据。
 ```
 
-自检问题：`你现在能用哪些 skill？写作任务先调用哪个工具？`
-
-<div class="source">教材：`src/appendix/appendix4.md` §3.5；脚本：`tools/sync-repo-skills.mjs`</div>
+<div class="source">教材：`src/appendix/appendix4.md`；脚本：`tools/sync-repo-skills.mjs`</div>
 
 <!--
-授课提示：让学生当场问一次，确认 skill 真的加载；这比记命令更重要。
+授课提示：查看真实工具调用记录，区分整个附录的统计和附录4的具体问题。
 -->
 
 ---
@@ -263,7 +302,7 @@ pnpm run skills:check
 4. API Key 不写进代码、文档或 GitHub
 5. 结论必须能从命令输出或文件内容验证
 
-<div class="source">教材：`src/appendix/appendix4.md` §3.7</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
 授课提示：用一次"选错工作区"的演示说明为什么要先问路径；不要用真实 Key 做演示。
@@ -275,7 +314,7 @@ pnpm run skills:check
 
 ## 课堂任务与小结
 
-**任务**：用 DSH 桌面版完成一次小改动，并留下证据链。
+**任务**：用ChatGPT/Codex或DSH完成一次教材审校，并留下测试记录。
 
 - 工作区路径截图
 - 一次 `ascend310b_writing_audit` 的输出
@@ -285,5 +324,5 @@ pnpm run skills:check
 <div class="source">教材：`src/appendix/appendix4.md` §4–§7</div>
 
 <!--
-授课提示：任务按"证据链"评分，不按界面截图是否好看评分；未验证项必须明确写出。
+授课提示：任务按"测试记录"评分，不按界面截图是否好看评分；未验证项必须明确写出。
 -->

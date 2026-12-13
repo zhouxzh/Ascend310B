@@ -10,7 +10,7 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 REPO = "zhouxzh/Ascend310B-Models"
-REVISION = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910"
+REVISION = "2e8a601c192a800b09fce590d7edfc1281703e8e"
 # 固定清单本身的摘要，镜像返回的清单和模型必须同时匹配。
 MANIFESTS = {
     1: "4584d0ef660f8ea50c77cd27d0ed180165e01b41827515ffb58a1ea9d5539717",
@@ -20,7 +20,7 @@ MANIFESTS = {
     5: "efbd294c4e9e6359e84c97c92e8c1e7978a4c5d537ca89d143a10c1239bb9ef8",
     6: "a22f21f02f7c279d46fe92a47a9f02ff5a160cefdce6581bc3aedb8b44e40f0b",
     7: "2550a689fcf10cee7a7f66821a971806796f6a0507384d97ab07308957b911da",
-    8: "d416497a95fefa3907e3bff75913cc261c49e105396b29863a35993eab310b01",
+    8: "14ff68d70fe13c17b1a2ec51eda2c34366a31005ba067fc3528d6aa9fdf33f5f",
     9: "36fe0c90068ec4767e8f2c06f05c68d2b388050049e23abd4059e1272d5e4699",
 }
 
@@ -151,7 +151,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.profile and (args.case != 9 or args.format != "all"):
         parser.error("--profile 仅用于案例 9 的 MindSpore 权重")
-    base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{REVISION}/cases/case{args.case:02}/"
+    base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{REVISION}/case{args.case}/"
     root = args.output.resolve()
     index = root / f"case{args.case:02}-{args.tier}.manifest.json"
     other = "20T" if args.tier == "8T" else "8T"

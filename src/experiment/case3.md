@@ -228,7 +228,7 @@ Control 模型覆盖巴松、单簧管、长笛、口风琴、萨克斯、西塔
 
 ## 模型转换与 Ascend 部署 {#src-experiment-case3-model-deployment}
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -692,7 +692,7 @@ Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏�
 [ref-piano-ddsp]: https://github.com/lrenault/ddsp-piano "DDSP-Piano upstream repository"
 [ref-piano-pytorch]: https://github.com/zhouxzh/piano-ddsp-pytorch/tree/main "Piano-DDSP PyTorch training and ONNX export"
 [ref-maestro]: https://magenta.withgoogle.com/datasets/maestro "MAESTRO paired piano audio and MIDI dataset"
-[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case03 "Piano-DDSP model repository"
+[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3 "Piano-DDSP model repository"
 [ref-onnx]: https://onnx.ai/onnx/ "ONNX official documentation"
 [ref-ascend]: https://www.hiascend.com/document "Ascend CANN official documentation"
 [ref-orange-pi]: https://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-AIpro%288-12t%29.html "Orange Pi AIpro product page"

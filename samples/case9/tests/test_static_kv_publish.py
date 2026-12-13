@@ -13,10 +13,10 @@ class StaticKVPublishTests(unittest.TestCase):
                 rows = tool.inventory(tier, Path.cwd())
                 self.assertEqual(verify.call_count, 9)
                 self.assertEqual(len(rows), 5)
-                self.assertTrue(all(r["hub_path"].startswith("cases/case09/") for r in rows))
+                self.assertTrue(all(r["hub_path"].startswith("case9/") for r in rows))
                 om = [r for r in rows if r["hub_path"].endswith(".om")]
                 self.assertEqual(len(om), 1)
-                self.assertTrue(om[0]["hub_path"].startswith(f"cases/case09/om/{tier}/"))
+                self.assertTrue(om[0]["hub_path"].startswith(f"case9/om/{tier}/"))
                 self.assertFalse(any("contracts/" in r["hub_path"] for r in rows))
 
     def test_default_is_offline(self):
@@ -27,7 +27,7 @@ class StaticKVPublishTests(unittest.TestCase):
 
     def test_reject_wrong_tier_and_escaped_path(self):
         config = tool.ROOT / "configs" / tool.LOCKS["20T"]
-        for value in ("cases/case09/om/8T/wrong.om", "../other.om"):
+        for value in ("case9/om/8T/wrong.om", "../other.om"):
             lock = json.loads(config.read_text(encoding="utf8"))
             next(x for x in lock["artifacts"] if x["name"] == "b1-om")["source_path"] = value
             with patch.object(Path, "read_text", return_value=json.dumps(lock)), patch.object(tool, "check_local"):

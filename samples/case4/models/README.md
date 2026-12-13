@@ -20,6 +20,6 @@ models/
 - ACE1同步批次的来源、哈希和指标只保留在板端或外部离线归档，不在干净源码克隆中提供本地绝对路径。
 - 掌心/拒绝分类器、双输入比较器、PPNet和静脉分类器保留为独立任务候选；来源修订不可变、任务适配器和档位OM均满足时才可进入教学测试菜单。
 - `candidate_runtime_manifest.json`列出6个异构运行时入口；`source_revision=main/master`等可变来源会明确阻止运行。
-- [教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04)提供固定版本 ONNX 和分板 OM。校验步骤见[模型、数据与训练](../docs/07-models-data-and-training.md)。
+- [教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)提供固定版本 ONNX 和分板 OM。校验步骤见[模型、数据与训练](../docs/07-models-data-and-training.md)。
 
 模型、权重和数据集的再分发必须遵守各自许可证。源码包不包含这些二进制资产；受控资产包和下载地址以`models/registry.json`、`candidate_manifest.json`、各板端目录清单及`models/hf_verification.json`为准。

@@ -8,8 +8,8 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Tongyi Qianwen Research License Agreement",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
@@ -17,9 +17,9 @@
       "runtime": {"provider": "mindspore", "context_length": 1024, "default_max_tokens": 128, "max_tokens": 256, "temperature": 0.0, "top_p": 1.0},
       "cache_dir": "models/qwen1.5-0.5b-chat",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-0.5b-chat/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-0.5b-chat/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-0.5b-chat/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-0.5b-chat/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-0.5b-chat/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-0.5b-chat/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; quality is reported separately."},
@@ -32,17 +32,17 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Tongyi Qianwen Research License Agreement",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
       "runtime": {"provider": "mindspore", "context_length": 1024, "default_max_tokens": 128, "max_tokens": 256, "temperature": 0.0, "top_p": 1.0},
       "cache_dir": "models/qwen1.5-1.8b-chat",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-1.8b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-1.8b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen1.5-1.8b-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-1.8b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-1.8b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-1.8b-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; quality is reported separately."},
@@ -55,8 +55,8 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Apache-2.0",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
@@ -64,9 +64,9 @@
       "cache_dir": "models/qwen2-0.5b-instruct",
       "chat_template": "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-0.5b-instruct-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-0.5b-instruct-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-0.5b-instruct-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-0.5b-instruct-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-0.5b-instruct-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-0.5b-instruct-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; U+FFFD quality result is documented separately."},
@@ -79,8 +79,8 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Apache-2.0",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
@@ -88,9 +88,9 @@
       "cache_dir": "models/qwen2-1.5b-instruct",
       "chat_template": "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-1.5b-instruct-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-1.5b-instruct-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2-1.5b-instruct-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-1.5b-instruct-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-1.5b-instruct-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2-1.5b-instruct-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; U+FFFD quality result is documented separately."},
@@ -103,8 +103,8 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Apache-2.0",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
@@ -112,9 +112,9 @@
       "cache_dir": "models/qwen2.5-0.5b-instruct",
       "chat_template": "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-0.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-0.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-0.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-0.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-0.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-0.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; quality is reported separately."},
@@ -127,8 +127,8 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Apache-2.0",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
@@ -136,9 +136,9 @@
       "cache_dir": "models/qwen2.5-1.5b-instruct",
       "chat_template": "{% for message in messages %}{{ '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>\\n' }}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{% endif %}",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-1.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-1.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/qwen2.5-1.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-1.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-1.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen2.5-1.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; low-occupancy and Alloc failed outcomes are both documented."},
@@ -151,17 +151,17 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "Apache-2.0",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
       "runtime": {"provider": "mindspore", "context_length": 1024, "default_max_tokens": 8, "max_tokens": 8, "temperature": 0.0, "top_p": 1.0},
       "cache_dir": "models/tinyllama-1.1b-mindspore",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/tinyllama-1.1b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/tinyllama-1.1b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/tinyllama-1.1b-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/tinyllama-1.1b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/tinyllama-1.1b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/tinyllama-1.1b-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Short-smoke teaching profile; long-output failure is expected evidence."},
@@ -174,17 +174,17 @@
       "repository": "zhouxzh/Ascend310B-Models",
       "source": "huggingface",
       "license": "MIT",
-      "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
-      "tokenizer_revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+      "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
+      "tokenizer_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
       "revision_pinned": true,
       "mirror": "https://hf-mirror.com",
       "board": {"host": "unspecified", "soc": "Ascend310B1", "tier": "20T"},
       "runtime": {"provider": "mindspore", "context_length": 1024, "default_max_tokens": 32, "max_tokens": 32, "temperature": 0.0, "top_p": 1.0},
       "cache_dir": "models/deepseek-r1-distill-qwen-1.5b",
       "artifacts": [
-        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/deepseek-r1-qwen-1.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
-        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
-        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09/mindspore/deepseek-r1-qwen-1.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
+        {"name": "model", "kind": "weights", "filename": "model.safetensors", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/deepseek-r1-qwen-1.5b-mindspore/model.safetensors", "expected_bytes": null, "sha256": null},
+        {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer.json", "expected_bytes": null, "sha256": null},
+        {"name": "config", "kind": "config", "filename": "config.json", "url": "https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/deepseek-r1-qwen-1.5b-mindspore/config.json", "expected_bytes": null, "sha256": null}
       ],
       "status": "experimental_isolated",
       "admission": {"eligible": false, "reason": "Technical teaching profile; speed and Chinese quality are documented separately."},

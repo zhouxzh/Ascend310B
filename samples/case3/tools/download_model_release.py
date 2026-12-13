@@ -15,7 +15,7 @@ import urllib.request
 
 
 REPOSITORY = "zhouxzh/Ascend310B-Models"
-DEFAULT_PIANO_COMMIT = "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910"
+DEFAULT_PIANO_COMMIT = "2e8a601c192a800b09fce590d7edfc1281703e8e"
 # Pin the immutable commit directly so the tutorial repository does not need a
 # separate source-release tag in the Hugging Face revision selector.
 DEFAULT_PIANO_REVISION = DEFAULT_PIANO_COMMIT

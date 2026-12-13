@@ -7,7 +7,7 @@
   "license_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/LICENSE",
   "source": {
     "repository": "zhouxzh/Ascend310B-Models",
-    "revision": "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910",
+    "revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",
     "mirror": "https://hf-mirror.com"
   },
   "base_model": {
@@ -23,28 +23,28 @@
   "artifacts": [
     {
       "name": "onnx",
-      "source_path": "cases/case09/onnx/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.onnx",
+      "source_path": "case9/onnx/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.onnx",
       "destination": "common/qwen25-static-kv-1024-v2.onnx",
       "bytes": 1261082122,
       "sha256": "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e"
     },
     {
       "name": "tokenizer",
-      "source_path": "cases/case09/tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer.json",
+      "source_path": "case9/tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer.json",
       "destination": "common/tokenizer.json",
       "bytes": 7031645,
       "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
     },
     {
       "name": "tokenizer-config",
-      "source_path": "cases/case09/tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer_config.json",
+      "source_path": "case9/tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer_config.json",
       "destination": "common/tokenizer_config.json",
       "bytes": 7305,
       "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
     },
     {
       "name": "license",
-      "source_path": "cases/case09/licenses/licenses/qwen/LICENSE",
+      "source_path": "case9/licenses/licenses/qwen/LICENSE",
       "destination": "licenses/qwen-LICENSE",
       "bytes": 11343,
       "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e"
@@ -58,7 +58,7 @@
     },
     {
       "name": "b4-om",
-      "source_path": "cases/case09/om/8T/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.om",
+      "source_path": "case9/om/8T/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.om",
       "destination": "Ascend310B4/qwen25-static-kv-1024-v2.om",
       "bytes": 1266010586,
       "sha256": "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8"

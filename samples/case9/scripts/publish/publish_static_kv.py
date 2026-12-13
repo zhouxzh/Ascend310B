@@ -10,7 +10,7 @@ from publish_case_models import REPO, SOC, PublishError, check_local, hub_api, p
 
 LOCKS = {"8T": "release-8t-static-kv.lock.json", "20T": "20t-acl-b1-download.lock.json"}
 MODEL = "qwen2.5-0.5b-instruct-static-kv-1024"
-PREFIX = "cases/case09/"
+PREFIX = "case9/"
 
 
 def inventory(tier, input_dir):
@@ -64,7 +64,7 @@ def main(argv=None, default_tier=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tier", choices=LOCKS, type=str.upper, default=default_tier,
                         required=default_tier is None)
-    parser.add_argument("--input-dir", type=Path, help="按 cases/case09/ 目录结构存放的文件根目录")
+    parser.add_argument("--input-dir", type=Path, help="按 case9/ 目录结构存放的文件根目录")
     parser.add_argument("--endpoint", default="https://huggingface.co")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")

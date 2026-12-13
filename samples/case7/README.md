@@ -6,11 +6,11 @@ Case7 把 Orange Pi AIpro / Ascend 310B 作为局域网相册服务器：手机�
 
 ## 获取预转换模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case07)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/d1e5ed88"
+ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/2e8a601c"
 python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
 python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
 ```

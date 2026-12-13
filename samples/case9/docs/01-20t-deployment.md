@@ -16,7 +16,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/d1e5ed88"
+export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/2e8a601c"
 cp configs/release.env.example .env
 chmod 600 .env
 ```

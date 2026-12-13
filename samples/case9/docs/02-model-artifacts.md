@@ -2,7 +2,7 @@
 
 ## 教材模型下载来源
 
-[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。MindSpore 从 `cases/case09/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。MindSpore 从 `case9/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
 
 ## 锁定发布产物集
 
@@ -59,7 +59,7 @@ python -m ascend_edge_chat model import \
 
 ## Ascend310B4 Static-KV产物集
 
-8T发布不使用20T safetensors配置档。它使用`configs/release-8t-static-kv.lock.json`，该文件将公开Hugging Face仓库`zhouxzh/Ascend310B-Models`固定到修订`d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。该锁包含九个产物：
+8T发布不使用20T safetensors配置档。它使用`configs/release-8t-static-kv.lock.json`，该文件将公开Hugging Face仓库`zhouxzh/Ascend310B-Models`固定到修订`2e8a601c192a800b09fce590d7edfc1281703e8e`。该锁包含九个产物：
 
 - static-KV ONNX；
 - 分词器及分词器配置；
@@ -94,14 +94,14 @@ python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 
 ## 维护两档静态 KV 模型
 
-在 `samples/case9` 执行，保留上一级的 `download_case_models.py` 和 `publish_case_models.py`。将 `INPUT` 设为按模型库 `cases/case09/` 结构准备的本地目录，包含 `onnx/`、`tokenizers/`、`licenses/` 和目标档位的 `om/`。
+在 `samples/case9` 执行，保留上一级的 `download_case_models.py` 和 `publish_case_models.py`。将 `INPUT` 设为按模型库 `case9/` 结构准备的本地目录，包含 `onnx/`、`tokenizers/`、`licenses/` 和目标档位的 `om/`。
 
 ```bash
 TIER=8T  # 20T 板改为 20T
-INPUT="/home/HwHiAiUser/Documents/Ascend310/assets/case9/models/$TIER/case09"
+INPUT="/home/HwHiAiUser/Documents/Ascend310/assets/case9/models/$TIER/case9"
 python scripts/publish/publish_static_kv.py --tier "$TIER" --input-dir "$INPUT" --dry-run
 ```
 
-工具按下载锁校验九项文件。共享 ONNX、分词器、分词器配置和许可文件沿用原路径，OM 进入 `cases/case09/om/8T/` 或 `cases/case09/om/20T/`。四份本地附件只校验，不上传。旧入口 `publish-20t-b1-acl.py` 默认选择 20T。
+工具按下载锁校验九项文件。共享 ONNX、分词器、分词器配置和许可文件沿用原路径，OM 进入 `case9/om/8T/` 或 `case9/om/20T/`。四份本地附件只校验，不上传。旧入口 `publish-20t-b1-acl.py` 默认选择 20T。
 
 默认只检查本地文件。显式指定 `--apply` 时，工具只补交缺失文件，遇到同名不同摘要则停止。请保留输出的完整提交号，核对清单后再统一更新教材固定版本和下载锁。

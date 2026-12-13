@@ -14,7 +14,7 @@ class PublishTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         path = Path(temp.name) / "example.om"
         path.write_bytes(b"example")
-        self.row = dict(local=path, hub_path="cases/case04/om/8T/example.om",
+        self.row = dict(local=path, hub_path="case4/om/8T/example.om",
                         bytes=7, sha256=hub.digest(path))
         self.remote = SimpleNamespace(rfilename=self.row["hub_path"], size=7,
                                       lfs=SimpleNamespace(sha256=self.row["sha256"]))

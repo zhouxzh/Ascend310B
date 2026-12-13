@@ -22,7 +22,7 @@ DEFAULT_FILES = (
     "compnet_xjtu_flash_200__8t__cann8.0.0__mixed_fp16.om",
     "compnet_xjtu_natural_200__8t__cann8.0.0__mixed_fp16.om",
 )
-DEFAULT_HUB_PREFIX = "cases/case04/om"
+DEFAULT_HUB_PREFIX = "case4/om"
 FILES = {
     "8T": DEFAULT_FILES,
     "20T": ("ccnet_20t_cann8.0_mixed_fp16.om",) + tuple(

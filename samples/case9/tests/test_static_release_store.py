@@ -58,7 +58,7 @@ class StaticReleaseLockTests(unittest.TestCase):
     def test_lock_pins_public_source_base_model_target_and_artifact_facts(self) -> None:
         lock = store.load_static_release_lock()
         self.assertEqual(lock.source_repository, "zhouxzh/Ascend310B-Models")
-        self.assertEqual(lock.source_revision, "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910")
+        self.assertEqual(lock.source_revision, "2e8a601c192a800b09fce590d7edfc1281703e8e")
         self.assertEqual(lock.base_model_repository, "Qwen/Qwen2.5-0.5B-Instruct")
         self.assertEqual(lock.base_model_revision, "7ae557604adf67be50417f59c2c2f167def9a775")
         self.assertEqual(dict(lock.target), {"soc": "Ascend310B4", "tier": "8T", "cann": "8.0.0", "python": "3.9.25"})
@@ -68,7 +68,7 @@ class StaticReleaseLockTests(unittest.TestCase):
         by_name = {item.name: item for item in lock.artifacts}
         self.assertEqual(by_name["onnx"].expected_bytes, 1261082122)
         self.assertEqual(by_name["onnx"].sha256, "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e")
-        self.assertEqual(by_name["license"].source_path, "cases/case09/licenses/licenses/qwen/LICENSE")
+        self.assertEqual(by_name["license"].source_path, "case9/licenses/licenses/qwen/LICENSE")
         self.assertEqual(by_name["license"].sha256, "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e")
         self.assertEqual(by_name["b4-om"].expected_bytes, 1266010586)
         self.assertEqual(by_name["b4-om"].sha256, "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8")

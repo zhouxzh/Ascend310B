@@ -149,7 +149,7 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 ## 环境准备
 
-[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case09)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。默认 MindSpore 模型从 `cases/case09/mindspore/` 按配置下载，两块板共用权重。选择 PyACL 时，8T 使用 `om/8T`，20T 使用 `om/20T`。两套静态 KV 下载器都从模型库取五个文件，另从源码的 `configs/contracts/` 读取四份配套说明和锁文件，按各自的九项清单核验。下文的上游链接用于核对来源和许可。
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。默认 MindSpore 模型从 `case9/mindspore/` 按配置下载，两块板共用权重。选择 PyACL 时，8T 使用 `om/8T`，20T 使用 `om/20T`。两套静态 KV 下载器都从模型库取五个文件，另从源码的 `configs/contracts/` 读取四份配套说明和锁文件，按各自的九项清单核验。下文的上游链接用于核对来源和许可。
 
 本案例不安装或升级驱动、固件、CANN、OPP、MindSpore 或 MindNLP。所有启动进程必须使用统一 conda `ascend` 环境（Python 3.9.25、`PYTHONNOUSERSITE=1`），并在同一个 shell 中激活 CANN 环境；不得以 base 或 `~/.local` 补齐依赖。
 
@@ -499,7 +499,7 @@ Too many request bodies are being read
 
 ### 2026-10-25 8T 发布链验收
 
-本轮在 **Ascend310B4 / 8T** 上验证了从公开 Hugging Face 工件到 `:8084 -> :7861 -> :7865` 的正式发布链。当时的模型提交为 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`；基座 `Qwen/Qwen2.5-0.5B-Instruct` 的公开 checkpoint 另行固定到 revision `7ae557604adf67be50417f59c2c2f167def9a775`。
+本轮在 **Ascend310B4 / 8T** 上验证了从公开 Hugging Face 工件到 `:8084 -> :7861 -> :7865` 的正式发布链。当时的模型提交为 `2e8a601c192a800b09fce590d7edfc1281703e8e`；基座 `Qwen/Qwen2.5-0.5B-Instruct` 的公开 checkpoint 另行固定到 revision `7ae557604adf67be50417f59c2c2f167def9a775`。
 
 **表8　8T Qwen2.5-0.5B静态KV发布验收结果**
 

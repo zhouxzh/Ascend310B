@@ -27,7 +27,7 @@ def test_manifest_hashes_only_expected_om_files(tmp_path: Path) -> None:
     )
 
     assert [item["filename"] for item in manifest["assets"]] == list(DEFAULT_FILES)
-    assert all(item["hub_path"].startswith("cases/case04/om/8T/") for item in manifest["assets"])
+    assert all(item["hub_path"].startswith("case4/om/8T/") for item in manifest["assets"])
     validate_local_assets(asset_dir, manifest)
 
 
@@ -77,7 +77,7 @@ def test_tier_paths_and_approval(tmp_path, tier, monkeypatch):
     with pytest.raises(AssetError, match="not approved"):
         tool.upload(tool.REPO, tmp_path, manifest, "test")
     for row in manifest["assets"]:
-        assert row["hub_path"] == f"cases/case04/om/{tier}/" + row["filename"]
+        assert row["hub_path"] == f"case4/om/{tier}/" + row["filename"]
         row["redistribution_status"] = "approved"
     assert tool.upload(tool.REPO, tmp_path, manifest, "test", dry_run=True) is None
     other = "20T" if tier == "8T" else "8T"

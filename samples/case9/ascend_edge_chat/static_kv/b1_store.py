@@ -90,7 +90,7 @@ def load_b1_download_lock(path: Path = DEFAULT_B1_DOWNLOAD_LOCK) -> B1DownloadLo
     revision = source.get("revision")
     if not isinstance(repository, str) or repository != "zhouxzh/Ascend310B-Models":
         raise B1DownloadError("B1 source-download lock repository is invalid")
-    if revision != "d1e5ed882b5908bd5ebfe7048bc22b36fc66c910":
+    if revision != "2e8a601c192a800b09fce590d7edfc1281703e8e":
         raise B1DownloadError("B1 source-download lock revision must be a 40-character commit")
     if source.get("mirror") != DEFAULT_HF_MIRROR:
         raise B1DownloadError("B1 source-download lock mirror is invalid")

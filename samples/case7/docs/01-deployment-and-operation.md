@@ -29,7 +29,7 @@ Case7 是运行在 Orange Pi AIpro / Ascend 310B 上的 FastAPI 相册服务器�
 
 ### 选择芯片并核对文件
 
-[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case07)提供分板模型和登记表。MobileCLIP 衍生模型仅供非商业科学研究与学术开发。先进入包含统一下载脚本的教材源码 `samples/case7` 目录。
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)提供分板模型和登记表。MobileCLIP 衍生模型仅供非商业科学研究与学术开发。先进入包含统一下载脚本的教材源码 `samples/case7` 目录。
 
 ```bash
 set -e
@@ -45,7 +45,7 @@ case "$TIER" in
   *) exit 1 ;;
 esac
 npu-smi info | grep -w "${SOC#Ascend}"
-ASSET="$ROOT/assets/case7/models/$TIER/d1e5ed88"
+ASSET="$ROOT/assets/case7/models/$TIER/2e8a601c"
 test "$(realpath -m "$ASSET")" = "$ASSET"
 python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
 python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check

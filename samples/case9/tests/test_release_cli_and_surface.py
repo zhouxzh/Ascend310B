@@ -48,7 +48,14 @@ class ReleaseCliAndSurfaceTests(unittest.TestCase):
         legacy_identifier = "case" + "9"
         for path in files:
             content = path.read_text(encoding="utf-8").lower()
+            # 教材模型库在根目录使用案例编号，服务名称仍须保持独立。
+            content = content.replace("case9/mindspore/", "mindspore/")
+            content = content.replace("case9/om/", "om/")
+            content = content.replace("case9/onnx/", "onnx/")
+            content = content.replace("case9/tokenizers/", "tokenizers/")
+            content = content.replace("case9/licenses/", "licenses/")
             if path == root / "README.md":
+                content = content.replace("/case9)", ")")
                 # 教材规定的板端目录包含案例编号，不属于旧版服务名称。
                 content = content.replace("$release_root/samples/case9", "")
                 for folder in ("assets", "deployments"):

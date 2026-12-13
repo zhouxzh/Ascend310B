@@ -62,7 +62,7 @@
 
 ## 公开模型发布记录
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/d1e5ed882b5908bd5ebfe7048bc22b36fc66c910/cases/case04)固定到 `d1e5ed882b5908bd5ebfe7048bc22b36fc66c910`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -162,4 +162,4 @@ python -m "$TOOL" manifest --tier "$TIER" --input-dir models/om --output "$MANIF
 python -m "$TOOL" upload --manifest "$MANIFEST" --input-dir models/om --dry-run
 ```
 
-核对输出均在 `zhouxzh/Ascend310B-Models` 的 `cases/case04/om/$TIER/` 下。正式提交前需核实每个模型的再分发许可，并在生成清单时逐个指定已获批准的 `--approve 文件名`。仅显式设置 `--apply` 才写入。工具跳过相同文件，遇到同名不同摘要则停止。新提交不会自动修改教材固定版本。历史清单继续用于回查当时的来源。
+核对输出均在 `zhouxzh/Ascend310B-Models` 的 `case4/om/$TIER/` 下。正式提交前需核实每个模型的再分发许可，并在生成清单时逐个指定已获批准的 `--approve 文件名`。仅显式设置 `--apply` 才写入。工具跳过相同文件，遇到同名不同摘要则停止。新提交不会自动修改教材固定版本。历史清单继续用于回查当时的来源。

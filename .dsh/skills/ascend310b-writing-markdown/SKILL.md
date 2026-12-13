@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing-markdown
-description: Ascend310 教材 Markdown 写作规范。用于 CommonMark/GFM 语法、frontmatter、标题层级、锚点、链接、图片、表格、代码块、中文标点、中西文无字面空格规范、markdownlint 规则和 Markdown 卫生检查；不用于 VuePress 配置、LaTeX 生成物或课件排版。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。教材 Markdown 写作规范。用于 CommonMark/GFM 语法、frontmatter、标题层级、锚点、链接、图片、表格、代码块、中文标点、中西文无字面空格规范、markdownlint 规则和 Markdown 卫生检查；不用于 VuePress 配置、LaTeX 生成物或课件排版。
 ---
 
-# Markdown 写作规范
+# 昇腾310B教材Markdown写作规范
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 教材图题、表题和正文引用见[教材图表规范](../ascend310b-writing-dot/references/textbook-figures-and-tables.md)。
 

@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing-dot
-description: Ascend310 教材 Graphviz DOT 图写作与画布适配。用于系统架构图、数据流图、程序流程图、模块依赖图和生成 PNG/SVG；要求按网页、PDF、Presentation 16:9 的尺寸限制画布，保留 .dot 源、正确引用生成图、检查 Graphviz 语法与版面，不手改生成图片。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。教材 Graphviz DOT 图写作与画布适配。用于系统架构图、数据流图、程序流程图、模块依赖图和生成 PNG/SVG；要求按网页、PDF、Presentation 16:9 的尺寸限制画布，保留 .dot 源、正确引用生成图、检查 Graphviz 语法与版面，不手改生成图片。
 ---
 
-# Graphviz DOT 图写作
+# 昇腾310B教材流程图绘制
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 Ascend310正文采用[教材图表规范](references/textbook-figures-and-tables.md)中的半页A4、彩色节点、直角连线与页内编号要求。先按该规范确定出版和预览尺寸，再选择本技能的布局方法。
 
@@ -13,7 +15,7 @@ Ascend310正文采用[教材图表规范](references/textbook-figures-and-tables
 
 本 skill 只负责辅助图像资产的制作、引用和版面验收，不决定正文结构或教学顺序。案例正文由 `ascend310b-writing-case`、理论正文由 `ascend310b-writing-theory` 组织；图服务于正文中的具体学习问题，不能用架构图替代概念解释或把正文改成部署报告。图中节点、边界、箭头和说明标签使用简体中文；端口、API、模型名等必要标识保留原形。图片所在正文仍由主内容skill负责，`prose-language`不能用图替代中文解释来规避。
 
-本 skill 是 Graphviz DOT 的权威规则。需要 Mermaid、draw.io、TikZ 或跨工具交付时叠加 `diagram-design`；神经网络 TikZ 框图的路径/模块框审计交给 `ascend310b-writing-neural-diagram`。
+本 skill 是 Graphviz DOT 的权威规则。需要 Mermaid、draw.io、TikZ 或跨工具交付时叠加 `ascend310b-diagram-design`；神经网络 TikZ 框图的路径/模块框审计交给 `ascend310b-writing-neural-diagram`。
 
 优先使用 Graphviz `dot` 布局表达方向明确的流程图；只有确实需要力导向布局时才考虑其他布局引擎。
 

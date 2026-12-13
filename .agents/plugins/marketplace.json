@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "chatgpt-writing-suite",
+      "name": "ascend310b-writing-suite",
       "source": {
         "source": "local",
-        "path": "./tools/chatgpt-plugin-writing-suite"
+        "path": "./tools/chatgpt-plugin-ascend310b-writing"
       },
       "policy": {
         "installation": "AVAILABLE",

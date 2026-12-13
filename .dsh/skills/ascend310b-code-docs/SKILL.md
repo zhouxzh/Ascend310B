@@ -1,10 +1,12 @@
 ---
 name: ascend310b-code-docs
-description: Ascend310 代码参考文档写作与维护。用于 samples 下源码的 docstring、接口注释、API/CLI 参考、最小调用示例、脚本和测试参数说明，以及 README 中的函数签名或 CLI 参考段落；部署、架构、配置操作与验证文档交给 ascend310b-writing-docs。要求从代码、测试和板端事实出发，拒绝编造 API，不把代码参考写成案例教材。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。代码参考文档写作与维护。用于 samples 下源码的 docstring、接口注释、API/CLI 参考、最小调用示例、脚本和测试参数说明，以及 README 中的函数签名或 CLI 参考段落；部署、架构、配置操作与验证文档交给 ascend310b-writing-docs。要求从代码、测试和板端事实出发，拒绝编造 API，不把代码参考写成案例教材。
 compatibility: 依赖可运行的源码级测试或 --help；板端行为依赖 ascend310b-env-check/Ascend 工具，无法运行时必须标 untested。
 ---
 
-# 代码文档写作
+# 昇腾310B代码文档写作
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 本 skill 用于 Ascend310 教材中面向 310B 的代码工程文档。docstring、接口说明和参考段落的解释文字使用简体中文；函数名、类型名、参数、命令和标准错误消息保留原形。整段英文说明应改写为中文；`prose-language`是文字说明的阻断项。
 

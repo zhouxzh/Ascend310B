@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing-vuepress
-description: Ascend310 开源网页教材的 VuePress 站点模板与配置。用于 src/.vuepress 的主题、navbar、sidebar、base、frontmatter、静态资源、GitHub Pages 和 docs:dev/docs:build；改站点外壳、导航或网页模板时使用。不手改 dist/.temp/.cache，不把生成站点当成教材源，也不用本 skill 写案例正文或 Marp 课件。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。开源网页教材的 VuePress 站点模板与配置。用于 src/.vuepress 的主题、navbar、sidebar、base、frontmatter、静态资源、GitHub Pages 和 docs:dev/docs:build；改站点外壳、导航或网页模板时使用。不手改 dist/.temp/.cache，不把生成站点当成教材源，也不用本 skill 写案例正文或 Marp 课件。
 ---
 
-# VuePress 网页教材模板
+# 昇腾310B教材网站与导航
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 页内图表编号、表题位置与正文引用采用[教材图表规范](../ascend310b-writing-dot/references/textbook-figures-and-tables.md)。
 

@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing-theory
-description: Ascend310 教材理论章节写作。用于新增、改写、重命名第1章至第10章及附录理论内容，维护 src/book、分区 README、冻结名、章节结构和理论教程的 Markdown/LaTeX/PDF 证据；sidebar 由 ascend310b-writing-vuepress 维护；不用于案例运行手册、代码 docs 或课件排版。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。教材理论章节写作。用于新增、改写、重命名第1章至第10章及附录理论内容，维护 src/book、分区 README、冻结名、章节结构和理论教程的 Markdown/LaTeX/PDF 证据；sidebar 由 ascend310b-writing-vuepress 维护；不用于案例运行手册、代码 docs 或课件排版。
 ---
 
-# 理论章节写作
+# 昇腾310B理论章节写作
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 ## 范围
 

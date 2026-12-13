@@ -1,10 +1,12 @@
 ---
 name: ascend310b-writing-neural-diagram
-description: Audit TikZ neural-network and encoder-decoder diagrams for connector paths crossing module or text boxes. 用于绘制、审查或修复神经网络结构图、编码器—解码器框图、残差连线和跨列注意力连线；检查几何冲突与 sidecar 漂移。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。Audit TikZ neural-network and encoder-decoder diagrams for connector paths crossing module or text boxes. 用于绘制、审查或修复神经网络结构图、编码器—解码器框图、残差连线和跨列注意力连线；检查几何冲突与 sidecar 漂移。
 compatibility: 需要 Python 3 和本套件的 ascend310b_writing_neural_diagram_audit Host/MCP 工具；另行使用 XeLaTeX/PDF 做最终视觉检查。
 ---
 
-# Neural diagram path audit
+# 昇腾310B神经网络框图连线检查
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 Use `ascend310b_writing_neural_diagram_audit` after changing a TikZ neural-network diagram. The audit is geometry-first: it does not infer intent from appearance and it does not certify a figure merely because LaTeX compiles.
 

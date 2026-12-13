@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing-latex
-description: Ascend310 教材 LaTeX/PDF 写作与渲染验收。用于 convert-vuepress.sh、latex/ 生成物、XeLaTeX 日志、缺字形、未定义引用、锚点丢失、PDF 产物新鲜度和构建失败；必须改 Markdown 源，不手改生成的 latex/*.tex 或 PDF。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。教材 LaTeX/PDF 写作与渲染验收。用于 convert-vuepress.sh、latex/ 生成物、XeLaTeX 日志、缺字形、未定义引用、锚点丢失、PDF 产物新鲜度和构建失败；必须改 Markdown 源，不手改生成的 latex/*.tex 或 PDF。
 ---
 
-# LaTeX / PDF 写作验收
+# 昇腾310B教材LaTeX与PDF验收
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 本 skill 用于 Ascend310 教材中面向 310B 的 LaTeX/PDF 链路。
 

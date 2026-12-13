@@ -1,10 +1,12 @@
 ---
 name: ascend310b-writing-docs
-description: Ascend310 代码工程文档与测试问题台账写作。用于 samples/caseN 的 README、docs/ 下的部署/API/配置/验证/限制文档、统一 NN-troubleshooting.md 问题记录、代码入口与测试命令说明、证据记录和跨案例工程索引；测试设备/服务/模型出问题后必须使用本 skill 登记复现、证据、根因与回归；不用于理论章节、9 个案例教材正文或 Presentation 课件。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。代码工程文档与测试问题台账写作。用于 samples/caseN 的 README、docs/ 下的部署/API/配置/验证/限制文档、统一 NN-troubleshooting.md 问题记录、代码入口与测试命令说明、证据记录和跨案例工程索引；测试设备/服务/模型出问题后必须使用本 skill 登记复现、证据、根因与回归；不用于理论章节、9 个案例教材正文或 Presentation 课件。
 compatibility: 固定来源和板端验证依赖 ascend310b-case-testing、ascend310b-env-check 与可用的 Ascend 工具；外部工具缺失时不得声称 board pass。
 ---
 
-# 代码工程 Docs 写作
+# 昇腾310B工程文档写作
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 ## 范围
 

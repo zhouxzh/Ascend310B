@@ -28,7 +28,7 @@ const targetRoot = join(repoRoot, '.dsh', 'skills');
 const checkOnly = process.argv.includes('--check');
 
 // Only project writing skills are shared. Each host keeps its own entry point.
-const writingRoot = join(scriptDir, 'chatgpt-plugin-writing-suite', 'skills');
+const writingRoot = join(scriptDir, 'chatgpt-plugin-ascend310b-writing', 'skills');
 const sources = [
 	join(scriptDir, 'dsh-plugin-ascend310b-debug', 'skills'),
 	join(scriptDir, 'dsh-tutorial-writing', 'skills'),
@@ -36,7 +36,7 @@ const sources = [
 ];
 const sharedWriting = new Set([
 	'ascend310b-code-docs', 'ascend310b-curriculum-planning', 'ascend310b-writing',
-	'diagram-design', 'patent-disclosure'
+	'ascend310b-diagram-design', 'ascend310b-patent-disclosure'
 ]);
 
 /** Collect all files in a skill directory, including future references/. */
@@ -55,7 +55,7 @@ for (const sourceRoot of sources) {
 	if (!existsSync(sourceRoot)) continue;
 	for (const entry of readdirSync(sourceRoot, { withFileTypes: true })) {
 		if (!entry.isDirectory()) continue;
-		if (sourceRoot === writingRoot && !sharedWriting.has(entry.name) && !entry.name.startsWith('ascend310b-writing-')) continue;
+		if (sourceRoot === writingRoot && (entry.name === 'ascend310b-writing-suite' || (!sharedWriting.has(entry.name) && !entry.name.startsWith('ascend310b-writing-')))) continue;
 		const sourceDir = join(sourceRoot, entry.name);
 		const hasSkillFile = existsSync(join(sourceDir, 'SKILL.md'));
 		if (hasSkillFile) {
@@ -75,7 +75,7 @@ const syncDirectories = [
 	...skills,
 	{
 		sourceDir: join(scriptDir, 'dsh-tutorial-writing', tutorialReference),
-		targetDir: join(scriptDir, 'chatgpt-plugin-writing-suite', tutorialReference)
+		targetDir: join(scriptDir, 'chatgpt-plugin-ascend310b-writing', tutorialReference)
 	}
 ];
 for (const { sourceDir, targetDir } of syncDirectories) {

@@ -5,7 +5,7 @@ DSH写作套件由[`dsh-writing-suite`](https://github.com/zhouxzh/dsh-writing-s
 本仓库的[教程写作技能](dsh-tutorial-writing/README.md)提供 DSH 项目入口，并与 ChatGPT/Codex 插件共用教程工作流。
 
 ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
-[`chatgpt-writing-suite`](chatgpt-plugin-writing-suite/README.md)提供教材与技术文档审校、图表规范和DOT绘图。
+[`ascend310b-writing-suite`](chatgpt-plugin-ascend310b-writing/README.md)提供昇腾310B教材与技术文档审校、图表规范和DOT绘图。
 
 | 插件 | 可见名称 | 用途 | 源码与安装说明 | 审核记录 |
 | --- | --- | --- | --- | --- |
@@ -31,18 +31,18 @@ ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
 | `ascend310b-precision-debug` | golden、容差、dtype/layout 和数值门 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-precision-debug/SKILL.md) |
 | `ascend310b-sync-audit` | SetFlag/WaitFlag、EnQue/DeQue、CrossCore 和 stream 同步审计 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-sync-audit/SKILL.md) |
 | `ascend310b-code-review` | 310B 代码审查、平台边界、资源和证据检查 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-code-review/SKILL.md) |
-| `ascend310b-writing` | 教材与文档的跨文件一致性及发布检查 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing/SKILL.md) |
-| `ascend310b-writing-theory` | 第1章至第10章理论教程 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-theory/SKILL.md) |
-| `ascend310b-writing-case` | 案例1至案例9的技术背景、网络原理、实测结果、程序架构、使用与测试 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-case/SKILL.md) |
-| `ascend310b-writing-presentation` | Marp/Presentation 课件 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-presentation/SKILL.md) |
-| `ascend310b-writing-docs` | 代码工程 README、`docs/`、API/部署/验证说明 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-docs/SKILL.md) |
-| `ascend310b-code-docs` | 源码 API、CLI、docstring 和可运行示例 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-code-docs/SKILL.md) |
-| `ascend310b-writing-academic` | 中文教材润色、概念解释和事实核对 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-academic/SKILL.md) |
-| `ascend310b-curriculum-planning` | 教材学习目标、先修关系、样例和评估矩阵 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-curriculum-planning/SKILL.md) |
-| `ascend310b-writing-vuepress` | VuePress 页面、sidebar、路由和站点构建 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-vuepress/SKILL.md) |
-| `ascend310b-writing-latex` | LaTeX/PDF、字体、锚点和构建日志 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-latex/SKILL.md) |
-| `ascend310b-writing-markdown` | CommonMark/GFM、Markdownlint 和正文卫生 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-markdown/SKILL.md) |
-| `ascend310b-writing-dot` | Graphviz DOT 架构图、数据流图和程序流程图 | [SKILL.md](chatgpt-plugin-writing-suite/skills/ascend310b-writing-dot/SKILL.md) |
+| `ascend310b-writing` | 教材与文档的跨文件一致性及发布检查 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing/SKILL.md) |
+| `ascend310b-writing-theory` | 第1章至第10章理论教程 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-theory/SKILL.md) |
+| `ascend310b-writing-case` | 案例1至案例9的技术背景、网络原理、实测结果、程序架构、使用与测试 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-case/SKILL.md) |
+| `ascend310b-writing-presentation` | Marp/Presentation 课件 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-presentation/SKILL.md) |
+| `ascend310b-writing-docs` | 代码工程 README、`docs/`、API/部署/验证说明 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-docs/SKILL.md) |
+| `ascend310b-code-docs` | 源码 API、CLI、docstring 和可运行示例 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-code-docs/SKILL.md) |
+| `ascend310b-writing-academic` | 中文教材润色、概念解释和事实核对 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-academic/SKILL.md) |
+| `ascend310b-curriculum-planning` | 教材学习目标、先修关系、样例和评估矩阵 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-curriculum-planning/SKILL.md) |
+| `ascend310b-writing-vuepress` | VuePress 页面、sidebar、路由和站点构建 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-vuepress/SKILL.md) |
+| `ascend310b-writing-latex` | LaTeX/PDF、字体、锚点和构建日志 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-latex/SKILL.md) |
+| `ascend310b-writing-markdown` | CommonMark/GFM、Markdownlint 和正文卫生 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-markdown/SKILL.md) |
+| `ascend310b-writing-dot` | Graphviz DOT 架构图、数据流图和程序流程图 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-dot/SKILL.md) |
 
 在仓库根目录运行 `npm run skills:sync` 和 `npm run skills:check`。项目写作规则取自本仓库的 ChatGPT 插件，DSH 教程入口及共享工作流由 `dsh-tutorial-writing` 维护。外部 DSH 插件仍提供宿主工具。
 

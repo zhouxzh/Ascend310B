@@ -1,10 +1,12 @@
 ---
 name: ascend310b-writing-case
-description: Ascend310 实践案例教材写作。用于案例1至案例9的 src/experiment 正文、样例入口和教学验收；sidebar 由 ascend310b-writing-vuepress 维护；要求面向初学者按技术背景、神经网络结构与原理、模型实测结果、程序架构、程序使用、程序测试递进，Vibe Coding 同时支持 ChatGPT 和 DSH，使用灵活语义标题，不把部署手册、发布报告或板端日志直接当成教材；案例发布仍必须从 GitHub 固定 commit 获取程序、从 Hugging Face 固定 revision 下载模型。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。实践案例教材写作。用于案例1至案例9的 src/experiment 正文、样例入口和教学验收；sidebar 由 ascend310b-writing-vuepress 维护；要求面向初学者按技术背景、神经网络结构与原理、模型实测结果、程序架构、程序使用、程序测试递进，Vibe Coding 同时支持 ChatGPT 和 DSH，使用灵活语义标题，不把部署手册、发布报告或板端日志直接当成教材；案例发布仍必须从 GitHub 固定 commit 获取程序、从 Hugging Face 固定 revision 下载模型。
 compatibility: 固定来源与板端复现依赖 ascend310b-case-testing 和 Ascend 板端工具；依赖缺失时经验性结果保持 untested。
 ---
 
-# 实践案例教材写作
+# 昇腾310B实践案例教材写作
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 这个 skill 写的是**学生读完以后能够理解、运行、解释并迁移的教材章节**，不是实验报告、发布验收报告、运维手册或 README 的拼接。案例正文不得呈现为“先列实验环境与版本，再罗列步骤和结果表”的报告式结构。工程证据必须保留，但工程证据要服务于教学主线，而不能占据教学主线。
 

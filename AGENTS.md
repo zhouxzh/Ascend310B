@@ -25,7 +25,7 @@ documentation, generated material, or board assets.
 
 The DSH writing suite is maintained in the separate `dsh-writing-suite`
 repository. The ChatGPT/Codex port is bundled under
-`tools/chatgpt-plugin-writing-suite/`. Project-level DSH skill snapshots live
+`tools/chatgpt-plugin-ascend310b-writing/`. Project-level DSH skill snapshots live
 under `.dsh/skills/`.
 
 ## Root docs contract

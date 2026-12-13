@@ -1,9 +1,11 @@
 ---
 name: ascend310b-writing
-description: 检查 Ascend310 教材和技术文档的跨文件一致性、冻结命名、证据边界、构建与发布条件。单篇撰写由相应内容技能负责。
+description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。检查 Ascend310 教材和技术文档的跨文件一致性、冻结命名、证据边界、构建与发布条件。单篇撰写由相应内容技能负责。
 ---
 
-# 教材与文档公共规则
+# 昇腾310B教材与文档公共规则
+
+本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 教材编写先按 `ascend310b-tutorial-writing` 确定学习任务。本技能负责跨文件检查和发布验收。专题规则由对应 skill 维护，本文件不复制其完整内容。
 
@@ -29,9 +31,9 @@ description: 检查 Ascend310 教材和技术文档的跨文件一致性、冻�
 | LaTeX/PDF 生成与渲染检查 | `ascend310b-writing-latex` | 当前内容 skill |
 | Markdown 语法、链接、图片、标点 | `ascend310b-writing-markdown` | 当前内容 skill |
 | Graphviz 系统图、流程图 | `ascend310b-writing-dot` | 当前内容 skill |
-| ONNX/神经网络结构图 | `ascend310b-writing-network-diagrams` | dot / neural-diagram / diagram-design |
-| TikZ 神经网络结构图 | `ascend310b-writing-neural-diagram` | latex / diagram-design |
-| 通用技术图形构建 | `diagram-design` | dot / neural-diagram / network-diagrams / patent-disclosure |
+| ONNX/神经网络结构图 | `ascend310b-writing-network-diagrams` | dot / neural-diagram / ascend310b-diagram-design |
+| TikZ 神经网络结构图 | `ascend310b-writing-neural-diagram` | latex / ascend310b-diagram-design |
+| 通用技术图形构建 | `ascend310b-diagram-design` | dot / neural-diagram / network-diagrams / ascend310b-patent-disclosure |
 | 中文教材解释、证据核对或润色 | `ascend310b-writing-academic` | theory / case |
 
 使用“一个主内容 skill + 必要辅助 skill”，不要一次加载全部专题 skill。

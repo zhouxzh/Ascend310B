@@ -1,0 +1,15 @@
+{
+  "name": "ascend310b-writing-suite",
+  "version": "2.1.0",
+  "description": "昇腾310B教程与技术文档写作，提供图表规范、写作审计和本地构建工具。",
+  "author": { "name": "Xianzhong Zhou" },
+  "repository": "https://github.com/zhouxzh/Ascend310",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "昇腾310B教材与技术文档写作套件",
+    "shortDescription": "昇腾310B教程与技术文档写作",
+    "category": "Productivity",
+    "logo": "./assets/icon.png"
+  }
+}

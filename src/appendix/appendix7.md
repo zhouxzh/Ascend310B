@@ -1,613 +1,1101 @@
 ---
-title: "附录 7：CANN 升级"
+title: "附录 7：ROS2 基础"
 author: [周贤中]
-subject: "CANN、驱动与固件的版本管理"
-keywords: [CANN, Ascend HDK, PyTorch, 驱动, 固件, 版本配套, 升级]
+subject: "Markdown"
+keywords: [ROS2, Humble, DDS, colcon, launch, TF2, URDF, SSH, VNC]
 lang: zh-cn
 ---
 
-# 附录 7：CANN 升级
+# 附录 7：ROS2 基础
 
-## 本附录解决的问题
+本附录以 ROS2 Humble 为主要示例版本，介绍机器人软件框架的定位、DDS 通信底层、工作空间与功能包、四种通信模型、命令行工具、可视化与数据记录、Python launch、TF2 与 URDF、传感器与底盘接口、SSH/VNC 远程操作、多机通信、程序自启动，以及一条明确标记为未验证的 ROS2 与昇腾 310B 推理服务集成路径。
 
-本附录按教程顺序组织两条独立升级路线：
+主要内容取自 WHEELTEC R550 ROS2 系列教程中的《ROS2 入门教程》《ROS2 与 STM32 运动底盘通信》《ROS2 环境配置更换 URDF 模型教程》《ROS2 小车上手操作》《ROS2 查看小车底盘数据教程》《ROS2 查看小车雷达数据教程》，并按本文档所属教材的语境重新组织。概念性内容可对照教程中列出的 ROS2 官方文档入口。
 
-* **路线 A：香橙派 AI Pro 8T**：`20241128`、Ascend 310B4 / 8T、驱动 `23.0.0`、B309，CANN 7.0 升级到 CANN 8.0；驱动和固件保持不变。
-* **路线 B：华为官方 Atlas 310B**：原始 CANN 7.0、驱动/HDK 23.0，升级到固件 `7.8.0.5.216`、驱动/HDK 25.5.0 和 CANN `9.2.0-beta.2`；升级后必须恢复 HDMI/DRM。
+## 教程定位与证据边界 {#src-appendix-appendix7-scope}
 
-两条路线共用版本采集、安装包校验、回滚材料和验收原则，但硬件、内核、驱动、固件、CANN 包及测试结果不可混用。Atlas 的 HDMI/DRM 未恢复时，升级不算完成。
+在开始使用命令之前，先固定本附录的证据边界。以下四条是全文的前提，后续任何章节都不与之冲突。
 
-昇腾软件环境经常被简单地称为“CANN 版本”。这种说法对于初次安装可以帮助理解，但不足以支撑一次可复现的升级。一个能够运行的 310B 环境至少包含操作系统与内核、NPU 驱动、NPU 固件、CANN 用户态软件、Python 运行时以及可能存在的框架适配层。它们由不同安装包提供，也有不同的生命周期。只替换其中一个组件，可能使 `npu-smi` 仍能显示设备，却让 ATC、PyACL 或已有 OM 模型在运行时失败。
+- `samples/case1` 至 `samples/case9` 当前不包含经过验证的 ROS2 运行时链路。仓库中检索不到 `rclpy`、`rclcpp`、`colcon`、`ros2 run` 等运行时实现与验证记录，因此本书已有案例与 ROS2 之间不存在可直接引用的集成结果。
+- 本附录没有在昇腾 310B 开发板上验证过 ROS2。文中命令来自厂商教程与 ROS2 官方文档语境，用于建立基础概念与操作习惯，不等价于板端实测结论。
+- 第 12 节的 ROS2 与昇腾 310B 推理服务集成路径明确标记为 proposed 与 untested。只有完成板端实测、留存日志与输入协议之后，才能把该路径升级为已验证结论。
+- 本附录不给出延迟、吞吐、精度等性能数字。这类数字必须绑定模型、精度、硬件算力档位、数据集、预热、统计方法与原始报告路径，缺少任何一项都不能作为教材结论。
 
-本附录以昇腾官方版本配套查询助手的 310B 系列查询结果为当前版本配套参考，并以 CANN 8.0、CANN 9.0.X 和 CANN 9.2 发布线的配套说明补充升级信息，建立一套面向昇腾 310B 的版本审查和升级方法。文中沿用本书的证据状态：`documented` 表示厂商版本说明或安装指南已明确给出；`inferred` 表示由配套关系推得、尚未在目标板验证；`observed-pass` 和 `observed-fail` 分别表示在记录的硬件、版本和输入条件下实测通过或失败；`untested` 表示尚未执行。命令示例属于项目操作建议，不等于厂商对所有设备的兼容性承诺。
+章节中的 `documented`、`inferred`、`observed-pass`、`observed-fail`、`untested` 标记沿用本书统一的证据分级方式。厂商教程给出的接口与命令属于 `documented`；跨平台迁移判断属于 `inferred`；本文中的集成路径属于 `untested`。
 
-本附录不是“看到新版本就升级”的建议。若现有案例已经通过了模型转换、ACL 烟测和长稳测试，升级应被视为一次新的变更实验；只有在回归证据完整后，才可以把新环境写入案例的默认配置。
+### 命令来源与参考资料
 
-## 教程路线与已验证组合
+**表1　ROS2命令资料及证据等级**
 
-**表1　CANN升级路线与已验证环境**
+| 来源 | 用途 | 证据等级 |
+| ---- | ---- | -------- |
+| `ROS2 入门教程.pdf` | 体系框架、通信模型、命令行、rqt 与 rviz2、bag、launch、TF2、URDF | documented |
+| `ROS2-WHEELTEC 机器人的 ROS 和 STM32 通信过程` | 底盘串口协议、设备别名、话题与服务接口 | documented |
+| `ROS2 环境配置更换 urdf 模型教程` | URDF 替换流程与常见位置偏差 | documented |
+| `ROS2 小车上手操作.pdf` | 远程登录、编译选项、硬件检查顺序 | documented |
+| `ROS2 查看小车底盘数据教程.pdf` | `/odom`、`/imu/data_raw` 与 IMU 可视化 | documented |
+| `ROS2 查看小车雷达数据教程.pdf` | `/scan`、rviz2 LaserScan 与固定坐标系 | documented |
+| ROS2 官方文档 <https://docs.ros.org/en/humble/index.html> | DDS、发现机制、环境变量与工具行为的背景说明 | documented |
 
-| 路线 | 已验证基线 | 目标组合 | 必须通过的结果 |
-| --- | --- | --- | --- |
-| A：香橙派 AI Pro 8T | Ubuntu 22.04.3，`20241128`，310B4，驱动 23.0，B309，CANN 7.0 | CANN 8.0，驱动和固件不变 | ACL、最小 VENC、OM、CANN VENC、case8 WebRTC、回归 |
-| B：华为官方 Atlas 310B | Ubuntu 22.04.5，310B4，CANN 7.0，驱动/HDK 23.0 | 固件 `7.8.0.5.216`、驱动/HDK 25.5.0、CANN 9.2.0-beta.2 | HDMI/DRM、ACL、OM、摄像头、CANN VENC、WebRTC、回归 |
+教程资料中出现的车型、雷达型号、相机型号与设备别名属于 WHEELTEC 默认配置。更换硬件或修改配置后，话题名、串口别名与坐标系可能变化，必须以实际 `ros2 topic list` 与 `ros2 node info` 的输出为准。
 
-先选择路线，再执行后文的共用准备、专项步骤和统一验收。不要把香橙派的 B309/5.10.0+ 条件与 Atlas 的 7.8.0.5.216/6.6 内核条件拼接。
+## 定位、DDS、去中心化发现与教材边界
 
-## 软件栈中的版本层次
+### ROS2 在机器人软件中的位置
 
-### 驱动、固件、CANN 和框架适配层
+ROS2 是一个开源的机器人软件框架，用于把机械结构、嵌入式控制、传感器驱动与上层算法组织成可复用的软件模块。教程把其生态划分为四个部分：
 
-**表2　驱动、固件、CANN和框架的职责**
+- 通信（Plumbing）：在节点之间传递消息的中间件，是整个框架的核心实现。
+- 工具（Tools）：launch、调试、可视化、绘图、数据记录与回放等开发工具。
+- 功能（Capabilities）：传感器驱动、运动规划、导航等可复用能力集合。
+- 社区（Community）：贡献功能包、文档与经验的组织与个人。
 
-| 层次 | 主要职责 | 常见查询或目录 | 升级时的判断 |
-| --- | --- | --- | --- |
-| 操作系统与内核 | 提供用户态、内核模块、设备节点和系统调用 | 系统信息与发行版文件 | 内核、发行版、架构必须在硬件和驱动支持范围内 |
-| NPU 驱动 | 让操作系统和用户进程访问 NPU，管理设备、内存和运行时接口 | `npu-smi` 与驱动目录 | 驱动包必须匹配目标 SoC、内核和固件；它不是 CANN Toolkit |
-| NPU 固件 | 运行在设备侧的底层固件，负责设备启动及硬件协同 | 固件目录与厂商升级工具 | 覆盖升级时通常先固件后驱动；升级过程中不能断电或复位 |
-| CANN | 用户态编译器、Runtime、AscendCL、PyACL、算子和工具链 | `set_env.sh`、`atc` 与 Toolkit 目录 | 必须满足 CANN 与 Ascend HDK 的配套关系 |
-| 框架适配层 | 例如 `torch_npu`、MindSpore 插件和第三方库 | Python 导入检查 | 需单独核对框架、Python、CANN 和驱动的兼容矩阵 |
+教程归纳的 ROS2 特性包括开源免费、面向多机器人系统、跨平台（Linux、Windows、macOS、RTOS，乃至无操作系统的微控制器）、面向实时控制需求、适应不同网络环境、可用于产品化部署，以及覆盖设计到部署的项目管理机制。这些是框架的设计目标，是否在具体平台上成立需要单独验证。
 
-这里的“固件版本”和“驱动版本”不是同义词。固件主要在设备侧运行，驱动主要在主机操作系统中运行；二者常由同一套 Ascend HDK 下载页面提供，但安装包、升级命令和生效方式不同。版本说明中的 **Ascend HDK** 是厂商用于表达硬件开发套件配套关系的版本标识，不能把它直接当作板上某一个可执行文件的版本号。实际安装时仍应以目标硬件页面列出的驱动包和固件包全名为准。
+### DDS 与去中心化发现
 
-CANN 也不是一个单一二进制。CANN 9.0.X 的版本说明把组合包分为 Toolkit、算子包（ops）和加速库（NNAL）；Toolkit 中还包含 Runtime、AscendCL 扩展、编译器和 PyACL 等子包。因而“升级 CANN”可能指升级完整 Toolkit，也可能只升级一个允许独立升级的子包。两种操作的风险和验收范围不同。后续命令块给出默认目录的检查方式；表中使用目录类别，是为了避免把默认路径误读为唯一安装路径。
+ROS2 没有自行实现通信底层，而是直接采用 DDS 作为消息传递机制。教程给出的两点结论是：节点之间不再通过中心管理节点关联，节点可以直接相互发现并建立对等通信；通信的实时性、可靠性与连续性由 DDS 的传输质量策略承担。
 
-### 310B 的产品边界
+从使用角度看，需要记住三个可观察事实：
 
-本仓库的主要目标板是 Ascend 310B4 / 8T。CANN 9.0.X 版本说明中出现的 Ascend 950PR、Atlas A2 或 Atlas A3 特性，首先证明这些特性在相应产品族上被发布；它们不自动证明 310B 支持。对 310B 的结论必须同时满足：
+- 发现是分布式的。两个节点只要在同一 DDS 域、网络可达且话题名与消息类型一致，就可以自动发现对方并开始通信，不需要启动额外的调度程序。
+- 域由环境变量分组。`ROS_DOMAIN_ID` 相同的节点才会参与同一发现范围，多组实验可以用不同域号相互隔离。
+- 发现依赖网络条件。默认使用组播，跨网段、NAT 或禁用组播的网络可能让同一域内的节点互相看不见。
 
-1. 目标硬件的配套页面列出该驱动、固件和 CANN 组合；
-2. 当前操作系统、架构和 Python 环境满足安装要求；
-3. 代表性模型或 API 在板端通过了运行时和任务级验证。
+这三个事实解释了第 10 节的多机配置，也解释了为什么排障时第一步总是确认域号、网络与接口类型，而不是先怀疑话题代码。
 
-如果只满足前两项，结论应写成“配套关系已记录，板端功能未验证”，而不是“已支持”。
+### 与昇腾 310B 教材的边界
 
-## 官方配套查询的使用方法
+本教材的主线是在昇腾 310B 上完成模型部署与应用构建。ROS2 在本教材中的定位是机器人侧的软件组织方式，而不是已经接入的运行时依赖：
 
-版本配套查询助手用于升级前按目标板卡、操作系统、CPU 架构和产品筛选实际安装包。查询结果是版本选择依据，不是板端验收结果；最终记录仍需保存实际驱动、固件、Toolkit、ops/NNAL 包名、摘要和对应测试结果。PyTorch 等查询项也不能直接等同于本地 `torch` 或 `torch_npu` 已安装。
+- 现有案例的推理入口、HTTP 接口与前端工作台都不经过 ROS2，也不需要 ROS2 才能运行。
+- 若要把案例中的推理能力接入机器人系统，需要单独设计适配节点，并接受第 12 节列出的全部未验证前提。
+- 教材正文中的 CANN、ATC、OM、ACL 证据边界继续有效，ROS2 的引入不会放宽这些边界。
 
-## 历史版本线与 Ascend HDK 配套关系
+## 工作空间、功能包与构建系统
 
-### CANN 与 Ascend HDK
+### 工作空间目录结构
 
-下面的关系用于理解 CANN 8.0、CANN 8.5.X、CANN 9.0.X 和 CANN 9.2.X 发布线与 Ascend HDK 的配套边界。它们是版本选择和升级前核对的参考，不替代下载页面针对具体 310B 产品、操作系统和架构的筛选结果。
+教程给出的 ROS2 工作空间结构如下：
 
-**表3　CANN版本对应的Ascend HDK**
+```text
+WorkSpace --- 自定义的工作空间
+    |--- build：存储中间文件的目录，该目录下会为每一个功能包创建一个单独子目录
+    |--- install：安装目录，该目录下会为每一个功能包创建一个单独子目录
+    |--- log：日志目录，用于存储日志文件
+    |--- src：用于存储功能包源码的目录
+        |-- C++ 功能包
+            |-- package.xml：包信息，比如包名、版本、作者、依赖项
+            |-- CMakeLists.txt：配置编译规则，比如源文件、依赖项、目标文件
+            |-- src：C++ 源文件目录
+            |-- include：头文件目录
+            |-- msg / srv / action：消息、服务、动作接口目录
+        |-- Python 功能包
+            |-- package.xml：包信息，比如包名、版本、作者、依赖项
+            |-- setup.py：与 C++ 功能包的 CMakeLists.txt 类似
+            |-- setup.cfg：功能包基本配置文件
+            |-- resource：资源目录
+            |-- test：存储测试相关文件
+            |-- 功能包同名目录：Python 源文件目录
+```
 
-| CANN | 版本说明中列出的 Ascend HDK |
-| --- | --- |
-| CANN 8.0 | 以对应 8.0 发布包和目标产品下载页列出的 HDK 为准；本项目香橙派路线固定使用原有驱动/固件组合，不在该路线中升级 HDK |
-| CANN 8.5.X | 26.0.RC1、25.5.X、25.3.X、25.2.X、25.0.X 等版本线，具体以对应小版本说明为准 |
-| CANN 9.0.X | 25.7.RC1、26.0.RC1/RC3、25.5.X、25.3.X、25.2.X、25.0.X 等版本线，具体以对应小版本说明为准 |
-| CANN 9.2.X | 本项目 Atlas 路线实测使用 HDK 25.5.0、固件 `7.8.0.5.216` 和驱动 `25.5.0`；其他 9.2.X 发布包仍需按目标产品下载页重新核对 |
+`src` 是唯一需要手工维护的目录。`build`、`install`、`log` 由构建与运行过程生成，可以删除后重新编译，也可以在版本控制中忽略。手工修改 `build` 或 `install` 中的内容不会带来稳定结果，重新编译就会覆盖。
 
-表中的 HDK 是版本说明使用的配套标识，不是可以替代驱动包或固件包名称的独立版本号。CANN 8.0 的具体配套必须以实际 8.0 发布包和目标产品下载页为准；CANN 8.5.X 和 CANN 9.0.X 的小版本差异不能被忽略；CANN 9.2.X 在本项目中已经以 HDK 25.5.0/固件 `7.8.0.5.216`/驱动 `25.5.0` 的 Atlas 组合完成实测。正式记录仍需保存包名、实际版本、摘要和板端验收结果。
+### 创建工作空间并编译
 
-### 组合包与独立子包
+```bash
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws
+colcon build
+```
 
-CANN 9.0.X 的组合包可按下表理解；CANN 8.0 和 CANN 9.2 也应遵循相同的 Toolkit、ops、NNAL 分层原则：
+第一条命令创建源码目录，第二条命令进入工作空间根目录，第三条命令在根目录执行编译。`colcon` 按当前目录作为工作空间根，因此 `colcon build` 必须在包含 `src` 的目录中执行，在 `src` 内执行不会得到预期结果。
 
-**表4　CANN组合包与独立子包**
+```bash
+source /opt/ros/humble/setup.bash
+echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
+```
 
-| 组合包 | 代表内容 | 独立升级边界 |
-| --- | --- | --- |
-| Toolkit | Runtime、AscendCL 扩展、编译器、工具、PyACL 等 | 先确认基础 Toolkit 已安装；子包路径必须与组合包一致 |
-| ops | DVPP、通用算子、数学算子、Transformer 算子等 | 版本说明列出的若干 ops 子包支持独立升级 |
-| NNAL | `atb`、`sip` 等加速库 | 仅在业务确实使用时纳入变更范围 |
+第一行为当前终端加载 ROS2 环境，之后 `ros2`、`rviz2`、`rqt` 等命令才能被找到；第二行把同样的加载动作写入 `~/.bashrc`，使新终端自动生效。官方文档也建议在需要时单独 `source` 工作空间的 `install/setup.bash`，让工作空间中的功能包覆盖系统同名包。
 
-同一发布线内的 ops 与 Toolkit 通常具有更明确的配套关系；跨发布线组合必须以对应版本说明和下载页为准。该表不能替代完整兼容性检查：框架插件、模型算子、驱动固件和操作系统仍需单独验证。对于本仓库的案例，优先采用同一发布线的 Toolkit 与 ops，只有在有明确需求和回归报告时才使用跨版本组合。
+```bash
+colcon build --packages-select <package1> <package2>
+```
+
+`--packages-select` 只构建指定的一个或多个功能包，不处理其他包的依赖关系，适合功能包改动后的快速迭代。
+
+```bash
+colcon build --symlink-install
+colcon build --symlink-install --packages-select <package_name>
+```
+
+厂商教程推荐使用 `--symlink-install`。它通过符号链接安装资源文件，编译后 `src` 中的 `yaml` 配置与 `launch.py` 文件修改可以直接生效，不需要每次都重新编译。只使用普通 `colcon build` 时，任意文件改动后都需要重新编译。
+
+### 创建功能包
+
+```bash
+ros2 pkg create --build-type ament_python <pkg_name> rclpy std_msgs sensor_msgs
+ros2 pkg create --build-type ament_cmake cpp_pubsub
+ros2 pkg create --build-type ament_cmake cpp_pubsub --dependencies rclcpp std_msgs
+```
 
-### 版本特性与 310B 结论的关系
+第一行创建 Python 功能包并声明 `rclpy`、`std_msgs`、`sensor_msgs` 依赖；第二行创建 C++ 功能包；第三行在创建时直接声明 `rclcpp` 与 `std_msgs` 依赖，避免之后再手工补依赖。
 
-CANN 9.0.X 说明包含低比特量化、确定性计算、通信合并、SIMD/SIMT、Runtime 查询接口等变化，也列出了若干废弃接口和已知问题。这些条目适合用来制定迁移检查表，但不能直接写成“本项目已获得性能提升”。本仓库不把发布说明中的理论加速倍数、算子覆盖或修复列表当作案例测量结果。
+### `package.xml`：包元信息与依赖声明
 
-升级前至少搜索代码和配置中是否使用了下列废弃方向：
+`package.xml` 描述包名、版本、描述、维护者以及构建与运行依赖。下列内容取自教程的 Python 功能包示例：
 
-* `aclnnGroupedMatmul` 的旧版本接口，迁移目标为版本说明列出的 `aclnnGroupedMatmulV5`；
-* `aclnnPromptFlashAttention`、`aclnnIncreFlashAttention` 等旧版本接口；
-* 模型压缩工具中被标记为废弃的非均匀量化、自动混合精度、近似校准、INT4 量化感知训练和 `amct_mindspore` 特性。
+```xml
+<?xml version="1.0"?>
+<package format="3">
+  <name>py_pubsub</name>
+  <version>0.0.0</version>
+  <description>TODO: Package description</description>
+  <maintainer email="noah@todo.todo">noah</maintainer>
+  <license>TODO: License declaration</license>
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
 
-这只是静态迁移筛查。每一项都还要在目标板上完成编译、加载、数值一致性和任务级回归。
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
+```
 
-## 升级前的准备与门禁
+`<depend>` 声明运行与构建都需要的能力，`<test_depend>` 声明仅测试阶段使用的能力，`<export>` 中的 `build_type` 决定构建方式。Python 功能包使用 `ament_python`，C++ 功能包使用 `ament_cmake`。源文件中用到的每一个消息包都应在依赖中登记，否则编译或运行阶段会报找不到类型。
 
-### 固定目标与维护窗口
+### `CMakeLists.txt`：C++ 功能包的编译规则
 
-升级前写下以下信息，并把它们与本次报告绑定：
+教程的 C++ 话题通信功能包配置如下：
 
-**表5　升级前应记录的环境信息**
+```cmake
+cmake_minimum_required(VERSION 3.8)
+project(cpp_pubsub)
 
-| 项目 | 需要记录的内容 |
-| --- | --- |
-| 设备 | 产品型号、SoC、算力等级、序列号或经脱敏的设备标识 |
-| 系统 | 发行版、版本、内核、`aarch64` 或 `x86_64` |
-| 软件 | 驱动、固件、CANN Toolkit、ops/NNAL、Python、框架插件 |
-| 业务 | 正在运行的服务、端口、模型和数据目录 |
-| 证据 | 当前健康检查、代表性 ACL 烟测、性能基线和回滚包位置 |
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
 
-升级会造成业务中断。应先停止案例服务和自动启动单元，通知使用者，确保串口或本地控制台可用，并确认设备有稳定供电。安装或升级过程中不要对主机或设备执行断电、复位、热插拔或并行维护操作。
+add_executable(talker src/publisher_member_function.cpp)
+ament_target_dependencies(talker rclcpp std_msgs)
 
-### 采集当前版本
+add_executable(listener src/subscriber_member_function.cpp)
+ament_target_dependencies(listener rclcpp std_msgs)
 
-以下命令只读，不会修改系统；应在板端目标环境中执行：
+install(TARGETS
+talker
+listener
+DESTINATION lib/${PROJECT_NAME})
 
-~~~bash
-uname -a
-uname -m
-cat /etc/os-release
-hostname
-date --iso-8601=seconds
-npu-smi info
-command -v atc || true
-python --version
-python -c 'import sys; print(sys.executable)'
-python -c 'import acl; print("PyACL import: ok")'
-readlink -f /usr/local/Ascend/ascend-toolkit/latest 2>/dev/null || true
-readlink -f /usr/local/Ascend/driver 2>/dev/null || true
-readlink -f /usr/local/Ascend/firmware 2>/dev/null || true
-df -h /usr/local/Ascend
-~~~
+ament_package()
+```
 
-`npu-smi info` 能显示设备并不等于 CANN、PyACL 和已有模型全部可用；它只构成设备层检查。`import acl`、`atc --version`、模型加载和任务输出应分别记录。若 `import acl` 来自用户目录或另一个 Conda 环境，必须把解释器路径和 `sys.path` 一并保存，避免把环境混用误判为版本问题。
+`add_executable` 把源文件编译为目标可执行文件，`ament_target_dependencies` 把该目标与消息库、客户端库链接起来，`install(TARGETS ... DESTINATION lib/${PROJECT_NAME})` 决定 `ros2 run` 能通过哪个路径找到它。三个环节缺少任意一个，`ros2 run` 都会找不到可执行文件。
 
-### 保存可回退的材料
+### `setup.py`：Python 功能包的入口点
 
-至少保存：当前版本输出、安装包文件名和摘要、CANN 安装配置、服务启动参数、模型清单、环境变量、测试输入、原始日志和回滚顺序。模型、用户数据和个人信息不要复制到公开报告。
+```python
+from setuptools import setup
 
-~~~bash
-report_root="$HOME/upgrade-reports/$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$report_root"
-npu-smi info > "$report_root/npu-smi-before.txt"
-uname -a > "$report_root/uname-before.txt"
-python -m pip list > "$report_root/pip-before.txt"
-env | sort | sed -E 's/(TOKEN|KEY|PASSWORD|SECRET)=.*/\1=[redacted]/I' \
-  > "$report_root/env-before.txt"
-~~~
+package_name = 'py_pubsub'
 
-如果需要保存 `/usr/local/Ascend` 下的配置，只复制经审查的文本配置，不要把整个安装目录打包进 Git。报告目录应位于隔离位置，并明确其保留期限。
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=[package_name],
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='noah',
+    maintainer_email='noah@todo.todo',
+    description='TODO: Package description',
+    license='TODO: License declaration',
+    tests_require=['pytest'],
+    entry_points={
+        'console_scripts': [
+            'talker = py_pubsub.publisher_member_function:main',
+            'listener = py_pubsub.subscriber_member_function:main',
+        ],
+    },
+)
+```
 
-### 检查安装权限、空间和架构
+`data_files` 中的 `resource` 与 `package.xml` 让 ROS2 的包索引能够发现该功能包；`entry_points` 的 `console_scripts` 把 Python 模块映射为可执行名，因此 `ros2 run py_pubsub talker` 实际调用的是 `publisher_member_function` 中的 `main` 函数。功能包同名目录中还必须存在 `__init__.py`，否则模块无法被正确导入。
 
-驱动和固件通常需要 root 权限；CANN `.run` 包可以按安装指南由安装用户执行。安装用户、运行用户和驱动固件用户组的关系必须符合目标版本指南。升级前检查：
+## 节点、通信模型、接口与计算图
 
-~~~bash
-id
-groups
-df -h /usr/local/Ascend /tmp
-du -sh /usr/local/Ascend/ascend-toolkit \
-       /usr/local/Ascend/driver \
-       /usr/local/Ascend/firmware 2>/dev/null || true
-mount | sort
-~~~
+### 节点与话题
 
-空间要求以当前下载页面和安装指南为准，并为解包、日志和回滚包预留余量。
+节点（Node）是一切通信对象的载体。教程的表述是：雷达驱动节点负责发布雷达消息，摄像头驱动节点负责发布图像消息，一个完整的机器人系统由许多协同工作的节点组成，并且单个可执行文件可以包含一个或多个节点。
 
-### 核对安装包而不是文件名
+话题（Topic）把使用同名、同类型消息的节点关联起来，构成通信的基础。话题的发布方与订阅方是多对多关系，适合持续更新、逻辑处理较少的数据传输场景，例如传感器数据流。
 
-下载页同时提供不同产品和架构的包；文件名相似不代表可以互换。先记录所选安装包的本地摘要，再以厂商发布的对应摘要清单和签名材料完成验证：
+### 四种通信模型
 
-~~~bash
-package_dir="$HOME/packages/cann-upgrade"; cd "$package_dir" || exit 1
-sha256sum ./selected-*.run > package-sha256.txt || exit 1
-~~~
+**表2　ROS2四种通信模型**
 
-将 `selected-*.run` 替换为实际选择的文件名；`.deb` 或 `.rpm` 包应按其包管理器和版本指南核验。若厂商提供的 `SHA256SUMS` 包含这些精确文件，应提取对应条目形成专用校验清单，再执行 `sha256sum -c hashlist`；摘要不匹配或文件缺失即停止。签名校验必须使用该版本发布说明指定的材料和工具，不能把“下载页提供签名”写成“签名已验证”。必要时再用 `file -- *.run` 核对安装包类型。不要使用未核验的镜像链接、旧板卡包或其他 SoC 的包。若下载页没有明确列出目标 310B 的配套关系，状态应记为 `unknown`，先做小范围兼容性核对，不得直接覆盖生产环境。
+| 模型 | 交互方式 | 关系 | 典型用途 |
+| ---- | -------- | ---- | -------- |
+| 话题 | 发布方发布数据，订阅方接收数据，数据流单向 | 多对多 | 持续更新的传感器数据与状态流 |
+| 服务 | 客户端发送请求，服务端返回结果 | 一对多 | 偶然发生、有逻辑处理、需要应答的操作 |
+| 动作 | 客户端发送目标，服务端持续反馈并给出最终结果，可取消 | 一对多 | 耗时的请求响应，需要连续反馈 |
+| 参数 | 服务端保存数据，客户端读取与修改 | 共享 | 节点配置项与运行期可调参数 |
 
-## 共用安装与升级操作
+选择依据可以简化为三个问题：数据是否持续产生，调用是否需要等待结果，过程是否需要中间反馈。持续产生用话题，需要等待单次结果用服务，需要等待长时间任务并观察进度用动作，需要调整节点配置用参数。
 
-### 首次安装：驱动后固件
+### 消息、服务与动作接口
 
-首次安装是指设备尚未安装驱动和固件，或两者都已卸载。官方安装指南的顺序是先驱动、后固件；安装完成后按提示重启，再安装 CANN。先将下载页筛选出的真实文件名写入变量，示例不预设 310B 的固定包名：
+通信需要数据载体，ROS2 把载体称为接口（interface），接口文件有 `msg`、`srv`、`action` 三种。教程用激光雷达说明统一接口的价值：不同厂家雷达的驱动方式与扫描速率各不相同，但都把自己的数据转换成 `sensor_msgs/msg/LaserScan`，于是导航程序不必为每种雷达单独适配。
 
-~~~bash
-cd "$package_dir" || exit 1
-driver_package="./selected-driver.run"; firmware_package="./selected-firmware.run"
-chmod +x "$driver_package" "$firmware_package" || exit 1
-sudo "$driver_package" --full --install-for-all || exit 1
-sudo "$firmware_package" --full || exit 1
-sudo reboot
-~~~
+这个例子也说明了接口的排障意义。话题名相同但消息类型不同，两个节点不会成功通信；反过来，只要接口类型一致，发布方与订阅方可以用不同编程语言实现。
 
-安装方式、`--full` 参数和 `--install-for-all` 是否适用取决于包类型和版本指南；不要把上面的示例当作任意设备的固定命令。每一步均在失败时退出；只有驱动和固件安装都成功后才重启。重启后先执行 `npu-smi info`，确认设备层正常，再安装或加载 CANN。
+### 计算图
 
-### 覆盖升级：固件、驱动、CANN
+把运行中的节点、话题、服务、动作与参数作为整体观察，就得到系统的计算图。计算图是排障的主要视角：
 
-覆盖升级是指现有驱动和固件仍在系统中，准备换到新的配套版本。官方升级指南要求同时升级时遵循：
+- `ros2 node list` 与 `ros2 node info` 给出节点与其连接关系。
+- `ros2 topic list`、`ros2 service list`、`ros2 action list` 给出通信端点。
+- `rqt` 的 Node Graph 插件把计算图以图形方式呈现。
 
-**先升级固件，再升级驱动，最后升级 CANN 软件。**
+定位问题时先看计算图是否符合预期，再进入具体话题的数据内容，可以避免在错误方向上反复读取数据。
 
-命令结构如下：
+## 命令行工具
 
-~~~bash
-cd "$package_dir" || exit 1
-driver_package="./selected-driver.run"; firmware_package="./selected-firmware.run"
-chmod +x "$firmware_package" "$driver_package" || exit 1
-"$firmware_package" --check || exit 1
-"$driver_package" --check || exit 1
-sudo "$firmware_package" --upgrade || exit 1
-sudo "$driver_package" --upgrade || exit 1
-sudo reboot
-~~~
+教程给出的常用命令包括 `ros2 pkg`、`ros2 run`、`ros2 node`、`ros2 topic`、`ros2 interface`、`ros2 service`、`ros2 action`、`ros2 param`。所有子命令都可以用 `-h` 或 `--help` 查看帮助，例如 `ros2 node -h` 与 `ros2 node list --help`。
 
-如果安装路径不是默认路径，必须把路径参数替换为当前安装路径。升级过程中不要同时启动服务、运行 ATC 或访问摄像头。升级成功消息只是安装器层面的结果，重启后还要完成设备、运行时和任务级验收。
+### 运行节点与启动文件
 
-### 升级 CANN Toolkit
+```bash
+ros2 run pkg_name node_name
+ros2 run cpp_pubsub listener
+ros2 run cpp_pubsub talker
+```
 
-驱动和固件已经在配套状态时，可以单独升级 CANN。对 `.run` 包，常见的检查顺序是“增加执行权限—校验安装包—升级”：
+`ros2 run` 的第一个参数是功能包名，第二个参数是该包中的可执行文件名。上面的两行分别启动订阅方与发布方，通常需要打开两个终端，先启动订阅方再启动发布方可以立即看到数据。教程中 Python 功能包的用法一致，只需把包名换成 `py_pubsub`。
 
-~~~bash
-cd "$package_dir" || exit 1
-toolkit_package="./selected-toolkit.run"
-chmod +x "$toolkit_package" || exit 1
-"$toolkit_package" --check || exit 1
-"$toolkit_package" --upgrade || exit 1
-~~~
+```bash
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py
+```
 
-升级命令通常从安装配置中读取原有路径；如果使用了自定义安装路径，应按安装指南显式指定。升级后检查 `latest` 软链接指向的版本，并在同一 shell 加载环境：
+`ros2 launch` 的第一个参数是功能包名，第二个参数是 launch 文件名。这条命令一次启动底盘通信、IMU 处理、EKF 状态估计、TF 变换与机器人模型等多个节点，是厂商教程中启动小车底层的标准入口。
 
-~~~bash
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-readlink -f /usr/local/Ascend/ascend-toolkit/latest
-command -v atc
-atc --version
-python -c 'import acl; print("PyACL import: ok")'
-~~~
+### 节点
 
-### 子包独立升级
+```bash
+ros2 node list
+ros2 node info /wheeltec_robot
+```
 
-CANN 9.0.X 说明允许若干子包独立升级。独立升级不是“随便替换一个 `.so`”：
+`ros2 node list` 输出当前运行中的节点；`ros2 node info` 输出指定节点发布与订阅的话题、提供的服务及其消息类型。厂商教程建议在启动底层后用第二条命令确认节点运行状态，这一步能同时验证串口节点是否上线、话题接口是否与文档一致。
 
-1. 组合包 `Ascend-cann-toolkit` 和 `Ascend-cann-ops` 必须已经安装；
-2. 子包版本必须在当前 CANN 版本说明的配套表中；
-3. 子包的安装路径必须与组合包一致；
-4. 升级后要重新运行使用该子包的案例和模型回归。
+### 话题
 
-以 `cann-hixl` 为例，变量中应填写下载页提供的实际文件名，例如带有版本号和架构标识的 `.run` 包。默认路径时省略 `--install-path`；自定义路径时使用下例：
+```bash
+ros2 topic list
+ros2 topic echo /odom
+ros2 topic echo /imu/data_raw
+ros2 topic echo /scan
+```
 
-~~~bash
-hixl_package="./selected-cann-hixl.run"
-chmod +x "$hixl_package" || exit 1
-"$hixl_package" --upgrade --install-path="/home/custom_path" || exit 1
-~~~
+第一条命令列出当前话题。后续三条分别读取底盘里程计、IMU 原始数据与激光雷达扫描数据。`ros2 topic echo` 会持续打印消息内容，确认数据正常后应使用 `Ctrl+C` 结束，避免长期占用终端。
 
-上例中的包名和版本号只是命令形状。执行前必须先查看该包的 `--help` 或对应安装指南；如果安装器提供独立的校验选项，应先完成校验，失败时停止，不要用 `--upgrade` 强行覆盖。
+```bash
+ros2 topic hz /scan
+ros2 topic bw /scan
+ros2 topic info /scan
+ros2 topic type /scan
+ros2 topic find sensor_msgs/msg/LaserScan
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}, angular: {z: 0.0}}"
+```
 
-## 板卡专项教程
+`hz` 输出发布频率，`bw` 输出带宽占用，`info` 输出发布方与订阅方数量，`type` 输出接口类型，`find` 按类型反查话题。`pub` 向指定话题发布消息，上例向底盘速度话题发送一个前进指令；在真实机器人上执行前必须确认车体周围安全，并准备好停止手段。
 
-### 路线 A：香橙派 AI Pro 8T
+### 服务
 
-本路线使用前文固定的 `20241128`、驱动 23.0、B309、CANN 7.0 基线。先完成“升级前的准备与门禁”，然后只升级 CANN 用户态软件：
+```bash
+ros2 service list
+ros2 service find turtlesim/srv/Spawn
+ros2 service type /spawn
+```
 
-1. 使用下载中心取得的同一发布号 Toolkit 和 `kernels-310b` 包，完成 SHA-256 与 `--check`。
-2. 对已安装的 CANN 7.0 Toolkit 使用 `--upgrade`。
-3. 加载 `/usr/local/Ascend/ascend-toolkit/set_env.sh` 后安装目标 Kernels；若板端登记方式不同，以该发布包安装指南为准。
-4. 不刷写驱动或固件，不修改内核、IOMMU 和启动参数，不覆盖旧 OM。
-5. 执行统一验收中的门 2 至门 5，并额外完成 case8 的最小 ACL/VENC、OM、摄像头、CANN VENC 和 WebRTC 流程。
+服务列表与类型查询用于确认服务端点是否存在、接口是否符合预期。`list` 输出运行中的服务，`find` 按服务类型查找，`type` 输出指定服务使用的接口类型。
 
-本项目已实际验证 `20241128 + CANN 7.0 -> CANN 8.0` 的 ACL、CANN VENC 和 case8 WebRTC 结果。该结论不外推到 `20250925` 系统或 Atlas 板。
+```bash
+ros2 service call /spawn turtlesim/srv/Spawn "{x: 1.0,y: 2.0,theta: 0.3,name: turtle2}"
+```
 
-### 路线 B：华为官方 Atlas 310B
+`ros2 service call` 向服务发送请求，参数为服务名、接口类型与请求内容。教程用海龟仿真器的 `/spawn` 服务演示了这种调用方式，请求字段采用 YAML 形式的字典。
 
-本路线的升级前基线是 CANN 7.0、驱动/HDK 23.0；目标是固件 `7.8.0.5.216`、驱动/HDK 25.5.0、CANN `9.2.0-beta.2`。执行顺序固定为：
+### 动作
 
-1. 按共用准备保存 CANN 7.0、驱动/HDK 23.0 的版本、配置、模型和日志。
-2. 按“覆盖升级”先升级固件，再升级驱动，重启后执行设备门检查。
-3. 按“升级 CANN Toolkit”配置 CANN 9.2.0-beta.2，执行 PyACL/ATC 检查。
-4. 完成本节后面的 HDMI/DRM 恢复；HDMI 未恢复时不得进入最终业务验收。
-5. HDMI 通过后执行统一验收门 2 至门 5，以及 Atlas 摄像头、OM、CANN VENC 和 WebRTC 回归。
+```bash
+ros2 action list
+ros2 action info /turtle1/rotate_absolute
+ros2 action send_goal /turtle1/rotate_absolute turtlesim/action/RotateAbsolute theta:\ 0.0
+```
 
-本路线的升级结果必须记录为完整组合，不得只写“CANN 9.2.0 环境”。
+`ros2 action list` 输出运行中的动作，`info` 输出动作的客户端与服务端信息，`send_goal` 发送动作目标。动作与服务的差别在于是否有中间反馈与取消能力，因此 `send_goal` 的输出通常包含中间反馈与最终结果两部分。
 
-#### Atlas HDMI/DRM 必做恢复
+### 参数
 
-本节针对 Atlas 200I A2 / Ascend 310B4、Ubuntu 22.04.5、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、驱动 25.5.0。先固定启动介质、DTB 和当前显示状态：
+```bash
+ros2 param list
+ros2 param describe turtlesim background_b
+ros2 param get turtlesim background_b
+ros2 param set turtlesim background_b 10
+```
 
-~~~bash
-uname -a
-findmnt -no SOURCE /
-cat /proc/cmdline
-npu-smi info
-ls -l /dev/dri 2>&1 || true
-lsmod | grep -E 'ascend_vdp_drm|drm|drv_osal|ascend_qos' || true
-dmesg -T | grep -Ei 'drm|hdmi|vdp|hifb' | tail -n 200
-~~~
+`param list` 输出可用参数，`describe` 输出参数的描述信息，`get` 与 `set` 分别读取和修改参数值。教程用海龟仿真器的背景色参数演示了完整流程。参数属于运行期配置，修改后一般不需要重新编译，但重新启动节点时是否保留取决于节点实现与参数文件。
 
-本次板标识为 `M100-B51`，根分区为 `/dev/mmcblk1p2`。将 DTB 显示包含从 `hi1910B-vdp.dtsi` 切换到 `hi1910B-drm.dtsi`，并保留：
+```bash
+ros2 param dump /turtlesim
+ros2 param load /turtlesim /tmp/turtlesim_params.yaml
+```
 
-~~~text
-console=tty1 cma=256M rootfstype=ext4 root=/dev/mmcblk1p2
-~~~
+`dump` 把节点参数写入文件，`load` 从文件把参数加载到节点。这一对命令常用于保存可复现的实验配置，把当前参数集作为记录的一部分留存。
 
-DTB 写入 SD 卡实际启动位置并重启。使用驱动 25.5 SDK 的精确 `KERNEL_OBJ`、内核配置和 `Module.symvers` 构建 `drm_dma_helper.ko`；构建源文件为 `drm_gem_dma_helper.c`、`drm_fbdev_dma.c`、`drm_fb_dma_helper.c`。通用 Linux 6.6 构建会因厂商 ABI 不匹配失败，不能替代 SDK 构建。目标 ABI 为：
+### 接口
 
-~~~text
-6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64 SMP mod_unload modversions aarch64
-~~~
+```bash
+ros2 interface list
+ros2 interface packages
+ros2 interface package sensor_msgs
+ros2 interface show sensor_msgs/msg/LaserScan
+ros2 interface proto sensor_msgs/msg/LaserScan
+```
 
-`drv_osal.ko` 和 `ascend_qos.ko` 由 `start-davinci.service` 加载，显示模块必须排在该服务之后。建立 `/etc/systemd/system/ascend-hdmi-drm.service`，保留 `drm`、`drm_kms_helper`、`drm_dma_helper`、`ascend_vdp_drm` 和元数据补丁的加载顺序。其关键单元内容为：
+`list` 输出所有可用接口，`packages` 输出包含接口消息的功能包，`package` 输出指定功能包下的接口，`show` 输出接口定义格式，`proto` 输出接口消息原型。读取 `show` 的输出是理解话题内容最快的方式，字段含义、单位与嵌套结构都在其中。
 
-~~~ini
+### 功能包与记录回放
+
+```bash
+ros2 pkg list
+ros2 pkg executables rqt_gui
+ros2 pkg prefix turn_on_wheeltec_robot
+ros2 pkg xml turn_on_wheeltec_robot
+```
+
+`pkg list` 输出可用功能包，`pkg executables` 输出指定包的可执行文件列表，`pkg prefix` 输出包的安装前缀路径，`pkg xml` 输出包的清单内容。`ros2 pkg executables` 与 `ros2 run` 配合使用，可以在不读源码的情况下确认节点名称。
+
+```bash
+ros2 bag record /scan
+ros2 bag info rosbag2_lidar
+ros2 bag play rosbag2_lidar
+```
+
+`ros2 bag` 用于记录与回放机器人数据，详细用法见第 5 节。这三条命令分别完成录制、查看元信息与回放。
+
+## rqt、rviz2 与 ros2 bag
+
+### rqt
+
+```bash
+rqt
+ros2 run rqt_gui rqt_gui
+```
+
+两种方式都可以启动 rqt。rqt 是基于 Qt 的图形界面框架，以插件形式提供节点图、话题监视、图像查看与 TF 树等工具。启动后通过 plugins 菜单添加所需插件。
+
+教程列出的四个常用插件与用途：
+
+**表3　rqt常用插件**
+
+| 插件 | 用途 |
+| ---- | ---- |
+| Node Graph | 查看节点之间的连接关系，等价于图形化的计算图 |
+| Topic Monitor | 监视话题的发布状态与数据 |
+| Image View | 查看图像话题的数据流 |
+| TF Tree | 查看坐标变换树的连接与完整性 |
+
+### rviz2
+
+```bash
+rviz2
+```
+
+`rviz2` 是 ROS2 的数据可视化工具，用于把抽象数据以图形方式呈现。教程中的典型用法包括：
+
+- 添加 LaserScan 显示组件，选择 `/scan` 话题，把 Fixed Frame 设为 `laser`，即可看到雷达点云。Fixed Frame 定义可视化数据的基准坐标系，雷达数据会按照它做坐标转换。
+- 添加 Imu 显示组件，选择 `/imu/data_raw` 话题，观察姿态数据。厂商教程说明镜像中默认已安装该插件，若没有找到，可按发行版安装：
+
+```bash
+sudo apt install ros-humble-rviz-imu-plugin
+```
+
+在 rviz2 中看不到数据时，最常见的原因是 Fixed Frame 选错、坐标变换缺失或话题尚未发布。排查顺序是先确认 `ros2 topic list` 中存在目标话题，再用 `ros2 topic echo` 确认有数据，最后检查 TF 树是否包含所需坐标系。
+
+### ros2 bag
+
+教程给出的 bag 子命令包括 `record`、`info`、`play`、`convert`、`list` 与 `reindex`。
+
+```bash
+ros2 bag record /topic-name
+ros2 bag record topic-name1 topic-name2
+ros2 bag record -a
+```
+
+第一行记录单个话题，第二行记录多个话题，第三行记录所有话题。录制话题较多时数据量增长很快，建议先明确需要记录的话题集合，并预先确认磁盘剩余空间。
+
+```bash
+ros2 bag info rosbag2_lidar
+ros2 bag play rosbag2_lidar
+ros2 bag play rosbag2_lidar -r 10
+ros2 bag play rosbag2_lidar -l
+ros2 bag play rosbag2_lidar --topics /topic-name
+```
+
+`info` 输出 bag 文件的相关信息，`play` 回放数据，`-r 10` 表示 10 倍速播放，`-l` 表示循环播放，`--topics` 指定只回放某个话题。回放期间可以用 `ros2 topic echo /topic-name` 验证数据是否按预期出现。
+
+bag 文件属于实验记录，可能包含传感器原始数据。是否纳入版本控制取决于数据规模与隐私边界；本教材建议把 bag 文件留在本地产物目录，只在必要时保留小型、脱敏的样例。
+
+## Python launch 文件与参数传递
+
+### launch 文件的定位
+
+一个机器人系统往往需要同时启动多个节点，并且每个节点都要按场景配置参数。launch 文件通过统一的语法与规则组织这些启动动作。教程指出 ROS2 的 launch 文件支持 xml、yaml 与 python 三种格式，其中 Python 格式可以借助语言特性实现条件判断、参数化配置与更复杂的启动逻辑。
+
+launch 文件的基本结构是把每个节点、文件或脚本抽象成一个 action，再由 `LaunchDescription` 统一返回：
+
+```python
+def generate_launch_description():
+    return LaunchDescription([
+        action_1,
+        action_2,
+        # ...
+        action_n
+    ])
+```
+
+`generate_launch_description` 是启动器的入口函数，返回值是所有待执行动作的描述列表。缺少这个函数名或返回值类型不正确，`ros2 launch` 会直接报错。
+
+### 组合节点与包含其他 launch 文件
+
+教程给出的示例展示了包含子 launch 文件与启动节点的组合方式：
+
+```python
+import os
+from pathlib import Path
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+import launch_ros.actions
+
+def generate_launch_description():
+    launch_dir = os.path.join(
+        get_package_share_directory('turn_on_wheeltec_robot'),
+        'launch'
+    )
+    imu_config = Path(
+        get_package_share_directory('turn_on_wheeltec_robot'),
+        'config', 'imu.yaml'
+    )
+
+    wheeltec_robot = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(launch_dir, 'base_serial.launch.py')),
+        launch_arguments={'akmcar': 'false'}.items(),
+    )
+
+    imu_filter_node = launch_ros.actions.Node(
+        package='imu_filter_madgwick',
+        executable='imu_filter_madgwick_node',
+        parameters=[imu_config]
+    )
+
+    return LaunchDescription([
+        wheeltec_robot,
+        imu_filter_node
+    ])
+```
+
+`get_package_share_directory` 取得功能包安装后的共享目录路径，`IncludeLaunchDescription` 复用已有 launch 文件，`launch_arguments` 把参数传给被包含的文件，`launch_ros.actions.Node` 启动单个节点，`parameters=[imu_config]` 从 YAML 文件加载节点参数。用参数文件而不是把数值写死在代码里，可以让同一份代码适配不同车型与传感器。
+
+### 真实底盘启动文件的结构
+
+厂商的 `turn_on_wheeltec_robot.launch.py` 是这一模式的实际应用，其结构可以概括为：
+
+```python
+carto_slam = LaunchConfiguration('carto_slam', default='false')
+carto_slam_dec = DeclareLaunchArgument('carto_slam', default_value='false')
+
+wheeltec_robot = IncludeLaunchDescription(
+    PythonLaunchDescriptionSource(os.path.join(launch_dir, 'base_serial.launch.py')),
+    launch_arguments={'akmcar': 'false'}.items(),
+)
+
+robot_ekf = IncludeLaunchDescription(
+    PythonLaunchDescriptionSource(os.path.join(launch_dir, 'wheeltec_ekf.launch.py')),
+    launch_arguments={'carto_slam': carto_slam}.items(),
+)
+
+base_to_link = launch_ros.actions.Node(
+    package='tf2_ros',
+    executable='static_transform_publisher',
+    name='base_to_link',
+    arguments=['0', '0', '0', '0', '0', '0', 'base_footprint', 'base_link'],
+)
+
+ld = LaunchDescription()
+ld.add_action(carto_slam_dec)
+ld.add_action(wheeltec_robot)
+ld.add_action(base_to_link)
+ld.add_action(robot_ekf)
+return ld
+```
+
+`DeclareLaunchArgument` 声明一个可以在命令行覆盖的启动参数，`LaunchConfiguration` 读取该参数的当前值。`carto_slam` 因此成为一个开关：默认取 `false`，使用 Cartographer 的功能包可以把它改成 `true`，被包含的 EKF launch 文件据此选择不同的参数文件。
+
+这种参数回传写法在阅读大型启动文件时很常见，理解 `DeclareLaunchArgument`、`LaunchConfiguration` 与 `launch_arguments` 三者关系，就能沿着启动链条找到最终生效的配置。
+
+```bash
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py carto_slam:=true
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py --show-args
+```
+
+命令行使用 `参数名:=值` 的形式覆盖启动参数，`--show-args` 列出该 launch 文件接受的参数及默认值。修改参数前先查看参数清单，可以避免拼写错误导致的静默失效。
+
+### 参数传递的三种方式
+
+- YAML 参数文件：把参数集中写在 `config/*.yaml`，由 `parameters=[<path>]` 加载。厂商的 `imu.yaml`、`ekf.yaml`、`ekf_carto.yaml` 都属于这一类。
+- 命令行覆盖：用 `参数名:=值` 覆盖 launch 参数，适合临时切换车型或功能开关。
+- 启动文件内直接传字典：在 `Node` 的 `parameters` 中直接给出参数键值，适合少量、与场景强绑定的配置。
+
+参数来源越多，越需要在启动日志中确认最终生效值。ROS2 节点在参数不符时会给出警告或使用默认值，这两类信息都应当保留在日志中。
+
+## TF2 坐标变换与 URDF
+
+### TF2 的作用
+
+移动机器人上的传感器与执行器分布在不同位置，测量数据必须转换到统一坐标系才能组合使用。TF2 提供管理坐标系相对关系与查询变换的工具。
+
+完整的坐标变换由广播方与监听方两部分组成：每个广播方发布一组坐标系相对关系，监听方把多组关系融合成一棵坐标树。ROS 中的坐标变换基于右手坐标系，变换关系可以分解为平移与旋转两部分。
+
+### 静态坐标变换
+
+两个坐标系相对位置固定时使用静态变换，例如雷达与 `base_link` 之间的安装位置。教程给出的命令行用法：
+
+```bash
+# 发布 A 到 B 的位姿
+# 格式：ros2 run tf2_ros static_transform_publisher <x偏移> <y偏移> <z偏移> <偏航角> <俯仰角> <横滚角> <父坐标系> <子坐标系>
+ros2 run tf2_ros static_transform_publisher 0 0 3 0 0 3.14 A B
+
+# 监听/获取 TF 关系
+ros2 run tf2_ros tf2_echo A B
+```
+
+`static_transform_publisher` 按固定顺序接收平移、旋转与父子坐标系参数，`tf2_echo` 打印两个坐标系之间的实时变换。参数顺序写错会得到看起来“有数据但方向不对”的结果，因此修改安装参数后应同时用 `tf2_echo` 与 rviz2 交叉确认。
+
+教程给出的 launch 写法把雷达安装位置写成静态变换：
+
+```python
+launch_ros.actions.Node(
+    package='tf2_ros',
+    executable='static_transform_publisher',
+    name='base_to_laser',
+    arguments=['0.048', '0', '0.18', '0', '0', '0', 'base_footprint', 'laser'],
+)
+```
+
+这组数值表示雷达相对 `base_footprint` 的 x、y、z 偏移与零旋转。不同车型的安装位置不同，厂商的 `robot_mode_description.launch.py` 为每种车型分别给出激光雷达与相机的平移参数。
+
+### 坐标树与可视化
+
+```bash
+ros2 run tf2_tools view_frames
+rqt
+```
+
+`view_frames` 生成坐标树的报告文件，rqt 的 TF Tree 插件以图形方式显示同样的结构。检查坐标树时关注三件事：是否只有一个根坐标系、每个子坐标系是否只有一条到根的路径、传感器坐标系是否都已挂接到机器人本体。
+
+### URDF 模型描述
+
+URDF 用 XML 描述机器人的连杆（link）与关节（joint）。教程把小车简化为车体、左右轮子、激光雷达与相机、计算平台等部分，建模过程就是把这些部分逐一描述并组合起来。
+
+连杆描述刚体的外观与物理属性：
+
+```xml
+<link name="left_wheel_link">
+    <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+            <cylinder radius="0.0325" length="0.025"/>
+        </geometry>
+        <material name="black">
+            <color rgba="0 0 0 1"/>
+        </material>
+    </visual>
+</link>
+```
+
+`origin` 设置连杆的偏移与旋转，`geometry` 设置形状，示例使用圆柱体表示车轮，`material` 设置视觉颜色。`name` 必须在文件中唯一，否则模型树无法正确解析。
+
+关节描述两个刚体之间的连接方式：
+
+```xml
+<joint name="left_wheel_joint" type="continuous">
+    <origin xyz="0 0.08 0.0325" rpy="1.57 0 0"/>
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <axis xyz="0 1 0"/>
+</joint>
+```
+
+`parent` 与 `child` 定义连接方向，`origin` 描述子连杆相对父连杆的偏移与旋转，`axis` 给出关节运动轴的单位向量。关节类型共有六种，常见的有 `continuous`（连续旋转）、`revolute`（有角度限制的旋转）、`prismatic`（滑动）、`fixed`（固定）与 `planar`、`floating`。选择错误会让模型在可视化中表现异常，或在运动学计算中给出与实际不符的自由度。
+
+所有 `link` 与 `joint` 最终放在一个 `robot` 标签内，构成完整的机器人模型。模型文件由 `robot_state_publisher` 读取并发布到 TF 树，关节状态由 `joint_state_publisher` 提供，厂商的 `robot_mode_description.launch.py` 中可以看到这两个节点的配置方式。
+
+### 替换 URDF 模型的流程
+
+教程给出的模型替换流程可以归纳为四步：
+
+1. 把导出模型包中的 `meshes` 目录复制到 `wheeltec_robot_urdf` 功能包的 `meshes` 目录，并按车型重命名。
+2. 把导出的 `urdf` 文件复制到该功能包的 `urdf` 目录。
+3. 打开 urdf 文件，把所有网格文件路径替换为新车型的 `meshes` 目录路径。
+4. 在 `robot_mode_description.launch.py` 中新增该车型的配置块，车型名与 urdf 名保持一致，并按实测调整坐标参数，然后单独编译相关功能包。
+
+模型替换后最常见的两个问题是相机模型脱离车体、车体部分出现在地面以下。教程给出的处理方式是：修改 `turn_on_wheeltec_robot.launch.py` 中 `base_footprint` 的 z 坐标调整整体高度；修改 `robot_mode_description.launch.py` 中对应车型的 xyz 参数调整相机与雷达位置；若仍有偏移，再检查父坐标系应使用 `base_footprint` 还是 `base_link`。
+
+单独编译相关功能包时使用：
+
+```bash
+colcon build --symlink-install --packages-select wheeltec_robot_urdf
+colcon build --symlink-install --packages-select turn_on_wheeltec_robot
+```
+
+模型文件与启动文件分属两个功能包，改动哪个就重新编译哪个。使用 `--symlink-install` 时，仅修改 launch 文件或 YAML 参数可以省去重新编译步骤。
+
+## 相机、雷达、IMU 与串口底盘接口
+
+本节整理厂商教程中出现的话题与接口。这些接口属于 WHEELTEC 平台的 `documented` 配置，本教材没有在昇腾 310B 上运行过这些节点。
+
+### 接口总览
+
+**表4　底盘和传感器接口**
+
+| 接口 | 消息类型 | 方向 | 说明 | 来源 |
+| ---- | -------- | ---- | ---- | ---- |
+| `/odom` | `nav_msgs/msg/Odometry` | 底盘节点发布 | 里程计位姿与速度 | 底盘数据教程 |
+| `/imu/data_raw` | `sensor_msgs/msg/Imu` | 底盘节点发布 | 板载 IMU 原始数据 | 底盘数据教程 |
+| `/scan` | `sensor_msgs/msg/LaserScan` | 雷达驱动发布 | 单线激光雷达扫描数据 | 雷达数据教程 |
+| `/cmd_vel` | `geometry_msgs/msg/Twist` | 上层节点发布 | 目标线速度与角速度 | STM32 通信文档 |
+| `/red_vel` | 速度消息 | 上层节点发布 | 红外对接速度 | STM32 通信文档 |
+| `/robot_recharge_flag` | 标志消息 | 上层节点发布 | 回充命令标志 | STM32 通信文档 |
+
+电池电压、超声波与自动回充的其余话题在文档中以功能描述出现而未给出完整话题名，使用时以 `ros2 topic list` 的实际输出为准。
+
+### 激光雷达
+
+雷达驱动的统一输出接口是 `sensor_msgs/msg/LaserScan`。厂商教程给出的确认流程是：先启动雷达，再读取话题，最后用 rviz2 可视化。
+
+```bash
+ros2 launch turn_on_wheeltec_robot wheeltec_lidar.launch.py
+ros2 topic echo /scan
+rviz2
+```
+
+第一条命令启动雷达驱动，第二条读取扫描数据，第三条启动可视化工具。在 rviz2 中添加 LaserScan 显示组件并选择 `/scan` 话题，把 Fixed Frame 设为 `laser`，即可观察到点云。
+
+雷达型号在 `wheeltec_param.yaml` 中选择；较旧版本代码的型号设置位置可能在 `wheeltec_lidar.launch.py`。型号配置错误时驱动可能启动但不发布数据，因此启动后必须用话题输出确认，而不能只看终端是否停止报错。
+
+### IMU
+
+```bash
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py
+ros2 topic echo /imu/data_raw
+```
+
+底盘节点启动后会持续发布 IMU 数据。厂商教程说明镜像中已包含 rviz 的 IMU 可视化插件，安装命令见第 5.2 节。
+
+底盘节点同时运行 `Quaternion_Solution.cpp` 中的轻量级姿态解算模块，把加速度计与陀螺仪数据融合为四元数姿态。上层若需要滤波后的姿态，厂商的启动文件会额外运行 `imu_filter_madgwick` 节点并加载 `config/imu.yaml`。
+
+### 串口底盘
+
+ROS 主控通过 USB 与 STM32 控制器通信，设备在系统中会被识别为 `/dev/ttyCH343USB0` 或 `/dev/ttyUSB0` 等名称。教程指出这些名称在每次连接时可能变化，且默认可能没有读写权限，因此使用固定的 udev 别名单一入口。
+
+**表5　底盘传感器设备号与udev别名**
+
+| 传感器 | 设备号 | 别名 |
+| ------ | ------ | ---- |
+| 串口版雷达 | 0001 | `/dev/wheeltec_lidar` |
+| STM32 控制器 | 0002 | `/dev/wheeltec_controller` |
+| 惯导 IMU | 0003 | `/dev/wheeltec_IMU` |
+| 语音传感器 | 0004 | `/dev/wheeltec_mic` |
+| GNSS 接收机 | 0005 | `/dev/wheeltec_gnss` |
+
+别名脚本存放在 `turn_on_wheeltec_robot` 功能包的 `wheeltec_udev.sh` 文件中：
+
+```bash
+sudo chmod 777 wheeltec_udev.sh
+sudo sh wheeltec_udev.sh
+```
+
+执行后重新插拔设备，再用 `ll /dev` 确认别名出现。此后无论接入哪个 USB 接口，代码都可以使用固定别名访问设备。注意 `chmod 777` 只用于厂商脚本的首次赋权，长期使用应改为更严格的权限设置。
+
+底盘节点 `wheeltec_robot_node` 的数据流如下：
+
+- 通过串口接收 STM32 上报的编码器、IMU、超声波与电池电压数据，按 24 字节数据帧接收并校验帧尾与校验和，解析后转换为国际单位。
+- 把速度积分得到位姿，发布里程计、IMU 与电池电压话题。
+- 订阅 `/cmd_vel`，把目标速度换算为整数并按协议打包成 11 字节发送帧，计算校验值后写入固定位置，帧尾为 `0x7D`。
+- 节点退出时在析构函数中向串口发送一帧目标速度为零的指令，再关闭串口。
+
+退出时自动下发零速度是重要安全设计。上层程序异常退出后如果仍保持旧速度，底盘会继续运动，因此集成新节点时应保留这条停止路径，并避免用强制结束方式绕过析构。
+
+```bash
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py
+ros2 node info /wheeltec_robot
+```
+
+第二条命令可以一次性确认该节点发布与订阅的话题列表及其消息类型，是核对底盘接口最直接的方式。
+
+### 相机
+
+厂商教程把相机作为可选的传感器功能包启动，`turn_on_wheeltec_robot` 功能包中包含 `wheeltec_camera.launch.py`，并为 Astra 相机提供 `config/camera_info.yaml` 内参文件。
+
+```bash
+ros2 launch turn_on_wheeltec_robot wheeltec_camera.launch.py
+ros2 topic list
+```
+
+相机驱动通常以 `sensor_msgs/msg/Image` 发布图像、以 `sensor_msgs/msg/CameraInfo` 发布内参，订阅方需要同时使用两者才能完成几何还原。具体话题名取决于驱动实现，以上命令中的 `ros2 topic list` 输出才是最终依据。使用 `ros2 topic info` 与 `ros2 interface show` 可以进一步确认消息类型与字段。
+
+相机内参文件与图像话题的对应关系必须在集成时核对。用错内参会让测距、跟随与视觉伺服出现系统性偏差，而且这种偏差在画面上通常不易察觉。
+
+## SSH 与 VNC 远程操作 ROS2
+
+### 何时使用 SSH
+
+SSH 适合命令行操作：编译功能包、启动 launch 文件、读取话题、查看节点信息、观察日志。它的带宽占用低、可脚本化、输出可以完整复制到记录中，是远程调试机器人的默认选择。
+
+```bash
+ssh -Y wheeltec@192.168.0.100
+```
+
+`-Y` 启用可信 X11 转发，使远程的图形程序可以显示在本机。转发 rviz2 与 rqt 的延迟通常明显高于本地运行，因此只有在无法直接使用 VNC 或只做少量图形检查时才值得使用。若本机没有运行 X 服务，图形程序无法启动，但命令行部分不受影响。
+
+```bash
+ping 192.168.0.100
+scp local_file wheeltec@192.168.0.100:~/
+```
+
+第一条命令确认网络可达，第二条把本地文件复制到远端用户目录。厂商教程说明小车的默认 IP 为 `192.168.0.100`，默认热点名称包含 WHEELTEC 字样；热点密码以随车资料为准，首次使用时应当修改。修改网络配置后 IP 可能变化，连接前先确认当前地址。
+
+### 何时使用 VNC
+
+VNC 适合需要完整桌面环境的场景：持续观察 rviz2 的点云与模型、使用 rqt 的图形插件、比对窗口中的模型与真实机器人。它以图像传输为主，带宽占用高于 SSH，刷新率与延迟受网络质量影响明显。
+
+```bash
+vncserver :1 -geometry 1280x720 -depth 24
+vncviewer 192.168.0.100:1
+```
+
+第一条命令在远端启动显示号为 1 的 VNC 会话，第二条在本机连接该会话。VNC 服务端实现取决于板端安装（TigerVNC、x11vnc 等），参数与启动方式可能不同，使用前应确认远端已安装并配置对应服务。厂商教程中远程登录以 SSH 为主，VNC 属于需要时启用的补充手段。
+
+### 选择建议
+
+**表6　不同板端任务的连接方式**
+
+| 任务 | 推荐方式 | 原因 |
+| ---- | -------- | ---- |
+| 编译功能包、查看构建日志 | SSH | 输出为文本，可复制进记录，带宽占用低 |
+| `ros2 topic echo`、`ros2 param` 调试 | SSH | 命令行工具即可完成，无需图形界面 |
+| 启动 launch 并观察终端输出 | SSH | 可以直接看到节点错误与警告 |
+| 长时间观察 rviz2 点云或模型 | VNC | 图像持续刷新，X11 转发的延迟难以接受 |
+| rqt 插件组合调试 | VNC | 多窗口交互在完整桌面下更可靠 |
+| 批量文件同步 | SSH 与 `scp` | 可以配合校验与定向复制 |
+
+两种方式可以同时使用：用 SSH 启动节点并读取日志，用 VNC 观察图形结果。混用时注意不要在两侧重复启动同一节点，重复的节点名会让话题出现多个发布方，从而给出难以解释的数据。
+
+### 远程操作的安全边界
+
+- 厂商默认账号与默认密码应在首次部署后修改，不要在公开文档中留存口令。
+- 只在受控网络内开放 SSH 与 VNC 端口，避免直接暴露到公网。
+- 远程发送底盘速度指令前确认车体周围无人，并保持一个可用的停止终端。
+- 远程会话断开不等于节点停止。断开前用 `Ctrl+C` 有序结束节点，或确认已配置的服务状态。
+
+## 多机通信与 ROS_DOMAIN_ID
+
+### 域号与发现范围
+
+ROS2 节点通过 DDS 在同一域内相互发现。`ROS_DOMAIN_ID` 相同的节点才会参与同一发现范围，不同域之间默认互不可见。这为多组实验提供了隔离手段：同一网络中可以并行运行若干互不干扰的 ROS2 系统。
+
+```bash
+export ROS_DOMAIN_ID=42
+echo "export ROS_DOMAIN_ID=42" >> ~/.bashrc
+```
+
+第一条命令为当前终端设置域号，第二条写入 `~/.bashrc` 使其对新终端生效。参与通信的所有机器与终端必须使用相同域号。官方文档建议在常用范围内选择域号并避免冲突；本教材建议把域号写入实验记录，避免复现时遗漏导致“节点互相看不见”。
+
+```bash
+ros2 daemon stop
+ros2 daemon start
+```
+
+修改域号或网络配置后，先停止再启动 daemon 可以避免旧发现信息残留。daemon 只服务于命令行工具的查询，不参与节点之间的业务通信。
+
+### 同网段与网络检查
+
+多机通信通常要求主机与机器人在同一子网，且网络允许组播。跨网段、NAT、禁用组播的无线网络都会影响发现过程。
+
+```bash
+ip addr
+ip route
+ping 192.168.0.100
+```
+
+`ip addr` 查看本机地址与子网掩码，`ip route` 查看路由，`ping` 确认基础可达性。三者的组合可以判断两台机器是否真正处于同一网段，而不只是“看起来在同一个网络里”。
+
+```bash
+echo $ROS_DOMAIN_ID
+echo $ROS_LOCALHOST_ONLY
+echo $RMW_IMPLEMENTATION
+```
+
+第一条确认当前域号，第二条确认是否被限制在本地回环，第三条确认当前使用的 DDS 实现。`ROS_LOCALHOST_ONLY=1` 会把通信限制在本机，跨机调试时它必须为未设置或 `0`。两台机器上的 `RMW_IMPLEMENTATION` 应保持一致，混用不同实现会带来发现与类型支持差异。
+
+```bash
+ros2 node list
+ros2 topic list
+ros2 topic info /scan
+```
+
+在多机场景中，这三条命令是最直接的验证方式：如果本机能看到对方的节点与话题，说明域号、网络与发现配置一致；如果只看到本机节点，问题在发现层而不是话题内容层。
+
+```bash
+ros2 doctor --report
+```
+
+`ros2 doctor` 汇总环境变量、网络与中间件的检查结果，可作为多机排障的起点。它是 ROS2 官方工具，报告的条目较多，应按“域号与本地限制、网络地址、中间件实现”的顺序阅读。
+
+### 常见发现失败原因
+
+- 两台机器域号不同，或其中一台把域号写进了不同的 shell 配置。
+- 网络使用 NAT 或客户端隔离，组播无法到达对端。
+- 防火墙阻止了组播与 DDS 使用的端口。
+- 主机名无法解析，发现过程无法完成地址交换。
+- 一端启用了本地回环限制。
+- 两端使用不同的 DDS 实现或类型支持配置。
+
+发现失败时的处理顺序是先确认域号与环境变量，再确认网段与组播，最后才考虑配置初始对等点或发现服务器。基础网络问题没有排除之前，改中间件参数通常只会增加变量。
+
+## 自启动、日志与进程管理
+
+### 日志位置
+
+ROS2 的日志分为三层：
+
+- 构建日志：`colcon build` 的输出，工作空间的 `log` 目录中按功能包与时间保存。
+- 节点运行日志：默认写入 `~/.ros/log`，可通过环境变量覆盖到指定目录。
+- 终端输出：launch 启动的节点会把警告与错误打印到终端，这是排障时最先查看的位置。
+
+```bash
+ls -lt ~/.ros/log | head
+ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py --ros-args --log-level info
+```
+
+第一条命令列出最近的运行日志目录。第二条为通过 launch 启动的节点设置日志级别，出现异常时可以临时提高到 `debug` 获取更详细的信息。日志级别是诊断手段，不应长期使用 `debug`，否则会掩盖真正的错误信息。
+
+### 进程查看与有序停止
+
+```bash
+pgrep -af ros2
+pgrep -af wheeltec_robot
+ps -ef | grep ros2
+```
+
+`pgrep` 按名称查找进程并显示完整命令行，`ps` 与 `grep` 的组合用于交叉确认。停止节点前必须先确认目标 PID 属于本次启动的进程，避免误停其他会话中的节点。
+
+```bash
+kill <PID>
+```
+
+终止单个进程时优先使用 `kill` 发送默认信号，让节点执行回调与析构流程。底盘节点在析构函数中会下发零速度指令，强制结束会跳过这一步，因此只有在进程无响应时才考虑更强的方式，并在之后确认底盘已停止。
+
+```bash
+ss -ltnp
+```
+
+这条命令列出本机监听端口及其进程。机器人上常同时运行 ROS2 节点、Web 服务与调试工具，确认端口占用可以避免不同服务相互冲突。
+
+### 自启动方案
+
+ROS2 节点本身没有内建开机自启机制，需要借助系统服务或桌面会话配置。推荐使用 systemd 服务，因为它可以定义依赖、重启策略与日志去处。下面是一个模板，属于 proposed 方案，需要在目标平台上实际验证后再启用：
+
+```ini
 [Unit]
-Description=Load Ascend HDMI DRM stack
-Wants=systemd-modules-load.service
-Requires=start-davinci.service
-After=systemd-modules-load.service local-fs.target start-davinci.service
-Before=display-manager.service
-ConditionPathExists=/var/davinci/driver/ascend_vdp_drm.ko
+Description=WHEELTEC ROS2 bringup
+After=network-online.target
 
 [Service]
-Type=oneshot
-ExecStart=/usr/sbin/modprobe drm
-ExecStart=/usr/sbin/modprobe drm_kms_helper
-ExecStart=/usr/sbin/modprobe drm_dma_helper
-ExecStart=/bin/sh -ec 'grep -qw ascend_vdp_drm /proc/modules || /usr/sbin/insmod /var/davinci/driver/ascend_vdp_drm.ko'
-ExecStart=/bin/sh -ec 'grep -qw ascend_drm_metadata_fix /proc/modules || /usr/sbin/insmod /lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko target_data=$(cat /sys/module/ascend_vdp_drm/sections/.data)'
-RemainAfterExit=yes
+Type=simple
+User=wheeltec
+ExecStart=/bin/bash -lc 'source /opt/ros/humble/setup.bash && source /home/wheeltec/wheeltec_ros2/install/setup.bash && ros2 launch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch.py'
+Restart=on-failure
+RestartSec=5
+Environment=ROS_DOMAIN_ID=42
 
 [Install]
 WantedBy=multi-user.target
-~~~
+```
 
-本次 `DRM_IOCTL_VERSION` 的 name/date/description 为空，导致 `libdrm` 的 `drmGetVersion()` 在 Xorg 初始化期间中止。必须使用同一 SDK 构建 `ascend_drm_metadata_fix.ko`。完整源码如下：
+模板中的关键点有四个：`ExecStart` 用登录 shell 加载 ROS2 与工作空间环境；`User` 指定运行账号；`ROS_DOMAIN_ID` 显式声明域号；`Restart` 只对异常退出重启，避免正常停止后又被拉起。保存为服务单元后可用下列命令启用：
 
-~~~c
-// SPDX-License-Identifier: GPL-2.0-only
-#include <linux/errno.h>
-#include <linux/init.h>
-#include <linux/kernel.h>
-#include <linux/module.h>
-#include <linux/moduleparam.h>
-#include <linux/types.h>
-#include <drm/drm_drv.h>
-
-#define ASCEND_VDP_DRM_DRIVER_OFFSET 0xd0UL
-
-static unsigned long target_data;
-module_param(target_data, ulong, 0400);
-
-static char driver_name[] = "ascend_vdp_drm";
-static char driver_desc[] = "atlas-200a2 DRM driver";
-static char driver_date[] = "20261007";
-
-static int __init ascend_drm_metadata_fix_init(void)
-{
-    struct drm_driver *driver;
-
-    if (!target_data)
-        return -EINVAL;
-
-    driver = (struct drm_driver *)(target_data + ASCEND_VDP_DRM_DRIVER_OFFSET);
-    if (!driver->fops || driver->name || driver->desc || driver->date)
-        return -EINVAL;
-
-    driver->major = 1;
-    driver->minor = 0;
-    driver->patchlevel = 0;
-    driver->name = driver_name;
-    driver->desc = driver_desc;
-    driver->date = driver_date;
-    pr_info("ascend_drm_metadata_fix: populated ascend_vdp_drm DRM metadata\\n");
-    return 0;
-}
-
-module_init(ascend_drm_metadata_fix_init);
-
-MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("Populate omitted Ascend VDP DRM driver metadata");
-~~~
-
-`ASCEND_VDP_DRM_DRIVER_OFFSET=0xd0` 是本次 `ascend_vdp_drm.ko` 中本地 `ext_drm_driver` 符号相对于模块 `.data` 段的偏移量。驱动、内核、编译器或结构布局改变后必须重新分析，不能复制到其他版本。模块中的 `driver->fops` 和空字段检查只用于阻止明显错误的重复补丁，不构成跨版本兼容性保证。
-
-本次构建产物及验证输出为：
-
-~~~text
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/drm_dma_helper.ko
-SHA-256: e0847ac4c53b471a8d28bee372fef44547217e8a94ce2c89471e7f349359fa0b
-
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko
-SHA-256: ce8f96929d7ad5d198d1019d2c7fc0da4b47ea40e83186f130ca9c3e833106ed
-
-DRM_IOCTL_VERSION: 1.0.0 name=ascend_vdp_drm date=20261007 desc=atlas-200a2 DRM driver
-~~~
-
-恢复原系统的 `SDDM + LXQt + xfwm4` 图形方案。HDMI/DRM 修复不需要额外安装其他桌面环境；显示管理器只需要在 DRM 设备初始化之后启动：
-
-~~~bash
-# 停用当前显示管理器；原系统保留的 SDDM/LXQt 不需要重新安装。
-current_dm="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null || true)")"
-if [ -n "$current_dm" ]; then sudo systemctl disable --now "$current_dm" || true; fi
-sudo systemctl disable --now lightdm.service || true
-sudo systemctl enable sddm.service
-# SDDM 的启动前检查要求这个文件指向 /usr/bin/sddm。
-printf '%s\n' /usr/bin/sddm | sudo tee /etc/X11/default-display-manager
-sudo systemctl set-default graphical.target
+```bash
 sudo systemctl daemon-reload
-sudo systemctl enable ascend-hdmi-drm.service
-sudo systemctl restart sddm.service
-~~~
+sudo systemctl enable --now wheeltec-ros2.service
+systemctl status wheeltec-ros2.service
+journalctl -u wheeltec-ros2.service -n 100
+```
 
-如果 `sddm.service` 因 `ExecStartPre` 失败，先检查 `/etc/X11/default-display-manager` 是否仍指向旧的显示管理器路径，修正后执行：
+前两条命令重新加载单元并启用服务，后两条查看服务状态与最近日志。启用前必须确认串口设备别名已经建立、网络已就绪、启动文件不需要交互输入，否则服务会在开机后反复失败。
 
-~~~bash
-sudo systemctl reset-failed sddm.service
-sudo systemctl start sddm.service
-~~~
+桌面会话下的自启动可以写入 `~/.config/autostart`，适合需要图形界面的场景，例如开机后自动启动 rviz2。无论采用哪种方式，都应保证同一节点只被启动一次，多个实例会产生重复发布方，给数据解释带来困难。
 
-`/var/lib/sddm/state.conf` 应保留 `Session=/usr/share/xsessions/lxqt.desktop`，登录 `HwHiAiUser` 后进入 LXQt。若换系统时使用了不含原桌面包的最小镜像，只恢复原镜像对应的 SDDM/LXQt 包即可，不要为了验证 HDMI 额外引入新的桌面环境。
+### 运行状态检查清单
 
-验收必须同时包括 `/dev/dri/card0`、三个显示模块、`HDMI-A-1` 的 `connected/enabled/DPMS`、EDID、KMS active CRTC、SDDM 登录界面和 `npu-smi`。登录后再确认会话为 LXQt；最后在显示器前确认实际画面。HDMI 通过后才能继续 Atlas 的 PyACL、OM、摄像头、CANN VENC、WebRTC、回归和性能测试。
+- 服务或终端中确认 launch 已启动且没有报错。
+- `ros2 node list` 中节点数量与预期一致。
+- `ros2 topic echo` 目标话题有数据。
+- 出现异常时先读日志，再考虑重启。
+- 重启前确认旧进程已经退出，避免遗留进程占用串口。
 
-## 升级后的统一验收顺序
+## ROS2 与 310B 推理集成（proposed）
 
-升级验收分成五个门，不应把一个门的通过写成全链路通过。
+> **证据标记：proposed + untested。** 本节描述的是设计路径，不是已验证方案。本教材没有在昇腾 310B 上运行过 ROS2，也没有把本仓库的推理代码接入任何 ROS2 节点。文中不包含性能、精度与延迟结论；这些数据必须在板端按完整协议测量并留存日志后才能给出。
 
-### 门 1：设备和驱动
+### 目标形态
 
-~~~bash
-npu-smi info
-lsmod | grep -E 'drv|ascend|hisi' || true
-ls -l /dev/davinci* /dev/devmm* 2>/dev/null || true
-dmesg -T | tail -n 120
-~~~
+集成目标可以用一条数据流概括：
 
-记录设备数量、型号、驱动显示的版本和异常日志。`Health: Alarm` 只能作为诊断背景；是否阻断升级要由设备缺失、驱动加载失败、复位循环或可复现的任务错误决定。
+```text
+ROS2 传感器节点  -->  图像或点云话题  -->  推理适配节点  -->  结果话题 / 服务
+                                              |
+                                              +--> 现有 OM + ACL 运行时
+```
 
-对于支持该工具的 310B 驱动包，可进一步读取设备侧系统版本。命令的实际路径和参数应以当前驱动版本的升级指南为准：
+推理适配节点承担三件事：订阅标准传感器话题、把消息转换为现有运行时接受的输入、把推理结果发布回 ROS2。现有案例的推理代码与其 HTTP 接口保持不变，ROS2 只作为机器人侧的组织方式接入。
 
-~~~bash
-upgrade_tool="/usr/local/Ascend/driver/tools/upgrade-tool"
-if [ -x "$upgrade_tool" ]; then
-  "$upgrade_tool" --device_index -1 --system_version
-else
-  echo "upgrade-tool is not available; record the version from the board's release files"
-fi
-~~~
+### 前置条件
 
-`npu-smi` 和 `upgrade-tool` 的输出分别属于设备状态查询和版本查询；二者都不能替代 CANN、框架插件和代表性模型的验证。
+以下每一条都是未验证前提，必须在板端逐项确认：
 
-### 门 2：CANN 和 PyACL
+- 板端系统发行版与所选 ROS2 发行版的官方支持列表匹配，且 Python 版本与运行时依赖不冲突。
+- 板端可以正常加载 CANN 环境并完成一次既有模型的推理，作为接入前的基线。
+- 传感器驱动能够在 ROS2 中发布标准消息类型。
+- 串口设备别名、权限与 udev 规则已经生效。
+- 计算资源余量足以同时运行传感器驱动、推理进程与上层节点，这一点需要实测而不能估算。
 
-~~~bash
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-command -v atc
-atc --version
-python -c 'import acl, sys; print(sys.executable); print("acl: ok")'
-python -c 'import numpy; print(numpy.__version__)'
-~~~
+### 建议的实现步骤
 
-如果只在当前交互 shell 中成功，不能说明 systemd、Conda 或案例启动脚本也能成功。应使用与服务完全相同的启动入口再次执行。
+1. 建立独立工作空间，避免与案例目录混放。
 
-### 门 3：代表性模型
+```bash
+mkdir -p ~/ros2_npu_ws/src
+cd ~/ros2_npu_ws
+colcon build
+source install/setup.bash
+```
 
-选择每个业务最小但有代表性的模型，记录输入合同、模型摘要、SoC、精度模式和输出。对 ONNX 到 OM 的案例，至少执行一次模型检查和一次 ACL 加载；对已经固定的 OM，不要因为 `npu-smi` 正常就跳过加载。
+工作空间独立后，ROS2 的构建产物与案例中的 Python 环境互不干扰；`install/setup.bash` 需要为每个新终端加载。
 
-~~~bash
-model_path="models/accepted-model.om"
-test -r "$model_path"
-stat -c '%s %n' "$model_path"
-sha256sum "$model_path"
-~~~
+2. 用一个最小节点验证运行时可达性，只做订阅与日志输出，不加载模型。这一步把 ROS2 环境问题与模型问题分开。
 
-模型加载通过仍然只是数值烟测。图像识别、音频合成、时频分析和 RAG 生成必须分别使用各自的输入协议与验收脚本。
+3. 增加模型加载，复用现有 OM 与 ACL 执行路径，进程启动时完成一次预热推理，避免在每帧回调中重复初始化。
 
-### 门 4：服务和前端
+4. 把转换与推理放在明确的边界内：图像消息先转为数组，按既有输入契约完成预处理，输出按既有后处理逻辑转换为 ROS2 消息。不要在这一层发明新的数值约定。
 
-~~~bash
-ss -ltnp
-systemctl --type=service --state=running
-service_port=7860  # 按案例实际服务端口修改
-curl --fail "http://127.0.0.1:${service_port}/health"
-~~~
+5. 用 launch 文件组合传感器驱动、适配节点与上层节点，模型路径、输入尺寸与精度作为参数传入，便于复现与切换。
 
-把 `service_port` 替换为实际服务端口；对没有 `/health` 的案例，应使用其 README 中规定的根页面或 API 路由。服务返回 HTTP 200 不能代替 NPU 推理和任务级结果。
+```python
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
 
-### 门 5：回归与性能
+def generate_launch_description():
+    model_path = LaunchConfiguration('model_path')
+    return LaunchDescription([
+        DeclareLaunchArgument('model_path', default_value=''),
+        Node(
+            package='npu_bridge',
+            executable='inference_node',
+            parameters=[{'model_path': model_path}],
+        ),
+    ])
+```
 
-升级后重新运行与旧版本相同的输入、预热次数、循环次数、线程数和输出检查。只有当结果与旧版本在预先定义的容差内一致，且没有新的资源泄漏、崩溃、超时、溢出或延迟回归，才可以更新案例报告。未经重新测量的旧数字不得标为新版本结果。
+这段启动文件把模型路径参数化，便于在同一节点上比较不同模型，而不需要修改代码。参数留空时必须由节点给出明确错误，避免加载到错误模型后静默运行。
 
-## 已知变化与迁移检查
+6. 结果消息应携带模型标识与输入来源，便于后续核对每个输出对应哪个模型与哪一帧输入。缺少这些字段会让记录无法回溯。
 
-### 废弃接口
+### 风险与失败模式
 
-CANN 9.0.X 说明把若干 Transformer 相关接口标记为废弃，并给出替代接口；说明中还指出部分特性将在后续版本移除。升级项目应先用静态搜索找出旧接口，再按实际调用路径迁移。不要因为编译仍然通过就认为废弃接口可以长期保留。
+**表7　ROS2部署常见风险**
 
-~~~bash
-rg -n "aclnn(GroupedMat[Mm]ul|PromptFlashAttention|IncreFlashAttention|FusedInferAttentionScore)" \
-  src samples
-~~~
+| 风险 | 表现 | 建议处理 |
+| ---- | ---- | -------- |
+| Python 版本或依赖冲突 | 导入失败、ABI 不匹配 | 先在隔离环境中确认依赖组合，再接入 ROS2 |
+| 中间件与网络配置冲突 | 节点互相不可见 | 按第 10 节顺序检查域号、网络与本地限制 |
+| 串口权限或别名缺失 | 底盘节点启动失败 | 检查 udev 规则与设备别名 |
+| 回调阻塞 | 话题频率下降、延迟累积 | 把推理放在独立线程或进程，并限制队列长度 |
+| 内存增长 | 长时间运行后分配失败 | 复用缓冲，避免在每帧创建大对象 |
+| 环境变量缺失 | 健康检查通过但推理失败 | 在启动脚本中显式加载 CANN 与工作空间环境 |
+| 时间戳不一致 | 多传感器数据难以对齐 | 统一时间源并检查消息头的时间戳 |
 
-搜索结果需要由熟悉该模型和算子合同的人审阅。若接口来自第三方二进制或生成代码，必须在运行时日志和版本清单中标记为待验证。
+任何一项在板端复现失败，都应记录为对应层的失败，而不是直接推导为“ROS2 不可用”或“NPU 不支持”。分层记录是本书既有证据规则在 ROS2 场景下的延续。
 
-### 版本说明中的已知问题
+### 验收门槛
 
-CANN 9.0.X 版本说明记录了通信域中 `int64` 集合通信算子可能影响断链后的快速恢复，也记录了跨超场景 `sendrecv` 偶发卡住的问题。它们属于版本说明中的风险提示，不是本仓库 310B 已观察到的故障。若案例使用相关通信路径，应在目标设备和实际拓扑上设计单独的故障恢复测试；不使用该路径时，在报告中写明“不适用”。
+集成路径只有在下列门槛全部通过后，才能从 untested 升级为已验证：
 
-### CANN 9.0.X 小版本补丁的使用方式
+- 板端完成 ROS2 环境导入与节点启动，日志完整保存。
+- 适配节点在真实传感器数据下连续运行，无未处理异常。
+- 推理输出与离线基线在同一输入上的数值对比通过，对比协议与允许误差记录在案。
+- 进程退出时串口停止指令正常下发，机器人可靠停止。
+- 断开与重连传感器后，节点行为符合预期。
+- 所有结论绑定模型版本、精度、输入契约与日志路径。
 
-同一 9.0.X 发布线的小版本补丁可能更新配套关系和修复，但不能替代目标产品下载页对 310B 的筛选。采用任一 9.0.X 小版本时应保留：
+## 课堂练习与验收标准
 
-* 目标 9.0.X 小版本的包名、架构和摘要；
-* 驱动、固件、Toolkit、ops/NNAL 的完整组合；
-* 旧版本基线报告和新版本回归报告；
-* 任何因接口废弃、模型算子或框架插件变化产生的适配提交。
+### 练习任务
 
-不要只升级 Toolkit 而把驱动、固件和 `torch_npu` 的旧版本写成“9.0.X 环境”。准确写法应列出每个组件的实际版本和证据。
+1. 工作空间与功能包：创建 `~/ros2_ws/src`，新建一个 Python 功能包与一个 C++ 功能包，执行 `colcon build`，并确认 `ros2 pkg list` 能列出它们。
+2. 话题通信：实现发布方与订阅方节点，用 `ros2 run` 分别启动，用 `ros2 topic echo` 观察消息内容，并记录 `ros2 topic info` 的发布方与订阅方数量。
+3. 服务与动作：用海龟仿真器练习 `ros2 service call` 与 `ros2 action send_goal`，说明两者在调用形式与反馈方式上的差别。
+4. 参数：读取并修改一个节点的参数，用 `ros2 param dump` 保存参数文件，再用 `ros2 param load` 恢复，比较前后状态。
+5. 数据记录：录制一个话题的 bag 文件，用 `ros2 bag info` 查看元信息，再回放并验证数据可用。
+6. launch 文件：编写一个包含两个节点并传入参数的 Python launch 文件，用 `--show-args` 查看参数列表。
+7. 坐标变换：发布一个静态变换，用 `tf2_echo` 验证结果，再在 rviz2 中观察。
+8. URDF 检查：在一份 URDF 中找出所有 `link` 与 `joint`，说明关节类型的选择依据；修改一个坐标参数并观察可视化结果。
+9. 接口核对：对一个实际运行的话题，用 `ros2 topic type` 与 `ros2 interface show` 输出其完整字段，并解释每个字段的含义。
+10. 远程操作：分别用 SSH 与 VNC 完成一次远程任务，记录两种方式在延迟、可读性和操作便利性上的差异。
+11. 多机通信：在两台机器上设置相同的域号，验证节点可见性；再改成不同域号，记录观察结果。
+12. 集成设计：为第 12 节的集成路径写一份设计说明，明确节点职责、话题接口、参数与验收门槛。该设计不要求运行，但必须标注为未验证方案。
 
-## 回退与故障处理
+### 验收标准
 
-### 回退原则
+**表8　ROS2实验验收标准**
 
-官方升级说明指出，从高版本回退到低版本通常需要卸载高版本后重新安装目标低版本，不能假设 `--upgrade` 会自动完成降级。因此升级前要保存旧安装包和配置，并准备与当前业务隔离的回退窗口。回退命令必须按目标版本安装指南执行，不能凭经验组合卸载脚本。
+| 项目 | 验收信号 | 证据形式 | 未通过时的处理 |
+| ---- | -------- | -------- | -------------- |
+| 工作空间 | `colcon build` 成功，`source install/setup.bash` 后功能包可被检索 | 终端输出记录 | 检查目录结构与依赖声明 |
+| 话题通信 | 订阅方收到发布方消息，主题名与类型一致 | 两个终端的输出 | 检查话题名、消息类型与域号 |
+| 服务调用 | 服务调用返回结果，字段符合接口定义 | 调用命令与返回值 | 检查接口类型与请求字段 |
+| 参数操作 | 参数修改生效并可保存恢复 | 参数文件与前后取值 | 检查参数名与节点是否支持运行期修改 |
+| bag 记录 | 录制文件可查看、可回放 | `ros2 bag info` 输出 | 检查录制话题与磁盘空间 |
+| launch 文件 | 一条命令启动多个节点，参数按预期生效 | 启动日志与参数列表 | 检查 action 组织与参数传递路径 |
+| 坐标变换 | `tf2_echo` 输出与设计参数一致，坐标树完整 | 命令输出与坐标树报告 | 检查父子坐标系与参数顺序 |
+| 底盘接口 | 节点信息中的话题与文档一致，速度指令可被安全停止 | `ros2 node info` 输出 | 检查串口别名、权限与协议版本 |
+| 远程操作 | SSH 与 VNC 均能完成各自适用任务 | 操作记录与说明 | 检查网络、认证与服务配置 |
+| 多机通信 | 同域可见、异域不可见，结论可重复 | 两次对照记录 | 检查域号、网段与本地限制 |
+| 集成设计 | 设计标注为未验证，字段与门槛完整 | 设计文档 | 补齐接口定义或证据边界 |
 
-### 失败时的最小记录
-
-~~~bash
-failure_root="$HOME/upgrade-reports/failed-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$failure_root"
-npu-smi info > "$failure_root/npu-smi.txt" 2>&1 || true
-dmesg -T | tail -n 200 > "$failure_root/dmesg-tail.txt" 2>&1 || true
-journalctl -b --no-pager -n 200 > "$failure_root/journal-tail.txt" 2>&1 || true
-ps auxww > "$failure_root/processes.txt"
-ss -ltnp > "$failure_root/listeners.txt" 2>&1 || true
-~~~
-
-保存日志后，先停止受影响的服务，确认设备状态和安装目录，再决定回退或提交支持工单。不要在失败后连续尝试不同版本包，也不要删除原始日志。任何 `rm -rf`、卸载脚本或覆盖安装都必须先解析绝对路径并获得维护授权。
-
-## 面向本仓库案例的升级清单
-
-**表6　仓库案例升级清单**
-
-| 阶段 | 必做事项 | 对应案例影响 |
-| --- | --- | --- |
-| 变更前 | 固定板卡、SoC、CANN/HDK 组合和 Python 环境 | 所有案例 |
-| 资产前 | 保存 ONNX/OM 清单、输入合同和旧报告 | 案例 2、3、4、5、7、8、9 尤其重要 |
-| 设备层 | 固件、驱动升级并重启，确认 `npu-smi` | 所有使用 NPU 的案例 |
-| 软件层 | 加载 CANN，确认 ATC、PyACL 和框架插件 | 案例 1、3、4、5、7、9 |
-| 模型层 | 重新检查或转换模型，执行 ACL 数值烟测 | 所有模型案例 |
-| 外设层 | 重新枚举摄像头、USB、ALSA、MIDI 和网络端口 | 案例 2、3、5、8、9 |
-| 任务层 | 使用固定输入重跑功能、性能和长稳测试 | 对应案例的验收报告 |
-| 文档层 | 更新版本清单和证据路径，不覆盖旧报告 | 教材、README、工程文档 |
-
-升级完成前，案例文档中的“已验证”不应自动继承。最小可接受结论是：设备层、运行时层、模型层和任务层分别有可定位的输出；缺少其中任一层时，结论写为 `untested` 或 `unknown`。
-
-## 版本记录模板
-
-~~~text
-路线：A 香橙派 AI Pro 8T / B 华为官方 Atlas 310B
-设备：
-SoC/算力等级：
-操作系统/内核/架构：
-升级前驱动：
-升级前固件：
-升级前 CANN Toolkit/ops/NNAL：
-升级前 HDK：
-升级前 Python/框架插件：
-目标驱动：
-目标固件：
-目标 CANN Toolkit/ops/NNAL：
-目标 HDK：
-安装包摘要与签名位置：
-升级顺序：首次安装 / 覆盖升级 / 仅 CANN / 子包独立升级
-维护窗口：
-回滚包与配置位置：
-设备门结果：
-Atlas HDMI/DRM 门结果：
-运行时门结果：
-模型门结果：
-服务门结果：
-任务和性能门结果：
-结论：observed-pass / observed-fail / untested / unknown
-原始报告目录：
-~~~
-
-## 资料来源与使用边界
-
-* [昇腾版本配套查询助手](https://www.hiascend.com/developer/download/compatibility)：310B 系列产品的当前软件版本配套查询。本文表格于 2026-10-03 查询，官网将 2026/06/30 标为推荐。
-* [CANN 9.0.X 版本说明](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900/releasenote/release-notes.md)：版本配套、组合包、特性变化、废弃项和已知问题。
-* [昇腾资源下载中心](https://www.hiascend.com/developer/download/ascend-driver)：按产品、操作系统、架构筛选驱动、固件和 CANN 包。
-* [升级前必读](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/softwareinst/instg/instg_0028.html)：升级影响、回退限制和固件—驱动—CANN 的升级顺序。具体版本应以对应版本的安装指南为准。
-* [安装 NPU 驱动和固件](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/900/softwareinst/instg/instg_0005.html?InstallType=local&Mode=PmIns&OS=Debian)：安装包形式、权限、默认路径和用户组注意事项。
-* [CANN 下载中心](https://www.hiascend.com/cann/download)：按具体产品筛选驱动、固件、Toolkit 和配套版本。
-* [Ascend 310B 驱动升级指南](https://www.hiascend.com/document/detail/zh/Atlas%20200I%20A2/24.1.RC1/EP/upgradeguide/upgrad_006.html)：使用 `upgrade-tool` 查询设备侧系统版本的示例。
-
-本附录中的配套关系来自上述官方查询页和各发布线版本说明。正式升级前，应在昇腾下载中心重新确认页面、包名、签名、适用产品和当前版本的安装指南；本附录不替代厂商发布的安装手册，也不构成对未测试硬件组合的兼容性承诺。
+验收时只记录实际观察到的结果。命令没有执行就不要填写为通过，输出没有留存就不要写成结论。ROS2 相关的板端集成结论必须同时说明运行平台、模型版本、接口类型与日志路径，缺一项都只能作为待验证记录。

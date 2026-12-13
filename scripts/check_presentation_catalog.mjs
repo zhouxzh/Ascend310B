@@ -80,7 +80,7 @@ const orders = new Set();
 const canonicalKinds = {
   book: { label: "理论章节", expected: 10, count: 0 },
   experiment: { label: "实践案例", expected: 9, count: 0 },
-  appendix: { label: "附录", expected: 8, count: 0 },
+  appendix: { label: "附录", expected: 10, count: 0 },
 };
 
 for (const entry of presentationCatalog) {

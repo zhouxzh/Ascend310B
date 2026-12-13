@@ -166,21 +166,21 @@ Never rename only the sidebar, only the page title, or only one index.
 
 ### Appendices
 
-The file-to-number mapping is frozen. In particular, `appendix5.md` is ROS2,
-`appendix6.md` is the toolbox/FAQ appendix, and `appendix7.md` covers CANN
-upgrade and version pairing; do not swap them.
+The file-to-number mapping is frozen. Appendix 5 covers writing, appendix 6 covers debugging, and appendices 7 through 11 retain their topics as listed below.
 
 | Source | Frozen title |
 | --- | --- |
 | `src/appendix/appendix1.md` | 附录 1：开发板环境 |
 | `src/appendix/appendix2.md` | 附录 2：Ubuntu 教程 |
 | `src/appendix/appendix3.md` | 附录 3：Python 基础 |
-| `src/appendix/appendix4.md` | 附录 4：Vibe Coding |
-| `src/appendix/appendix5.md` | 附录 5：ROS2 基础 |
-| `src/appendix/appendix6.md` | 附录 6：工具箱与 FAQ |
-| `src/appendix/appendix7.md` | 附录 7：CANN 升级 |
-| `src/appendix/appendix8.md` | 附录 8：实验异常解析 |
-| `src/appendix/appendix9.md` | 附录 9：COCO目标检测器基准与选型 |
+| `src/appendix/appendix4.md` | 附录 4：Vibe Coding 基础 |
+| `src/appendix/appendix5.md` | 附录 5：昇腾310B写作插件 |
+| `src/appendix/appendix6.md` | 附录 6：昇腾310B调试插件 |
+| `src/appendix/appendix7.md` | 附录 7：ROS2 基础 |
+| `src/appendix/appendix8.md` | 附录 8：工具箱与 FAQ |
+| `src/appendix/appendix9.md` | 附录 9：CANN 升级 |
+| `src/appendix/appendix10.md` | 附录 10：实验异常解析 |
+| `src/appendix/appendix11.md` | 附录 11：COCO目标检测器基准与选型 |
 
 ## Documentation preview and push policy
 

@@ -41,10 +41,12 @@ const presentationChildren = [
         { text: "基于昇腾 310B 的 Ubuntu 教程", link: "/presentation/31-appendix2.html" },
         { text: "Python 编程基础", link: "/presentation/32-appendix3.html" },
         { text: "Vibe Coding 基础", link: "/presentation/33-appendix4.html" },
-        { text: "ROS2 基础教程", link: "/presentation/34-appendix5.html" },
-        { text: "工具箱、FAQ 与参数模板", link: "/presentation/35-appendix6.html" },
-        { text: "CANN 升级与版本配套", link: "/presentation/36-appendix7.html" },
-        { text: "实验异常解析", link: "/presentation/37-appendix8.html" },
+        { text: "昇腾310B写作插件", link: "/presentation/34-appendix5.html" },
+        { text: "昇腾310B调试插件", link: "/presentation/35-appendix6.html" },
+        { text: "ROS2 基础教程", link: "/presentation/36-appendix7.html" },
+        { text: "工具箱、FAQ 与参数模板", link: "/presentation/37-appendix8.html" },
+        { text: "CANN 升级与版本配套", link: "/presentation/38-appendix9.html" },
+        { text: "实验异常解析", link: "/presentation/39-appendix10.html" },
     ],
   },
 ];
@@ -105,7 +107,9 @@ export default sidebar({
         "appendix6.md",
         "appendix7.md",
         "appendix8.md",
-        "appendix9.md"
+        "appendix9.md",
+        "appendix10.md",
+        "appendix11.md"
       ]
     },
     {

@@ -15,6 +15,12 @@ end
 local force_next_figure_here = false
 
 function RawBlock(el)
+  if el.format == 'html' then
+    local lines = el.text:match('^%s*<!%-%-%s*pdf%-needspace:%s*(%d+)%s*%-%->%s*$')
+    if lines then
+      return pandoc.RawBlock('latex', '\\Needspace{' .. lines .. '\\baselineskip}')
+    end
+  end
   if el.format == 'html' and el.text:match('^%s*<!%-%-%s*pdf%-page%-break%s*%-%->%s*$') then
     return pandoc.RawBlock('latex', '\\clearpage')
   end
@@ -49,6 +55,26 @@ local function is_manual_heading_number(text)
   end
 
   return part_count >= 2
+end
+
+-- Plugin appendices contain long tool names and narrow comparison tables.
+-- Keep these settings local to each inline span or the next longtable.
+function Pandoc(doc)
+  if FORMAT ~= 'latex' or doc.meta.pdfPluginLayout ~= true then return nil end
+  doc.blocks:insert(1, pandoc.RawBlock('latex',
+    [[\providecommand{\printcode}[1]{{\small\ttfamily #1}}]]))
+  return doc:walk({
+    Code = function(el)
+      local text = pandoc.write(pandoc.Pandoc({pandoc.Plain({pandoc.Str(el.text)})}), 'latex')
+      text = text:gsub('([/_%.%-])', '%1\\allowbreak{}')
+      return pandoc.RawInline('latex', '\\printcode{' .. text .. '}')
+    end,
+    Table = function(el)
+      return {pandoc.RawBlock('latex', [[\AddToHookNext{env/longtable/begin}{%
+  \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \setlength{\tabcolsep}{8pt}}]]), el}
+    end
+  })
 end
 
 function Header(el)

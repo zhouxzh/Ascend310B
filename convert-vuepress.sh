@@ -129,8 +129,8 @@ while IFS= read -r -d '' appendix_path; do
         "$appendix_path" \
         --top-level-division=chapter \
         --lua-filter=appendix-heading.lua \
-        --lua-filter=local-md-links.lua \
         --lua-filter=textbook-captions.lua \
+        --lua-filter=local-md-links.lua \
         --syntax-highlighting=idiomatic \
         -t latex \
         --extract-media=appendices/ \

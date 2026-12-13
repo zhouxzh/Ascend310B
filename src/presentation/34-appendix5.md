@@ -6,243 +6,638 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "附录 5：ROS2 基础"
+footer: "附录 5：昇腾310B写作插件"
 ---
 
 <!-- _class: cover -->
 
-# 附录 5：ROS2 基础
+# 附录 5：昇腾310B写作插件
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从节点通信到可复核的机器人链路
+## 一份检查通过的实验记录，为什么还会写错？
 
-
-对应教材：`src/appendix/appendix5.md`
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-授课提示：用一句话说明本讲要解决的工程问题，再核对教材和样例路径。
+授课提示：先让同学辨认第五根柱子与虚线。
 -->
 
 ---
 
-<!-- _class: center -->
+<!-- _class: visual -->
 
-## 本讲目标与路线
+## 图上的35分钟和36分钟分别表示什么？
 
-- 理解节点、话题、服务与动作
-- 创建工作空间与功能包
-- 使用命令行、rqt、rviz2 与 bag
-- 说明 ROS2 与 310B 推理的边界
-- 结论必须绑定版本与运行环境。
+![五天的学习时长与平均线](../appendix/img4/study-minutes-mean.png)
 
-> 本讲主线：通信模型 → 工作空间 → 工具 → 设备 → 边界
-
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a></div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-先给学生路线图；后续每页都对应这里的一项，最后回到小结。
+授课提示：先让同学辨认第五根柱子与虚线。
 -->
+
 ---
 
-<!-- _class: section -->
+## 一份记录里的三处问题，分别要查什么？
 
-# 01
+> 这份记录的图打不开，平均值好像也不对。你能帮我找到原因吗？
 
-## 通信模型与工作空间
----
+| 读到的内容 | 回到哪里查 | 判断依据 |
+| --- | --- | --- |
+| 一级标题下面直接出现三级标题 | 文稿大纲 | 中间缺少哪一级？ |
+| 插图位置只剩下文字说明 | 文稿所在目录 | 引用的文件名和实际文件名相同吗？ |
+| 五天的平均值写成了35分钟 | 五天的原始数据 | 把五个数相加，再除以记录天数 |
 
-<!-- _class: center -->
+<div class="callout">如果只把文稿发给助手，哪两项还需要补交材料？</div>
 
-## 定位、DDS、去中心化发现与教材边界
-
-- ROS2 是一个开源的机器人软件框架，用于把机械结构、嵌入式控制、传感器驱动与上层算法组织成可复用的软件模块。教程把其生态划分为四个部分：
-- 通信（Plumbing）：在节点之间传递消息的中间件，是整个框架的核心实现。
-- 工具（Tools）：launch、调试、可视化、绘图、数据记录与回放等开发工具。
-
-> 本页结论要能回到教材原文、命令输出或板端记录。
-
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 1. 定位、DDS、去中心化发现与教材边界</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：区分文件检查和独立复算。
 -->
+
 ---
 
-<!-- _class: center -->
+<!-- _class: visual -->
 
-## 工作空间、功能包与构建系统
+## 技能说明怎样写，工具负责逐项查
 
-- 教程给出的 ROS2 工作空间结构如下：
-- --packages-select 只构建指定的一个或多个功能包，不处理其他包的依赖关系，适合功能包改动后的快速迭代。
-- package.xml 描述包名、版本、描述、维护者以及构建与运行依赖。下列内容取自教程的 Python 功能包示例：
+![两种工作区中的审校步骤](../appendix/img4/writing-review.png)
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
-
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 2. 工作空间、功能包与构建系统</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-design">写作插件的分工</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：以图片路径为例说明什么可以反复自动执行。
 -->
+
 ---
 
-<!-- _class: center -->
+## 写作插件怎样分工？
 
-## 节点、通信模型、接口与计算图
+假设学生看完柱状图，仍然说不出第二根柱子为什么变色。
 
-- 话题（Topic）把使用同名、同类型消息的节点关联起来，构成通信的基础。话题的发布方与订阅方是多对多关系，适合持续更新、逻辑处理较少的数据传输场景，例如传感器数据流。
-- 这个例子也说明了接口的排障意义。话题名相同但消息类型不同，两个节点不会成功通信；反过来，只要接口类型一致，发布方与订阅方可以用不同编程语言实现。
-- 把运行中的节点、话题、服务、动作与参数作为整体观察，就得到系统的计算图。计算图是排障的主要视角：
+- 先看图还是先读程序？教学技能帮助组织讲解。
+- 图片引用能打开吗？工具逐项查文件。
+- 换一组数据，学生能预测颜色吗？请读者试一试。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+**两端怎样配合这套教材？**
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 3. 节点、通信模型、接口与计算图</div>
+DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件2.2.0另有一个总入口。
+
+<div class="callout">试着把“请润色这段话”换成“让学生读完以后能预测下一根柱子的颜色”。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-design">写作插件的分工</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：把教学选择、程序检查和人的判断分开。
 -->
+
 ---
 
-<!-- _class: center -->
+## 在DSH里启用写作套件
 
-## 命令行工具
+在DSH桌面版打开Ascend310目录，查看插件页面。
 
-- 服务列表与类型查询用于确认服务端点是否存在、接口是否符合预期。list 输出运行中的服务，find 按服务类型查找，type 输出指定服务使用的接口类型。
-- ros2 service call 向服务发送请求，参数为服务名、接口类型与请求内容。教程用海龟仿真器的 /spawn 服务演示了这种调用方式，请求字段采用 YAML 形式的字典。
-- dump 把节点参数写入文件，load 从文件把参数加载到节点。这一对命令常用于保存可复现的实验配置，把当前参数集作为记录的一部分留存。
+> 帮我装好课程配套的DSH写作套件，保留原来的配置。装好后看看能不能检查实验记录。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+重启DSH，打开课程仓库。先找三套Marp模板，再试一次记录检查。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 4. 命令行工具</div>
+- 在“分部进度”中找到附录5，再从“问题清单”返回具体文稿。
+- 如果能找到模板却不能检查记录，核对桌面套件是否启用。
+- 如果能检查记录却找不到模板，核对当前打开的课程目录。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-install">安装与试用</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：使用预装环境的同学直接检查工具。
 -->
+
 ---
 
-<!-- _class: center -->
+## 在ChatGPT或Codex中试用
 
-## rqt、rviz2 与 ros2 bag
+在能访问本机文件的工作区打开课程仓库。
 
-- 两种方式都可以启动 rqt。rqt 是基于 Qt 的图形界面框架，以插件形式提供节点图、话题监视、图像查看与 TF 树等工具。启动后通过 plugins 菜单添加所需插件。
-- 教程列出的四个常用插件与用途：
-- rviz2 是 ROS2 的数据可视化工具，用于把抽象数据以图形方式呈现。教程中的典型用法包括：
+> 帮我装好仓库里的昇腾310B写作插件，再看看附录4的图片能不能找到。先别改原文。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+查看调用记录，核对文件路径。整个附录目录的统计数不能直接算在附录4名下。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 5. rqt、rviz2 与 ros2 bag</div>
+**假设返回了三条图片问题，怎样判断哪条与附录4有关？**
+
+1. 按文件名筛选，排除附录索引和其他附录的结果。
+2. 根据行号找到原文，从这份文稿所在目录查找图片。
+3. 打开图片核对图意。能打开文件，只能说明路径有效。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-install">安装与试用</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：请学生找到实际检查范围。
 -->
+
 ---
 
-<!-- _class: section -->
+## 动笔前先看哪些材料？
 
-# 02
+在DSH侧栏查看分部进度和问题清单。在ChatGPT中展开工具记录，核对目录与检查范围。
 
-## 设备、多机与 310B 边界
----
+- `ascend310b_writing_progress` 统计文稿、插图和代码块。
+- `ascend310b_writing_toolchain` 检查本机构建依赖。
 
-<!-- _class: center -->
+有三张图就能证明一个概念讲清楚了吗？
 
-## TF2 坐标变换与 URDF
+<div class="callout">备课时试着拿掉图注，只给同学看柱状图。他能说出虚线的含义和单位吗？</div>
 
-- 移动机器人上的传感器与执行器分布在不同位置，测量数据必须转换到统一坐标系才能组合使用。TF2 提供管理坐标系相对关系与查询变换的工具。
-- 两个坐标系相对位置固定时使用静态变换，例如雷达与 base_link 之间的安装位置。教程给出的命令行用法：
-- 子主题：7.1 TF2 的作用
-
-> 本页结论要能回到教材原文、命令输出或板端记录。
-
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 7. TF2 坐标变换与 URDF</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：两端共有12个教材与绘图工具，ChatGPT另有后台任务管理。
 -->
+
 ---
 
-<!-- _class: center -->
+## 正式教材和练习记录怎样检查？
 
-## 相机、雷达、IMU 与串口底盘接口
+- `ascend310b_writing_audit` 检查教材标题、链接、图片与目录。
+- `ascend310b_writing_record_audit` 只查指定的临时实验记录。
+- `ascend310b_writing_style` 标出值得复读的措辞。
 
-- 本节整理厂商教程中出现的话题与接口。这些接口属于 WHEELTEC 平台的 documented 配置，本教材没有在昇腾 310B 上运行过这些节点。
-- 电池电压、超声波与自动回充的其余话题在文档中以功能描述出现而未给出完整话题名，使用时以 ros2 topic list 的实际输出为准。
-- 雷达驱动的统一输出接口是 sensor_msgs/msg/LaserScan。厂商教程给出的确认流程是：先启动雷达，再读取话题，最后用 rviz2 可视化。
+读到“显著提速”，你会请作者提供什么材料？
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+> 请把修改前后的测试记录放在一起。两次用的是同一块板、同一个模型和同一组输入吗？
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 8. 相机、雷达、IMU 与串口底盘接口</div>
+<div class="callout">只有一份运行记录时，可以写明本次耗时。要判断是否提速，还缺同条件下的对照数据。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：请学生解释为什么练习记录不用登记在教材目录里。
 -->
+
 ---
 
-<!-- _class: center -->
+## 用DSH从程序写出两份稿件
 
-## 多机通信与 ROS_DOMAIN_ID
+打开练习副本，找到求平均值、比较颜色和保存图片的语句。
 
-- 修改域号或网络配置后，先停止再启动 daemon 可以避免旧发现信息残留。daemon 只服务于命令行工具的查询，不参与节点之间的业务通信。
-- 多机通信通常要求主机与机器人在同一子网，且网络允许组播。跨网段、NAT、禁用组播的无线网络都会影响发现过程。
-- ip addr 查看本机地址与子网掩码，ip route 查看路由，ping 确认基础可达性。三者的组合可以判断两台机器是否真正处于同一网段，而不只是“看起来在同一个网络里”。
+> 给学生讲讲第五天为什么没换色。再给助教写一份换数据出图的说明。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+打开两份文稿，核对程序引用和图片位置。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 10. 多机通信与 ROS_DOMAIN_ID</div>
+**学生稿**　“程序先算出五天的平均值，再把每一天的时长与它比较。第五天只有35分钟，低于36分钟，所以仍是灰蓝色。”
+
+**助教稿**　“修改时长列表，保留天数与标签的对应关系。运行后按保存路径找新图。”
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：让同学先看教材第一段，再找助教说明中的输出路径。
 -->
+
 ---
 
-<!-- _class: center -->
+## 用ChatGPT从图片写出两份稿件
 
-## ROS2 与 310B 推理集成（proposed）
+在启用插件的本地工作区打开另一份副本。
 
-- 集成目标可以用一条数据流概括：
-- 以下每一条都是未验证前提，必须在板端逐项确认：
-- 板端系统发行版与所选 ROS2 发行版的官方支持列表匹配，且 Python 版本与运行时依赖不冲突。
+> 先读图，再看程序。给学生解释第五天的颜色，教助教怎么重画这张图。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+检查本地文件变更。让插件查图片链接，再看图注是否与数据相符。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 12. ROS2 与 310B 推理集成（proposed）</div>
+**从图里能读出什么？** 第二天和第四天的柱顶越过虚线，两根柱子都变成深绿色。
+
+**还得回到程序查什么？** 五天中没有一天恰好是36分钟。相等时会换色吗？
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：强调只看图无法判断恰好等于平均值的情形。
 -->
+
 ---
 
-<!-- _class: center -->
+## 交换稿件，看看读者在哪一步停下
 
-## 课堂练习与验收标准
+把学生稿和助教稿分别交给没看过程序的同学。作者先听，不补充说明。
 
-- 话题通信：实现发布方与订阅方节点，用 ros2 run 分别启动，用 ros2 topic echo 观察消息内容，并记录 ros2 topic info 的发布方与订阅方数量。
-- 服务与动作：用海龟仿真器练习 ros2 service call 与 ros2 action send_goal，说明两者在调用形式与反馈方式上的差别。
-- 参数：读取并修改一个节点的参数，用 ros2 param dump 保存参数文件，再用 ros2 param load 恢复，比较前后状态。
+| 读者的任务 | 实际遇到的困难 | 回到稿件补什么 |
+| --- | --- | --- |
+| 预测30分钟那根柱子的颜色 | 只知道超过平均值会变色 | 说明相等时走哪条分支 |
+| 换成20、30、40分钟重新出图 | 换了数据，横轴仍是五天 | 交代标签和数据如何对应 |
+| 找出刚生成的图片 | 打开了昨天保存的旧图 | 交代工作目录和输出位置 |
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
+<div class="callout">改完只交回修订稿，让同学再做一次。哪一步仍需要作者在旁边解释？</div>
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a> · 13. 课堂练习与验收标准</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+授课提示：比较两端生成的材料能否支持同一组任务。
 -->
+
 ---
 
-<!-- _class: center -->
+## 故意写错一次
 
-## 本章小结
+在仓库的临时练习目录里放入图片 mean.png 和一份记录。
 
-- ROS2 的通信模型决定系统结构
-- 工作空间与包是构建的最小单位
-- 310B 推理集成仍属 proposed 边界
-- 先证明通信与工具链，再讨论 310B 集成。
-- 未验证项必须标为 untested 或 blocked。
+- 第1行写一级标题“五天的学习时长”。
+- 第3行用三级标题写“计算结果”。
+- 第5行写“五天的平均学习时长是35分钟。”
+- 第7行插图时写成 mean-old.png。
 
-> 下一讲：进入工具箱与 FAQ。
+<div class="callout">保留原稿。先让助手指出行号和原因，再只改标题和图片路径，暂时别动35分钟。</div>
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html"><code>src/appendix/appendix5.md</code></a></div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
 
 <!--
-用三句话收束；提醒学生把未验证项写成 untested 或 blocked。
+授课提示：各行之间留一行空白。
+-->
+
+---
+
+## 第一次检查找到了什么？
+
+> 为什么这份记录的图显示不出来？顺便看看标题层次，先别改。
+
+| 位置 | 工具报告 | 原稿 | 修订稿 |
+| --- | --- | --- | --- |
+| 第3行 | 警告 | 三级标题“计算结果” | 二级标题“计算结果” |
+| 第7行 | 错误 | `mean-old.png` | `mean.png` |
+
+修订后，打开文稿能看到柱状图，大纲里“计算结果”也排在了主标题下面。
+
+<div class="callout">回看第5行。我们改动过“平均每天35分钟”这句话吗？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
+
+<!--
+授课提示：请同学预测修订后还会报告几个问题。
+-->
+
+---
+
+## 五天的平均值是怎样算出来的？
+
+> 这五天分别是25、40、30、50、35分钟。你算出来和记录里写的一样吗？
+
+|  | 第一天 | 第二天 | 第三天 | 第四天 | 第五天 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 学习时长（分钟） | 25 | 40 | 30 | 50 | 35 |
+| 比平均值多几分钟 | −11 | +4 | −6 | +14 | −1 |
+
+五天合计180分钟，平均每天 **180 ÷ 5 = 36分钟**。第二天和第四天超过平均值。
+
+<div class="callout">再验算一次。超过平均值的部分合计18分钟，低于平均值的部分恰好也差18分钟。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
+
+<!--
+授课提示：指出35来自第五天。
+-->
+
+---
+
+## 三份练习稿的实测结果
+
+| 练习稿 | 错误 | 警告 | 记录中的平均值 |
+| --- | ---: | ---: | ---: |
+| 原稿 | 1 | 1 | 35分钟 |
+| 修正路径和标题 | 0 | 0 | 35分钟 |
+| 再修正计算结论 | 0 | 0 | 36分钟 |
+
+DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核算数字。
+
+<div class="callout">比较后两行。工具报告相同，结论却差一分钟。哪一列要单独计算？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
+
+<!--
+授课提示：工具提供错误和警告，平均值由人另行核算。
+-->
+
+---
+
+## 同一份代码，读者想知道什么？
+
+- 初学者读PyACL程序，先弄清创建上下文的作用。
+- 跟做案例的同学想知道从别处启动脚本后，图保存在哪里。
+- 接手掌纹识别服务的同事要核实监听地址和端口。
+
+> 请对照程序入口解释监听地址和端口，先不要启动服务。
+
+<div class="callout">源码里写着默认端口7860。若启动时另传了端口号，操作手册该教人从哪里确认当前地址？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-readers">面向不同读者写作</a></div>
+
+<!--
+授课提示：打开案例4的app.py，看参数定义与实际运行的区别。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 恰好等于平均值时走哪条路？
+
+![按平均值选择颜色](../appendix/img5/mean-colors.png)
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-diagram">程序流程图</a></div>
+
+<!--
+授课提示：用20、30、40三个数沿图走一遍。
+-->
+
+---
+
+## 图形布局和模型结构要分开查
+
+`ascend310b_writing_neural_diagram_audit` 检查TikZ网络框图的连线、文字框和布局记录。
+
+连线没有碰到文字，网络仍可能少了一条支路。请回到源码、配置或ONNX核对。
+
+普通DOT流程图按判断条件和箭头逐步推演。
+
+**用上一页的流程图试一次。** 输入20、30、40分钟，平均值为30。沿着判断框走三次，检查通向“是”的箭头被走了几次。
+
+<div class="callout">把“大于”改成“大于等于”，图形布局没变。哪个输入能暴露这个错误？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-diagram">程序流程图</a></div>
+
+<!--
+授课提示：请同学区分几何布局和网络语义。
+-->
+
+---
+
+## 同一张图，三种阅读环境
+
+| 成品 | 工具能检查什么 | 读者还要试什么 |
+| --- | --- | --- |
+| 网页 | `ascend310b_writing_page_layout` 比较宽屏和窄屏 | 手机竖屏能读清坐标轴吗？ |
+| 印刷稿 | `ascend310b_writing_render` 查缺字与引用 | 图注和图在同一页吗？ |
+| 课件 | `ascend310b_writing_deck_render` 查裁切和图片加载 | 后排能分清柱顶和虚线吗？ |
+
+把柱状图和流程图缩成一样宽，坐标刻度往往比流程框里的字更难读。
+
+<div class="callout">试印时按实际大小看最小的刻度。投影时请最后一排同学读第五天的时长。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
+
+<!--
+授课提示：让学生举出工具无法替读者决定的问题。
+-->
+
+---
+
+## 构建任务走到哪一步了？
+
+`ascend310b_writing_build` 默认先检查构建条件。确认启动后，记下这次任务的编号。
+
+| 要做的事 | DSH | ChatGPT |
+| --- | --- | --- |
+| 查看运行进度 | `job_output` | `ascend310b_writing_build_status` |
+| 停止指定任务 | `job_kill` | 用同一状态工具指定停止操作 |
+
+**任务结束后再查成品。** 打开新生成的PDF，搜索刚修改的小节，核对图表和分页。
+
+<div class="callout">上次的PDF还在目录里。这次只做了预检，能用它说明刚改的表格没有跨页吗？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
+
+<!--
+授课提示：核对任务编号，区分预检、实际构建和旧产物。
+-->
+
+---
+
+## 本地页面改了，线上为什么没变？
+
+发布前，用 `ascend310b_writing_push_check` 核对提交内容和链接。作者还要看本地预览。
+
+发布后，用 `ascend310b_writing_ci` 查看Pages构建记录，确认运行的是哪次提交。
+
+这两个工具都不会替作者推送。
+
+**例子**　本地标题已经改成“平均每天36分钟”，线上仍是35分钟。
+
+1. 在提交记录中找到改动这一行的版本，核对线上构建采用的版本。
+2. 若版本不同，先查发布进度。若版本相同，再查生成的网页和浏览器缓存。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
+
+<!--
+授课提示：先确认线上版本，再定位构建失败。
+-->
+
+---
+
+## 先听读者怎么问，再选择写作技能
+
+同样一句“这个案例看不懂”，追问一句，就能知道应当改哪里。
+
+| 读者接着说 | 先请助手做什么 | 怎样确认改好了 |
+| --- | --- | --- |
+| 为什么这根柱子变色？ | 用三个数解释判断条件 | 能预测换数据后的颜色 |
+| 图片到底存在哪里？ | 对照保存语句写操作说明 | 从另一个目录启动也能找到图 |
+| 手机看不清那条线 | 对照原图和网页显示宽度 | 在手机上读出第五天的时长 |
+
+<div class="callout">如果学生能找到图，也能读清数字，却把35分钟当成平均值，应该先改哪一段讲解？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
+
+<!--
+授课提示：请同学先区分读图、操作和显示问题，再翻到下一页选择技能。
+-->
+
+---
+
+## 怎样找到对应的写作技能？
+
+技能名使用 `ascend310b-` 前缀。ChatGPT可以从 `writing-suite` 进入。
+
+- `curriculum-planning` 安排先修知识，`tutorial-writing` 组织学习任务。
+- `writing-theory` 解释概念，`writing-case` 组织案例。
+- `writing-academic` 核对技术表述的前提和结论。
+
+**把“学习时长统计”排成一节课。** 先确认学生学过列表和循环，再让他算平均值、按条件选色，最后换数据检验。
+
+<div class="callout">若学生会算平均值，却从没学过条件判断，哪一步需要先补一个小例子？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
+
+<!--
+授课提示：请同学根据读者的困难选择技能。
+-->
+
+---
+
+## 操作手册、接口说明与插图
+
+- `writing-docs` 写运行手册，`code-docs` 说明接口。
+- `patent-disclosure` 用于另有需要的技术交底。
+- `diagram-design` 先确定图意，`writing-dot` 绘制流程图。
+- `writing-network-diagrams` 核对拓扑，`writing-neural-diagram` 处理TikZ框图。
+
+**同一处修改会影响哪些稿件？** 假设绘图函数新增了一个可选的输出目录参数。
+
+<div class="callout">接口说明要写参数的默认值，操作手册要告诉助教未指定目录时去哪里找图。条件判断没变，选色流程图可以保留。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
+
+<!--
+授课提示：区分读者要运行服务还是调用函数。
+-->
+
+---
+
+## 从一份源稿到多种成品
+
+`writing` 统筹跨文件检查，`writing-markdown` 处理源稿结构。
+
+网页导航交给 `writing-vuepress`，印刷排版交给 `writing-latex`，课堂放映交给 `writing-presentation`。
+
+同一张图在三种成品中可以采用不同的大小。
+
+**把附录中的柱状图换成新版，试着沿三个入口复查。**
+
+1. 在网页上从目录进入附录，检查新图和图注是否对应。
+2. 在PDF里按实际大小读刻度，检查图和图注是否分离。
+3. 在课堂上先展示问题，翻页后再显示计算结果。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
+
+<!--
+授课提示：请同学解释为什么课件不宜直接缩印整页教材。
+-->
+
+---
+
+## 同一张图，怎样选Marp模板？
+
+| 模板 | 第一页怎么问 | 下一页拿什么验证 |
+| --- | --- | --- |
+| 理论课 | 等于平均值时会换色吗？ | 用20、30、40分钟逐个代入条件 |
+| 实践案例课 | 换数据后怎样重画？ | 运行程序，比较新图与预测 |
+| 附录课 | 数字写错了，为什么没报错？ | 对照三份记录的检查结果 |
+
+**模板决定讲解的起点，页数由学生要完成的任务决定。**
+
+<div class="callout">学生想学会自己出图。只演示一遍平均值的计算过程，还缺哪一步？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
+
+<!--
+授课提示：请三组同学各选一个问题，说出下一页准备展示的证据。
+-->
+
+---
+
+## 用DSH安排一次读图练习
+
+> 用附录模板做两页。先看图找出写错的数字，翻页再看三份记录的检查结果。
+
+<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五天学习时长，虚线表示平均值" style="max-height:315px"><figcaption>第一页应让学生自己读图</figcaption></figure><div><strong>试讲时先停在第一页</strong><ol><li>请一位同学读出第五根柱子的高度。</li><li>再请另一位同学读虚线的高度。</li><li>翻到第二页，找出哪份稿件虽然零报错，数字却仍然写错。</li></ol></div></div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
+
+<!--
+授课提示：返回开头的学习时长图，先请学生指出第五根柱子的高度，再请另一位学生读平均线。
+-->
+
+---
+
+## 用ChatGPT设计一道能区分两种写法的题
+
+> 用理论模板讲大于和大于等于。先猜三根柱子的颜色，翻页再验证。
+
+三天的平均值是30分钟。保持数据不变，只换判断条件。
+
+| 判断条件 | 20分钟 | 30分钟 | 40分钟 |
+| --- | --- | --- | --- |
+| 大于平均值 | 灰蓝 | **灰蓝** | 深绿 |
+| 大于或等于平均值 | 灰蓝 | **深绿** | 深绿 |
+
+<div class="callout">原来五天中，没有一天恰好是36分钟。用原图能区分这两种写法吗？</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
+
+<!--
+授课提示：只有中间一根改变。让学生解释为什么原来五天的数据无法区分这两种写法。
+-->
+
+---
+
+## 源稿改好了，放映页也更新了吗？
+
+重新生成放映页，再用 `ascend310b_writing_deck_render` 检查图片和裁切。
+
+- 提问页有没有提前显示答案？
+- 教材链接能否打开对应小节？
+- 讲师备注是否只在讲师视图中出现？
+
+**现场试一次**　把提问页里的“平均值是多少”改成“哪两天超过平均值”，重新生成并放映。
+
+<div class="callout">如果屏幕上仍是旧问题，先核对放映文件的位置和生成时间，再查构建记录。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
+
+<!--
+授课提示：先核对放映页内容，再让后排同学读图。页面没有越界也可能看不清小字。
+-->
+
+---
+
+## 图放错了，为什么两端都是零错误？
+
+原文要求读者比较第五根柱子和平均线。下面两张图都能打开，哪一张能回答问题？
+
+<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五根柱子与平均线" style="max-height:302px"><figcaption>甲　按天记录的学习时长</figcaption></figure><figure><img src="../appendix/img5/mean-colors.png" alt="根据平均值判断颜色的流程" style="max-height:302px"><figcaption>乙　程序选择颜色的过程</figcaption></figure></div>
+
+只读到文件名时，请标出需要看图核实的位置。能打开图片时，请指出柱顶和虚线。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
+
+<!--
+授课提示：让学生区分文件存在与图意一致。
+-->
+
+---
+
+## 四份记录，两端能发现哪一种错误？
+
+保持正文和图注不变，只改图片引用。两端实测结果按 **错误数／警告数** 列出。
+
+| 图片引用 | DSH | ChatGPT | 打开文稿后怎样判断 |
+| --- | :---: | :---: | --- |
+| 正确的柱状图 | 0／0 | 0／0 | 能找到第五根柱子和平均线 |
+| 文件不存在 | **1／0** | **1／0** | 找到失效路径，核对文件名 |
+| 换成了选色流程图 | 0／0 | 0／0 | **漏掉了错图**，图中没有柱子 |
+| 原图改名，引用同步更新 | 0／0 | 0／0 | 图意没变，改名不应触发误报 |
+
+<div class="callout"><strong>怎样检验新规则？</strong> 让助手打开图片，指出第五根柱子和平均线。<br>第三份应提示图文不符。第四份只是改了文件名，不应误报。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
+
+<!--
+授课提示：用相同的正确稿生成四个副本，保持换行符一致。两端现有的记录检查都只报出缺图。让学生说明如何用第三份检查漏报、用第四份检查误报。
+-->
+
+---
+
+## 换成昇腾310B实验，怎样判断结论写过头了？
+
+> 模型转换成功，已经在开发板上完成推理。请帮我看一下，这句话有足够的依据吗？
+
+| 手里的材料 | 可以写到哪一步 | 还需要什么 |
+| --- | --- | --- |
+| 转换日志和生成的OM文件 | 模型转换完成 | 实际加载与执行记录 |
+| 同一次请求的输入、NPU执行记录和输出 | 这次推理完成 | 带标注的测试数据和评价方法 |
+| 一张结果截图 | 页面显示了结果 | 证明结果来自哪一次执行的记录 |
+
+<div class="callout">请助手逐句指出依据。只有转换日志时，试着把开头那句话改成有证据支持的表述。</div>
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
+
+<!--
+授课提示：让学生指出缺少哪次运行的输入、输出和日志。
 -->

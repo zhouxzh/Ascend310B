@@ -6,361 +6,440 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "附录 4：Vibe Coding"
+footer: "附录 4：Vibe Coding 基础"
 ---
 
 <!-- _class: cover -->
 
-# 附录 4：Vibe Coding
+# 附录 4：Vibe Coding 基础
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 昇腾310B写作技能与板端调试
+## 用DSH和ChatGPT编写、运行和验证程序
 
 对应教材：`src/appendix/appendix4.md`
 
 <!--
-授课提示：教材审校可以选用ChatGPT/Codex或DSH，板端练习使用DSH。
+授课提示：从一张图能否证明程序正确开始。
 -->
 
 ---
 
-<!-- _class: center -->
+## 从自动补全到对话式编程
 
-## 本讲目标与路线
+想知道哪几天学得比平常久，却想不起绘图函数的名字，怎么办？
 
-- 选择ChatGPT/Codex或DSH，核对插件版本与工作区
-- 分清插件（工具）与 Skill（操作规程）
-- 用写作插件检查教材，用调试插件复核板端证据
-- 留下可复现的命令、截图和失败边界
+- 自动补全从已经写出的几行代码接着写。
+- 对话助手可以根据问题给出完整程序。
+- 智能体还可以调用工具，运行程序并读取结果。
 
-<div class="source">教材：`src/appendix/appendix4.md` §3</div>
+2025年2月，Andrej Karpathy用Vibe Coding描述了通过对话尝试小项目的做法。
+
+<div class="source">[Karpathy 原文摘录](https://simonwillison.net/2025/Feb/6/andrej-karpathy/)</div>
 
 <!--
-授课提示：四个目标对应后面四组页面；提醒学生每一步都要有可检查的证据。
+授课提示：请学生先说出想看到的结果，再讨论程序如何生成。
 -->
 
 ---
 
-<!-- _class: center -->
+## 代码写得快，项目就做得快吗？
 
-## 为什么统一用桌面版
+假设两次都要完成一张可以核对的图。
 
-| 方式 | 学生要准备 | 常见问题 |
-| --- | --- | --- |
-| **DSH 桌面版** | 一个安装包 | 几乎没有环境依赖 |
-| `npx` / `npm` | Node、npm、代理、PATH | 命令找不到、版本冲突 |
-| 源码运行 | Git、Node、pnpm | 步骤多，出错点分散 |
+| 做法 | 写程序 | 排查环境 | 核对结果 | 合计 |
+| --- | ---: | ---: | ---: | ---: |
+| 自己写 | 30分钟 | 0分钟 | 10分钟 | 40分钟 |
+| 助手写 | 5分钟 | 25分钟 | 10分钟 | 40分钟 |
 
-课堂只采用桌面版；旧教程里的 `npx` 命令直接跳过。
+如果时间花在找解释器上，下次先核对Python路径。
 
-> 桌面版自带运行时；旧教程里的 npm、npx 安装方式不再适用于本课程。
-
-<div class="source">教材：`src/appendix/appendix4.md` §3.1</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：这里要明确说"不要用 npx"，并解释这能消除大部分环境问题。
+授课提示：这是一组假设数字。请学生说明还应记录哪些返工时间。
 -->
 
 ---
 
+## 哪些任务可以让助手多试几次？
 
-<!-- _class: section -->
+先问两件事。结果容易核对吗？改错了容易恢复吗？
 
-# 01
+在副本上试三种配色，看看日期和柱子是否仍然对应。
 
-## 桌面版与工作区
+要改动正在使用的开发板，先核对影响范围，保留可以恢复的版本。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+
+<!--
+授课提示：比较同一项修改在两种环境中的后果。
+-->
 
 ---
 
-<!-- _class: center -->
+## 模型能看到哪些信息
 
-## 安装与首次启动
+- 文本和代码会被切成Token，占用有限的上下文窗口。
+- 推理需要足够的信息。模型可能编出缺失的函数名或版本。
+- 多模态模型可以读图，但截图未必包含实际执行的程序。
 
-1. 运行课程提供的 Windows x64 安装包
-2. 默认选项安装，从开始菜单启动
-3. 打开 `设置 → 关于`，确认版本
-4. 本教材验证版本：`0.2.1-rc.2`
+同一天没有学习记录，应该填零还是排除？先说清记录的含义，再算平均值。
 
-> 安装包已包含运行环境；学生不需要再安装 Node.js、npm 或 pnpm。
-
-<div class="source">教材：`src/appendix/appendix4.md` §3.2</div>
+<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：让学生举手确认自己能打开"关于"页；版本不同不影响操作，但工具名以实际为准。
+授课提示：让学生给出缺课和漏记两种情形，讨论分母怎样变化。
+-->
+
+---
+
+## 怎样看模型榜单
+
+GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要写清版本。
+
+| 评测 | 主要观察什么 |
+| --- | --- |
+| LiveCodeBench | 能否按题意生成或修复程序 |
+| SWE-bench Verified | 能否修改已有项目并通过测试 |
+| Terminal-Bench | 能否在终端环境中完成任务 |
+
+<div class="source">[LiveCodeBench](https://livecodebench.github.io/) · [SWE-bench](https://www.swebench.com/verified.html) · [Terminal-Bench](https://www.tbench.ai/)</div>
+
+<!--
+授课提示：请学生解释为何三个分数不适合直接相加。
+-->
+
+---
+
+## 同样的解决率，成本相同吗？
+
+历史示例取自2026年2月17日的SWE-bench Verified，使用mini-SWE-agent 2.0.0。
+
+| 模型 | 解决率 | 单题费用（美元） |
+| --- | ---: | ---: |
+| Claude Opus 4.5 | 76.8% | 0.75 |
+| Gemini 3 Flash | 75.8% | 0.36 |
+| MiniMax M2.5 | 75.8% | 0.07 |
+| GLM-5 | 72.8% | 0.53 |
+| GPT-5.2 | 72.8% | 0.47 |
+| DeepSeek-V3.2 | 70.0% | 0.45 |
+
+<div class="source">[SWE-bench 历史数据](https://github.com/SWE-bench/swe-bench.github.io/blob/193160a463a435d05cf44a1fa9dc5eac832113c3/data/leaderboards.json)</div>
+
+<!--
+授课提示：用两行75.8% 的结果讨论成本。注意历史价格和训练数据重叠的影响。
+-->
+
+---
+
+## 怎样选适合自己项目的模型
+
+选三道已经知道答案的题，分别给候选模型做。
+
+1. 让它解释一段Python程序。
+2. 给出真实报错，观察它能否找到原因。
+3. 给一张容易看错的图，让它解释坐标和单位。
+
+固定输入、权限和时间，比较首次正确率、人工补充次数和花费。
+
+<div class="source">教材：`src/appendix/appendix4.md`</div>
+
+<!--
+授课提示：如果日志不全，能指出缺少的证据也是有价值的回答。
 -->
 
 ---
 
 <!-- _class: visual -->
 
-## DSH 桌面版主界面
+## 智能体如何使用工具
 
-![DSH 桌面版主界面](../appendix/img4/dsh-webui-main.png)
+![智能体如何使用工具](../appendix/img4/dsh-tool-review.png)
+
+<div class="source">图片：`src/appendix/img4/dsh-tool-review.png`</div>
+
+<!--
+授课提示：指出返回计划的分支。助手看见文件存在，人还要看图里的数据是否正确。
+-->
+
+---
+
+## 谁负责什么
+
+- 模型根据问题和上下文提出下一步。
+- 工具实际读取文件或运行程序，MCP可用于连接外部工具。
+- AGENTS.md记录项目约定，Skill保存一类任务的做法。
+- Plugin可以把相关技能和工具装在一起。
+
+读摄像头的操作说明、取得设备权限、采集一帧是三个不同的步骤。
+
+<div class="source">教材：`src/appendix/appendix4.md`</div>
+
+<!--
+授课提示：安装了技能也仍需设备与工具才能取得实际图像。
+-->
+
+---
+
+## 使用DSH打开项目
+
+从下载页选择桌面版，打开设置中的“模型”，选择已有配置或填写自己的API Key。打开Ascend310文件夹，先问一句。
+
+> 你现在打开的是哪个文件夹？能找到这本教材的附录4吗？先别改。
+
+核对路径末尾是否为 `src/appendix/appendix4.md`。
+
+<div class="source">[DeepSeek Harness](https://deepseek.com/harness/)</div>
+
+<!--
+授课提示：密钥只保存在本机。没有仓库时可以另建空目录练习。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## DSH桌面版主界面
+
+![DSH桌面版主界面](../appendix/img4/dsh-webui-main.png)
 
 <div class="source">图片：`src/appendix/img4/dsh-webui-main.png`</div>
 
 <!--
-授课提示：指出左侧工作区、底部输入框和设置入口；本页只认界面，不展开操作。
+授课提示：指明工作区选择器、会话列表和输入框。展示一次文件读取记录。
 -->
 
 ---
 
-## 模型与工作区
+## 在DSH中提出第一个请求
 
-- 在 `设置 → 模型` 填入 DeepSeek API Key
-- 工作区选择本仓库根目录：
-  - Windows：`D:\Github\Ascend310`
-  - 板端：`~/Documents/Ascend310`
-- 新建会话后先问：
+> 我这五天分别学了25、40、30、50、35分钟。帮我算算一共多久，平均每天多久，最多和最少各是多少，再画张柱状图。
 
-```text
-请告诉我当前工作区路径，以及你加载了哪些 skill。
+先看保存目录和解释器，再让助手运行。程序和图片放在一起。
+
+预期结果为总时长180分钟，平均36分钟，最长50分钟，最短25分钟。
+
+<div class="source">教材：`src/appendix/appendix4.md`</div>
+
+<!--
+授课提示：不需要开发板。若缺少库，先核对解释器。
+-->
+
+---
+
+## 找到决定结果的几行代码
+
+节选自附录中的 `study_minutes.py`。
+
+```python
+minutes = np.array([25, 40, 30, 50, 35])
+days = np.arange(1, len(minutes) + 1)
+plt.bar(days, minutes)
+plt.savefig(Path(__file__).with_name("study_minutes.png"))
 ```
 
-<div class="source">教材：`src/appendix/appendix4.md` §3.3</div>
-
-<!--
-授课提示：工作区选错是最高频的失败；让学生把这句话保存成自己的开场检查。
--->
-
----
-
-<!-- _class: section -->
-
-# 02
-
-## 插件与 Skill
-
----
-
-<!-- _class: center -->
-
-## 在 ChatGPT 或 Codex 中一句话安装
-
-在支持本地操作的桌面端打开课程仓库，发送下面这句话。
-
-> 请从当前课程仓库安装并启用昇腾310B写作套件和昇腾310B调试插件，分别用附录 4 和一段模拟日志验证工具能用，不要连接开发板。
-
-- 写作套件应返回附录检查结果。
-- 调试插件应识别模拟日志里的设备型号，并指出缺失项。
-
-<div class="source">[附录4的安装步骤](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-codex-install)</div>
-
-<!--
-授课提示：本节可只安装写作套件。遇到授权提示时核对来源，按桌面端提示刷新会话后继续验证。
--->
-
----
-
-## 按读者任务选择昇腾310B技能
-
-- 讲清概念与先修知识，用 `ascend310b-writing-theory`。
-- 设计案例练习，用 `ascend310b-writing-case`。
-- 核对启动步骤，用 `ascend310b-writing-docs`。
-- 查函数参数与返回值，用 `ascend310b-code-docs`。
-
-18个写作技能都以 `ascend310b-` 开头，仅用于本仓库或明确指定的昇腾310B任务。
-
-<div class="source">[附录4的技能选择指南](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-skill-guide)</div>
-
-<!--
-授课提示：让学生解释同一段代码写入教材和运行手册时，读者分别需要什么信息。
--->
-
----
-
-<!-- _class: center -->
-
-## DSH中的插件与技能
-
-![DSH 插件与 Skill 的协作关系](../appendix/img4/dsh-plugin-architecture.png)
-
-<div class="source">图片：`src/appendix/img4/dsh-plugin-architecture.png`</div>
-
-<!--
-授课提示：先让学生看清"桌面版—Skill—写作套件/调试插件—仓库—产物"这条链，再进入分工表。
--->
-
----
-
-<!-- _class: center -->
-
-## 写作套件与调试插件如何分工
-
-| 插件 | 管什么 | 典型工具 |
-| --- | --- | --- |
-| 写作套件 | 教材与工程文档是否准确 | `audit` / `render` / `push_check` |
-| 调试插件 | 板端为什么不对 | `ascend_probe` / `ascend_debug_plan` |
-
-> 写作套件检查文档与产物，调试插件读取板端事实；两类结论不能互相替代。
-
-<div class="source">图片：`src/appendix/img4/dsh-plugin-architecture.png`；DSH写作工具源码：`dsh-writing-suite`；调试插件源码：`tools/dsh-plugin-ascend310b-debug`</div>
-
-<!--
-授课提示：强调两条产物流不同——写作插件产出可交付教材，调试插件产出可检查的板端记录。
--->
-
----
-
-<!-- _class: center -->
-
-## 写作插件能做什么
-
-| 工具 | 检查内容 |
-| --- | --- |
-| `audit` | 命名、锚点、链接、图片、排版、PDF 章节表、网页产物 |
-| `render` | 缺字形、未定义引用、版面溢出、产物过期 |
-| `push_check` | 提交内链接、产物新鲜度、预览确认 |
-| `style` | 营销腔、空话、元话语、对话残留 |
-
-工具全名以 `ascend310b_writing_` 开头。文稿检查不能证明板端推理成功。
+- 如果记满七天，横轴会跟着变吗？
+- 从另一个目录运行脚本，图片会保存在哪里？
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：现场跑一次 audit，让学生看到工具输出，而不是只听介绍。
+授课提示：这是程序节选。说明导入库和完整运行文件的要求。
 -->
 
 ---
 
-<!-- _class: center -->
+<!-- _class: visual -->
 
-## 如何选择昇腾310B调试技能
+## 交换两天，统计量还对吗？
 
-两端各有 15 个同名技能，先根据手里的证据选择入口。
+![交换两天，统计量还对吗？](../appendix/img4/study-minutes-local-intel.png)
 
-| 任务 | 技能 |
-| --- | --- |
-| 不确定故障在哪一层 | `ascend310b-debug` |
-| 核对案例依赖和导入记录 | `ascend310b-env-check` |
-| 分析采集失败或输出偏差 | `ascend310b-camera-debug`、`ascend310b-precision-debug` |
+<div class="source">图片：`src/appendix/img4/study-minutes-local-intel.png`</div>
 
-ChatGPT/Codex 提供 5 个只读工具。DSH 可预演任务，获准后再执行。
+<!--
+授课提示：交换第二天和第五天，四个统计量不变。请学生用原始数据核对柱子顺序。
+-->
+
+---
+
+## 用ChatGPT独立画一张图
+
+登录ChatGPT，新建对话。在可选时记下使用的模型或自动选择方式。
+
+> 周一到周五我分别学了25、40、30、50、35分钟。哪几天超过平均数？帮我画张图，超过的柱子换个颜色，平均数画成虚线。
+
+如果只收到源码，先问有没有运行过。能下载图片时，保存一份用于比较。
+
+<div class="source">[ChatGPT 数据分析](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt)</div>
+
+<!--
+授课提示：即使没做DSH练习，也可以从这组数字开始。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 第五天为什么没有换色？
+
+![第五天为什么没有换色？](../appendix/img4/study-minutes-mean.png)
+
+<div class="source">图片：`src/appendix/img4/study-minutes-mean.png`</div>
+
+<!--
+授课提示：本图来自教材参考程序。第五天为35分钟，平均值为36分钟。
+-->
+
+---
+
+## 在原对话里追问
+
+上传图和相关程序，或粘贴决定颜色的几行代码。
+
+> 如果正好等于平均数，会不会也被标出来？能给一组一眼就看得出区别的数据吗？
+
+试试20、30、40。平均值为30。只有第三根柱子应该换色。
+
+检查判断条件写的是 `>` 还是 `>=`。
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：让学生先选择技能，再说明所选宿主能否真正采集图像。
+授课提示：原来的五天没有一天等于平均值，不能区分两种写法。
 -->
 
 ---
 
-## 离线判断一条设备记录
+## 用Codex修改本地程序
 
-把模拟设备行作为 `rawText` 交给 `ascend_check`，指定 `case4`。
+打开练习目录，先确认助手看到的文件路径。
 
-```text
-| NPU Name | Health | Power(W) |
-| 0 310B4  | Alarm  | 12.8     |
-```
+> 下周我会记满七天。拿副本试一下这个程序，再把改过的地方给我看，别覆盖原图。
 
-- 可以确认 310B4，映射到 8T，并记录 Alarm。
-- 缺少驱动、CANN 和导入记录，结论为 `incomplete`。
-- 省略 `case` 检查核心依赖，传 `all` 检查全部登记依赖。
+查看文件差异。若横轴已按数据个数生成，先增加一组输入试验。
+
+<div class="source">[Codex 使用说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)</div>
+
+<!--
+授课提示：指出对话中的文件副本与本地工作区的区别。演示查看Git差异。
+-->
+
+---
+
+## 怎样比较两种工作方式
+
+给两边相同的任务、数据和权限，记录完成时间及人工干预次数。
+
+| 输入 | 平均值 | 预期变化 |
+| --- | ---: | --- |
+| 25、40、30、50、35 | 36 | 第二、四天换色 |
+| 25、40、30、50、40 | 37 | 第五天也换色 |
+| 20、30、40 | 30 | 只有第三天换色 |
+
+改变第五天后，平均线还停在36吗？
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：换成 310B1 后另记 20T。提醒学生区分未采集、实测失败和推理未验证。
+授课提示：区分模型、工作区和工具权限。分别记录手工执行的时间。
 -->
 
 ---
 
-## 调试插件能做什么
+## 周末没记，平均每天学了多久？
 
-| 工具 | 用途 |
-| --- | --- |
-| `ascend_probe` | 读取 SoC、CANN 和驱动，保留缺失项 |
-| `ascend_check` | 判断版本配套与验收门 |
-| `ascend_debug_plan` | 按 ACL、ATC、OM、DVPP、摄像头分层排查 |
-| `ascend_sample_index` | 检索案例 1 至 9 的样例入口 |
-| `ascend_board_exec` | 在板端执行白名单只读诊断 |
+五天共180分钟，周末空白。
 
-调试插件先采事实，再给计划；没有证据的结论只能写 `untested`。
+> 周六我确实没学，周日忘记填了。你会把哪几天算进去？
+
+请DSH和ChatGPT各自计算。先预测答案，再查程序中决定分母的几行。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+
+<!--
+授课提示：先让学生猜一猜36、30、25.7各是怎样算出来的。
+-->
+
+---
+
+## 三个答案，三种不同的假设
+
+- 36分钟。只算了原来五天，漏掉周六的零。
+- 30分钟。六天有记录，周日暂缺。
+- 约25.7分钟。把未填写的周日也当成零。
+
+再想一步，七天全是零和七天全部空白，结果一样吗？
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+
+<!--
+授课提示：让学生给出能发现错误的另一组数据。
+-->
+
+---
+
+## 有了AI，还要学什么？
+
+- 理解变量，才能发现平均线被固定在36。
+- 理解比较运算，才能设计“正好相等”的测试。
+- 理解程序执行环境，才能解释同一份代码为何换台电脑就失败。
+
+先预测结果，再读关键代码，最后设计一组能暴露错误的输入。
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：提醒学生不要在本地冒充板端结果；所有板端结论必须有设备输出。
+授课提示：让学生解释缺失数据为何不能随意填零。
 -->
 
 ---
 
-## DSH读取技能的顺序
+## 边缘计算还要验证什么？
 
-| 优先级 | 位置 | 适用 |
-| --- | --- | --- |
-| 100 | `<仓库>/.dsh/skills` | 本仓库，新克隆即生效 |
-| 200 | `<仓库>/.agents/skills` | 其他 Agent 约定目录 |
-| 之后 | `~/.dsh/skills` | 用户级，跨仓库 |
+开发板上的网页能打开，画面却一直不动。
 
-本仓库已有：
-
-```text
-.dsh/skills/ascend310b-writing/SKILL.md
-.dsh/skills/ascend310b-debug/SKILL.md
-```
+1. 设备列表里能找到正确的摄像头吗？
+2. 取到的是有效图像吗？连续两帧的时间戳变了吗？
+3. 服务是否反复返回同一张缓存图片？
+4. 是否有证据表明模型确实在NPU上运行？
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：项目级优先于用户级，所以仓库里的规则不会被个人旧版本覆盖。
+授课提示：本页是排查思路。课堂绘图没有验证板端设备。
 -->
 
 ---
 
-## 验证昇腾310B技能是否生效
+## 改进一次技能，什么时候能省下时间？
 
-- Skill 只是一份 `SKILL.md`，告诉模型何时调用哪个工具
-- DSH 在**会话启动时**加载，更新后要新建会话
-- 找不到技能时，请助手检查项目副本，保留本地修改并按需同步。
+假设整理方法用去60分钟，每次能节省5分钟。到第12次才抵消投入。
 
-```text
-使用 ascend310b-writing-theory 只读检查附录4。
-调用 ascend310b_writing_audit，root 填当前仓库绝对路径，
-scope 填 appendix。列出本页的问题、行号和核对依据。
-```
+固定模型与权限，换一组没见过的问题，从空白对话开始比较。
 
-<div class="source">教材：`src/appendix/appendix4.md`；脚本：`tools/sync-repo-skills.mjs`</div>
+把人纠错、复验的时间和选错设备的次数一起记下来。
+
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
 
 <!--
-授课提示：查看真实工具调用记录，区分整个附录的统计和附录4的具体问题。
+授课提示：讨论速度更快却更常选错设备是否值得。
 -->
 
 ---
 
-<!-- _class: center -->
+## 下一步，怎样把排查经验变成技能？
 
-## 安全边界
+摄像头重新插拔后编号变了。下次应该记住设备编号，还是记住查找设备的办法？
 
-1. 先看计划，再批准执行
-2. 只修改工作区里的指定文件
-3. 不执行删除、格式化、系统级安装
-4. API Key 不写进代码、文档或 GitHub
-5. 结论必须能从命令输出或文件内容验证
+- 保存设备信息、失败现象和修复后的结果。
+- 把查找步骤整理成Skill，把重复查询做成工具。
+- 用编号变化、设备占用和空帧检查新版本。
+- 比较耗时与误判次数，再决定是否推广。
 
 <div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：用一次"选错工作区"的演示说明为什么要先问路径；不要用真实 Key 做演示。
--->
-
----
-
-<!-- _class: center -->
-
-## 课堂任务与小结
-
-**任务**：用ChatGPT/Codex或DSH完成一次教材审校，并留下测试记录。
-
-- 工作区路径截图
-- 一次 `ascend310b_writing_audit` 的输出
-- 一条失败边界：哪些没有验证、为什么
-- 一句话总结：插件和 Skill 各自解决了什么问题
-
-<div class="source">教材：`src/appendix/appendix4.md` §4–§7</div>
-
-<!--
-授课提示：任务按"测试记录"评分，不按界面截图是否好看评分；未验证项必须明确写出。
+授课提示：引出后续写作插件和调试插件。要求保留失败记录，软件升级后重新验证。
 -->

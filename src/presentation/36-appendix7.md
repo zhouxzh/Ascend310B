@@ -6,16 +6,16 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "附录 7：CANN 升级"
+footer: "附录 7：ROS2 基础"
 ---
 
 <!-- _class: cover -->
 
-# 附录 7：CANN 升级
+# 附录 7：ROS2 基础
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从版本核对到可回退的升级流程
+## 从节点通信到可复核的机器人链路
 
 
 对应教材：`src/appendix/appendix7.md`
@@ -30,12 +30,13 @@ footer: "附录 7：CANN 升级"
 
 ## 本讲目标与路线
 
-- 查清固件、驱动、CANN 的版本层次
-- 使用官方配套查询确认组合
-- 按门禁准备并执行升级
-- 用统一验收与回退清单收尾
+- 理解节点、话题、服务与动作
+- 创建工作空间与功能包
+- 使用命令行、rqt、rviz2 与 bag
+- 说明 ROS2 与 310B 推理的边界
+- 结论必须绑定版本与运行环境。
 
-> 本讲主线：版本层次 → 配套查询 → 门禁 → 升级 → 验收
+> 本讲主线：通信模型 → 工作空间 → 工具 → 设备 → 边界
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
 
@@ -48,20 +49,20 @@ footer: "附录 7：CANN 升级"
 
 # 01
 
-## 版本层次与配套查询
+## 通信模型与工作空间
 ---
 
 <!-- _class: center -->
 
-## 本附录解决的问题
+## 定位、DDS、去中心化发现与教材边界
 
-- 本附录按教程顺序组织两条独立升级路线：
-- 两条路线共用版本采集、安装包校验、回滚材料和验收原则，但硬件、内核、驱动、固件、CANN 包及测试结果不可混用。Atlas 的 HDMI/DRM 未恢复时，升级不算完成。
-- 本附录不是“看到新版本就升级”的建议。若现有案例已经通过了模型转换、ACL 烟测和长稳测试，升级应被视为一次新的变更实验；只有在回归证据完整后，才可以把新环境写入案例的默认配置。
+- ROS2 是一个开源的机器人软件框架，用于把机械结构、嵌入式控制、传感器驱动与上层算法组织成可复用的软件模块。教程把其生态划分为四个部分：
+- 通信（Plumbing）：在节点之间传递消息的中间件，是整个框架的核心实现。
+- 工具（Tools）：launch、调试、可视化、绘图、数据记录与回放等开发工具。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 本附录解决的问题</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 1. 定位、DDS、去中心化发现与教材边界</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -70,15 +71,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 教程路线与已验证组合
+## 工作空间、功能包与构建系统
 
-- 先选择路线，再执行后文的共用准备、专项步骤和统一验收。不要把香橙派的 B309/5.10.0+ 条件与 Atlas 的 7.8.0.5.216/6.6 内核条件拼接。
-- 路线：已验证基线
-- A：香橙派 AI Pro 8T：Ubuntu 22.04.3，20241128，310B4，驱动 23.0，B309，CANN 7.0
+- 教程给出的 ROS2 工作空间结构如下：
+- --packages-select 只构建指定的一个或多个功能包，不处理其他包的依赖关系，适合功能包改动后的快速迭代。
+- package.xml 描述包名、版本、描述、维护者以及构建与运行依赖。下列内容取自教程的 Python 功能包示例：
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 教程路线与已验证组合</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 2. 工作空间、功能包与构建系统</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -87,15 +88,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 软件栈中的版本层次
+## 节点、通信模型、接口与计算图
 
-- 目标硬件的配套页面列出该驱动、固件和 CANN 组合；
-- 当前操作系统、架构和 Python 环境满足安装要求；
-- 代表性模型或 API 在板端通过了运行时和任务级验证。
+- 话题（Topic）把使用同名、同类型消息的节点关联起来，构成通信的基础。话题的发布方与订阅方是多对多关系，适合持续更新、逻辑处理较少的数据传输场景，例如传感器数据流。
+- 这个例子也说明了接口的排障意义。话题名相同但消息类型不同，两个节点不会成功通信；反过来，只要接口类型一致，发布方与订阅方可以用不同编程语言实现。
+- 把运行中的节点、话题、服务、动作与参数作为整体观察，就得到系统的计算图。计算图是排障的主要视角：
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 软件栈中的版本层次</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 3. 节点、通信模型、接口与计算图</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -104,14 +105,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 官方配套查询的使用方法
+## 命令行工具
 
-- 本节聚焦：官方配套查询的使用方法 的输入、操作与证据边界。
-- 先把输入、版本与命令固定下来，再判断结果是否可复现。
+- 服务列表与类型查询用于确认服务端点是否存在、接口是否符合预期。list 输出运行中的服务，find 按服务类型查找，type 输出指定服务使用的接口类型。
+- ros2 service call 向服务发送请求，参数为服务名、接口类型与请求内容。教程用海龟仿真器的 /spawn 服务演示了这种调用方式，请求字段采用 YAML 形式的字典。
+- dump 把节点参数写入文件，load 从文件把参数加载到节点。这一对命令常用于保存可复现的实验配置，把当前参数集作为记录的一部分留存。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 官方配套查询的使用方法</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 4. 命令行工具</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -120,15 +122,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 升级前的准备与门禁
+## rqt、rviz2 与 ros2 bag
 
-- 升级前写下以下信息，并把它们与本次报告绑定：
-- 以下命令只读，不会修改系统；应在板端目标环境中执行：
-- 至少保存：当前版本输出、安装包文件名和摘要、CANN 安装配置、服务启动参数、模型清单、环境变量、测试输入、原始日志和回滚顺序。模型、用户数据和个人信息不要复制到公开报告。
+- 两种方式都可以启动 rqt。rqt 是基于 Qt 的图形界面框架，以插件形式提供节点图、话题监视、图像查看与 TF 树等工具。启动后通过 plugins 菜单添加所需插件。
+- 教程列出的四个常用插件与用途：
+- rviz2 是 ROS2 的数据可视化工具，用于把抽象数据以图形方式呈现。教程中的典型用法包括：
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 升级前的准备与门禁</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 5. rqt、rviz2 与 ros2 bag</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -139,20 +141,20 @@ footer: "附录 7：CANN 升级"
 
 # 02
 
-## 升级、验收与回退
+## 设备、多机与 310B 边界
 ---
 
 <!-- _class: center -->
 
-## 共用安装与升级操作
+## TF2 坐标变换与 URDF
 
-- 覆盖升级是指现有驱动和固件仍在系统中，准备换到新的配套版本。官方升级指南要求同时升级时遵循：
-- 先升级固件，再升级驱动，最后升级 CANN 软件。
-- 驱动和固件已经在配套状态时，可以单独升级 CANN。对 .run 包，常见的检查顺序是“增加执行权限—校验安装包—升级”：
+- 移动机器人上的传感器与执行器分布在不同位置，测量数据必须转换到统一坐标系才能组合使用。TF2 提供管理坐标系相对关系与查询变换的工具。
+- 两个坐标系相对位置固定时使用静态变换，例如雷达与 base_link 之间的安装位置。教程给出的命令行用法：
+- 子主题：7.1 TF2 的作用
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 共用安装与升级操作</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 7. TF2 坐标变换与 URDF</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -161,15 +163,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 升级后的统一验收顺序
+## 相机、雷达、IMU 与串口底盘接口
 
-- 升级验收分成五个门，不应把一个门的通过写成全链路通过。
-- 记录设备数量、型号、驱动显示的版本和异常日志。Health: Alarm 只能作为诊断背景；是否阻断升级要由设备缺失、驱动加载失败、复位循环或可复现的任务错误决定。
-- 对于支持该工具的 310B 驱动包，可进一步读取设备侧系统版本。命令的实际路径和参数应以当前驱动版本的升级指南为准：
+- 本节整理厂商教程中出现的话题与接口。这些接口属于 WHEELTEC 平台的 documented 配置，本教材没有在昇腾 310B 上运行过这些节点。
+- 电池电压、超声波与自动回充的其余话题在文档中以功能描述出现而未给出完整话题名，使用时以 ros2 topic list 的实际输出为准。
+- 雷达驱动的统一输出接口是 sensor_msgs/msg/LaserScan。厂商教程给出的确认流程是：先启动雷达，再读取话题，最后用 rviz2 可视化。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 升级后的统一验收顺序</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 8. 相机、雷达、IMU 与串口底盘接口</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -178,15 +180,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 回退与故障处理
+## 多机通信与 ROS_DOMAIN_ID
 
-- 子主题：回退原则
-- 子主题：失败时的最小记录
-- 本节聚焦：回退与故障处理 的输入、操作与证据边界。
+- 修改域号或网络配置后，先停止再启动 daemon 可以避免旧发现信息残留。daemon 只服务于命令行工具的查询，不参与节点之间的业务通信。
+- 多机通信通常要求主机与机器人在同一子网，且网络允许组播。跨网段、NAT、禁用组播的无线网络都会影响发现过程。
+- ip addr 查看本机地址与子网掩码，ip route 查看路由，ping 确认基础可达性。三者的组合可以判断两台机器是否真正处于同一网段，而不只是“看起来在同一个网络里”。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 回退与故障处理</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 10. 多机通信与 ROS_DOMAIN_ID</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -195,15 +197,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 面向本仓库案例的升级清单
+## ROS2 与 310B 推理集成（proposed）
 
-- 变更前：固定板卡、SoC、CANN/HDK 组合和 Python 环境
-- 资产前：保存 ONNX/OM 清单、输入合同和旧报告
-- 设备层：固件、驱动升级并重启，确认 npu-smi
+- 集成目标可以用一条数据流概括：
+- 以下每一条都是未验证前提，必须在板端逐项确认：
+- 板端系统发行版与所选 ROS2 发行版的官方支持列表匹配，且 Python 版本与运行时依赖不冲突。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 面向本仓库案例的升级清单</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 12. ROS2 与 310B 推理集成（proposed）</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -212,14 +214,15 @@ footer: "附录 7：CANN 升级"
 
 <!-- _class: center -->
 
-## 版本记录模板
+## 课堂练习与验收标准
 
-- 本节聚焦：版本记录模板 的输入、操作与证据边界。
-- 先把输入、版本与命令固定下来，再判断结果是否可复现。
+- 话题通信：实现发布方与订阅方节点，用 ros2 run 分别启动，用 ros2 topic echo 观察消息内容，并记录 ros2 topic info 的发布方与订阅方数量。
+- 服务与动作：用海龟仿真器练习 ros2 service call 与 ros2 action send_goal，说明两者在调用形式与反馈方式上的差别。
+- 参数：读取并修改一个节点的参数，用 ros2 param dump 保存参数文件，再用 ros2 param load 恢复，比较前后状态。
 
 > 本页结论要能回到教材原文、命令输出或板端记录。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 版本记录模板</div>
+<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 13. 课堂练习与验收标准</div>
 
 <!--
 授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
@@ -230,12 +233,13 @@ footer: "附录 7：CANN 升级"
 
 ## 本章小结
 
-- 升级顺序不能颠倒
-- 官方配套表是依据，实际板卡是证据
-- 回退方案必须在升级前准备好
+- ROS2 的通信模型决定系统结构
+- 工作空间与包是构建的最小单位
+- 310B 推理集成仍属 proposed 边界
+- 先证明通信与工具链，再讨论 310B 集成。
 - 未验证项必须标为 untested 或 blocked。
 
-> 下一讲：回到案例，按新版本重新验证关键链路。
+> 下一讲：进入工具箱与 FAQ。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
 

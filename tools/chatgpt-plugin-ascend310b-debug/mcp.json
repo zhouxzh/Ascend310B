@@ -6,7 +6,7 @@
       "command": "node",
       "args": ["${PLUGIN_ROOT}/mcp/server.js", "stdio"],
       "cwd": "${PLUGIN_ROOT}",
-      "env_vars": ["ASCEND310B_CONFIG"]
+      "env_vars": ["ASCEND310B_CONFIG", "ASCEND310B_SSH_PASSWORD", "ASCEND310B_SERIAL_PASSWORD", "ASCEND310B_SUDO_PASSWORD"]
     }
   }
 }

@@ -5,7 +5,7 @@ DSH写作套件由[`dsh-writing-suite`](https://github.com/zhouxzh/dsh-writing-s
 本仓库的[教程写作技能](dsh-tutorial-writing/README.md)提供 DSH 项目入口，并与 ChatGPT/Codex 插件共用教程工作流。
 
 ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
-[`ascend310b-debug`](chatgpt-plugin-ascend310b-debug/README.md) 提供 15 个昇腾310B调试技能和 5 个只读工具。[`ascend310b-writing-suite`](chatgpt-plugin-ascend310b-writing/README.md)提供昇腾310B教材与技术文档审校、图表规范和DOT绘图。
+[`ascend310b-debug`](chatgpt-plugin-ascend310b-debug/README.md) 提供 15 个昇腾310B调试技能、5 个只读工具，本机 stdio 另提供 12 个受控工具。执行受控操作必须通过 MCP 表单确认。[`ascend310b-writing-suite`](chatgpt-plugin-ascend310b-writing/README.md)提供昇腾310B教材与技术文档审校、图表规范和DOT绘图。
 
 | 插件 | 可见名称 | 用途 | 源码与安装说明 | 审核记录 |
 | --- | --- | --- | --- | --- |

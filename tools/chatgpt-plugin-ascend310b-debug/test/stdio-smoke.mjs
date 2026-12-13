@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
-const configPath = join(root, 'test', 'nonexistent-offline-config.json');
+const configPath = join(root, 'test', '..', 'config.example.json');
 
 const child = spawn(process.execPath, ['mcp/server.js', 'stdio'], {
 	cwd: root,
@@ -54,8 +54,22 @@ try {
 	send({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
 	const listed = await waitFor(2);
 	assert.deepEqual(listed.result.tools.map((tool) => tool.name), [
-		'ascend_probe', 'ascend_check', 'ascend_debug_plan', 'ascend_sample_index', 'ascend_board_exec'
+		'ascend_probe', 'ascend_check', 'ascend_debug_plan', 'ascend_sample_index', 'ascend_board_exec',
+		'ascend_ssh_key_setup', 'ascend_discover', 'ascend_serial_probe', 'ascend_serial_exec',
+		'ascend_camera_capture', 'ascend_microphone_record', 'ascend_speaker_test', 'ascend_play_recording',
+		'ascend_board_run', 'ascend_apt_install', 'ascend_model_download', 'ascend_ui_capture'
 	]);
+	for (const tool of listed.result.tools.slice(5)) {
+		assert.equal(tool.annotations.readOnlyHint, false);
+		assert.ok(tool.inputSchema.properties.previewId);
+		assert.ok(!tool.inputSchema.properties.allowPrivileged);
+	}
+	send({jsonrpc:'2.0', id:10, method:'tools/call', params:{name:'ascend_board_run',arguments:{command:'python sample.py'}}});
+	const preview = (await waitFor(10)).result.structuredContent;
+	assert.equal(preview.executed, false);
+	assert.ok(preview.previewId);
+	send({jsonrpc:'2.0', id:11, method:'tools/call', params:{name:'ascend_board_run',arguments:{command:'python changed.py',previewId:preview.previewId,dryRun:false,allowStateChange:true}}});
+	assert.equal((await waitFor(11)).result.isError, true);
 	const block = (key, body) => '===ASCEND310B_BEGIN:' + key + '===\n' + body + '\n===ASCEND310B_END:' + key + '===\n';
 	const env = block('ascend_env', ['present=true','name=ascend','cann_active=true','version=3.9.25','abi=cpython-39-aarch64-linux-gnu','policy_isolated=true','acl=ok','aclruntime=ok','packages=numpy:true','imports=numpy:ok'].join('\n'));
 	const base = block('npu_smi', '310B4 Health: OK Driver Version: 24.1') + block('cann_version', 'Version=8.0.RC3');

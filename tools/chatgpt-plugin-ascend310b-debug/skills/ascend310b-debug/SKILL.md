@@ -17,7 +17,7 @@ description: 昇腾310B专用。对 310B1/310B4 进行只读环境探测、离�
 2. SoC 不在范围内时，停止套用本工作流，明确标记 `out-of-scope`。
 3. 然后调用 `ascend_check`，区分缺少事实、观察到的 ACL 导入失败和仍未完成端到端验证的组合。
 4. 使用 `ascend_debug_plan` 将症状映射到最早的失败层，遵守每一层的停止条件。
-5. 需要补充事实时，仅用 `ascend_board_exec` 执行一条白名单内的只读命令；不要尝试通过该插件调用任意 shell、sudo、下载、ATC、重启或设备复位。
+5. 需要补充事实时，仅用 `ascend_board_exec` 执行一条白名单内的只读命令；需要执行板端任务时，按下方操作边界办理。
 6. 在建议修改代码或命令前，先用 `ascend_sample_index` 找到相关教材样例。
 
 ## 证据纪律
@@ -30,13 +30,16 @@ description: 昇腾310B专用。对 310B1/310B4 进行只读环境探测、离�
 
 ## 边界
 
-此插件不会改变开发板状态。需要 ATC、安装依赖、下载模型、摄像头/音频测试、串口登录或部署时，说明该能力不在当前 ChatGPT MCP 的范围内，并交由受审计的本地开发流程执行。
+本机 stdio 另有 12 个受控工具。发现与接入使用 ascend_discover、ascend_serial_probe、ascend_serial_exec、ascend_ssh_key_setup。采集与回放使用 ascend_camera_capture、ascend_microphone_record、ascend_speaker_test、ascend_play_recording。任务和文件使用 ascend_board_run、ascend_apt_install、ascend_model_download、ascend_ui_capture。HTTP 仅开放原有 5 个只读工具。
+
+每次先预览，向用户说明目标、参数、工作目录和影响。等待明确确认后，才用原参数和 previewId、dryRun=false、allowStateChange=true 提交一次。参数变化或过期须重新预览。不得自批、传密码、扩大范围、修改驱动或固件。预览不是执行结果，执行成功不代表 NPU 推理通过。
+
+实际执行须由用户在 MCP 表单中确认。客户端不支持表单时停在预览，不得改用其他通道绕过确认。
 
 ## 受控依赖例外
 
 用户明确授权进行 COCO 评测时，允许通过受审计的本地开发流程向目标板的
-`ascend` 环境安装 `pycocotools`。这是评测依赖例外，不改变本插件只读的
-MCP 工具边界，也不代表允许安装其他包或修改 CANN。
+`ascend` 环境安装 `pycocotools`。这是评测依赖例外，也不代表允许安装其他包或修改 CANN。
 
 - 只安装到用户的 `ascend` conda 环境；禁止 `pip install --user`，禁止写入
   `base`，禁止替换 Python、CANN、驱动或固件。

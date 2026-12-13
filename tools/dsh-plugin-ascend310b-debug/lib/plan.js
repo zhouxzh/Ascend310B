@@ -15,6 +15,7 @@
  */
 
 import { atcArtifactContract } from './compat.js';
+import { matchesAclImport } from './acl-symptom.js';
 import { AREAS, ENTRIES, GATE_ORDER, PROBE_BUCKETS, VERSION_PREDICATES } from './knowledge.js';
 
 /**
@@ -38,7 +39,8 @@ export function matchEntries(request = {}) {
 		let score = area !== null ? 1 : 0;
 		const hits = [];
 		for (const pattern of entry.symptoms) {
-			if (symptom !== '' && symptom.includes(pattern.toLowerCase())) {
+			if (symptom !== '' && (entry.id === 'acl-import-failed'
+				? matchesAclImport(symptom, pattern) : symptom.includes(pattern.toLowerCase()))) {
 				score += 3;
 				hits.push(pattern);
 			}

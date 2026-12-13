@@ -1,3 +1,7 @@
+import { matchesAclImport } from './shared/acl-symptom.js';
+import { ENTRIES } from './shared/knowledge.js';
+
+const aclSymptoms = ENTRIES.find(entry => entry.id === 'acl-import-failed').symptoms;
 const LAYERS = Object.freeze({
 	device: ['运行 `npu-smi info`、检查 `/dev/davinci*` 和内核模块。', '设备节点或 npu-smi 缺失时停止，不进入模型、精度或性能层。'],
 	cann: ['确认启动进程实际加载的 CANN、驱动、Python 与 `acl` 路径。', '缺少 acl 或环境未激活时记录 observed-fail，不添加 CPU 回退。'],
@@ -10,8 +14,9 @@ const LAYERS = Object.freeze({
 
 function classify(symptom) {
 	const text = String(symptom ?? '').toLowerCase();
+	if (aclSymptoms.some(pattern => matchesAclImport(text, pattern))) return 'cann';
 	if (/(davinci|npu-smi|device|设备节点|err_ret)/u.test(text)) return 'device';
-	if (/(import acl|no module named acl|cann|atc --version|undefined symbol)/u.test(text)) return 'cann';
+	if (/(cann|atc --version|undefined symbol)/u.test(text)) return 'cann';
 	if (/(atc|ez\d+|onnx|转换)/u.test(text)) return 'conversion';
 	if (/(\.om|load|加载|exit 139|segmentation)/u.test(text)) return 'load';
 	if (/(shape|dtype|输入|输出|数值|结果全错)/u.test(text)) return 'contract';

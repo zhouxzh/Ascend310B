@@ -2602,7 +2602,8 @@ export function apply(ctx, config) {
 				const docs = repoRoot === null
 					? []
 					: [
-							'src/appendix/appendix7.md',
+							...['src/appendix/appendix9.md', 'src/appendix/appendix7.md'].filter(path =>
+								/^title:\s*["']?附录\s*\d+：CANN\s*升级/m.test(readText(join(repoRoot, path)) ?? '')),
 							'samples/chapter5/docs/01-board-validation-record-20261016.md',
 							'samples/case8/docs/05-known-issues-and-version-compatibility.md'
 						].map((relative) => ({ path: relative, exists: existsSync(join(repoRoot, relative)) }));

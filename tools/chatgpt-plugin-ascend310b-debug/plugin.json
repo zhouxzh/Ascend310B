@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ascend310b-debug",
-  "version": "0.2.0",
-  "description": "昇腾310B1/310B4 的证据驱动调试工作流和只读 MCP 工具。",
+  "version": "0.3.1",
+  "description": "昇腾310B1/310B4 的本机调试、只读诊断和经确认的板端任务。",
   "license": "CC0-1.0",
   "keywords": ["ascend", "ascend310b", "debugging", "mcp"],
   "extensions": {
@@ -11,10 +11,10 @@
       "onboardingSkill": "./skills/ascend310b-debug/SKILL.md",
       "interface": {
         "displayName": "昇腾310B 调试",
-        "shortDescription": "面向 310B 的证据驱动只读诊断",
-        "longDescription": "通过受限 MCP 工具探测 Ascend 310B1/310B4 环境、生成分层调试计划并执行白名单只读检查。",
+        "shortDescription": "昇腾310B环境诊断与受控调试",
+        "longDescription": "本机提供17个工具，支持环境探测、串口、外设和板端任务。先预览，再逐次确认。",
         "category": "Developer Tools",
-        "capabilities": ["Read"],
+        "capabilities": ["Read", "Write"],
         "defaultPrompt": [
           "使用昇腾310B 调试插件探测目标板并给出证据分层结论。",
           "使用昇腾310B 调试插件分析这段 ACL 或 CANN 错误日志。"

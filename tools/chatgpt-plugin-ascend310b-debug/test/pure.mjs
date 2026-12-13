@@ -6,6 +6,12 @@ import { buildDebugPlan } from '../lib/plan.js';
 import { parseProbe } from '../lib/probe.js';
 import { validateReadOnlyCommand } from '../lib/safety.js';
 
+for (const symptom of ["ModuleNotFoundError: No module named 'acl'", 'No module named "acl"', 'No module named acl']) {
+	assert.equal(buildDebugPlan(symptom).area, 'cann');
+}
+for (const symptom of ['No module named aclruntime', 'import aclruntime', "No module named 'numpy'"]) {
+	assert.notEqual(buildDebugPlan(symptom).area, 'cann');
+}
 const config = normalizeConfig({
 	repoRoot: 'D:/Github/Ascend310',
 	defaultTarget: 'board-8t',

@@ -1,2 +1,5 @@
 node_modules/
 config.local.json
+!lib/data/
+lib/data/*
+!lib/data/case-dependencies.json

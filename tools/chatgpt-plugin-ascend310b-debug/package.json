@@ -1,13 +1,13 @@
 {
   "name": "chatgpt-plugin-ascend310b-debug",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
   "description": "ChatGPT MCP plugin for evidence-driven Ascend 310B1/310B4 diagnostics.",
   "type": "module",
   "main": "mcp/server.js",
   "scripts": {
     "start": "node mcp/server.js",
-    "test": "node test/pure.mjs && node test/stdio-smoke.mjs",
+    "test": "node test/pure.mjs && node test/actions.mjs && node test/stdio-smoke.mjs",
     "check": "node --check mcp/server.js && node --check lib/config.js && node --check lib/probe.js"
   },
   "dependencies": {

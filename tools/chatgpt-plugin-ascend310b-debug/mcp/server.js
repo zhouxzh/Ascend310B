@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:http';
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -11,6 +12,8 @@ import { parseProbe, probeScript, renderProbeReport } from '../lib/probe.js';
 import { validateReadOnlyCommand } from '../lib/safety.js';
 import { searchSamples } from '../lib/samples.js';
 import { runSshScript } from '../lib/transport.js';
+
+import { registerActions, withIdentity } from '../lib/actions.js';
 
 const MCP_PATH = '/mcp';
 const DEFAULT_PORT = 8787;
@@ -41,7 +44,7 @@ async function probe(config, { target: selectedTarget, case: caseId = null, rawT
 		return { ok: true, source: 'rawText', target: null, ...parsed, text: renderProbeReport(parsed) };
 	}
 	const target = resolveTarget(config ?? loadConfig(), selectedTarget);
-	const transport = await runSshScript(target, probeScript(caseId), timeoutMs ?? 60000);
+	const transport = await runSshScript(withIdentity(target), probeScript(caseId), timeoutMs ?? 60000);
 	const parsed = parseProbe(transport.stdout, caseId);
 	return {
 		ok: transport.ok,
@@ -80,12 +83,12 @@ function checkResult(result) {
 	};
 }
 
-export function createMcpServer(config) {
+export function createMcpServer(config, local = false) {
 	const server = new McpServer(
-		{ name: 'ascend310b-debug', version: '0.2.0' },
+		{ name: 'ascend310b-debug', version: '0.3.1' },
 		{
 			instructions:
-				'仅适用于 Ascend 310B1/310B4。先调用 ascend_probe，再按 ascend_debug_plan 分层定位。所有结论标记 documented、inferred、observed-pass、observed-fail 或 untested；不以文档遗漏认定 unsupported。服务只暴露只读工具。'
+				'仅适用于 Ascend 310B1/310B4。先调用 ascend_probe，再按 ascend_debug_plan 分层定位。所有结论标记 documented、inferred、observed-pass、observed-fail 或 untested；不以文档遗漏认定 unsupported。' + (local ? '操作前先预览，向用户展示目标和参数，等明确确认后才提交原参数和一次性凭据。' : 'HTTP 仅提供只读工具。')
 		}
 	);
 
@@ -183,7 +186,7 @@ export function createMcpServer(config) {
 				const validation = validateReadOnlyCommand(args.command);
 				if (!validation.ok) return toResult({ ok: false, allowed: false, reason: validation.reason, text: `命令被拒绝：${validation.reason}` });
 				const target = resolveTarget(config ?? loadConfig(), args.target);
-				const transport = await runSshScript(target, `set -u\n${args.command}\n`, args.timeoutMs ?? 60000);
+				const transport = await runSshScript(withIdentity(target), `set -u\n${args.command}\n`, args.timeoutMs ?? 60000);
 				return toResult({
 					ok: transport.ok,
 					allowed: true,
@@ -201,6 +204,7 @@ export function createMcpServer(config) {
 		}
 	);
 
+	if (local) registerActions(server, config, toResult, toError);
 	return server;
 }
 
@@ -214,7 +218,7 @@ function closeQuietly(value) {
 }
 
 async function startStdioServer() {
-	const server = createMcpServer(null);
+	const server = createMcpServer(null, true);
 	const transport = new StdioServerTransport();
 	await server.connect(transport);
 }
@@ -252,14 +256,10 @@ httpServer.listen(port, host, () => {
 	});
 }
 
-if (process.argv[2] === 'stdio') {
-	startStdioServer().catch((error) => {
-		console.error(`MCP stdio server failed: ${String(error?.message ?? error)}`);
-		process.exitCode = 1;
-	});
-} else {
-	startHttpServer().catch((error) => {
-		console.error(`MCP HTTP server failed: ${String(error?.message ?? error)}`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	const run = process.argv[2] === 'stdio' ? startStdioServer : startHttpServer;
+	run().catch(error => {
+		console.error('MCP server failed:', error);
 		process.exitCode = 1;
 	});
 }

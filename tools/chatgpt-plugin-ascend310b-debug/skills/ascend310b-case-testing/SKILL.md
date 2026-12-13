@@ -1,6 +1,6 @@
 ---
 name: ascend310b-case-testing
-description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检查发布复现记录。面向 310B1/310B4 的只读诊断。
+description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检查发布复现记录。面向 310B1/310B4。
 ---
 
 # 昇腾310B案例复现测试
@@ -13,4 +13,4 @@ description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检
 
 ## 交付记录
 
-按型号和档位分别写明证据来源、首个异常、缺失项及下一步。实测标记 `observed-pass` 或 `observed-fail`，推断标记 `inferred`，缺证据标记 `untested`。只读工具不执行安装、采集、部署或模型推理。
+按型号和档位分别写明证据来源、首个异常、缺失项及下一步。实测标记 `observed-pass` 或 `observed-fail`，推断标记 `inferred`，缺证据标记 `untested`。本机受控操作先预览并向用户说明目标和影响。取得明确确认后，用原参数及一次性 previewId 执行。HTTP 仅限只读。

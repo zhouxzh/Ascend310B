@@ -13,7 +13,7 @@
  *    bounded smoke test, not a categorical denial.
  *
  * Source of the pairings: repository route table and CANN/HDK relationship
- * table in `src/appendix/appendix7.md`, plus the recorded case8/case9 reports.
+ * table in `src/appendix/README.md（CANN 升级）`, plus the recorded case8/case9 reports.
  *
  * @module dsh-plugin-ascend310b-debug/compat
  */
@@ -136,7 +136,7 @@ export const OBSERVED_STACKS = Object.freeze([
 		cann: '8.0',
 		status: EVIDENCE.OBSERVED_PASS,
 		note: '路线 A 在 CANN 7.0 升级到 8.0 后记录了 ACL、最小 VENC、OM、CANN VENC、case8 WebRTC 与回归。',
-		source: 'src/appendix/appendix7.md 路线 A 表；samples/chapter5/docs/01-board-validation-record-20261016.md'
+		source: 'src/appendix/README.md（CANN 升级） 路线 A 表；samples/chapter5/docs/01-board-validation-record-20261016.md'
 	},
 	{
 		id: 'orangepi-aipro-cann7-baseline',
@@ -189,7 +189,7 @@ export const OBSERVED_STACKS = Object.freeze([
 		cann: '9.2.0-beta.2',
 		status: EVIDENCE.OBSERVED_PASS,
 		note: '该组合记录了 ACL、OM、摄像头、CANN VENC、WebRTC 与回归通过；HDMI/DRM 恢复是升级完成条件。',
-		source: 'src/appendix/appendix7.md 路线 B；samples/case8/docs/05-known-issues-and-version-compatibility.md'
+		source: 'src/appendix/README.md（CANN 升级） 路线 B；samples/case8/docs/05-known-issues-and-version-compatibility.md'
 	},
 	{
 		id: 'atlas-310b-npu-smi-25.5',

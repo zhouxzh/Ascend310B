@@ -17,7 +17,8 @@ function normalizeTarget(value) {
 	const id = nonEmptyString(value.id, 'target.id');
 	if (!SAFE_TARGET_ID.test(id)) throw new Error(`target.id 不安全：${id}`);
 	const host = nonEmptyString(value.host, `target ${id}.host`);
-	if (!SAFE_HOST.test(host)) throw new Error(`target ${id}.host 含有不允许的字符。`);
+	if (id === 'local' || /^(localhost\.?|127\..*|0\.0\.0\.0)$/i.test(host)) throw new Error('不允许使用本机作为目标板。');
+	if (host.startsWith('-') || !SAFE_HOST.test(host)) throw new Error(`target ${id}.host 含有不允许的字符。`);
 	const user = nonEmptyString(value.user, `target ${id}.user`);
 	if (user !== 'HwHiAiUser') throw new Error(`target ${id}.user 必须是 HwHiAiUser。`);
 	const workdir = nonEmptyString(value.workdir, `target ${id}.workdir`).replace(/\/+$/u, '');
@@ -31,14 +32,20 @@ function normalizeTarget(value) {
 
 export function normalizeConfig(value) {
 	if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('配置根节点必须是对象。');
-	if (!Array.isArray(value.targets) || value.targets.length === 0) throw new Error('配置必须包含至少一个 SSH target。');
+	if (!Array.isArray(value.targets) || (!value.targets.length && !value.serialPort && !value.discoveryCidrs?.length)) throw new Error('配置必须包含至少一个 SSH target。');
 	const targets = value.targets.map(normalizeTarget);
 	const ids = new Set(targets.map((target) => target.id));
 	if (ids.size !== targets.length) throw new Error('target.id 不能重复。');
 	const defaultTarget = value.defaultTarget === undefined ? null : nonEmptyString(value.defaultTarget, 'defaultTarget');
 	if (defaultTarget !== null && !ids.has(defaultTarget)) throw new Error(`defaultTarget 未出现在 targets 中：${defaultTarget}`);
 	const repoRoot = value.repoRoot === undefined ? null : nonEmptyString(value.repoRoot, 'repoRoot');
-	return Object.freeze({ repoRoot, defaultTarget, targets });
+	const serialPort = value.serialPort == null ? null : nonEmptyString(value.serialPort, 'serialPort');
+	if (serialPort && !/^(?:COM[1-9]\d*|\/dev\/(?:tty[A-Za-z0-9._-]+))$/i.test(serialPort)) throw new Error('必须指定单一串口。');
+	const discoveryCidrs = value.discoveryCidrs ?? [];
+	if (!Array.isArray(discoveryCidrs) || discoveryCidrs.some(c => typeof c !== 'string' || !/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+\/(?:2[4-9]|30)$/.test(c))) throw new Error('请配置获准的私有实验网段（/24 至 /30）。');
+	const credentialTarget = value.credentialTarget ?? null;
+	if (credentialTarget !== null && !ids.has(credentialTarget)) throw new Error('credentialTarget 未配置。');
+	return Object.freeze({ repoRoot, defaultTarget, targets, serialPort, discoveryCidrs, credentialTarget });
 }
 
 export function defaultConfigPath() {
@@ -59,6 +66,7 @@ export function loadConfig(path = process.env.ASCEND310B_CONFIG ?? defaultConfig
 }
 
 export function resolveTarget(config, selected = undefined) {
+	if (!config.targets.length) throw new Error("请先配置 SSH 目标。");
 	const selector = typeof selected === 'string' && selected.trim() !== '' ? selected.trim() : config.defaultTarget;
 	if (selector !== null && selector !== undefined) {
 		const target = config.targets.find((candidate) => candidate.id === selector);

@@ -12,6 +12,7 @@ export function runSshScript(target, script, timeoutMs = 60000) {
 			'ssh',
 			[
 				'-o', 'BatchMode=yes',
+				...(target.identityFile ? ['-i', target.identityFile] : []),
 				'-o', `ConnectTimeout=${Math.max(1, Math.ceil(timeout / 1000))}`,
 				'-p', String(target.port),
 				`${target.user}@${target.host}`,

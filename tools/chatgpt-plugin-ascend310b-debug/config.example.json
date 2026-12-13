@@ -1,5 +1,8 @@
 {
   "repoRoot": "D:\\Github\\Ascend310",
+  "serialPort": null,
+  "discoveryCidrs": [],
+  "credentialTarget": null,
   "defaultTarget": "board-8t",
   "targets": [
     {

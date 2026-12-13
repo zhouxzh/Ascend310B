@@ -10,6 +10,12 @@ import { parseProbeOutput } from '../lib/probe.js';
 import { PROBE_20T_CANN80, PROBE_8T_CANN80 } from './fixtures.mjs';
 
 const failures = [];
+for (const symptom of ["ModuleNotFoundError: No module named 'acl'", 'No module named "acl"', 'No module named acl']) {
+	if (buildPlan({ symptom }).gate !== 'cann') failures.push(symptom);
+}
+for (const symptom of ['No module named aclruntime', 'import aclruntime', "No module named 'numpy'"]) {
+	if (matchEntries({ symptom }).some(entry => entry.id === 'acl-import-failed')) failures.push(symptom);
+}
 const check = (condition, message) => {
 	if (!condition) failures.push(message);
 };

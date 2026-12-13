@@ -217,7 +217,7 @@ export const ENTRIES = Object.freeze([
 			"python -c 'import acl; print(\"acl: ok\")'",
 			'npu-smi info'
 		],
-		references: ['src/appendix/appendix7.md', 'samples/chapter4/README.md']
+		references: ['src/appendix/README.md', 'samples/chapter4/README.md']
 	},
 	{
 		id: 'atc-failure',
@@ -240,7 +240,7 @@ export const ENTRIES = Object.freeze([
 			'atc --framework=5 --model=<model.onnx> --output=<model>_<tier>_cann<cannMajorMinor> --soc_version=Ascend310B4 --input_shape=<name:1,3,H,W>'
 		],
 		versionPredicates: ['cann-at-least-8.3'],
-		references: ['src/book/chapter2.md', 'src/appendix/appendix7.md', 'samples/case2/scripts/convert_onnx_to_om.py']
+		references: ['src/book/chapter2.md', 'src/appendix/README.md', 'samples/case2/scripts/convert_onnx_to_om.py']
 	},
 	{
 		id: 'om-load-failure',
@@ -277,7 +277,7 @@ export const ENTRIES = Object.freeze([
 			{ probe: 'device', do: '仅在仓库已记录的 Ascend 310B4 / 8T 板况上，把 Alarm 记录为背景；其他 SKU 或新板不要套用该结论。', stop: '只有在设备缺失、加载失败或复位循环时才阻断。' }
 		],
 		commands: ['npu-smi info', 'ls -l /dev/davinci* /dev/devmm* 2>/dev/null', 'lsmod | grep -E "drv|ascend|hisi"', 'dmesg -T | tail -n 120'],
-		references: ['src/appendix/appendix7.md', 'AGENTS.md']
+		references: ['src/appendix/README.md', 'AGENTS.md']
 	},
 	{
 		id: 'health-alarm',
@@ -403,7 +403,7 @@ export const ENTRIES = Object.freeze([
 			'cat /var/davinci/driver/version.info 2>/dev/null || true'
 		],
 		versionPredicates: ['cann-at-least-9', 'cann-9.2-atlas-route'],
-		references: ['src/appendix/appendix7.md']
+		references: ['src/appendix/README.md']
 	},
 	{
 		id: 'memory-growth',

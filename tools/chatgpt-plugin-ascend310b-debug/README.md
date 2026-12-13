@@ -2,9 +2,9 @@
 
 这是独立于 `tools/dsh-plugin-ascend310b-debug/` 的 ChatGPT 插件实现。它通过本地 stdio MCP 将受限的昇腾310B 调试能力提供给 ChatGPT 和 Codex，不加载 DSH、Cordis 或 DSH 前端。
 
-提供与 DSH 同名的 15 个昇腾310B专用技能，执行范围限于下表的 5 个工具。离线传入非空 `rawText` 无需 SSH 配置。用 `case1` 至 `case9` 选择案例，`all` 核对全部登记依赖，默认只检查核心依赖。只读探测不创建 MindSpore 设备上下文，缺少该证据时需要补充记录。
+提供与 DSH 同名的 15 个昇腾310B专用技能，本机 stdio 提供 17 个工具，HTTP 仅提供 5 个只读工具。离线传入非空 `rawText` 无需 SSH 配置。用 `case1` 至 `case9` 选择案例，`all` 核对全部登记依赖，默认只检查核心依赖。只读探测不创建 MindSpore 设备上下文，缺少该证据时需要补充记录。
 
-初版只开放只读工具：
+## 两种入口共有的只读工具
 
 | MCP 工具 | 作用 |
 | --- | --- |
@@ -14,12 +14,21 @@
 | `ascend_sample_index` | 检索本仓库中相关的教材样例入口 |
 | `ascend_board_exec` | 通过 SSH 执行一条白名单内的只读诊断命令 |
 
-它不会暴露任意 shell、ATC、下载、apt 安装、摄像头/音频写入、串口登录或 NPU reset 等状态变更能力。这些能力继续由原 DSH 插件承担，直到具备 OAuth、审计日志和逐次人工授权的 ChatGPT 写操作方案。
+## 本机受控操作
 
-COCO mAP 评测是一个受控例外：用户明确授权后，可由本地受审计流程在
-`ascend` 环境固定安装 `pycocotools`。安装不得使用 `--user`，不得写入
-`base`，不得改动 CANN、驱动或固件；安装前后需记录 Python 路径、包版本、
-导入路径和对应 8T/20T 板卡证据。插件本身仍只提供只读 MCP 工具。
+0.3.1 的 stdio 入口另有 12 个工具，复用 DSH 的执行代码。HTTP 入口不注册这 12 项。工具名称一致不代表界面、权限或所有参数一致。
+
+- 接入设备用 `ascend_discover`、`ascend_serial_probe`、`ascend_serial_exec`、`ascend_ssh_key_setup`。
+- 外设测试用 `ascend_camera_capture`、`ascend_microphone_record`、`ascend_speaker_test`、`ascend_play_recording`。
+- 任务与文件用 `ascend_board_run`、`ascend_model_download`、`ascend_apt_install`、`ascend_ui_capture`。
+
+默认只返回预览。助手必须把目标、操作、参数和预期影响展示给用户，取得本次明确确认后，才可用原参数附加 `previewId`、`dryRun: false` 和 `allowStateChange: true` 执行。预览编号只在同一进程内有效，五分钟到期，执行后不能重用。编号用于绑定参数，不能证明真人已同意，执行时必须在客户端的 MCP 表单中明确同意。客户端不支持表单、取消或拒绝确认时，仅可预览。预览不验证设备在线或现场权限。
+
+本机配置中的 `discoveryCidrs` 仅填写获准的实验室私有 IPv4 网段（/24 至 /30），默认不启用发现。发现不使用密码回退。串口使用本机明确配置的 `serialPort`，不向多个串口尝试登录。SSH 目标只从配置选取，不自动执行发现到的新设备。首次公钥配置或系统包安装须将 `credentialTarget` 指向指定目标。需要时由本机受信任启动环境分别提供 `ASCEND310B_SSH_PASSWORD`、`ASCEND310B_SERIAL_PASSWORD` 或 `ASCEND310B_SUDO_PASSWORD`。禁止把凭据放入参数、对话或仓库。
+
+板端任务限定为 ascend 环境，不开放提权、破坏性操作或退出沙箱的开关。任务命令仍会执行代码，审核时要核对脚本内容、目录和影响。网页截图仅允许配置中的主机，输出填写简单 PNG 文件名。截图、密钥、设备记录与操作摘要位于用户目录下的 `.ascend310b-debug`，其中 `actions.jsonl` 只记录时间、工具名、摘要和执行阶段。任务返回不等于硬件验证通过。
+
+维护共享实现时修改 DSH 源码，随后从仓库根目录运行 `node tools/sync-repo-skills.mjs`。用 `npm run skills:check` 检查副本，再分别运行两端测试。
 
 ## 本机配置
 

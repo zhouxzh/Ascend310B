@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ascend310b-writing-suite",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "昇腾310B教材与技术文档写作，提供图表规范、DOT流程图与网络结构图、写作审计和本地构建工具。",
   "author": {
     "name": "Xianzhong Zhou"

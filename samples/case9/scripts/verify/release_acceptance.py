@@ -19,7 +19,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-EXPECTED_SOURCE_REPOSITORY = "https://github.com/zhouxzh/Ascend310.git"
+EXPECTED_SOURCE_REPOSITORY = "https://github.com/zhouxzh/Ascend310B.git"
 
 PROBES = (
     "请用一句话介绍你自己。",
@@ -329,7 +329,7 @@ def _source_provenance(root: Path, expected_commit: str) -> dict[str, Any]:
     remote_url = str(remote.get("output", "")).strip()
     # Never persist credentials embedded in an author-local Git remote.
     remote_url = re.sub(r"//[^/@]+@", "//", remote_url)
-    if remote_url == "git@github.com:zhouxzh/Ascend310.git":
+    if remote_url == "git@github.com:zhouxzh/Ascend310B.git":
         remote_url = EXPECTED_SOURCE_REPOSITORY
     gh_proxy_prefix = "https://gh-proxy.com/"
     if remote_url.startswith(gh_proxy_prefix):

@@ -39,7 +39,7 @@ pdfPluginLayout: true
 
 > 帮我把课程仓库里的昇腾310B调试插件装到DSH桌面版，保留原来的开发板配置。先用离线测试看看装好了没有。
 
-核对来源是课程仓库的[DSH调试插件](https://github.com/zhouxzh/Ascend310/tree/main/tools/dsh-plugin-ascend310b-debug)。安装后重启DSH，打开插件面板。第一次上机时，按实验室分配的设备配置地址、端口和登录方式。密码和私钥只保存在本机，不发给助手。
+核对来源是课程仓库的[DSH调试插件](https://github.com/zhouxzh/Ascend310B/tree/main/tools/dsh-plugin-ascend310b-debug)。安装后重启DSH，打开插件面板。第一次上机时，按实验室分配的设备配置地址、端口和登录方式。密码和私钥只保存在本机，不发给助手。
 
 从左侧开发板记录选中自己的设备。切换设备时，右侧可能显示上一次保存的报告。先核对设备身份，再主动刷新，查看本次检测时间。若地址相同却出现身份冲突，先向管理设备的老师核实。没有开发板的读者可以直接做下一节的离线练习。
 
@@ -47,7 +47,7 @@ pdfPluginLayout: true
 
 ### 在ChatGPT中选择离线分析或连接开发板
 
-在支持本地插件的ChatGPT桌面端或Codex里打开课程仓库。选择与DSH相对应的[ChatGPT调试插件](https://github.com/zhouxzh/Ascend310/tree/main/tools/chatgpt-plugin-ascend310b-debug)。
+在支持本地插件的ChatGPT桌面端或Codex里打开课程仓库。选择与DSH相对应的[ChatGPT调试插件](https://github.com/zhouxzh/Ascend310B/tree/main/tools/chatgpt-plugin-ascend310b-debug)。
 
 > 我手上只有同学发来的一行记录。帮我装好这个项目里的昇腾310B调试插件，用模拟记录试一次，别连接开发板。
 

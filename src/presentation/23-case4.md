@@ -16,7 +16,7 @@ footer: "案例 4：掌纹识别"
 <div class="byline">从手部检测到左右掌登记与查询</div>
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html">配套教程</a> · <a href="https://github.com/zhouxzh/Ascend310/tree/main/samples/case4">配套代码</a></div>
+<div class="source"><a href="https://310b.cn/experiment/case4.html">配套教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case4">配套代码</a></div>
 
 <!--
 先请学生想一想，为什么摄像头画面里有手，工作台仍可能查不到身份。

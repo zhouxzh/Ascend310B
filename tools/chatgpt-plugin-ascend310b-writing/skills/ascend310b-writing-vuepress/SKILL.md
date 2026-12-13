@@ -43,7 +43,7 @@ lang: zh-CN
 title: 昇腾310B实战
 theme: vuepress-theme-hope
 hostname: https://310b.cn
-repo: zhouxzh/Ascend310
+repo: zhouxzh/Ascend310B
 docsDir: src
 ```
 

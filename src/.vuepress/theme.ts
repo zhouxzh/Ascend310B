@@ -13,7 +13,7 @@ export default hopeTheme({
 
   logo: "logo.png",
 
-  repo: "zhouxzh/Ascend310",
+  repo: "zhouxzh/Ascend310B",
 
   docsDir: "src",
 

@@ -6,7 +6,7 @@
   "author": {
     "name": "Xianzhong Zhou"
   },
-  "repository": "https://github.com/zhouxzh/Ascend310",
+  "repository": "https://github.com/zhouxzh/Ascend310B",
   "license": "MIT",
   "keywords": ["technical-writing", "textbook", "graphviz", "vuepress", "latex"],
   "extensions": {

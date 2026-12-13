@@ -21,7 +21,7 @@ while IFS=$'\t' read -r entry path; do
   [[ "$(realpath -m "$path")" == "$PWD/samples/case2/"* ]] || exit 1
   mkdir -p "$(dirname "$path")" || exit 1
   curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 \
-    "$git_proxy/https://raw.githubusercontent.com/zhouxzh/Ascend310/$revision/$path" \
+    "$git_proxy/https://raw.githubusercontent.com/zhouxzh/Ascend310B/$revision/$path" \
     -o "$path.part" || exit 1
   [[ "$(git hash-object --no-filters "$path.part")" == "$digest" ]] || exit 1
   mv "$path.part" "$path" || exit 1

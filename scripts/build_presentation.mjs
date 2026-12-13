@@ -15,7 +15,7 @@ const stagingAssetDir = path.join(stagingDir, "assets");
 const outputDir = path.join(repoRoot, "src", ".vuepress", "public", "presentation");
 const generatedOutputDir = path.join(scratchRoot, "presentation-output");
 const themePath = path.join(sourceDir, "theme.css");
-const repositoryWebRoot = "https://github.com/zhouxzh/Ascend310";
+const repositoryWebRoot = "https://github.com/zhouxzh/Ascend310B";
 const marpCliPath = path.join(repoRoot, "node_modules", "@marp-team", "marp-cli", "marp-cli.js");
 
 const imagePattern = /!\[([^\]]*)\]\(([^)]+)\)/g;

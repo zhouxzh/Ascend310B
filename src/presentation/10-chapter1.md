@@ -187,7 +187,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 ![Orange Pi AIpro 8T 开发板](../appendix/img1/aipro.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/appendix/img1/aipro.png"><code>src/appendix/img1/aipro.png</code></a>；说明：<a href="https://310b.cn/appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/appendix/img1/aipro.png"><code>src/appendix/img1/aipro.png</code></a>；说明：<a href="https://310b.cn/appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 这张图只证明 OrangePi AIpro 8T 整板外观，不代表 20T 板。正文的 310B 8T 模块表列出 LPDDR4X 4GB，而画册材料写整板可配 8GB/16GB，课堂必须区分模块规格与整板配置。
@@ -202,7 +202,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 <div class="split"><figure><img src="../appendix/img1/1.png" alt="Orange Pi AIpro 前面板接口标注图"><figcaption>真实开发板的正面接口标注，不代表其他板卡型号。</figcaption></figure><div><ul><li>显示：两路 HDMI，另有 MIPI-DSI。</li><li>视觉：两路 MIPI-CSI，可外接兼容摄像头。</li><li>调试：Micro USB 串口，不依赖图形桌面。</li><li>扩展：TF、M.2、千兆网口与 USB 3.0。</li></ul></div></div>
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/appendix/img1/1.png"><code>src/appendix/img1/1.png</code></a>；接口：<a href="https://310b.cn/appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/appendix/img1/1.png"><code>src/appendix/img1/1.png</code></a>；接口：<a href="https://310b.cn/appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 先问实验需要哪些接口，再看板子是否具备。Type-C 的 USB 3.0 兼容边界、MIPI 摄像头型号和供电规格都要单独核对。
@@ -258,7 +258,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 第 1 章本身没有可执行样例，因此不产生本章性能数字。
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2</a></div>
+<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2</a></div>
 
 <!--
 8T 与 20T 的每行都要分开保存。Alarm 是已知板况，只能作为诊断背景，不能当作通过或失败结论，也不能把两块板的数字合并排名。
@@ -279,7 +279,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 这些是两块板的记录值，不是第 1 章基准，也不是纯算子性能。
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §3、§5</a></div>
+<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §3、§5</a></div>
 
 <!--
 重点讲“方向不同”，不要做整机排行榜。墙钟时间包含编译、数据管线和后台负载，不能把 78.532 s 解释成 NPU 算子慢了同样比例。
@@ -300,7 +300,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 只有固定模型、输入、版本与测量协议，TOPS 才具有比较意义。
 
-<div class="source">依据：<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §1、§5</a></div>
+<div class="source">依据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §1、§5</a></div>
 
 <!--
 用具体测试路径解释差异来源。不要把“TOPS 更高”写成任何场景都更快。
@@ -364,7 +364,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 失败、N/A 和 blocked 都是选型结论的一部分，不能删掉后只保留最好看的数据。
 
-<div class="source">依据：<a href="https://310b.cn/book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §6</a></div>
+<div class="source">依据：<a href="https://310b.cn/book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §6</a></div>
 
 <!--
 强调双板实验要分开留证。失败、N/A 和 blocked 都是选型结论的一部分，不能删掉后只保留最好看的数据。
@@ -386,7 +386,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 完成标准：别人能按记录复现测试，并能说明结果为什么不能跨档位外推。
 
-<div class="source">作业要求：<a href="https://310b.cn/book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；证据口径：<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
+<div class="source">作业要求：<a href="https://310b.cn/book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；证据口径：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
 收尾时让学生复述“场景、候选、证据、决策”四张卡。没有板端证据的部分必须标为 untested 或 blocked。
@@ -406,7 +406,7 @@ footer: "第1章：昇腾310B边缘计算基础"
 
 > 下一章：CANN 软件栈如何把模型变成可核验的 OM 推理。
 
-<div class="source">教材：<a href="https://310b.cn/book/chapter1.html"><code>src/book/chapter1.md</code></a>；记录：<a href="https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
+<div class="source">教材：<a href="https://310b.cn/book/chapter1.html"><code>src/book/chapter1.md</code></a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
 用三句话收束：约束选择、档位边界、证据链。下一章从模型转换进入 CANN。

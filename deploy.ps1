@@ -9,7 +9,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
 
 $RepoRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 $DistDir = Join-Path $RepoRoot 'src/.vuepress/dist'
-$RemoteUrl = 'https://github.com/zhouxzh/Ascend310.git'
+$RemoteUrl = 'https://github.com/zhouxzh/Ascend310B.git'
 
 function Invoke-CheckedNativeCommand {
     param(

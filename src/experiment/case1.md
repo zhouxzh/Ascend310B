@@ -104,7 +104,7 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 ### 从 ONNX 到 OM
 
-ONNX是用于交换模型的文件格式，OM是昇腾运行时加载的离线模型文件。先[下载并校验固定版本的两个ONNX](https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/01-model-contract.md#从-hugging-face-下载-onnx)，再按[板型选择ATC命令](https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/08-onnx-to-om.md#在开发板转换)。检测模型固定输入为`input.1:1,3,640,640`，特征模型固定为`input.1:1,3,112,112`。转换和PyACL推理都在目标板的CANN环境中执行。模型文件、照片、数据库和板端报告保存在实验设备上。
+ONNX是用于交换模型的文件格式，OM是昇腾运行时加载的离线模型文件。先[下载并校验固定版本的两个ONNX](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md#从-hugging-face-下载-onnx)，再按[板型选择ATC命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/08-onnx-to-om.md#在开发板转换)。检测模型固定输入为`input.1:1,3,640,640`，特征模型固定为`input.1:1,3,112,112`。转换和PyACL推理都在目标板的CANN环境中执行。模型文件、照片、数据库和板端报告保存在实验设备上。
 
 归档OM时，在文件名中写明板型、算力和CANN版本，例如`face_detection_ascend310b4-8t-cann7.0.om`。安装到样例时，程序统一读取`models/face_detection.om`和`models/face_recognition.om`。
 
@@ -210,7 +210,7 @@ SQLite保存用户名、人脸特征、头像文件名和考勤事件。BLOB只�
 在开发机的工作目录中获取固定版本，并构建网页。
 
 ```bash
-git clone https://github.com/zhouxzh/Ascend310.git ascend-attendance
+git clone https://github.com/zhouxzh/Ascend310B.git ascend-attendance
 cd ascend-attendance
 git checkout --detach d081bef5bd2c2f83c9001743bebdada7483f6247
 cd samples/case1/frontend
@@ -229,7 +229,7 @@ set -o pipefail
 test "$(realpath -m "$release")" = "$release" &&
   test ! -e "$release" &&
   mkdir -p "$release" &&
-  curl -fsSL "https://codeload.github.com/zhouxzh/Ascend310/tar.gz/$revision" |
+  curl -fsSL "https://codeload.github.com/zhouxzh/Ascend310B/tar.gz/$revision" |
   tar -xz -C "$release" --strip-components=1 "Ascend310-$revision/samples/case1"
 ```
 
@@ -244,7 +244,7 @@ cd "$release/samples/case1"
 python -m pip install -r requirements.txt
 ```
 
-按上文下载、校验并转换两份ONNX。两份OM安装到`models/`后，执行`python app.py --host 127.0.0.1 --port 5000`，再从板端访问`http://127.0.0.1:5000/`。完整操作见[样例运行指南](https://github.com/zhouxzh/Ascend310/tree/d081bef/samples/case1)。
+按上文下载、校验并转换两份ONNX。两份OM安装到`models/`后，执行`python app.py --host 127.0.0.1 --port 5000`，再从板端访问`http://127.0.0.1:5000/`。完整操作见[样例运行指南](https://github.com/zhouxzh/Ascend310B/tree/d081bef/samples/case1)。
 
 ### 开发机上的纯 Python 检查
 
@@ -306,7 +306,7 @@ curl -F 'image=@synthetic-face.jpg' \
 
 ### 模型转换与摄像头验收
 
-2026年12月9日至10日，在三套环境上使用相同的两份ONNX生成OM。三套产物分别用PyACL加载，在纯色图上执行检测和特征提取，得到0个人脸框和512维有限数值向量。本轮板端记录来自离线部署。模型的精确字节数、摘要和转换命令见[模型转换记录](https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/08-onnx-to-om.md)。
+2026年12月9日至10日，在三套环境上使用相同的两份ONNX生成OM。三套产物分别用PyACL加载，在纯色图上执行检测和特征提取，得到0个人脸框和512维有限数值向量。本轮板端记录来自离线部署。模型的精确字节数、摘要和转换命令见[模型转换记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/08-onnx-to-om.md)。
 
 **表2　三套板端环境的OM转换与推理结果**
 
@@ -330,7 +330,7 @@ curl -F 'image=@synthetic-face.jpg' \
 | Ascend 310B4 / 8T | 8.0 | 15.340 | 17.582 | 2.139 |
 | Ascend 310B1 / 20T | 8.0 | 9.314 | 11.451 | 3.816 |
 
-这些数据对应各自的板型、CANN与转换产物。设备迭代使用中位数，API与数据复制使用均值，三列不能直接相加。采集从预处理完成后的张量开始，范围限于检测模型推理及其数据复制。采集命令、CANN 7.0的API统计方法与报告位置见[推理性能记录](https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/09-om-inference-performance.md)。
+这些数据对应各自的板型、CANN与转换产物。设备迭代使用中位数，API与数据复制使用均值，三列不能直接相加。采集从预处理完成后的张量开始，范围限于检测模型推理及其数据复制。采集命令、CANN 7.0的API统计方法与报告位置见[推理性能记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/09-om-inference-performance.md)。
 
 ![8T版考勤机界面（摄像头接入前）](img1/case1-board-8t-home.png){#fig:case1-board-8t-home}
 

@@ -44,7 +44,7 @@
 
 ## 准备开发板 {#src-experiment-case5-board-setup}
 
-课程提供已准备好的 Case 5 项目目录。下面以现有课堂目录 `~/Documents/case5` 为例。自行准备时，从[固定源码版本](https://github.com/zhouxzh/Ascend310/tree/d88850c985d7d11af515a15fe1d80021c6c9cc8f/samples/case5)取得项目，使用课程指定的部署目录，并在后续终端中进入同一目录。
+课程提供已准备好的 Case 5 项目目录。下面以现有课堂目录 `~/Documents/case5` 为例。自行准备时，从[固定源码版本](https://github.com/zhouxzh/Ascend310B/tree/d88850c985d7d11af515a15fe1d80021c6c9cc8f/samples/case5)取得项目，使用课程指定的部署目录，并在后续终端中进入同一目录。
 
 请先按课程说明备好 `libsigrok-dev`、`sigrok-cli`、`gcc`、`pkg-config` 和 PulseView。做 RTL-SDR 扩展时还需要 `rtl-sdr` 和 `libfftw3-single3`。
 
@@ -76,7 +76,7 @@ python -c 'import numpy, onnx, onnxruntime, aclruntime; print("CANN Python envir
 | SMA-BNC 连接线 | 把 Little Bee 输出连接到 CH2 |
 | 经确认隔离的教学回路 | 后续双通道扩展实验的被测对象 |
 
-[Hantek 硬件与接线说明](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/01_hantek6022be.md)记录了 6022BE 两个通道共地的边界，不应把它当成隔离示波器。Little Bee 的操作说明也明确限定其为实验室探头，不具备 CAT 测量等级，不得夹持未绝缘导线。[^1] 因此，本章的第一次真实采集只使用 6022BE 自带的 `CAL` 输出；接入 Little Bee 前，必须由设备手册、课程实验规范或负责教师确认被测回路的隔离和允许测量范围。本章不以“低压”一词替代这一确认，也不把磁耦合或电池供电误解为任意共模电压下的隔离保证。
+[Hantek 硬件与接线说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01_hantek6022be.md)记录了 6022BE 两个通道共地的边界，不应把它当成隔离示波器。Little Bee 的操作说明也明确限定其为实验室探头，不具备 CAT 测量等级，不得夹持未绝缘导线。[^1] 因此，本章的第一次真实采集只使用 6022BE 自带的 `CAL` 输出；接入 Little Bee 前，必须由设备手册、课程实验规范或负责教师确认被测回路的隔离和允许测量范围。本章不以“低压”一词替代这一确认，也不把磁耦合或电池供电误解为任意共模电压下的隔离保证。
 
 > **安全边界：** 未确认探头量程、接地、隔离、带宽和校准参数之前，禁止接入市电、裸露导体或打开后的市电设备。软件中的量程选择不能弥补错误接线带来的电气风险。
 
@@ -515,7 +515,7 @@ $$
 
 ### YOLO11s 如何从图像形成候选框 {#src-experiment-case5-yolo-architecture}
 
-这张图解决“`[1,55,21504]` 从哪里来”的问题。它是按输入和输出格式和上游 YOLO11s 架构整理的教学拓扑，而不是由图像生成模型猜测的网络示意。候选模型的输入输出规格见 [`candidate_catalog.py`](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)，工件准入与数值复核过程见[配套资料 07](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
+这张图解决“`[1,55,21504]` 从哪里来”的问题。它是按输入和输出格式和上游 YOLO11s 架构整理的教学拓扑，而不是由图像生成模型猜测的网络示意。候选模型的输入输出规格见 [`candidate_catalog.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)，工件准入与数值复核过程见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
 ![TorchSig YOLO11s 时频目标检测网络结构](./img5/case5-yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=540px .center}
 
@@ -677,11 +677,11 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 [模型检测原理](#src-experiment-case5-neural-detection)已经从数据表示、YOLO11s 结构和后处理解释了这个候选。进入板端前，需要依次完成来源审查、ONNX 与 OM 工件核对、输入预处理复核、数值比较和窗口预算测量；这些信息由 manifest 绑定。部署仓库不包含训练环境和 PyTorch，上游权重只在隔离的准备环境中读取，部署侧只接收经过审查的 ONNX、OM 和 manifest。
 
-若基础混合精度不能满足数值门限，板端准备流程可以采用 CANN 的局部精度保护机制。它只处理已发现的数值敏感边界，不改变模型训练语义，也不能把单类训练权重的通道布局变成多类识别。具体参数、工件名和重建命令随工具链演进，应以[配套资料 07](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)为准；不得通过手工修改 `status` 把 candidate 变成 accepted。[^6] [^7]
+若基础混合精度不能满足数值门限，板端准备流程可以采用 CANN 的局部精度保护机制。它只处理已发现的数值敏感边界，不改变模型训练语义，也不能把单类训练权重的通道布局变成多类识别。具体参数、工件名和重建命令随工具链演进，应以[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)为准；不得通过手工修改 `status` 把 candidate 变成 accepted。[^6] [^7]
 
 ### 运行一次完整的真实窗口实验 {#src-experiment-case5-run-rtl}
 
-课堂使用 `torchsig-yolo11s-v1.1.0-b1`，上游权重固定到 `868cb381e1fdd7d13ad70ecaf271e5060c43308d`。向教师领取适配本板的已审查 ONNX、OM 和 `torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json`，保留清单中记录的相对路径。仓库只提供运行代码和[模型准备记录](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)，公开上游权重与课堂 OM 包是两套文件。没有课堂模型包时，先完成 Hantek 主实验。
+课堂使用 `torchsig-yolo11s-v1.1.0-b1`，上游权重固定到 `868cb381e1fdd7d13ad70ecaf271e5060c43308d`。向教师领取适配本板的已审查 ONNX、OM 和 `torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json`，保留清单中记录的相对路径。仓库只提供运行代码和[模型准备记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)，公开上游权重与课堂 OM 包是两套文件。没有课堂模型包时，先完成 Hantek 主实验。
 
 在项目目录的同一 `ascend` 终端校验模型，再接好天线，执行 10 秒短跑。
 
@@ -739,13 +739,13 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 汇总器复核 CU8 字节数和 SHA256，要求 metadata、每批和 footer 都记录真实 NPU 后端，并统计 I/Q 直流偏置、端点削顶率和逐阶段 P50/P95/max 时延。它不会重新调用接收机、FFTW 或 NPU，也不会覆盖原始 JSONL、CU8 或已有 QC 文件。
 
-短跑通过后，可以在已接天线或受控线缆的条件下延长到至少 600 秒。持续零丢批且处理时间始终低于窗口预算，才说明这组设置能连续运行。需要归档长时间运行时，见[工程复核方法](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
+短跑通过后，可以在已接天线或受控线缆的条件下延长到至少 600 秒。持续零丢批且处理时间始终低于窗口预算，才说明这组设置能连续运行。需要归档长时间运行时，见[工程复核方法](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
 ## 性能结果与工程判断 {#src-experiment-case5-performance}
 
 ### Hantek 采集吞吐说明了什么 {#src-experiment-case5-hantek-throughput}
 
-表8给出一次板端采集回调测量的结果。它只统计主机从 `libsigrok 0.5.2` 收到的模拟样本，不包含 Qt 绘制、会话存储或 NPU 推理；完整试验条件见[配套资料 01](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/01_hantek6022be.md)。
+表8给出一次板端采集回调测量的结果。它只统计主机从 `libsigrok 0.5.2` 收到的模拟样本，不包含 Qt 绘制、会话存储或 NPU 推理；完整试验条件见[配套资料 01](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01_hantek6022be.md)。
 
 **表8　Hantek单通道与双通道有效采样率**
 
@@ -760,7 +760,7 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 ### RTL-SDR 连续流水线 {#src-experiment-case5-rtl-soak}
 
-表9摘录一次已接天线的连续板端运行：中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB、模型窗口 512 ms。除非另有说明，时延均从主机获得完整 IQ 批次后开始计时；“NPU 调用边界”包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制，不是射频首个样本到界面显示的端到端时延。完整环境与原始记录见[配套资料 07](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
+表9摘录一次已接天线的连续板端运行：中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB、模型窗口 512 ms。除非另有说明，时延均从主机获得完整 IQ 批次后开始计时；“NPU 调用边界”包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制，不是射频首个样本到界面显示的端到端时延。完整环境与原始记录见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
 **表9　RTL-SDR连续采集与推理实测**
 
@@ -881,14 +881,14 @@ Case 5 的两条实验链面对不同物理信号，却使用了相同的工程�
 
 ### Case 5 专项文档 {#src-experiment-case5-project-references}
 
-- [01 Hantek 6022BE：sigrok 驱动和实机采集](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/01_hantek6022be.md)
-- [02 Little Bee B1：开源电流与磁场探头](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/02_little_bee_b1.md)
-- [03 架构与 sigrok 数据流](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/03_architecture.md)
-- [04 实时信号分析仪表盘前端](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/04_frontend_design.md)
-- [05 第三方代码与许可证](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/05_third_party_licenses.md)
-- [06 RTL-SDR 实时 NPU 服务与旧 DFT 教学路径](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/06_rtl_sdr_npu_demo.md)
-- [07 昇腾 310B 异构信号处理评估与 SDR-NPU 指引](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)
-- [Case 5 代码入口与板端命令](https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/README.md)
+- [01 Hantek 6022BE：sigrok 驱动和实机采集](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01_hantek6022be.md)
+- [02 Little Bee B1：开源电流与磁场探头](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/02_little_bee_b1.md)
+- [03 架构与 sigrok 数据流](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/03_architecture.md)
+- [04 实时信号分析仪表盘前端](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/04_frontend_design.md)
+- [05 第三方代码与许可证](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/05_third_party_licenses.md)
+- [06 RTL-SDR 实时 NPU 服务与旧 DFT 教学路径](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/06_rtl_sdr_npu_demo.md)
+- [07 昇腾 310B 异构信号处理评估与 SDR-NPU 指引](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)
+- [Case 5 代码入口与板端命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/README.md)
 
 ### 外部资料 {#src-experiment-case5-external-references}
 

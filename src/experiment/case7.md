@@ -284,7 +284,7 @@ FP32 ONNX 输入输出格式处理；文本 token 输入是 `int64`。ATC 会在
 白名单。此前的 `must_keep_origin_dtype` OM 及其 `mobileclip_s0_image_keep_dtype.cfg` 仅保留为
 诊断和候选节点清单。MobileCLIP 文本、Chinese-CLIP 两个分支和 ResNet50 图像分支使用模型级
 `allow_fp32_to_fp16`。详细的命令、清单和证据字段见
-[模型流水线与 NPU 准入](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/05-models-and-npu.md)。
+[模型流水线与 NPU 准入](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/05-models-and-npu.md)。
 
 诊断的基本方法是比较同一输入在 ONNX 参考执行器和候选 OM 各中间输出的方向，而不是只看最终
 embedding。现有诊断报告在 `network.4` 的加法节点记录余弦 `0.9994069`，在
@@ -560,7 +560,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 > 请核对板型与 OM 是否匹配，再检查图像模型、文本模型、分词文件和模型注册表。若提示找不到 `acl`，检查服务进程使用的 `ascend` 环境、Python 版本和 CANN 加载情况。请给出判断依据，不要切换到 CPU。
 
-8T 对应 Ascend310B4，20T 对应 Ascend310B1。课堂环境使用 Python 3.9.25。需要准备新板时，教师可查阅[部署手册](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/01-deployment-and-operation.md)和[模型准备说明](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/05-models-and-npu.md)。
+8T 对应 Ascend310B4，20T 对应 Ascend310B1。课堂环境使用 Python 3.9.25。需要准备新板时，教师可查阅[部署手册](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/01-deployment-and-operation.md)和[模型准备说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/05-models-and-npu.md)。
 
 ## 上传第一组图片 {#album-upload}
 
@@ -746,7 +746,7 @@ curl.exe --noproxy "*" -I "http://$photoIp/"
 密码或必须的登录入口。310B 相册服务器地址使用 `<BOARD_IP>:7860`；旧租约记录不能代替当前串口日志中的
 地址。每次重启、换路由器或重新配网后都要重新读取 `sta ip`。
 完整的端口枚举、日志保存、DHCP 变化和故障排查步骤见仓库中的
-[ESP32 电子相册设备管理](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/04-esp32-device-management.md)。
+[ESP32 电子相册设备管理](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/04-esp32-device-management.md)。
 
 ### ESP32 深度休眠后的唤醒与 310B 发现
 
@@ -778,7 +778,7 @@ Case7 对这两类 ESP32 终端固定采用深度休眠：注册、策略更新�
 两台设备可能都显示 `photoframe.local`，因此不能按主机名或列表第一项自动配对。原厂
 SenseCraft/Xiaozhi 固件若没有上述 API 或 mDNS 服务，必须先完成固件适配，不能仅凭外壳和
 二维码判定兼容。可执行的逐步命令、故障表和证据模板见
-[ESP32 电子相册设备管理](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/04-esp32-device-management.md)。
+[ESP32 电子相册设备管理](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/04-esp32-device-management.md)。
 
 E1002 的 MicroSD 兼容性由设备固件和硬件说明决定，不是 Case7 网络传输的前提。服务器不把 SD
 卡作为照片缓存；存储卡异常与深度休眠策略是两个独立条件。
@@ -831,7 +831,7 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 ### 较早的双板空图库启动检查
 
-本节记录 8T 与 20T 两块开发板上的服务与页面结果。完整验收结论见 [`samples/case7/docs/07-validation-and-troubleshooting.md`](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)。
+本节记录 8T 与 20T 两块开发板上的服务与页面结果。完整验收结论见 [`samples/case7/docs/07-validation-and-troubleshooting.md`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)。
 
 **表5　8T与20T相册板的运行环境**
 
@@ -875,9 +875,9 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 | 黄色和红色的几何图形 | Chinese-CLIP RN50 | 0.502389 |
 | yellow and red geometric artwork | MobileCLIP-S0 | 0.241618 |
 
-两次查询均返回同一张照片。单图实验验证了上传、NPU 编码和文本检索能连续完成。加入其他候选图片后，目标图排在第几位才有比较意义。本节课堂配图为新绘制的练习素材，表7保留原实验输入的记录。[8T 实验记录](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)
+两次查询均返回同一张照片。单图实验验证了上传、NPU 编码和文本检索能连续完成。加入其他候选图片后，目标图排在第几位才有比较意义。本节课堂配图为新绘制的练习素材，表7保留原实验输入的记录。[8T 实验记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)
 
-当时 20T 的合成照片测试也完成了三类 NPU 向量计算和图文搜索。仓库汇总中没有列出与表7同条件的分数和耗时。[双板环境记录](https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md)
+当时 20T 的合成照片测试也完成了三类 NPU 向量计算和图文搜索。仓库汇总中没有列出与表7同条件的分数和耗时。[双板环境记录](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md)
 
 ### 从搜索接口到浏览器显示 {#album-api-timing}
 
@@ -930,11 +930,11 @@ sha256sum -c SHA256SUMS
 
 第一行输出的 64 位摘要要与总清单中对应板型的那一行完全相同。第二条命令应显示 21 项 `OK`。若出现 `FAILED` 或文件缺失，重新下载对应文件并复核。不要只取五个 OM，程序还会核对五个 ONNX、两个分词文件和模型登记表。
 
-**第三步，部署并试搜。** 从 [GitHub 固定提交](https://github.com/zhouxzh/Ascend310/tree/9b7f87594a0bbbc9cd996572abbfe99a1052a860/samples/case7)取得程序。继续让助手按下面的要求操作。完整命令见[部署手册](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/01-deployment-and-operation.md)。
+**第三步，部署并试搜。** 从 [GitHub 固定提交](https://github.com/zhouxzh/Ascend310B/tree/9b7f87594a0bbbc9cd996572abbfe99a1052a860/samples/case7)取得程序。继续让助手按下面的要求操作。完整命令见[部署手册](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/01-deployment-and-operation.md)。
 
 > 请按以下信息取得相册程序。
 >
-> - 仓库为 `https://github.com/zhouxzh/Ascend310`。
+> - 仓库为 `https://github.com/zhouxzh/Ascend310B`。
 > - 固定提交为 `9b7f87594a0bbbc9cd996572abbfe99a1052a860`。
 > - 只提取 `samples/case7`。
 >
@@ -951,7 +951,7 @@ sha256sum -c SHA256SUMS
 - **页面打不开**。在板端检查健康接口。若本机可访问，核对电脑使用的开发板 IP、网络和端口。若服务退出，查看 `logs/smart_album.log`。
 - **能上传却搜不到**。检查「NPU 索引」是否完成，再核对三个模型的向量数、查询语言和筛选条件。
 - **同一张图重复出现或切换慢**。检查可用照片数量、轮播设置和原图尺寸。缩放大图和编码 JPEG 也会占用时间。
-- **相框配置成功但画面未变**。先看设备是否真的拉过图，再看照片是否变化和相框是否休眠。[更多排查步骤](https://github.com/zhouxzh/Ascend310/blob/main/samples/case7/docs/08-troubleshooting.md)
+- **相框配置成功但画面未变**。先看设备是否真的拉过图，再看照片是否变化和相框是否休眠。[更多排查步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/08-troubleshooting.md)
 
 ## 实验练习与拓展
 

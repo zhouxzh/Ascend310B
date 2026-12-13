@@ -42,7 +42,7 @@ Atlas 验证中，缺少这一步会出现首帧等待超时。`/dev/video0` 是
 发布测试从固定 GitHub commit 获取源码，从固定 Hugging Face revision 获取模型；不要把整个用户目录或作者本地模型复制到开发板：
 
 ```bash
-git clone https://github.com/zhouxzh/Ascend310.git \
+git clone https://github.com/zhouxzh/Ascend310B.git \
   "$HOME/Ascend310-case-run/case8/src"
 git -C "$HOME/Ascend310-case-run/case8/src" checkout --detach <commit-sha>
 cd "$HOME/Ascend310-case-run/case8/src/samples/case8"

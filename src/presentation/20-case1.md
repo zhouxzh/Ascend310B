@@ -18,7 +18,7 @@ footer: "案例 1：智能考勤机"
 ## 从摄像头图像到本地考勤事件
 
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case1.html">src/experiment/case1.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/README.md"><code>samples/case1</code></a></div>
+<div class="source">依据：<a href="https://310b.cn/experiment/case1.html">src/experiment/case1.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/README.md"><code>samples/case1</code></a></div>
 
 <!--
 本案例是教学演示，不是生产身份认证系统。课程目标是理解从采集、检测、特征、比对到记录和界面的完整链路。
@@ -163,7 +163,7 @@ footer: "案例 1：智能考勤机"
 
 ![浏览器中的用户登记、手动打卡和记录核对流程](../experiment/img1/case1_flow_simple.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/experiment/img1/case1_flow_simple.png"><code>src/experiment/img1/case1_flow_simple.png</code></a>；出处：<a href="https://310b.cn/experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/case1_flow_simple.png"><code>src/experiment/img1/case1_flow_simple.png</code></a>；出处：<a href="https://310b.cn/experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
 
 <!--
 按用户管理、手动打卡、今日最近记录的顺序演示。匹配失败时，请学生先核对用户是否已登记，再更换图像重试。
@@ -177,7 +177,7 @@ footer: "案例 1：智能考勤机"
 
 ![案例1考勤总览页面（8T，1920×1080，合成场景）](screenshots/cases/case1-attendance-main-1920x1080.png)
 
-<div class="source">截图：<code>case1-attendance-main-1920x1080.png</code>；来源清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>src/presentation/screenshots/capture-manifest.json</code></a></div>
+<div class="source">截图：<code>case1-attendance-main-1920x1080.png</code>；来源清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>src/presentation/screenshots/capture-manifest.json</code></a></div>
 
 <!--
 这是 8T/Ascend310B4 上由静态 HTTP 服务加载的预构建 React 页面。画面没有真实人脸；仍可看到顶部服务异常、服务降级和视频流不可用。
@@ -199,7 +199,7 @@ footer: "案例 1：智能考勤机"
 
 截图仅证明预构建 React 前端由 8T 加载。采样时后端未连接，没有摄像头、API或NPU推理，不证明身份识别精度。
 
-<div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code> / case1-attendance-main</a></div>
+<div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code> / case1-attendance-main</a></div>
 
 <!--
 这五组字段必须一起出现。截图中的“服务降级”“视频流不可用”“File not found”正是后端未连接的证据，不是模型识别失败。
@@ -266,7 +266,7 @@ footer: "案例 1：智能考勤机"
 
 摄像头 BGR 帧要完成缩放、归一化和 NCHW 转换。输出维度、dtype 和后处理必须与真实 OM 描述一致。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/01-model-contract.md"><code>samples/case1/docs/01-model-contract.md</code></a>；教材：<a href="https://310b.cn/experiment/case1.html#模型与张量要求"><code>src/experiment/case1.md</code>「模型与张量要求」</a></div>
+<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md"><code>samples/case1/docs/01-model-contract.md</code></a>；教材：<a href="https://310b.cn/experiment/case1.html#模型与张量要求"><code>src/experiment/case1.md</code>「模型与张量要求」</a></div>
 
 <!--
 模型文件名不能证明网络来源或输出语义。必须同时检查ONNX、OM描述和板端数值，布局或归一化改变后要重跑规格检查。
@@ -433,7 +433,7 @@ curl "$BASE_URL/api/attendance"
 
 正文记录中，8T与20T均读到视频帧、加载两个OM。20T该轮有用户匹配日志，8T该轮没有；两块板均未测识别准确率。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#实验步骤与证据记录">运行检查</a> · <a href="https://310b.cn/experiment/case1.html#src-experiment-case1-board-evidence">板端实测记录</a>；<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case1/docs/03-board-acceptance.md">工程验收</a></div>
+<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#实验步骤与证据记录">运行检查</a> · <a href="https://310b.cn/experiment/case1.html#src-experiment-case1-board-evidence">板端实测记录</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/03-board-acceptance.md">工程验收</a></div>
 
 <!--
 当前截图只覆盖静态前端加载的一小部分UI层，不能填写模型、ACL、API、识别率或性能证据。
@@ -455,7 +455,7 @@ curl "$BASE_URL/api/attendance"
 
 最终报告应明确区分“前端已加载”“单次推理通过”“完整考勤通过”和“精度已评估”四种结论。
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case1.html#小结"><code>src/experiment/case1.md</code>「小结」</a>；截图清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
+<div class="source">依据：<a href="https://310b.cn/experiment/case1.html#小结"><code>src/experiment/case1.md</code>「小结」</a>；截图清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
 
 <!--
 最后再次核对截图边界：它只证明预构建React前端由8T加载。后端、摄像头和NPU都没有连接，不能据此扩展出识别或考勤结论。

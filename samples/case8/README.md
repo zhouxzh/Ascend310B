@@ -79,7 +79,7 @@ ls -l /dev/video0 /dev/video1
 
 ```bash
 # 在板端获取固定源码，不复制作者电脑上的 samples/case8
-git clone https://github.com/zhouxzh/Ascend310.git "$HOME/Ascend310-case-run/case8/src"
+git clone https://github.com/zhouxzh/Ascend310B.git "$HOME/Ascend310-case-run/case8/src"
 git -C "$HOME/Ascend310-case-run/case8/src" checkout --detach <commit-sha>
 cd "$HOME/Ascend310-case-run/case8/src/samples/case8"
 

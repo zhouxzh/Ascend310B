@@ -271,7 +271,7 @@ himpi 的 `*_create_chn` 函数需要传入 C 结构体（如 `hi_vpc_chn_attr`�
 
 > VENC（Video Encoder）将 NV12 原始帧编码为 H.264/H.265 码流。前置基础：[DVPP 基础概念](#dvpp-basics)。
 >
-> 文中所有完整可运行的代码在 [samples/chapter6/](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/) 目录下。
+> 文中所有完整可运行的代码在 [samples/chapter6/](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/) 目录下。
 
 ### 理论背景 {#src-book-chapter6-h9}
 
@@ -588,7 +588,7 @@ npu-smi info: Health = Alarm
 
 ### 练习脚本 {#src-book-chapter6-h33}
 
-三个可独立运行的脚本位于 [`samples/chapter6/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/)，建议按顺序阅读理解。
+三个可独立运行的脚本位于 [`samples/chapter6/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/)，建议按顺序阅读理解。
 
 #### 概览 {#src-book-chapter6-h34}
 
@@ -871,7 +871,7 @@ class CannH264Encoder(H264Encoder):
 
 #### 实测数据：CANN VENC vs CPU 编码 {#src-book-chapter6-h43}
 
-以下数据在 Orange Pi AI Pro（Ascend 310B4）上实测获得，使用 [`bench_venc.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/venc/bench_venc.py) 脚本；复现实验必须满足上一节规定的 **`20241128` 旧系统/旧固件 + CANN 8.0+** 前置条件。WebRTC 已分别验证 CANN 7.0 升级到 8.0 和升级到 8.3 的组合，系统日期戳保持不变，性能结果一致。该脚本同时覆盖 H.264 与 H.265，并分别测量 CPU 自动多线程（`thread_count=0`）和 CPU 单线程（`thread_count=1`）。其中 H.264 VENC 帧率不能外推到 `20250925` 系统，因为该系统在 CANN 8.0、8.5 和 9.0 下均为 `observed-fail`；H.265 仍需在目标系统上单独验证。
+以下数据在 Orange Pi AI Pro（Ascend 310B4）上实测获得，使用 [`bench_venc.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/venc/bench_venc.py) 脚本；复现实验必须满足上一节规定的 **`20241128` 旧系统/旧固件 + CANN 8.0+** 前置条件。WebRTC 已分别验证 CANN 7.0 升级到 8.0 和升级到 8.3 的组合，系统日期戳保持不变，性能结果一致。该脚本同时覆盖 H.264 与 H.265，并分别测量 CPU 自动多线程（`thread_count=0`）和 CPU 单线程（`thread_count=1`）。其中 H.264 VENC 帧率不能外推到 `20250925` 系统，因为该系统在 CANN 8.0、8.5 和 9.0 下均为 `observed-fail`；H.265 仍需在目标系统上单独验证。
 
 **测试条件**：GOP=30（I/P 混合），90 帧（3 个完整 GOP），确定性测试帧，固定种子 42。
 码率按分辨率自动缩放：H.264 使用 `max(2M, w*h*fps*0.1)` bps，H.265 使用 0.7 倍目标码率。
@@ -1244,7 +1244,7 @@ def vdec_callback(input_stream_desc, output_pic_desc, user_data):
 
 ### 练习脚本走读 {#src-book-chapter6-h61}
 
-完整代码见 [`samples/chapter6/vdec/vdec_minimal.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/vdec_minimal.py)。程序使用原始 `acl.media` API 分为 5 个阶段：
+完整代码见 [`samples/chapter6/vdec/vdec_minimal.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/vdec_minimal.py)。程序使用原始 `acl.media` API 分为 5 个阶段：
 
 #### (1) 生成测试码流 {#src-book-chapter6-h62}
 
@@ -1324,7 +1324,7 @@ ret = media.vdec_send_frame(desc, stream_desc, pic_desc, frame_cfg, None)
 
 #### 附：`encode_frames` 参数详解 {#src-book-chapter6-h67}
 
-[`bench_vdec.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/bench_vdec.py) 中用于生成测试码流的函数，接收原始帧 + 编码器名 + GOP -> 码流 + 统计。
+[`bench_vdec.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/bench_vdec.py) 中用于生成测试码流的函数，接收原始帧 + 编码器名 + GOP -> 码流 + 统计。
 
 ```python
 def encode_frames(frames: list[np.ndarray], codec_name: str, gop: int
@@ -1636,7 +1636,7 @@ media.vdec_destroy_channel_desc(desc)    # (5) 销毁描述符
 
 ### 性能实测 {#src-book-chapter6-h76}
 
-在 Orange Pi AI Pro（Ascend 310B4）上，使用 [`bench_vdec.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/bench_vdec.py) 进行 H.264/H.265 分辨率扫描。
+在 Orange Pi AI Pro（Ascend 310B4）上，使用 [`bench_vdec.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/bench_vdec.py) 进行 H.264/H.265 分辨率扫描。
 测试参数：GOP=30（I/P 混合，模拟真实视频流），90 帧（3 个完整 GOP），固定种子可复现。
 CPU 解码对比单线程（`thread_count=1`）和多线程（`thread_count=0`，自动使用所有核心）两种模式。
 脚本生成 H.265 测试码流时使用 `libx265`，并过滤编码器可能返回的空 packet，避免 CPU HEVC 解码路径把空 packet 当作 EOF。
@@ -1954,7 +1954,7 @@ USB Camera YUYV -> CPU bgr_to_nv12() -> NV12 -> VPC resize -> NV12(720p) -> VENC
 
 ### VPC 练习脚本走读 {#src-book-chapter6-h95}
 
-完整代码见 [`samples/chapter6/vpc/vpc_minimal.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vpc/vpc_minimal.py)。程序使用原始 `acl.media` API 演示两个核心操作：
+完整代码见 [`samples/chapter6/vpc/vpc_minimal.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vpc/vpc_minimal.py)。程序使用原始 `acl.media` API 演示两个核心操作：
 
 #### (1) Resize — 硬件缩放 {#src-book-chapter6-h96}
 
@@ -2039,7 +2039,7 @@ acl.rt.destroy_stream(stream)
 
 ### 性能基准 {#src-book-chapter6-h101}
 
-以下数据使用 [`bench_vpc.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vpc/bench_vpc.py) 在 Orange Pi AI Pro（Ascend 310B4, CANN 8.3.RC1）上实测。
+以下数据使用 [`bench_vpc.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vpc/bench_vpc.py) 在 Orange Pi AI Pro（Ascend 310B4, CANN 8.3.RC1）上实测。
 
 **测试条件**：NV12 -> ½ 缩放（各分辨率缩小一半），60 帧，确定性测试帧，固定种子 42。
 
@@ -2408,7 +2408,7 @@ acl.rt.memcpy(nv12_host.ctypes.data, out_size, out_buf, out_size,
 
 ### JPEG 练习脚本走读 {#src-book-chapter6-h132}
 
-完整代码见 [`samples/chapter6/jpeg/jpeg_minimal.py`](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/jpeg/jpeg_minimal.py)。程序使用原始 `acl.media` API 演示 **JPEGE -> JPEGD 闭环**。
+完整代码见 [`samples/chapter6/jpeg/jpeg_minimal.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/jpeg/jpeg_minimal.py)。程序使用原始 `acl.media` API 演示 **JPEGE -> JPEGD 闭环**。
 
 #### (1) JPEGE — 编码一帧 {#src-book-chapter6-h133}
 
@@ -2548,7 +2548,7 @@ WebRTC NV12 帧 -> VPC resize(320×240) -> JPEGE(quality=80) -> JPEG 文件
 
 ## 集成实战：WebRTC 推流性能对比 {#src-book-chapter6-h145}
 
-> 完整可运行的代码位于 [`samples/chapter6/WebRTC/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/WebRTC/)。本节聚焦教材层面的架构、H.264/H.265 编码链路和实测结论；具体运行命令、页面使用方式、复现实验步骤见该目录下的 [README.md](https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/WebRTC/README.md)。
+> 完整可运行的代码位于 [`samples/chapter6/WebRTC/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/WebRTC/)。本节聚焦教材层面的架构、H.264/H.265 编码链路和实测结论；具体运行命令、页面使用方式、复现实验步骤见该目录下的 [README.md](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/WebRTC/README.md)。
 
 ### 项目定位 {#src-book-chapter6-h146}
 

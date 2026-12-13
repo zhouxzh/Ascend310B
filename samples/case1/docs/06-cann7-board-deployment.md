@@ -4,7 +4,7 @@
 
 ## 源码、前端与模型
 
-源码来自 [Ascend310 固定提交](https://github.com/zhouxzh/Ascend310/tree/9b12c3ddeafcc873e9fb1e37964b09a42a99d2bf/samples/case1)。控制机以该提交导出 `samples/case1`，在样例的 `frontend/` 运行 `npm test` 和 `npm run build`，单独收集 `dist/`。本次板端访问 GitHub 和 Hugging Face 超时，使用 `offline-bundle`，部署证据仅适用于本次离线环境。
+源码来自 [Ascend310 固定提交](https://github.com/zhouxzh/Ascend310B/tree/9b12c3ddeafcc873e9fb1e37964b09a42a99d2bf/samples/case1)。控制机以该提交导出 `samples/case1`，在样例的 `frontend/` 运行 `npm test` 和 `npm run build`，单独收集 `dist/`。本次板端访问 GitHub 和 Hugging Face 超时，使用 `offline-bundle`，部署证据仅适用于本次离线环境。
 
 两个 ONNX 与本地 `buffalo_s.zip` 内同名文件逐字节一致。样例准备脚本指向 [InsightFace v0.7 发布页](https://github.com/deepinsight/insightface/releases/tag/v0.7)。本次未与上游原始发布文件独立比对，模型的 Hugging Face revision、来源认证和许可证未核验。公开发布应先从固定 revision 获取模型并记录授权和摘要。
 

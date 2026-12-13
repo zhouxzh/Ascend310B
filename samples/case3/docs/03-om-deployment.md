@@ -85,7 +85,7 @@ RELEASE_ROOT='/home/HwHiAiUser/Documents/Ascend310/deployments/case3/8t/<发行I
   mkdir -p "$(dirname "$RELEASE_ROOT")"
   mkdir "$RELEASE_ROOT"
   git -C "$RELEASE_ROOT" init
-  git -C "$RELEASE_ROOT" remote add origin https://github.com/zhouxzh/Ascend310.git
+  git -C "$RELEASE_ROOT" remote add origin https://github.com/zhouxzh/Ascend310B.git
   git -C "$RELEASE_ROOT" sparse-checkout set samples/case3
   git -C "$RELEASE_ROOT" fetch --depth=1 --filter=blob:none origin "$SOURCE_COMMIT"
   git -C "$RELEASE_ROOT" checkout --detach FETCH_HEAD
@@ -157,7 +157,7 @@ mkdir "$RELEASE_ROOT"
 git -C "$RELEASE_ROOT" init
 git -C "$RELEASE_ROOT" sparse-checkout set samples/case3
 git -C "$RELEASE_ROOT" fetch --depth=1 --filter=blob:none \
-  https://github.com/zhouxzh/Ascend310.git "$SOURCE_COMMIT"
+  https://github.com/zhouxzh/Ascend310B.git "$SOURCE_COMMIT"
 git -C "$RELEASE_ROOT" checkout --detach FETCH_HEAD
 test "$(git -C "$RELEASE_ROOT" rev-parse HEAD)" = "$SOURCE_COMMIT"
 CASE_DIR="$RELEASE_ROOT/samples/case3"

@@ -223,7 +223,7 @@ write_report(output_path, metrics)
 `runner.infer()` 这一层发生差异。这样得到的 FP32、FP16、INT8 对比才是公平的。
 
 本章的参考实现可以在 GitHub 仓库中查看：
-[samples/chapter9](https://github.com/zhouxzh/Ascend310/tree/main/samples/chapter9)。
+[samples/chapter9](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter9)。
 
 ## 如何编写数据准备代码：让输入可复现 {#src-book-chapter9-h4}
 
@@ -434,7 +434,7 @@ logits 误差则不看类别名，而是直接比较两个输出向量的数值�
 反过来，如果两个最高分接近，极小的 logits 漂移也可能让 Top1 对调。因此
 输出对齐要同时看排序和数值误差，不能只看一个指标。
 
-[`01_compare_outputs.py`](https://github.com/zhouxzh/Ascend310/blob/main/samples/chapter9/01_compare_outputs.py)
+[`01_compare_outputs.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/01_compare_outputs.py)
 就是这个“小样本输出一致性检查”程序。它的输入是两个 OM
 模型和一批固定图片；输出是一份 JSON 报告，记录候选模型和 FP32 基准模型的 Top1
 是否一致、Top5 预测集合有多少重合，以及两个输出向量之间的最大/平均绝对误差。

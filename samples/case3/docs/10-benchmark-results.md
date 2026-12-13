@@ -426,7 +426,7 @@ bash tools/run_ascend20t_prebuilt_models.sh --force
 | MIDI-DDSP | 8T 开发板，Google URMP stateful v2 batched，使用 `ddsp-test.mid` 重新渲染，任务 `a619aa08d391` | 生成 12.936 s 音频，整曲渲染约 16.6 s。F0 解码组件的 43 次调用中，P95 为 45.237 ms。 |
 | DDSP-VST | Ascend310B4，CANN 8.0.0，混合精度 Feature 与 Violin Control，1,000 帧 | Feature P95 为 10.207 ms，Feature 与 Control 合计 P95 为 11.321 ms，基频最大绝对误差为 0.141 Hz。 |
 
-Piano-DDSP 统计单帧 NPU 耗时，MIDI-DDSP 同时记录整曲渲染和组件调用耗时，DDSP-VST 统计单音变声链路的两个模型。复现时应按各自的工作负载比较数据。详细条件和指标见 [Piano-DDSP 模型与实时合同](https://github.com/zhouxzh/Ascend310/blob/main/samples/case3/docs/04-piano-ddsp.md)和[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310/blob/main/samples/case3/docs/03-om-deployment.md)。
+Piano-DDSP 统计单帧 NPU 耗时，MIDI-DDSP 同时记录整曲渲染和组件调用耗时，DDSP-VST 统计单音变声链路的两个模型。复现时应按各自的工作负载比较数据。详细条件和指标见 [Piano-DDSP 模型与实时合同](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)和[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)。
 
 ### DDSP-VST Control 在 8T 与 20T 板上的复测
 
@@ -457,7 +457,7 @@ Piano-DDSP 统计单帧 NPU 耗时，MIDI-DDSP 同时记录整曲渲染和组件
 
 ### 两块开发板的首次启动检查
 
-下列两张表保留 8T 与 20T 开发板首次检查 WebUI 服务时的环境和结果。后续工程验证记录见 [`samples/case3/docs/09-webui-acceptance.md`](https://github.com/zhouxzh/Ascend310/blob/main/samples/case3/docs/09-webui-acceptance.md)。
+下列两张表保留 8T 与 20T 开发板首次检查 WebUI 服务时的环境和结果。后续工程验证记录见 [`samples/case3/docs/09-webui-acceptance.md`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/09-webui-acceptance.md)。
 
 **8T与20T电子琴板的运行环境**
 

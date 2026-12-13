@@ -90,7 +90,7 @@ export TIER=<8t-or-20t>
 export RELEASE_ID=<full-git-commit>
 export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
 export ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case9"
-git clone https://github.com/zhouxzh/Ascend310.git "$RELEASE_ROOT"
+git clone https://github.com/zhouxzh/Ascend310B.git "$RELEASE_ROOT"
 git -C "$RELEASE_ROOT" checkout --detach "$RELEASE_ID"
 cd "$RELEASE_ROOT/samples/case9"
 export ASCEND_EDGE_CHAT_CONDA_ENV='ascend'

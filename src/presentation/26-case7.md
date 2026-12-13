@@ -17,7 +17,7 @@ footer: "案例 7：智能相册"
 
 ## 从一句“海边的日落”找到一张照片
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://310b.cn/experiment/case7.html">案例教材</a> · <a style="font-size:16px;color:inherit" href="https://github.com/zhouxzh/Ascend310/tree/main/samples/case7">配套程序</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="https://310b.cn/experiment/case7.html">案例教材</a> · <a style="font-size:16px;color:inherit" href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case7">配套程序</a></div>
 
 <!--
 先请学生描述一张记不清文件名的照片。课上用三张合成图验证搜索，避免投影私人相册。

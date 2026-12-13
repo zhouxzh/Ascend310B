@@ -18,7 +18,7 @@ footer: "案例 5：智能数据采集分析仪"
 ## 从采样窗口到 NPU 输出
 
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case5.html"><code>src/experiment/case5.md</code></a>；实现：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case5/README.md"><code>samples/case5/README.md</code></a></div>
+<div class="source">教材：<a href="https://310b.cn/experiment/case5.html"><code>src/experiment/case5.md</code></a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/README.md"><code>samples/case5/README.md</code></a></div>
 
 <!--
 先完成 Hantek 的采集、频谱和会话复核，再用 RTL-SDR 扩展到复数 IQ 和时频检测。
@@ -189,7 +189,7 @@ bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
 
 <!--
-历史 8T 实测截图已裁去顶部环境条和底部系统条。登记见 https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/historical-derivations.json 。切换到频谱与瀑布后的同会话截图见教程图 7。
+历史 8T 实测截图已裁去顶部环境条和底部系统条。登记见 https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/historical-derivations.json 。切换到频谱与瀑布后的同会话截图见教程图 7。
 -->
 
 ---

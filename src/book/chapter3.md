@@ -1063,7 +1063,7 @@ FP16（半精度浮点数）在表示范围和精度上存在显著限制，这�
 ## torch_npu插件兼容性测试套件 {#src-book-chapter3-h15}
 
 
-为了全面评估 `torch_npu` 在昇腾 310B 上的算子支持度与数值稳定性，我们在 [`samples/chapter3/test`](https://github.com/zhouxzh/Ascend310/tree/main/samples/chapter3/test) 目录下提供了一套兼容性测试脚本。这些测试旨在帮助开发者快速验证当前环境（CANN 版本 + PyTorch 版本 + 硬件）是否满足模型迁移的基本要求，并识别潜在的算子不支持或精度异常问题。
+为了全面评估 `torch_npu` 在昇腾 310B 上的算子支持度与数值稳定性，我们在 [`samples/chapter3/test`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter3/test) 目录下提供了一套兼容性测试脚本。这些测试旨在帮助开发者快速验证当前环境（CANN 版本 + PyTorch 版本 + 硬件）是否满足模型迁移的基本要求，并识别潜在的算子不支持或精度异常问题。
 
 ### 测试目标与验证维度 {#src-book-chapter3-h16}
 

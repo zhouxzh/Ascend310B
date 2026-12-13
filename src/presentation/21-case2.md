@@ -18,7 +18,7 @@ footer: "案例 2：目标跟踪检测"
 ## 检测看见目标，跟踪维持身份
 
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case2.html">src/experiment/case2.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case2/README.md"><code>samples/case2</code></a></div>
+<div class="source">依据：<a href="https://310b.cn/experiment/case2.html">src/experiment/case2.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md"><code>samples/case2</code></a></div>
 
 <!--
 本案例先做单帧检测，再把检测结果送入DeepSORT风格跟踪器。课程重点是职责边界、身份关联和各阶段的验证结果。
@@ -123,7 +123,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 ![案例2程序流程图](../experiment/img2/流程图.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/experiment/img2/流程图.png"><code>src/experiment/img2/流程图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h1"><code>src/experiment/case2.md</code>「教程定位」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/流程图.png"><code>src/experiment/img2/流程图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h1"><code>src/experiment/case2.md</code>「教程定位」</a></div>
 
 <!--
 按读取、预处理、NPU推理、解码、NMS、跟踪关联和绘制带读。检测入口和跟踪入口共享前半段，从检测结果转换后分叉。
@@ -137,7 +137,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 ![案例2检测跟踪流程](../experiment/img2/主线图.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/experiment/img2/主线图.png"><code>src/experiment/img2/主线图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「运行检测与跟踪」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/主线图.png"><code>src/experiment/img2/主线图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「运行检测与跟踪」</a></div>
 
 <!--
 图中把检测模型、检测输出、轨迹预测、关联更新、轨迹生命周期和可视化串起来。每个环节都需要自己的验证证据。
@@ -300,7 +300,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 ![案例2在8T上的MobileNet-SSD检测窗口](screenshots/cases/case2-tracking-window-744x453.png)
 
-<div class="source">截图：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/case2-tracking-window-744x453.png"><code>case2-tracking-window-744x453.png</code></a>；清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
+<div class="source">截图：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/case2-tracking-window-744x453.png"><code>case2-tracking-window-744x453.png</code></a>；清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
 
 <!--
 窗口显示Device NPU 0、SoC 310B4、MobileNetV3 Small模型和多段单帧计时。公开测试视频中没有任何可见跟踪ID，因此这是检测窗口，不是跟踪性能证明。
@@ -325,7 +325,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 > 截图与基准实验是两份交付物，不能互相替代。
 
-<div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code> / case2-tracking-window</a></div>
+<div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code> / case2-tracking-window</a></div>
 
 <!--
 这些字段必须一起出现。截图证明窗口在8T上显示NPU后端、模型和单帧计时，不能证明准确率、长稳、跟踪ID或生产性能。
@@ -346,7 +346,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 单帧计时只是运行时显示，没有预热次数、循环数、重复轮次或统计口径。
 
-<div class="source">结论范围：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/capture-manifest.json"><code>case2-tracking-window</code> evidenceBoundary</a></div>
+<div class="source">结论范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>case2-tracking-window</code> evidenceBoundary</a></div>
 
 <!--
 将截图结论压缩成两列。任何性能数字必须来自预先定义的多次实验，不能抄窗口中的单帧数字当基准。
@@ -430,7 +430,7 @@ python scripts/tracking_app.py --device npu --source clip.mp4 \
 - NMS阈值和最大检测数属于输出规格的一部分。
 - 输入源断开、模型缺失或ACL失败必须明确退出。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case2/README.md"><code>samples/case2/README.md</code> 模型准备、常用参数</a></div>
+<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md"><code>samples/case2/README.md</code> 模型准备、常用参数</a></div>
 
 <!--
 模型文件、后端、输入尺寸和预处理必须成套。同名模型的OM格式不同，不能仅凭文件名判断要求。

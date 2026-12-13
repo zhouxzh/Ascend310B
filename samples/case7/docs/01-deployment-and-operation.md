@@ -78,7 +78,7 @@ for dir in "$G" "$D"; do
 done
 cd "$G"
 SRC=9b7f87594a0bbbc9cd996572abbfe99a1052a860
-curl -fsSL --retry 3 "https://codeload.github.com/zhouxzh/Ascend310/tar.gz/$SRC" -o source.tar.gz
+curl -fsSL --retry 3 "https://codeload.github.com/zhouxzh/Ascend310B/tar.gz/$SRC" -o source.tar.gz
 test "$(gzip -dc source.tar.gz | git get-tar-commit-id)" = "$SRC"
 tar -xzf source.tar.gz -C "$D" --strip-components=3 "Ascend310-$SRC/samples/case7"
 cd "$D"

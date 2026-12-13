@@ -18,7 +18,7 @@ footer: "案例 3：智能电子琴"
 ## 神经网络控制量，CPU 合成声音
 
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case3.html">src/experiment/case3.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case3/README.md"><code>samples/case3</code></a></div>
+<div class="source">依据：<a href="https://310b.cn/experiment/case3.html">src/experiment/case3.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/README.md"><code>samples/case3</code></a></div>
 
 <!--
 本案例把实时演奏、MIDI文件渲染和麦克风音色转换分成三条链。神经网络只预测控制量，波形合成与设备路由在CPU侧完成。
@@ -79,7 +79,7 @@ footer: "案例 3：智能电子琴"
 
 ![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/case3-runtime-boundary.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/experiment/img3/case3-runtime-boundary.png"><code>src/experiment/img3/case3-runtime-boundary.png</code></a>；出处：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/case3-runtime-boundary.png"><code>src/experiment/img3/case3-runtime-boundary.png</code></a>；出处：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
 
 <!--
 左侧负责源码、固定revision、ONNX检查与前端构建；右侧负责ATC、OM、PyACL、音频和FastAPI。不要把CANN或实体音频操作搬到开发电脑。
@@ -166,7 +166,7 @@ MIDI-DDSP和DDSP-VST经历TFLite→ONNX→OM；Piano-DDSP是PyTorch→ONNX→OM�
 - 历史派生图：证明当时的功能布局，不冒充本轮音频、时延或模型验收。
 - 两组都不替代API、OM、音频设备和听感证据。
 
-<div class="source">本轮清单：`capture-manifest.json`；历史派生清单：<a href="https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/historical-derivations.json"><code>historical-derivations.json</code></a>；教材：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
+<div class="source">本轮清单：`capture-manifest.json`；历史派生清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/historical-derivations.json"><code>historical-derivations.json</code></a>；教材：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
 
 <!--
 先总说明再展示。学生必须把“界面可用”与“模型、音频、时延可用”分开，不能根据截图填写性能或音质结论。后续当前截图是唯一本轮8T证据，历史图不得改变这个边界。
@@ -200,7 +200,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 点按屏幕琴键，实时卷帘显示演奏音符。
 
 <!--
-历史 UI 验收截图 case3-touch-performance-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-touch-performance-redacted.png）。裁去含设备信息的页眉和页脚。
+历史 UI 验收截图 case3-touch-performance-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-touch-performance-redacted.png）。裁去含设备信息的页眉和页脚。
 
 页面主体展示实时卷帘、13/25键选择和触控钢琴。截图不证明按键延迟、音频设备实际出声或Piano OM推理性能。
 -->
@@ -216,7 +216,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 选择实体 MIDI 输入端口，查看实时演奏卷帘。
 
 <!--
-历史 UI 验收截图 case3-midi-keyboard-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-midi-keyboard-redacted.png）。裁去含设备信息的页眉和页脚。
+历史 UI 验收截图 case3-midi-keyboard-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-keyboard-redacted.png）。裁去含设备信息的页眉和页脚。
 
 该模式与触摸屏共享Piano-DDSP会话，但键数和输入来源不同。截图只证明界面状态，不证明实体MIDI端口当前仍连接或音符已被听到。
 -->
@@ -232,7 +232,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 选中曲目和渲染版本，再选择播放位置。
 
 <!--
-历史 UI 验收截图 case3-midi-ddsp-library-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-library-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
+历史 UI 验收截图 case3-midi-ddsp-library-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-library-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
 音频库按MIDI源组织多个渲染版本，卷帘与播放目标必须同步切换。截图不证明WAV已完成、可播放或音质合格。
 -->
@@ -248,7 +248,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 选择 MIDI 文件，为各声部分配乐器后开始渲染。
 
 <!--
-历史 UI 验收截图 case3-midi-ddsp-render-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-render-redacted.png）。裁去含设备信息的页眉和页脚。
+历史 UI 验收截图 case3-midi-ddsp-render-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-render-redacted.png）。裁去含设备信息的页眉和页脚。
 
 页面展示声部分离、乐器分配和文件卷帘。渲染任务完成图不等于模型数值一致性或输出音频已在实体设备验收。
 -->
@@ -264,7 +264,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 选择麦克风和目标音色，观察音高与响度。
 
 <!--
-历史 UI 验收截图 case3-vst-tone-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-vst-tone-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
+历史 UI 验收截图 case3-vst-tone-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-vst-tone-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
 页面展示音高、响度和音色控制区域。截图中实体输入未形成可听内容，不能证明Feature/Control OM、麦克风或音箱路径已验收。
 -->
@@ -280,7 +280,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 校准环境底噪，查看和调整输入门限。
 
 <!--
-历史 UI 验收截图 case3-vst-gate-redacted.png（https://github.com/zhouxzh/Ascend310/blob/main/src/presentation/screenshots/cases/historical/case3-vst-gate-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
+历史 UI 验收截图 case3-vst-gate-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-vst-gate-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
 输入门负责底噪校准、开启阈值、迟滞、保持与开闭时间。截图只证明控件和默认状态，不代表麦克风采到真实声音或安全静音已实测。
 -->
@@ -394,7 +394,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 - 日志不保留用户音频、模型路径和完整环境变量。
 - 发布截图时同时记录页面、视口和结论范围。
 
-<div class="source">AGENTS约束：<a href="https://github.com/zhouxzh/Ascend310/blob/main/AGENTS.md#documentation-workflow"><code>AGENTS.md</code>「Documentation workflow」</a>；教材：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
+<div class="source">AGENTS约束：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/AGENTS.md#documentation-workflow"><code>AGENTS.md</code>「Documentation workflow」</a>；教材：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
 
 <!--
 本轮截图隐藏系统状态条；历史图使用物理裁切/脱敏派生文件，原图不再直链。两类截图都没有真实音频内容；发布新增截图时仍要重新核对设备和隐私字段。
@@ -416,7 +416,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 完成标准是能说明每条证据只证明了哪一层，不能把既有UI验收图扩展成当前8T音频或时延结论。
 
-<div class="source">作业：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-reproduction"><code>src/experiment/case3.md</code> §10</a>；样例：<a href="https://github.com/zhouxzh/Ascend310/blob/main/samples/case3/docs/02-webui.md"><code>samples/case3/docs/02-webui.md</code></a></div>
+<div class="source">作业：<a href="https://310b.cn/experiment/case3.html#src-experiment-case3-reproduction"><code>src/experiment/case3.md</code> §10</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md"><code>samples/case3/docs/02-webui.md</code></a></div>
 
 <!--
 收尾再次强调“既有UI截图”标签。任何模型、音频或时延结论都需要本轮设备、命令、原始日志和对应验收协议。

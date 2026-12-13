@@ -854,7 +854,7 @@ tensorboard --logdir=./logs/resnet18_tiny_imagenet
 
 我们已经训练好了一个针对 Tiny-ImageNet 的 ResNet-18 网络，并上传到了 HuggingFace 仓库 [`zhouxzh/resnet18_tiny_imagenet`](https://huggingface.co/zhouxzh/resnet18_tiny_imagenet)，因此不需要自行训练。
 
-> 完整的可运行代码位于 [`samples/chapter4/resnet18/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/resnet18/) 目录下，可直接参考使用。
+> 完整的可运行代码位于 [`samples/chapter4/resnet18/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/resnet18/) 目录下，可直接参考使用。
 
 为了可以顺利的从huggingface下载已经训练好的模型，我们需要使用 pip 安装 Hugging Face 的 CLI 工具。
 ```bash
@@ -1367,7 +1367,7 @@ print(f"正确率: {accuracy:.2f}%")
 
 在图像分类之外，目标检测（Object Detection）是 PyACL 推理的另一个重要应用场景。与分类任务仅输出类别标签不同，目标检测需要同时预测物体的**边界框（Bounding Box）**和**类别**，对模型结构和后处理逻辑都提出了更高的要求。
 
-本章在 [`samples/chapter4/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/) 下提供了两种主流目标检测模型的 PyACL 推理实现：
+本章在 [`samples/chapter4/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/) 下提供了两种主流目标检测模型的 PyACL 推理实现：
 
 ### SSD300（ResNet-50 主干） {#src-book-chapter4-h32}
 
@@ -1385,7 +1385,7 @@ SSD（Single Shot MultiBox Detector）是一种单阶段目标检测器，以 Re
 | `inference_cpu.py` | CPU 推理 |
 | `download_models.py` | 从 `zhouxzh/SSD300` 下载 `ssd300_*` ONNX/OM 模型 |
 
-代码位于 [`samples/chapter4/SSD/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/SSD/)。
+代码位于 [`samples/chapter4/SSD/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/SSD/)。
 
 常用命令如下：
 
@@ -1413,7 +1413,7 @@ python inference_npu.py --device 0
 
 SSDLite 是 SSD 的轻量化变体，将标准卷积替换为深度可分离卷积（Depthwise Separable Convolution），从而显著降低检测头的参数量和计算量。为了观察不同轻量化骨干网络在昇腾 310B 上的实际表现，本节不再只使用单一 MobileNetV3，而是比较 MobileNetV1、MobileNetV2、MobileNetV3 和 MobileNetV4 的 15 个 SSDLite320 变体。所有模型输入尺寸均为 320×320，输出为 `boxes:1x4x3234` 和 `scores:1x81x3234`，Default Boxes 使用 `min_ratio=0.1`、`max_ratio=0.9`。
 
-本目录只提供部署、转换和评估代码，不包含训练代码。ONNX 模型的训练、导出和 CUDA 侧评估代码位于 [zhouxzh/SSDLite320-MobileNet](https://github.com/zhouxzh/SSDLite320-MobileNet)，如果需要了解训练策略、主干网络配置和 ONNX 导出细节，应到该 GitHub 仓库查找。Ascend 310B 侧的样例代码位于 [`samples/chapter4/SSDLite/`](https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/SSDLite/)。
+本目录只提供部署、转换和评估代码，不包含训练代码。ONNX 模型的训练、导出和 CUDA 侧评估代码位于 [zhouxzh/SSDLite320-MobileNet](https://github.com/zhouxzh/SSDLite320-MobileNet)，如果需要了解训练策略、主干网络配置和 ONNX 导出细节，应到该 GitHub 仓库查找。Ascend 310B 侧的样例代码位于 [`samples/chapter4/SSDLite/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/SSDLite/)。
 
 **表4　SSDLite320样例文件与用途**
 

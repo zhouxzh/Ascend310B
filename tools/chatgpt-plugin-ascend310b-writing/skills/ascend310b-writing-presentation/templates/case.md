@@ -17,7 +17,7 @@ footer: "{{教材全名}}"
 
 ## {{学生最终能完成的任务}}
 
-<div class="source"><a href="https://310b.cn/experiment/case{{编号}}.html">对应教材</a> · <a href="https://github.com/zhouxzh/Ascend310/tree/main/samples/case{{编号}}">配套程序</a></div>
+<div class="source"><a href="https://310b.cn/experiment/case{{编号}}.html">对应教材</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case{{编号}}">配套程序</a></div>
 
 <!--
 {{开场时请学生回忆的具体情境}}

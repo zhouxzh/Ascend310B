@@ -17,7 +17,7 @@ footer: "案例 6：智能小车"
 
 ## 从一张道路图像到车道线和场景分类
 
-<div class="source"><a href="https://310b.cn/experiment/case6.html">案例教程</a> · <a href="https://github.com/zhouxzh/Ascend310/tree/main/samples/case6">配套样例</a></div>
+<div class="source"><a href="https://310b.cn/experiment/case6.html">案例教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case6">配套样例</a></div>
 
 <!--
 本讲用开发板、浏览器和静态图像做道路视觉感知实验。
@@ -233,7 +233,7 @@ test -s models/resnet18_scene.om && python app.py
 <div class="source"><a href="https://310b.cn/experiment/case6.html#src-experiment-case6-board-evidence">教材中的 NPU 分类记录</a></div>
 
 <!--
-此页引用仓库环境矩阵的历史记录，与上一页的双板启动检查分开讲。来源 https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md 。
+此页引用仓库环境矩阵的历史记录，与上一页的双板启动检查分开讲。来源 https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md 。
 -->
 
 ---

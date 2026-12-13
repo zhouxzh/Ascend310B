@@ -176,4 +176,4 @@ lang: zh-cn
 ## 许可证与引用 {#src-book-README-h9}
 本书内容采用 Apache 2.0 许可证。引用本书内容请注明：
 
-> 《昇腾310B实战：从入门到精通边缘计算与人工智能》（GitHub: zhouxzh/Ascend310）
+> 《昇腾310B实战：从入门到精通边缘计算与人工智能》（GitHub: zhouxzh/Ascend310B）

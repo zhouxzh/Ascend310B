@@ -156,7 +156,7 @@ class ReleaseAcceptanceClientTests(unittest.TestCase):
                 {
                     "argv": ["git", "config"],
                     "returncode": 0,
-                    "output": "https://gh-proxy.com/https://github.com/zhouxzh/Ascend310.git\n",
+                    "output": "https://gh-proxy.com/https://github.com/zhouxzh/Ascend310B.git\n",
                 },
                 {"argv": ["git", "rev-parse"], "returncode": 0, "output": "a" * 40 + "\n"},
                 {"argv": ["git", "branch"], "returncode": 0, "output": "  origin/main\n"},

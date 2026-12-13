@@ -103,7 +103,7 @@ bash setup.sh --soc-version Ascend310B1
 
 ### NPU 分类记录
 
-仓库的环境矩阵另有历史记录，CANN 7 与 CANN 8 组完成了 ONNX 导出、ATC 转换、OM 加载和 NPU 分类，8T 的 CANN 8 组合标为待复测。这个记录用于说明当时运行过分类链路。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310/blob/main/samples/case6/docs/05-validation-and-limitations.md)
+仓库的环境矩阵另有历史记录，CANN 7 与 CANN 8 组完成了 ONNX 导出、ATC 转换、OM 加载和 NPU 分类，8T 的 CANN 8 组合标为待复测。这个记录用于说明当时运行过分类链路。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-validation-and-limitations.md)
 
 ## 手动转换和训练扩展 {#src-experiment-case6-h15}
 
@@ -122,7 +122,7 @@ python prepare_models.py --soc-version Ascend310B1
 
 ### 用训练权重重建模型 {#src-experiment-case6-h27}
 
-用独立的训练集和验证集训练五类场景模型。训练标签索引应与 [`config.py`](https://github.com/zhouxzh/Ascend310/blob/main/samples/case6/config.py) 的类别顺序一致。先保留原始训练产物，再将训练好的 ResNet18 `state_dict` 放到 `models/resnet18_scene.pth`，用当前版本的脚本重建 ONNX 和 OM：
+用独立的训练集和验证集训练五类场景模型。训练标签索引应与 [`config.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/config.py) 的类别顺序一致。先保留原始训练产物，再将训练好的 ResNet18 `state_dict` 放到 `models/resnet18_scene.pth`，用当前版本的脚本重建 ONNX 和 OM：
 
 ```bash
 # 在 20T 开发板执行，8T 则使用 Ascend310B4

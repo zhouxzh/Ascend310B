@@ -157,7 +157,7 @@ PR 要求：
 ## License 与引用 {#src-appendix-appendix8-h12}
 
 本书内容遵循 Apache 2.0 许可证。引用：
-> 《昇腾310B实战：从入门到精通边缘计算与人工智能》（GitHub: zhouxzh/Ascend310）
+> 《昇腾310B实战：从入门到精通边缘计算与人工智能》（GitHub: zhouxzh/Ascend310B）
 
 ## 版本路线回顾 {#src-appendix-appendix8-h13}
 

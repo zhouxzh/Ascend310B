@@ -55,7 +55,7 @@ DSH从课程仓库的 `.dsh/skills/` 读取本书的写作方法，检查文稿�
 
 ### 在ChatGPT桌面端或Codex中安装
 
-在支持本地项目操作的工作区打开Ascend310目录。课程仓库里的[写作插件](https://github.com/zhouxzh/Ascend310/tree/main/tools/chatgpt-plugin-ascend310b-writing)已经登记在本地插件市场。可以直接说。
+在支持本地项目操作的工作区打开Ascend310目录。课程仓库里的[写作插件](https://github.com/zhouxzh/Ascend310B/tree/main/tools/chatgpt-plugin-ascend310b-writing)已经登记在本地插件市场。可以直接说。
 
 > 帮我装好这个仓库里的昇腾310B教材与技术文档写作套件，拿附录4试一下，看看里面的图片能不能打开。先别改原文。
 
@@ -239,7 +239,7 @@ DSH从课程仓库的 `.dsh/skills/` 读取本书的写作方法，检查文稿�
 
 ### 给工程人员写启动说明
 
-以[掌纹识别案例的程序入口](https://github.com/zhouxzh/Ascend310/blob/main/samples/case4/app.py)为例。使用者首先要知道从哪里启动、可以传什么参数、怎样判断服务正在工作。
+以[掌纹识别案例的程序入口](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case4/app.py)为例。使用者首先要知道从哪里启动、可以传什么参数、怎样判断服务正在工作。
 
 > 同事第一次接手掌纹识别项目。请对照程序入口，帮我写一段启动说明，特别讲清楚监听地址和端口怎么选。先看文件，不要启动服务。
 

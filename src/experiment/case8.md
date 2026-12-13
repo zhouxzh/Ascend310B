@@ -158,7 +158,7 @@ python scripts/webrtc_om_app.py
 
 ## 板端实测记录 {#src-experiment-case8-board-evidence}
 
-本节记录 8T 与 20T 两块开发板上的服务、摄像头与页面结果。完整验收结论见 [`samples/case8/docs/04-deployment-and-testing.md`](https://github.com/zhouxzh/Ascend310/blob/main/samples/case8/docs/04-deployment-and-testing.md)。
+本节记录 8T 与 20T 两块开发板上的服务、摄像头与页面结果。完整验收结论见 [`samples/case8/docs/04-deployment-and-testing.md`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md)。
 
 **表1　8T与20T手势识别板的运行环境**
 

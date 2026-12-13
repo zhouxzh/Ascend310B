@@ -4,14 +4,17 @@
 
 统一入口的`--adapter case4`当前提供已确认版式的`nanodet`、`picodet`、`ccnet`，以及按实际ONNX有向拓扑去重的全模型目录生成器。每次只生成一个指定模型，其他已确认图不变；布局测试不会重画正式产物。Case4模型路径、节点区间和输出合同仅适用于此处固定资产，不是其他案例的通用默认值。
 
+从教材仓库根目录执行，将 `<当前技能目录>` 替换为本技能的安装目录。
+
 ```powershell
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py render --adapter case4 --model nanodet --root .
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py render --adapter case4 --model picodet --root .
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py render --adapter case4 --model ccnet --root .
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py test --adapter case4
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" render --adapter case4 --model nanodet --root .
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" render --adapter case4 --model picodet --root .
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" render --adapter case4 --model ccnet --root .
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" test --adapter case4
 
 # 全量模型目录：为实际ONNX按有向图结构指纹去重，每种拓扑单独输出DOT/SVG/PNG/PDF
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/adapters/case4/model_zoo_layout.py --root .
+conda run -n sci-agent python "<当前技能目录>/adapters/case4/model_zoo_layout.py" --root .
+```
 
 图及结构JSON位于`src/experiment/img4/`。中间原始DOT、日志和核对材料位于`tmp/case4-detector-diagrams/`；不复制模型权重。两份检测器原始ONNX在缺失时可读取此前锁定SHA的节点缓存，manifest必须记录`source_verified_this_run=false`。CCNet要求实际ONNX在场并按registry字节数和SHA验证。
 

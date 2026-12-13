@@ -25,11 +25,6 @@ import { collectCiStatus } from '../lib/book/ci.js';
 import { collectCoursewareFindings } from '../lib/book/courseware.js';
 import { analyzeStyle, formatStyle } from '../lib/book/style.js';
 import { planBuild, resolveBuildEnvironment, runBuild } from '../lib/book/build.js';
-import { auditPaper } from '../lib/paper/audit.js';
-import { buildPaper } from '../lib/paper/build.js';
-import { reviewCollection, reviewPaper } from '../lib/paper/review.js';
-import { scaffoldPaper } from '../lib/paper/scaffold.js';
-import { syncEvidence } from '../lib/paper/sync.js';
 
 const scopes = new Set(['all', ...PARTS.map((part) => part.key)]);
 const jobs = new Map();
@@ -124,7 +119,8 @@ function audit(args) {
   extras.push(...deckWeb.findings);
   notes.push(describeDeckWeb(deckWeb));
   const report = auditRepo({ root, scope: scopeOf(args.scope), maxFindings: capOf(args.maxFindings), extraFindings: extras, settings });
-  return { text: [report.text, '', ...notes].join('\n'), summary: report.summary, findings: report.findings };
+  const detail = report.scope === 'all' ? notes : ['仅统计所选稿件。全仓库检查请使用 scope=all。'];
+  return { text: [report.text, '', ...detail].join('\n'), summary: report.summary, findings: report.findings };
 }
 
 function render(args) {
@@ -238,60 +234,8 @@ export async function invoke(name, args = {}) {
     }
     case 'ascend310b_writing_build': return build(args);
     case 'ascend310b_writing_build_status': return buildStatus(args);
-    case 'paper_scaffold': return scaffoldPaper({
-      root: args.root,
-      slug: args.slug,
-      title: args.title,
-      author: args.author,
-      dryRun: args.dryRun === true
-    });
-    case 'paper_audit': return auditPaper({
-      dir: args.workspace,
-      mode: args.mode === 'submission' ? 'submission' : 'draft'
-    });
-    case 'paper_build': return buildPaper({
-      dir: args.workspace,
-      entry: args.entry || 'main.tex',
-      engine: args.engine || 'auto',
-      timeoutMs: Number.isInteger(args.timeoutMs) ? args.timeoutMs : 300000
-    });
-    case 'paper_sync_evidence': {
-      const host = args.host || process.env.PAPER_EVIDENCE_HOST;
-      if (!host) throw new Error('未提供 host，也未设置 PAPER_EVIDENCE_HOST。');
-      const remotePaths = String(args.remotePaths || '').split(',').map((item) => item.trim()).filter(Boolean);
-      return syncEvidence({
-        workspace: args.workspace,
-        host,
-        remotePaths,
-        overwrite: args.overwrite === true,
-        dryRun: args.dryRun === true
-      });
-    }
-    case 'paper_review':
-      return args.workspace ? reviewPaper({ dir: args.workspace }) : reviewCollection({ root: args.root });
     case 'ascend310b_writing_neural_diagram_audit':
       return neuralDiagramAudit(args);
-    case 'paper_kit': {
-      let workspace = join(args.root, args.slug);
-      const sections = [];
-      if (args.scaffold !== false) {
-        const scaffold = await scaffoldPaper({
-          root: args.root,
-          slug: args.slug,
-          title: args.title,
-          author: args.author
-        });
-        workspace = scaffold.dir;
-        sections.push(`scaffold: ${scaffold.created.length} created, ${scaffold.skipped.length} skipped`);
-      }
-      const audit = await auditPaper({ dir: workspace });
-      sections.push(`audit: ${audit.findings.filter((item) => item.severity === 'error').length} error(s)`);
-      if (args.build === true) {
-        const built = await buildPaper({ dir: workspace });
-        sections.push(`build: ${built.ok ? 'ok' : 'failed'}, pages: ${built.pageCount ?? 'unknown'}`);
-      }
-      return { text: sections.join('\n'), workspace, audit };
-    }
     default: throw new Error(`未知写作工具：${name}`);
   }
 }

@@ -33,7 +33,7 @@ compatibility: 固定来源和板端验证依赖 ascend310b-case-testing、ascen
 
 ```text
 samples/caseN/README.md          最短运行、前置条件、一条成功路径
-samples/caseN/docs/README.md     该案例代码工程的文档地图
+samples/caseN/docs/              沿用现有 README.md 或 00-document-index.md 作为索引
 samples/caseN/docs/NN-*.md       部署、API、配置、验证、限制和审查
 samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏证据
 ```
@@ -72,7 +72,7 @@ samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏�
 
 ## 测试问题统一记录
 
-每个案例的测试问题进入该案例唯一的 `samples/caseN/docs/NN-troubleshooting.md`，并从 `samples/caseN/docs/README.md` 登记入口。案例台账归属于样例工程，不得在根维护者文档目录创建案例排障台账。首次创建时复制 [troubleshooting-template.md](references/troubleshooting-template.md)。问题 ID 使用 `CASE<N>-ISS-YYYYMMDD-NN`。禁止把失败原因只写在聊天记录、临时日志、提交说明或另一个专题文档里。
+每个案例的测试问题进入该案例唯一的 `samples/caseN/docs/NN-troubleshooting.md`，并在案例现有索引登记入口。新建索引时采用 `00-document-index.md`，已有索引时不另建。案例台账归属于样例工程，不得在根维护者文档目录创建案例排障台账。首次创建时复制 [troubleshooting-template.md](references/troubleshooting-template.md)。问题 ID 使用 `CASE<N>-ISS-YYYYMMDD-NN`。禁止把失败原因只写在聊天记录、临时日志、提交说明或另一个专题文档里。
 
 每个问题至少记录：
 
@@ -102,6 +102,10 @@ samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏�
 - 8T 与 20T 的证据是否需要分开；
 - 失败时保留哪些日志、命令和原始报告。
 
+## 操作步骤示例
+
+将“检查服务是否正常”写成可执行的检查。例如，服务定义了 `GET /api/health` 时，写清运行目录、服务地址、请求方式和响应中要核对的字段。连接失败时先核对启动进程和监听端口。接口可访问后，再用样例提供的推理请求检查模型执行。字段、地址与请求体都从对应实现取得，不把其他案例的接口套用过来。
+
 ## 证据边界
 
 把以下证据分开写，不互相替代：
@@ -121,7 +125,7 @@ UI/API 服务
 
 ## 流程
 
-1. 运行 `ascend310b_writing_audit` 检查 Markdown、链接、图片和锚点。
+1. 运行 `ascend310b_writing_audit scope=all` 查看工程文档检查结果。逐项核对本次修改涉及的相对链接、图片和目标锚点，教材正文的检查结果不能证明样例文档链接有效。
 2. 修改代码工程文档和必要的索引；不改生成物。
 3. 复跑 `ascend310b_writing_audit`。
 4. 如果文档引用了接口、脚本或测试，实际运行对应本地检查；板端依赖标记并交给目标板验证。

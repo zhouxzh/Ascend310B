@@ -5,6 +5,8 @@ description: Ascend310 教材 Markdown 写作规范。用于 CommonMark/GFM 语�
 
 # Markdown 写作规范
 
+教材图题、表题和正文引用见[教材图表规范](../ascend310b-writing-dot/references/textbook-figures-and-tables.md)。
+
 本 skill 用于 Ascend310 教材中面向 310B 的 Markdown 正文。
 
 ## 源文件优先

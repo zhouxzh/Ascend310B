@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 import onnx_publication as pipeline
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path.cwd()
 
 
 class EvidenceTests(unittest.TestCase):

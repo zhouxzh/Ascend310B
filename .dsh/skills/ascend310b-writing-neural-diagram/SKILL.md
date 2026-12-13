@@ -10,7 +10,7 @@ Use `ascend310b_writing_neural_diagram_audit` after changing a TikZ neural-netwo
 
 ## Required layout contract
 
-Keep a sidecar JSON beside the TikZ source, normally `<source>.layout.json`:
+Keep a sidecar JSON beside the TikZ source, replacing the source extension (`figure.tex` → `figure.layout.json`). Pass `layout` explicitly for other filenames:
 
 ```json
 {

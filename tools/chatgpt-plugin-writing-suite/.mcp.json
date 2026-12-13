@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "writing_suite": {
+      "command": "node",
+      "args": ["./mcp/server.js", "stdio"],
+      "cwd": ".",
+      "env_vars": ["TUTORIAL_WRITING_ROOT", "PYTHON"]
+    }
+  }
+}

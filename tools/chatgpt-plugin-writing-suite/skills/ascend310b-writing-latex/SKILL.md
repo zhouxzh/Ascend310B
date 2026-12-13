@@ -23,7 +23,7 @@ Markdown 源 -> convert-vuepress.sh -> latex/*.tex -> XeLaTeX -> PDF
 
 1. 先运行 `ascend310b_writing_audit`，清理 Markdown 标题、锚点、链接和图片错误。
 2. 需要预览或生成 PDF 时，先运行 `ascend310b_writing_build` 的预检，不带 `confirm`。
-3. 用户明确要求生成后，再带 `confirm: true` 启动构建；长任务使用后台 `job_output` 读取。
+3. 用户明确要求生成后，再带 `confirm: true` 启动构建；在同一 MCP 会话将返回的 `jobId` 传给 `ascend310b_writing_build_status` 查看进度和最终结果。
 4. 构建后检查：
    - `latex/book.log` 的 LaTeX error；
    - 缺字形；

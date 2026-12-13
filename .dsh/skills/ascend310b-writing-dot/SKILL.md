@@ -5,6 +5,8 @@ description: Ascend310 教材 Graphviz DOT 图写作与画布适配。用于系�
 
 # Graphviz DOT 图写作
 
+Ascend310正文采用[教材图表规范](references/textbook-figures-and-tables.md)中的半页A4、彩色节点、直角连线与页内编号要求。先按该规范确定出版和预览尺寸，再选择本技能的布局方法。
+
 ## 范围
 
 用于教材、案例和代码 docs 中的系统架构图、数据流图、程序流程图和模块关系图。DOT 源文件是图的可编辑真源，PNG/SVG 是生成物。
@@ -40,7 +42,7 @@ graph [
   pad="0.08",
   nodesep="0.28",
   ranksep="0.48",
-  splines="polyline",
+  splines="ortho",
   bgcolor="transparent"
 ];
 node [
@@ -102,6 +104,8 @@ fontname="Noto Sans CJK SC"
 - [`templates/architecture-textbook.dot`](templates/architecture-textbook.dot)：教材正文两列纵向架构图；
 - [`templates/architecture-slide.dot`](templates/architecture-slide.dot)：16:9 系统架构图；
 - [`templates/flow-textbook.dot`](templates/flow-textbook.dot)：教材纵向流程图。
+- [手势识别程序流程](templates/case8-webrtc-flow-textbook.dot)：带编码选择和失败分支的直角布局，使用 `neato -n2`。
+- [Qwen解码块](templates/case9-qwen-decoder-textbook.dot)：双残差的神经网络结构图，使用 `neato -n2`。
 
 复制模板后替换节点标签和边，不要删除画布、字体和间距属性。系统架构优先使用两列/分层布局；如果横向节点超过 4 个，先重新组织边界，不要直接扩大画布。
 

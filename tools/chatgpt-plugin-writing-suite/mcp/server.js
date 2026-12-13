@@ -23,7 +23,7 @@ function errorResult(error) {
 export function createMcpServer() {
   const server = new McpServer(
     { name, version },
-    { instructions: '先读仓库 AGENTS.md 和对应写作 skill。教材结论以源 Markdown 为准，论文数字以证据文件为准；自动检查不能代替人工验收。构建只在用户要求生成产物时执行，教材构建必须显式传 confirm: true。' }
+    { instructions: '先读仓库 AGENTS.md 和对应写作 skill。教材结论以源 Markdown 为准，实验结论以对应记录为准；自动检查不能代替人工验收。构建只在用户要求生成产物时执行，教材构建必须显式传 confirm: true。' }
   );
 
   const register = (name, title, description, inputSchema, write = false) => {
@@ -37,7 +37,7 @@ export function createMcpServer() {
   };
 
   register('ascend310b_writing_audit', '审计教材',
-    '检查 Markdown、冻结标题、锚点、链接、图片、站点配置、课件和交叉产物；rev 可额外检查提交树断链。',
+    '指定 scope 时仅报告对应稿件的问题，省略时检查全仓库。检查 Markdown、冻结标题、锚点、链接、图片、站点配置、课件和交叉产物；rev 可额外检查提交树断链。',
     { root, scope, rev: z.string().optional(), maxFindings });
   register('ascend310b_writing_record_audit', '审计学习记录',
     '检查仓库 tmp/ 下的一份 Markdown 学习实验记录，不套用教材冻结标题规则。',
@@ -75,26 +75,6 @@ export function createMcpServer() {
   register('ascend310b_writing_neural_diagram_audit', '审计神经网络框图',
     '检查 TikZ 连线与模块/文字框冲突、路径交叉和 layout source hash 漂移。',
     { source: z.string().min(1), layout: z.string().optional(), margin: z.number().optional(), suggest: z.boolean().optional(), requireHash: z.boolean().optional() });
-
-  const workspace = z.string().min(1).describe('论文工作区的绝对路径。');
-  register('paper_scaffold', '生成论文骨架',
-    '创建中文 LaTeX 论文工作区；已有文件不会被覆盖。',
-    { root: z.string().min(1), slug: z.string().min(1), title: z.string().min(1), author: z.string().optional(), dryRun: z.boolean().optional() }, true);
-  register('paper_audit', '审计论文',
-    '离线检查引用、参考文献、claim map、远程证据、pending claim、占位符和 PDF 新鲜度。',
-    { workspace, mode: z.enum(['draft', 'submission']).optional(), maxFindings });
-  register('paper_build', '构建论文',
-    '用 latexmk 构建论文并返回错误、未定义引用、缺字形和页数。',
-    { workspace, entry: z.string().optional(), engine: z.enum(['auto', 'xelatex', 'pdflatex', 'lualatex']).optional(), timeoutMs: z.number().int().positive().optional() }, true);
-  register('paper_sync_evidence', '同步论文证据',
-    '从远程代码仓复制紧凑证据文件并登记 SHA-256；二进制产物拒收。',
-    { workspace, host: z.string().optional(), remotePaths: z.string().min(1), overwrite: z.boolean().optional(), dryRun: z.boolean().optional() }, true);
-  register('paper_kit', '论文一键流程',
-    '生成骨架、审计，并可选择编译论文。',
-    { root: z.string().min(1), slug: z.string().min(1), title: z.string().min(1), author: z.string().optional(), scaffold: z.boolean().optional(), build: z.boolean().optional() }, true);
-  register('paper_review', '论文完整性审阅',
-    '审阅单篇论文或根目录下全部论文的完整性、证据、逻辑和学术表达。',
-    { root: z.string().optional(), workspace: z.string().optional(), maxFindings });
 
   return server;
 }

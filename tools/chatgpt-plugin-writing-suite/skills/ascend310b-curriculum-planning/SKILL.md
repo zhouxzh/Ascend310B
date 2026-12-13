@@ -17,9 +17,9 @@ description: Ascend310 教材的课程计划与内容映射。用于规划第1�
 
 本 skill 参考教育 Agent Skills 的学习目标、能力拆解和评估有效性思想，但以本仓库冻结命名、样例入口和板端证据为准。课程计划、学习目标、练习和评估说明使用简体中文，技术标识保留原形；写入学生文档的英文主导正文由`prose-language`阻断。
 
-## 唯一计划产物
+## 计划来源与交付
 
-教材级课程计划只维护一份：`docs/curriculum_plan.md`。首次创建时复制 [curriculum-plan-template.md](references/curriculum-plan-template.md)。`ascend310b-writing-case` 必须消费该文件中的学习目标、先修、形成性检查和最终证据，不得另建平行教学矩阵；`ascend310b-writing-academic` 只负责证据与论证，不成为第二份课程计划。
+先核对用户已有计划、教材索引和样例入口。已有计划时沿用它。未指定计划文件时按[计划模板](references/curriculum-plan-template.md)在回复中给出矩阵。需要临时整理时使用 `tmp/curriculum-planning/`，不在根目录 `docs/` 新建教学文件。单章或单个案例无需先创建全书计划。
 
 ## 计划矩阵
 
@@ -44,11 +44,11 @@ description: Ascend310 教材的课程计划与内容映射。用于规划第1�
 
 1. 运行 `ascend310b_writing_progress` 和 `ascend310b_writing_audit`，了解当前篇幅、冻结名和断链。
 2. 阅读 `src/book/README.md`、`src/experiment/README.md`、`src/presentation/README.md` 和 `samples/case-index.json`。
-3. 在 `docs/curriculum_plan.md` 建立唯一“章节—案例—代码—课件—证据”矩阵；已有文件时更新而不是另建副本。
+3. 按任务范围整理章节、案例、代码、课件和证据之间的对应关系。
 4. 检查先修顺序：必要理论概念是否在完整实验前讲清，案例代码是否对应真实 `samples/` 入口；`case4.md` 必须自行提供必要知识，只链接自己的源码、图片和外部来源，不链接或依赖任何其他仓库文档。
 5. 检查评估：每个案例至少有一个真实可运行证据；没有板端证据的结论标为 `untested`。
 6. 检查 8T/20T、摄像头、模型和 CANN 依赖；不要把某板结果当作全平台结果。
-7. 只修改唯一计划文件和用户要求的源页面；sidebar 由 `ascend310b-writing-vuepress` 维护，冻结标题改名需用户明确批准。
+7. 只修改用户指定的计划文件或源页面；sidebar 由 `ascend310b-writing-vuepress` 维护，冻结标题改名需用户明确批准。
 8. 完成后复跑 audit/progress，推送前运行 `ascend310b_writing_push_check`。
 
 ## 评估原则
@@ -64,5 +64,5 @@ description: Ascend310 教材的课程计划与内容映射。用于规划第1�
 - 学习目标不可观察或没有评估方式。
 - 先修关系形成循环。
 - 章节/案例/样例入口不一致。
-- 案例结论没有当前 310B 证据。
+- 缺少实测记录时保留待验证项，暂停写入相应实测结论，继续整理其他目标。
 - 需要修改冻结名但没有用户明确要求。

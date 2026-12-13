@@ -71,10 +71,12 @@ result = render_layout(nodes, routes, summary, output_dir,
 
 至少覆盖节点唯一归属、跨模块边完整性、模型SHA拒绝、输入输出shape、分支/残差方向、中点端口以及线路不穿框。布局测试应使用紧凑节点证据，不加载权重做推理。
 
+从教材仓库根目录执行，将 `<当前技能目录>` 替换为本技能的安装目录。
+
 ```powershell
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py list
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py render --adapter case7 --model encoder --root . --dry-run
-conda run -n sci-agent python .dsh/skills/ascend310b-writing-network-diagrams/scripts/diagram.py test --adapter case7
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" list
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" render --adapter case7 --model encoder --root . --dry-run
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" test --adapter case7
 ```
 
 先运行一张图并取得人工确认，再处理同系列下一张。变更只归属于选定案例/模型；不要顺带重新生成已确认图。确认矢量图最终栏宽下的字号和线宽，不把像素上限或测试通过当作出版质量保证。

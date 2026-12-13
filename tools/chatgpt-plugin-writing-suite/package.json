@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-writing-suite",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "test": "node --test tests/writing.test.js",
     "start": "node mcp/server.js stdio"
   },
   "dependencies": {

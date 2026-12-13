@@ -8,7 +8,7 @@ import onnx_publication as pipeline
 import picodet_dot_layout as layout
 from graphviz_renderer import make_dot, validate_layout
 
-ROOT=Path(__file__).resolve().parents[5]
+ROOT = Path.cwd()
 
 
 class PicoDetLayoutTests(unittest.TestCase):

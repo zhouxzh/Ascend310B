@@ -1,17 +1,17 @@
 ---
 name: ascend310b-writing
-description: Ascend310 教材写作总路由和跨对象发布门。用于判断理论章节、实践案例、课件、工程 docs、代码参考、课程计划、VuePress、LaTeX、Markdown、Graphviz、神经网络框图或中文学术润色应加载哪些专用 skill，并统一冻结命名、证据边界、读者稿边界、人工验收和推送条件。
+description: 检查 Ascend310 教材和技术文档的跨文件一致性、冻结命名、证据边界、构建与发布条件。单篇撰写由相应内容技能负责。
 ---
 
-# 教材写作总守门
+# 教材与文档公共规则
 
-本 skill 只负责**路由、跨对象约束和发布门**。专题规则由对应 skill 维护，本文件不复制其完整内容。
+教材编写先按 `ascend310b-tutorial-writing` 确定学习任务。本技能负责跨文件检查和发布验收。专题规则由对应 skill 维护，本文件不复制其完整内容。
 
 教材正文以 Markdown 为唯一真源；VuePress、LaTeX、PDF、HTML 和截图均为生成物。修改内容时先改源文件，再运行检查并让生成物更新。
 
 ## 根目录与执行环境
 
-- DSH 中通过 `tutorialRoot` 或共享 `repoRoot` 指定 Ascend310 检出目录；MCP 可传 `root` 或设置 `TUTORIAL_WRITING_ROOT`。
+- DSH 使用 `tutorialRoot` 或 `repoRoot`。通过MCP参数 `root` 指定当前Ascend310检出目录，或设置 `TUTORIAL_WRITING_ROOT`。
 - 换机器后先运行 `ascend310b_writing_toolchain`，确认 pandoc、LaTeX、Python、pnpm 等构建依赖。
 - 只读审计默认不修改文件。用户明确要求修改后才编辑源文件。
 
@@ -32,8 +32,7 @@ description: Ascend310 教材写作总路由和跨对象发布门。用于判断
 | ONNX/神经网络结构图 | `ascend310b-writing-network-diagrams` | dot / neural-diagram / diagram-design |
 | TikZ 神经网络结构图 | `ascend310b-writing-neural-diagram` | latex / diagram-design |
 | 通用技术图形构建 | `diagram-design` | dot / neural-diagram / network-diagrams / patent-disclosure |
-| 中文教材学术论证或润色 | `ascend310b-writing-academic` | theory / case |
-| 英文科学论文写作、证据或投稿 | `paper-evidence` / `scientific-writing` / `nature-polishing` | paper-latex-cn / latex-paper-en |
+| 中文教材解释、证据核对或润色 | `ascend310b-writing-academic` | theory / case |
 
 使用“一个主内容 skill + 必要辅助 skill”，不要一次加载全部专题 skill。
 
@@ -47,8 +46,8 @@ description: Ascend310 教材写作总路由和跨对象发布门。用于判断
 - LaTeX 构建和产物验收：`ascend310b-writing-latex`
 - Graphviz 画布、字体和引用：`ascend310b-writing-dot`
 - ONNX结构提取、网络拓扑与模型适配：`ascend310b-writing-network-diagrams`
-- 中文教材论证、claim/evidence 和润色：`ascend310b-writing-academic`
-- 课程教学矩阵：`ascend310b-curriculum-planning` 的 `docs/curriculum_plan.md`
+- 中文教材解释、证据和润色：`ascend310b-writing-academic`
+- 课程教学矩阵：`ascend310b-curriculum-planning` 按需整理，单篇写作可直接核对教材与样例
 - 样例 README 运行/部署段：`ascend310b-writing-docs`
 - 样例 README 的 API/CLI 段：`ascend310b-code-docs`
 
@@ -59,7 +58,6 @@ description: Ascend310 教材写作总路由和跨对象发布门。用于判断
 仓库自有学生教材、案例正文、样例 README、活动工程 docs、理论章节、附录和课件默认使用简体中文。英文只用于代码、命令、API、路径、环境变量、模型名、版本号、日志原文、外部引用和许可证。
 
 - 新写或改写内容必须清除英文主导正文；`prose-language` 是阻断项。
-- `scientific-writing` 和 `nature-polishing` 只用于英文论文或中译英；中文教材润色走 `ascend310b-writing-academic`。
 
 ## 读者稿与证据
 
@@ -75,14 +73,15 @@ description: Ascend310 教材写作总路由和跨对象发布门。用于判断
 - 章节、案例、附录的公开名称来自仓库 `AGENTS.md`，包括 `第N章：`、`案例 N：`、`附录 N：` 的编号、空格和全角冒号。
 - 改名必须由用户明确批准，并一次更新正文标题、冻结名表、索引和所需导航；sidebar 由 `ascend310b-writing-vuepress` 修改。
 - H1/frontmatter 保留冻结编号；H2–H6 不手写 `1.`、`1.1`、`4.1` 等编号。
+- 页内图号、表号、跨章引用和表题样式按[教材图表规范](../ascend310b-writing-dot/references/textbook-figures-and-tables.md)执行。
 - 标题前保留空行；显式锚点使用 `{#src-<部分>-<文件名>-h<n>}`。
 
 ## 标准流程
 
 1. 选定主内容 skill，再按需加载辅助 skill。
-2. 运行 `ascend310b_writing_audit`；学生未发布记录使用 `ascend310b_writing_record_audit`。
+2. 运行 `ascend310b_writing_audit`，单类稿件指定对应 `scope`，工程文档与发布前检查使用 `scope=all`。学生未发布记录使用 `ascend310b_writing_record_audit`。
 3. 修改源 Markdown/docstring/源配置，不修改生成物。
-4. 复跑 audit，直到 error 归零；`cjk-latin-space` 等新写内容规则不得作为可保留 warning。
+4. 复查当前任务范围的错误，区分已有问题和本次新增问题，未解决的发布错误单独列出。`cjk-latin-space` 等新写内容规则不得作为可保留 warning。
 5. 修改进入 VuePress 的内容后，确认 `pnpm run docs:dev` 正在运行，并提供目标本地 URL。
 6. 运行 `ascend310b_writing_page_layout` 或 `node scripts/check_page_layout.mjs --url <URL>`；桌面和移动视口都要检查。
 7. 课件修改先运行 `pnpm run docs:slides`，再运行 `ascend310b_writing_deck_render`；源码高度估算不能代替真实 1280×720 渲染。
@@ -118,7 +117,6 @@ description: Ascend310 教材写作总路由和跨对象发布门。用于判断
 - `ascend310b-case-testing`：案例发布来源与板端复现门；
 - `ascend310b-env-check` 和 Ascend 板端工具：真实环境与硬件事实；
 - `office` / `office-docx` / `office-render`：Word 生成与渲染验收；
-- `latex-paper-en`：英文期刊 LaTeX；中文论文工作区使用 `paper-latex-cn`。
 
 缺失时说明未验证，不能假设通过。
 

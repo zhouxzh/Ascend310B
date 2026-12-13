@@ -47,7 +47,7 @@ conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" list
 conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" render --adapter case4 --model ccnet --root .
 
 # 不重画图片，只运行案例适配测试
-conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" test --adapter case4
+conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" test --adapter case4 --root .
 
 # 不依赖案例适配器，提取任意ONNX的结构证据
 conda run -n sci-agent python "<当前技能目录>/scripts/diagram.py" extract --onnx <model.onnx> --output tmp/network-diagrams/model-nodes.json

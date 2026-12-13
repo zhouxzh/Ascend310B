@@ -10,9 +10,8 @@
  *
  * A project-scoped skill therefore wins over the user-level copy in
  * `$DSH_HOME/skills`, which means a fresh clone gets the repository's rules
- * without a manual install. The debug plugin and, when checked out, the external
- * `dsh-writing-suite` remain the sources of truth; this script generates the
- * project copy and `--check` fails when an available source drifts.
+ * without a manual install. Local plugins supply the project copy. This script also
+ * syncs the tutorial reference into the ChatGPT plugin. `--check` fails when an available source drifts.
  *
  * Usage:
  *   node tools/sync-repo-skills.mjs          # write .dsh/skills
@@ -28,28 +27,23 @@ const repoRoot = resolve(scriptDir, '..');
 const targetRoot = join(repoRoot, '.dsh', 'skills');
 const checkOnly = process.argv.includes('--check');
 
-// The writing plugin now lives in the external dsh-writing-suite repository.
-// Use an explicit checkout when available; in a standalone clone this source is
-// simply absent and the committed project-level writing skills remain as-is.
-const externalWritingRoot = process.env.DSH_WRITING_SUITE_ROOT
-	? resolve(process.env.DSH_WRITING_SUITE_ROOT)
-	: resolve(repoRoot, '..', 'dsh-writing-suite');
+// Only project writing skills are shared. Each host keeps its own entry point.
+const writingRoot = join(scriptDir, 'chatgpt-plugin-writing-suite', 'skills');
 const sources = [
-	join(repoRoot, 'tools', 'dsh-plugin-ascend310b-debug', 'skills')
+	join(scriptDir, 'dsh-plugin-ascend310b-debug', 'skills'),
+	join(scriptDir, 'dsh-tutorial-writing', 'skills'),
+	writingRoot
 ];
-if (existsSync(join(externalWritingRoot, 'skills'))) {
-	sources.push(join(externalWritingRoot, 'skills'));
-}
-
-// These directories are support data for a sibling skill, not standalone
-// skills. They must still be copied because the sibling references them with
-// relative paths such as `../nature-shared/...`.
-const supportDirectories = new Set(['nature-shared']);
+const sharedWriting = new Set([
+	'ascend310b-code-docs', 'ascend310b-curriculum-planning', 'ascend310b-writing',
+	'diagram-design', 'patent-disclosure'
+]);
 
 /** Collect all files in a skill directory, including future references/. */
 function walk(directory, found = []) {
 	for (const entry of readdirSync(directory, { withFileTypes: true })) {
 		const path = join(directory, entry.name);
+		if (entry.name === '__pycache__' || entry.name.endsWith('.pyc')) continue;
 		if (entry.isDirectory()) walk(path, found);
 		else if (entry.isFile()) found.push(path);
 	}
@@ -61,10 +55,11 @@ for (const sourceRoot of sources) {
 	if (!existsSync(sourceRoot)) continue;
 	for (const entry of readdirSync(sourceRoot, { withFileTypes: true })) {
 		if (!entry.isDirectory()) continue;
+		if (sourceRoot === writingRoot && !sharedWriting.has(entry.name) && !entry.name.startsWith('ascend310b-writing-')) continue;
 		const sourceDir = join(sourceRoot, entry.name);
 		const hasSkillFile = existsSync(join(sourceDir, 'SKILL.md'));
-		if (hasSkillFile || supportDirectories.has(entry.name)) {
-			skills.push({ name: entry.name, sourceDir });
+		if (hasSkillFile) {
+			skills.push({ sourceDir, targetDir: join(targetRoot, entry.name) });
 		}
 	}
 }
@@ -75,8 +70,16 @@ if (skills.length === 0) {
 
 let drift = 0;
 let filesCopied = 0;
-for (const { name, sourceDir } of skills) {
-	const targetDir = join(targetRoot, name);
+const tutorialReference = join('skills', 'ascend310b-tutorial-writing', 'references');
+const syncDirectories = [
+	...skills,
+	{
+		sourceDir: join(scriptDir, 'dsh-tutorial-writing', tutorialReference),
+		targetDir: join(scriptDir, 'chatgpt-plugin-writing-suite', tutorialReference)
+	}
+];
+for (const { sourceDir, targetDir } of syncDirectories) {
+	const targetLabel = relative(repoRoot, targetDir).replaceAll('\\', '/');
 	let skillDrift = 0;
 	for (const source of walk(sourceDir)) {
 		const rel = relative(sourceDir, source).replaceAll('\\', '/');
@@ -86,7 +89,7 @@ for (const { name, sourceDir } of skills) {
 		if (installed === shipped) continue;
 		skillDrift += 1;
 		if (checkOnly) {
-			console.log(`  差异  .dsh/skills/${name}/${rel}  ${installed === null ? '未生成' : '内容不同'}`);
+			console.log(`  差异  ${targetLabel}/${rel}  ${installed === null ? '未生成' : '内容不同'}`);
 			continue;
 		}
 		mkdirSync(dirname(target), { recursive: true });
@@ -94,8 +97,8 @@ for (const { name, sourceDir } of skills) {
 		filesCopied += 1;
 	}
 	drift += skillDrift;
-	if (skillDrift === 0) console.log(`  OK    .dsh/skills/${name}`);
-	else if (!checkOnly) console.log(`  已同步 .dsh/skills/${name}（${skillDrift} 个文件）`);
+	if (skillDrift === 0) console.log(`  OK    ${targetLabel}`);
+	else if (!checkOnly) console.log(`  已同步 ${targetLabel}（${skillDrift} 个文件）`);
 }
 
 if (checkOnly && drift > 0) {
@@ -103,6 +106,6 @@ if (checkOnly && drift > 0) {
 	process.exit(1);
 }
 console.log(
-	`\n${skills.length} 个项目 skill ${checkOnly ? '已核对' : `已同步（${filesCopied} 个文件）`}（${targetRoot}）。` +
+	`\n${skills.length} 个项目 skill 和 ChatGPT 教程参考 ${checkOnly ? '已核对' : `已同步（${filesCopied} 个文件）`}。` +
 		' DSH 以 rank 100 读取该目录，优先于用户目录。'
 );

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "chatgpt-writing-suite",
-  "version": "1.3.0",
-  "description": "教材、论文与技术文档写作，提供图表规范、DOT流程图与网络结构图、写作审计和本地构建工具。",
+  "version": "2.0.0",
+  "description": "教材与技术文档写作，提供图表规范、DOT流程图与网络结构图、写作审计和本地构建工具。",
   "author": {
     "name": "Xianzhong Zhou"
   },
@@ -14,9 +14,9 @@
       "requires_local_executor": true,
       "onboardingSkill": "./skills/chatgpt-writing-suite/SKILL.md",
       "interface": {
-        "displayName": "教材与论文写作套件",
-        "shortDescription": "教材与论文审校、图表与DOT绘图",
-        "longDescription": "校对教材与论文，统一图号、表号和表题，绘制适合半页A4的彩色直角流程图与神经网络结构图，并核对VuePress版面。",
+        "displayName": "教材与技术文档写作套件",
+        "shortDescription": "教材与技术文档审校、图表与DOT绘图",
+        "longDescription": "校对教材与技术文档，统一图号、表号和表题，绘制适合半页A4的彩色直角流程图与神经网络结构图，并核对VuePress版面。",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
         "brandColor": "#315b8f",

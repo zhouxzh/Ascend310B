@@ -9,7 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
 import ccnet_dot_layout as layout
 from graphviz_renderer import validate_layout
 
-ROOT=Path(__file__).resolve().parents[5]
+ROOT = Path.cwd()
 
 
 class CCNetLayoutTests(unittest.TestCase):

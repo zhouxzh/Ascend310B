@@ -7,7 +7,7 @@ from pathlib import Path
 import nanodet_dot_layout as layout
 import onnx_publication as pipeline
 
-ROOT=Path(__file__).resolve().parents[5]
+ROOT = Path.cwd()
 
 
 class NanoDetLayoutTests(unittest.TestCase):

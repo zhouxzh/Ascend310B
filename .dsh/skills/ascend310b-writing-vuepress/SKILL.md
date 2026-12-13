@@ -5,6 +5,8 @@ description: Ascend310 开源网页教材的 VuePress 站点模板与配置。�
 
 # VuePress 网页教材模板
 
+页内图表编号、表题位置与正文引用采用[教材图表规范](../ascend310b-writing-dot/references/textbook-figures-and-tables.md)。
+
 本仓库是面向学生的开源网页教程，站点外壳是 VuePress 2 + vuepress-theme-hope。本 skill 只处理**网页模板和站点配置**，不写理论章节、案例正文或课件内容。
 
 ## 范围

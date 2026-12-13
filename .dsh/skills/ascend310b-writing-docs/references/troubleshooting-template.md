@@ -4,7 +4,7 @@
 
 ## 使用约定
 
-- 按该 case 的 docs 编号规范使用 `samples/caseN/docs/NN-troubleshooting.md`；没有编号约定时用 `docs/troubleshooting.md`。创建后在 `docs/README.md` 或该 case 文档索引登记。
+- 按该 case 的 docs 编号规范使用 `samples/caseN/docs/NN-troubleshooting.md`；没有编号约定时选择未占用的两位数字前缀。创建后在 `docs/README.md` 或该 case 文档索引登记。
 - 问题 ID 固定为 `CASE<N>-ISS-YYYYMMDD-NN`，同一天从 `01` 递增。
 - 状态只能是 `open`、`mitigated`、`resolved`、`unverified`、`superseded`。
 - 严重级别只能是 `blocker`、`major`、`minor`、`observation`。

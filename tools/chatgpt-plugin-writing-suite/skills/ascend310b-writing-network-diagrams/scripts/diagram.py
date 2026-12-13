@@ -65,6 +65,7 @@ def main(argv=None):
     render.add_argument('--dry-run',action='store_true')
     test=commands.add_parser('test',help='运行通用内核或指定案例测试，不重画正式图片')
     test.add_argument('--adapter')
+    test.add_argument('--root',type=Path,default=Path.cwd(),help='教材仓库根目录')
     args=parser.parse_args(argv)
     try:
         if args.action=='list':
@@ -83,7 +84,7 @@ def main(argv=None):
             return subprocess.run(command,cwd=args.root.resolve(),env=python_environment(directory)).returncode
         directory=read_adapter(args.adapter)[0] if args.adapter else SKILL_ROOT/'scripts'
         command=[sys.executable,'-B','-m','unittest','discover','-s',str(directory),'-p','test_*.py']
-        return subprocess.run(command,env=python_environment(directory)).returncode
+        return subprocess.run(command,cwd=args.root.resolve(),env=python_environment(directory)).returncode
     except (ValueError,FileNotFoundError,json.JSONDecodeError) as error:
         parser.error(str(error))
 

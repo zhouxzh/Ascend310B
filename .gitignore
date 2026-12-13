@@ -26,6 +26,12 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Runtime sources for the local textbook plugin
+!/tools/chatgpt-plugin-writing-suite/lib/
+/tools/chatgpt-plugin-writing-suite/lib/*
+!/tools/chatgpt-plugin-writing-suite/lib/book/
+!/tools/chatgpt-plugin-writing-suite/lib/drivers/
+!/tools/chatgpt-plugin-writing-suite/lib/diagram/
 lib64/
 parts/
 sdist/

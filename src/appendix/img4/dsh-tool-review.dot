@@ -1,0 +1,29 @@
+// Graphviz 13.1.2: dot -Tpng dsh-tool-review.dot -o dsh-tool-review.png -Tsvg -o dsh-tool-review.svg
+digraph ToolReview {
+  graph [rankdir=TB, splines=ortho, size="7.2,4.2", dpi=168, bgcolor="white",
+         pad=0.13, nodesep=0.23, ranksep=0.35, outputorder=edgesfirst];
+  node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16,
+        color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5,
+        margin="0.13,0.08", height=0.52];
+  edge [color="#406075", penwidth=1.6, arrowsize=0.74];
+  goal [label="提出目标", group=left, fillcolor="#EDEBFC", color="#7667A8"];
+  plan [label="制定计划", group=center];
+  call [label="调用工具", group=right];
+  result [label="返回结果", group=right];
+  test [label="达到目标吗", shape=diamond, style=filled, group=center, margin=0.02, color="#AA7927", fillcolor="#FFF2CD"];
+  report [label="汇报结果", group=left];
+  review [label="审查并验证", group=left, color="#25816C", fillcolor="#DCF4E9"];
+  no [label="否，调整计划", shape=plain, group=center, style="", fontsize=14, fontcolor="#944922"];
+  yes [label="是", shape=plain, style="", fontsize=14, fontcolor="#206652"];
+  { rank=same; goal; plan; call }
+  { rank=same; report; yes; test; result }
+  goal -> plan -> call;
+  call -> result;
+  report -> yes [dir=back];
+  yes -> test [dir=none];
+  test -> result [dir=back];
+  report -> review;
+  plan -> no [dir=back, color="#AA632B"];
+  no -> test [dir=none, color="#AA632B"];
+  goal -> report [style=invis];
+}

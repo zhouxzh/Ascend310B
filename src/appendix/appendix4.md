@@ -46,19 +46,9 @@ GitHub Copilot和Cursor属于AI开发工具。两者都包含补全、聊天和A
 
 DSH是本地Agent执行环境，把模型、工具、状态、控制循环和工作区权限组合在一起。判断一个模式是不是Agent，要看它是否能在权限内自主选择动作、调用工具、读取真实结果并据此继续执行，而不是看它是否提供聊天框。
 
-DSH的工作方式是一个循环：理解目标，制定计划，调用工具，看到结果，再调整计划。下面是一个简化的流程：
+DSH的工作方式是一个循环：理解目标，制定计划，调用工具，看到结果，再调整计划。如图1所示，工具返回结果后，Agent 判断是否达到目标。达到目标时，Agent 汇报结果，由你审查并验证。
 
-```mermaid
-flowchart TB
-    accTitle: DSH调用工具与复查结果的流程
-    A[你提出目标] --> B[Agent 制定计划]
-    B --> C[Agent 调用工具]
-    C --> D[工具返回真实结果]
-    D --> E{结果符合目标吗}
-    E -- "不符合" --> B
-    E -- "符合" --> F[Agent 汇报结果]
-    F --> G[你审查并验证]
-```
+![DSH调用工具与复查结果的流程](./img4/dsh-tool-review.png){width=66% .center style="width:min(100%,26rem);height:auto"}
 
 *图1　DSH调用工具与复查结果的流程*
 
@@ -68,7 +58,7 @@ flowchart TB
 
 ### 板端练习使用的桌面环境
 
-板端练习使用 **DSH 桌面版**（DeepSeek Harness Desktop）。它是带图形界面的安装包，模型、工作区、插件和 Skill 都在界面里配置，启动桌面版本身无需另装Node.js。后文的插件安装和技能同步命令需要控制机提供Node.js。
+板端练习使用 **DSH 桌面版**（DeepSeek Harness Desktop）。它是带图形界面的安装包，模型、工作区、插件和 Skill 都在界面里配置，启动桌面版本身无需另装Node.js。课程环境由管理员或本地助手准备。
 
 **表1　DSH的安装与运行方式**
 
@@ -125,56 +115,33 @@ API Key 只保存在本地设置里，不要写进教程、代码、聊天内容
 
 如图3所示，用ChatGPT/Codex或DSH都可以完成教材审校。选自己使用的一条路径即可。后面的板端练习使用DSH调试插件，单独安装写作套件就能完成本节的审校练习。
 
-```mermaid
-flowchart TB
-    accTitle: 两种工作区中的教材审校步骤
-    A[Codex] --> C[选择写作技能]
-    B[DSH] --> C
-    C --> D[调用审计工具]
-    D --> E[定位文件和行号]
-    E --> F[对照源码和页面复核]
-```
+![两种工作区中的教材审校步骤](./img4/writing-review.png){width=64% .center style="width:min(100%,25rem);height:auto"}
 
 *图3　两种工作区中的教材审校步骤*
 
 ### 在ChatGPT/Codex中安装昇腾310B写作套件 {#src-appendix-appendix4-codex-install}
 
-以下命令适用于能访问本地仓库、已安装Codex CLI和Node.js 20或更高版本的控制机。先在PowerShell中进入 `Ascend310` 根目录，确认能看到 `.agents/plugins/marketplace.json`。普通网页对话若无法访问本地文件，可以审阅粘贴的文字，但无法据此核实本机安装结果。
+在能操作本地文件和插件的 ChatGPT 桌面端或 Codex 中打开课程仓库 `Ascend310`，在对话框里说一句话。
 
-```powershell
-node --version
-codex plugin --help
-npm ci --prefix tools/chatgpt-plugin-ascend310b-writing
-codex plugin marketplace add (Get-Location).Path
-codex plugin add ascend310b-writing-suite@ascend310-local
-codex plugin list --marketplace ascend310-local
-```
+> 请从当前课程仓库安装并启用昇腾310B教材与技术文档写作套件，用它只读检查附录 4，告诉我安装的版本和检查结果。
 
-前两条命令检查环境，`npm ci` 为写作工具准备依赖。接着把当前仓库登记为本地插件市场，再从中安装写作套件。若 `codex plugin marketplace list` 已显示 `ascend310-local` 指向当前仓库，可跳过市场登记。核对最后一条命令的输出，找到 `ascend310b-writing-suite`，确认状态为 `installed, enabled`。本节使用的版本是 `2.1.0`。从旧版升级时，先验证新插件可用，再移除旧的写作插件。保留独立的板端调试插件。
+如果这节课还要分析板端日志，也可以一次装好两个插件。
 
-在支持本地插件的ChatGPT桌面端或Codex中新建会话，选择“昇腾310B教材与技术文档写作套件”，打开同一个仓库。套件通过MCP向会话提供可调用的工具。若技能可见但工具调用失败，先检查插件列表中的路径，再从仓库根目录运行 `npm test --prefix tools/chatgpt-plugin-ascend310b-writing`，查看本地工具能否加载。
+> 请从当前课程仓库安装并启用昇腾310B写作套件和昇腾310B调试插件，分别用附录 4 和一段模拟日志验证工具能用，不要连接开发板。
+
+让助手处理依赖、登记本地插件市场和检查启用状态。若桌面端提示授权，先核对插件名称和来源。若提示刷新会话，新建对话后继续验证。写作套件应能返回附录扫描结果，调试插件应能解析模拟日志。仅看到插件名称时，还需要确认工具调用成功。
+
+如果对话只能接收粘贴的文字，先切换到能访问课程仓库的本地工作区。没有安装权限时，请课程管理员预装。
 
 ### 在DSH中加载项目技能与插件 {#src-appendix-appendix4-dsh-install}
 
 DSH打开仓库后优先读取 `.dsh/skills/`。例如，教程写作入口位于 `.dsh/skills/ascend310b-tutorial-writing/SKILL.md`。已克隆的仓库包含项目副本。使用预装的课程环境时，先在插件页面确认写作套件与调试插件已启用。
 
-如果缺少写作工具，按[DSH写作套件的安装说明](https://github.com/zhouxzh/dsh-writing-suite)安装。需要板端练习时，在装有Node.js的控制机上从仓库根目录运行以下命令，安装并检查DSH调试插件。
+如果缺少工具，可请课程管理员按[DSH写作套件说明](https://github.com/zhouxzh/dsh-writing-suite)准备写作环境。需要板端练习时，在能操作本地仓库的助手中提出请求。
 
-```powershell
-node tools/install-dsh-plugins.mjs --profile desktop
-node tools/install-dsh-plugins.mjs --profile desktop --check
-```
+> 请按课程仓库的说明为 DSH 桌面版安装昇腾310B调试插件，检查安装结果和项目技能是否同步，保留我已有的配置和本地修改。
 
-安装后重启DSH并打开课程仓库。调试插件 `ascend310b-debug` 提供板端探测与受控执行工具。板卡地址、SSH用户和串口密码只保存在本机配置中。
-
-更新仓库后，如果怀疑项目技能过旧，先运行 `npm run skills:check`。只有检查报告副本有差异，并确认没有需要保留的本地副本修改时，才执行以下两条命令。
-
-```powershell
-npm run skills:sync
-npm run skills:check
-```
-
-同步脚本从本仓库的 `tools/chatgpt-plugin-ascend310b-writing/skills/` 读取共用写作规则，从 `tools/dsh-tutorial-writing/` 读取DSH教程入口和共用工作流。同步后新建会话。这个过程只更新文件，缺少的插件仍需单独安装。
+安装后重启 DSH 并打开课程仓库。更新项目技能只会刷新工作区里的文件。若工具仍不可用，让助手分别核对插件启用状态和技能副本。
 
 ### 根据写作任务选择技能 {#src-appendix-appendix4-skill-guide}
 
@@ -187,14 +154,14 @@ npm run skills:check
 - **检查排版和发布条件。** 源文档格式用 `ascend310b-writing-markdown`，网站导航和页面用 `ascend310b-writing-vuepress`，教材PDF用 `ascend310b-writing-latex`，跨文件一致性与发布检查用 `ascend310b-writing`。
 - **整理技术交底材料。** 需要向专利代理师说明技术方案时用 `ascend310b-patent-disclosure`。常规教材和实验记录无需加载这项技能。
 
-### 练习：核对本附录的安装命令 {#src-appendix-appendix4-skill-practice}
+### 练习：核对本附录的插件信息 {#src-appendix-appendix4-skill-practice}
 
 在选定的工作区新建会话，输入下面的请求。这项练习只读取仓库文件，不需要开发板。
 
 ```text
 使用 ascend310b-writing-theory 审校 src/appendix/appendix4.md，不修改文件。
 对照 .agents/plugins/marketplace.json 和写作插件的 package.json，
-说明安装命令中的市场名、插件名和 Node.js 版本要求分别来自哪里。
+查出写作套件的市场名、插件名和运行环境要求，注明依据。
 调用 ascend310b_writing_audit，root 使用当前仓库的绝对路径，scope 使用 appendix。
 先报告扫描文件数和错误数，再单独列出 appendix4.md 的问题及行号。
 如果工具不可用，请说明实际查过哪些文件，哪些检查没有执行。
@@ -465,6 +432,47 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 
 调试插件不是“自动修好开发板”的按钮。它把问题拆成设备身份、传输、环境、转换、加载、服务、外设和性能等层；每一层只回答一个可以验证的问题。工具返回的结论必须和本次板端输出对应，不能把SSH可达、探测成功、外设枚举成功或一次推理成功互相替代。
 
+### 选择昇腾310B调试插件 {#src-appendix-appendix4-debug-skills}
+
+假设同学发来一段报错，想知道案例 4 为什么加载失败。手上只有日志时，先在 ChatGPT/Codex 中离线检查。需要重新采集图像、执行模型或部署服务时，使用前文安装的 DSH 插件。两端各有 15 个同名技能，技能告诉 Agent 应该检查什么，宿主提供的工具决定它能执行哪些操作。
+
+如果前面已经装好两个插件，直接开始离线练习。只需要调试功能时，在能操作本地仓库的 ChatGPT 桌面端或 Codex 中说一句话。
+
+> 请从当前课程仓库安装并启用昇腾310B调试插件，用一段模拟的 310B4 日志做离线自检，告诉我识别出的型号和缺失信息，不要连接开发板。
+
+离线练习无需 SSH。首次在线探测时，告诉助手目标板的主机名或地址、端口和本机已有的 SSH 登录方式，让它按插件示例配置目标。多板时明确指定本次使用哪一块。密码和私钥只留在本机。
+
+技能名以 `ascend310b-` 开头。例如，核对环境时选择 `ascend310b-env-check`。下表只列出前缀后的部分。
+
+| 要回答的问题 | 技能名后半部分 |
+| --- | --- |
+| 故障在哪一层，环境与芯片是否匹配 | `debug`、`env-check`、`npu-arch` |
+| 程序和算子实现是否正确 | `cann-development`、`code-review`、`api-best-practices`、`sync-audit` |
+| 调用为何报错、崩溃或卡住 | `runtime-debug`、`crash-debug` |
+| 采集和播放是否有实际证据 | `camera-debug`、`microphone-debug`、`speaker-debug` |
+| 如何复现案例、比较输出或解释耗时 | `case-testing`、`precision-debug`、`msprof` |
+
+### 用一段日志练习判断证据
+
+ChatGPT/Codex 版提供五个只读工具。用 `ascend_probe` 采集或解析记录，用 `ascend_check` 判断证据是否齐全，用 `ascend_debug_plan` 生成排查计划，用 `ascend_sample_index` 查找案例 1 至 9 的入口。只有需要补采板端信息时，才用 `ascend_board_exec` 执行白名单中的单条诊断命令。
+
+将以下提示词和模拟记录一起提交。这里的设备行只是练习输入。
+
+```text
+使用 ascend310b-env-check。把下列记录作为 rawText 传给 ascend_check，
+指定 case 为 case4。仅离线分析，不连接开发板。列出已知事实和缺失项。
+===ABS_BEGIN:npu_smi_info===
+| NPU Name | Health | Power(W) |
+| 0 310B4 | Alarm | 12.8 |
+===ABS_END:npu_smi_info===
+```
+
+预期识别到 310B4，映射到 8T，保留 Alarm。记录里缺少 CANN、驱动和 ACL 导入结果，所以结论为 `incomplete`。如果换成 310B1，应单独记录为 20T。明确识别到范围外的芯片时返回 `out-of-scope`。在范围内实测导入失败才有对应的 `observed-fail` 证据。即使环境通过，模型推理仍为 `untested`。
+
+两端的 `ascend_check` 省略 `case` 时检查核心依赖，传 `case1` 至 `case9` 追加指定案例的依赖，传 `all` 检查全部登记依赖。核对 `ascend`、Python 3.9.25、`cpython-39-aarch64-linux-gnu`、启动后的 user-site 隔离、CANN 激活、PyACL、aclruntime 和实际导入结果。只读版不创建 MindSpore 设备上下文，检查案例 9 或全部依赖时需补充这一项板端记录。
+
+下文的工作台、设备发现、外设采集和受控执行均以 DSH 版为例。
+
 ### 发现与身份 {#src-appendix-appendix4-debug-discovery-tools}
 
 **表6　身份与设备发现工具**
@@ -504,7 +512,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 
 | 工具 | 用途 | 主要结果 | 边界 |
 | --- | --- | --- | --- |
-| `ascend_board_run` | 在指定环境运行教程脚本、Python、pytest、ATC、msame或msprof | 退出码、耗时、stdout、stderr和完整命令 | 必须显式`allowStateChange: true`；先`dryRun`核对target、cwd、环境和写入范围 |
+| `ascend_board_run` | 在指定环境运行教程脚本、Python、pytest、ATC、msame或msprof | 退出码、耗时、stdout、stderr和完整命令 | 预演传 `dryRun: true`，无需授权。核对 target、cwd、环境和写入范围，获准后关闭预演并传 `allowStateChange: true` |
 | `ascend_apt_install` | 在用户明确确认后安装允许的apt包 | 包列表、命令、退出码和日志 | 属于系统级变更，不能为了绕过一个缺失依赖自动执行 |
 | `ascend_model_download` | 从华为云、Hugging Face镜像、GitHub代理或明确HTTP来源下载资产 | 下载来源、目标、大小和可校验摘要 | 模型或数据集不应直接复制进Git；固定版本和来源边界必须记录 |
 | `ascend_ui_capture` | 用宿主机浏览器打开板端HTTP页面并保存PNG | 截图、视口、尺寸和文件摘要 | 截图只能证明页面可见，不能证明推理或业务质量通过 |
@@ -623,7 +631,7 @@ python -c "import sys, cv2, acl; print(sys.executable); print(cv2.__version__); 
 
 当程序能完成推理，但处理一张图比预期慢时，可以让Agent使用调试插件中的[ascend310b-msprof技能](https://github.com/zhouxzh/Ascend310/blob/ff30a87f4ed15409d33ef55bf9aa81dba3cc8ead/tools/dsh-plugin-ascend310b-debug/skills/ascend310b-msprof/SKILL.md)。`msprof`是CANN在板端运行的性能采集工具。它记录设备执行和ACL调用，让我们分清时间花在算子执行、数据复制，还是程序的其他步骤。
 
-在DSH中打开课程仓库。若找不到该技能，在仓库根目录运行`npm run skills:check`，按需同步后开启新会话。把下面提示词中的目标板、程序和模型换成自己的实验对象。
+在DSH中打开课程仓库。若找不到该技能，请助手检查项目技能是否同步，保留本地修改并在同步后开启新会话。把下面提示词中的目标板、程序和模型换成自己的实验对象。
 
 ```text
 使用 ascend310b-msprof 技能，分析 <目标板> 上 <已跑通的 OM 推理程序>。
@@ -712,7 +720,7 @@ CPU频率估算值 = CPU周期增量 / 单调时间增量
 - [ ] DSH 桌面版已安装并能从开始菜单启动，`设置中的“关于”` 能看到版本号。
 - [ ] 没有使用 `npx`、`npm` 或 `pnpm` 安装 DSH。
 - [ ] 已配置 API Key 和本仓库工作区。
-- [ ] 写作练习已启用所选平台的写作插件。板端练习另行确认DSH调试插件可用。
+- [ ] 写作练习已启用所选平台的写作插件。能区分 ChatGPT/Codex 只读诊断与 DSH 受控执行，能解释离线练习为何返回 `incomplete`。
 - [ ] 能打开调试面板的“串口记录”，识别会话时间、COM 口、结论、阶段和脱敏文本。
 - [ ] 能区分 COM 占用、登录超时和“串口成功但 SSH 失败”，不把串口记录写成 NPU 通过证据。
 - [ ] 能说出调试插件的发现与身份、环境与版本、分层调试、受控执行、摄像头与音频五类能力。
@@ -721,7 +729,7 @@ CPU频率估算值 = CPU周期增量 / 单调时间增量
 - [ ] 能说明CPU频率不属于默认探测；BogoMIPS不是CPU频率，超频比较需要同条件满载测量。
 - [ ] 能在所选工作区调用 `ascend310b_writing_audit`，从附录分区结果中找到本页的检查记录。
 - [ ] 能区分插件安装、技能同步和工具执行，并根据任务选择教材或工程文档技能。
-- [ ] 使用DSH项目副本时，能用 `npm run skills:check` 核对同步状态。
+- [ ] 使用DSH项目副本时，能让助手核对同步状态并说明差异。
 - [ ] 能背出 5 条安全规则。
 - [ ] 第一次任务只创建个人临时学习目录中的 `study_minutes.py` 与 `study_minutes.png`，没有读取 case、模型或数据集。
 - [ ] 能解释输入数组、`numpy` 统计量和 `matplotlib` 柱状图之间的关系。
@@ -739,7 +747,7 @@ CPU频率估算值 = CPU周期增量 / 单调时间增量
 | 还在跟着旧教程用 `npx` 安装 | 教程版本过旧 | 停止安装，改用课程提供的 DSH 桌面版安装包 |
 | 桌面版装完却找不到命令 | 把桌面版当成 CLI 使用 | 从开始菜单启动图形界面，不需要终端命令 |
 | 插件工具没有出现 | 插件未启用或工作区路径不符 | 核对插件状态和仓库路径，新建会话后重试只读审计 |
-| Skill 没有生效 | 会话未刷新或技能副本过旧 | Codex核对已安装版本，DSH先运行 `npm run skills:check`，再按需同步 |
+| Skill 没有生效 | 会话未刷新或技能副本过旧 | Codex核对已安装版本，DSH请助手核对项目技能后按需同步 |
 | 串口发现提示 COM 被占用 | PuTTY、串口监视器或另一个程序仍打开该端口 | 关闭占用程序，在“串口记录”中确认失败阶段为打开端口，再重试 |
 | 串口登录超时 | 端口、波特率、线缆、登录提示或凭据不正确 | 核对 115200 8N1 和 HwHiAiUser；优先显式选择已确认的 COM 口，不连续试未知端口 |
 | 串口已读到 IP，但 SSH 仍失败 | 地址不在当前网段、22 端口不可达、`sshd` 或公钥认证未就绪 | 使用记录中的 IP/MAC 核对网络与 SSH；不要把串口成功当成 SSH、CANN 或 NPU 通过 |

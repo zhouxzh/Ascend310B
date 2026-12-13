@@ -136,23 +136,19 @@ footer: "附录 4：Vibe Coding"
 
 <!-- _class: center -->
 
-## 在Codex中安装昇腾310B写作套件
+## 在 ChatGPT 或 Codex 中一句话安装
 
-在控制机上准备Codex CLI和Node.js 20或更高版本，从仓库根目录执行。
+在支持本地操作的桌面端打开课程仓库，发送下面这句话。
 
-```powershell
-npm ci --prefix tools/chatgpt-plugin-ascend310b-writing
-codex plugin marketplace add (Get-Location).Path
-codex plugin add ascend310b-writing-suite@ascend310-local
-codex plugin list --marketplace ascend310-local
-```
+> 请从当前课程仓库安装并启用昇腾310B写作套件和昇腾310B调试插件，分别用附录 4 和一段模拟日志验证工具能用，不要连接开发板。
 
-核对版本 `2.1.0` 和状态 `installed, enabled`，新建会话后试用。
+- 写作套件应返回附录检查结果。
+- 调试插件应识别模拟日志里的设备型号，并指出缺失项。
 
 <div class="source">[附录4的安装步骤](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-codex-install)</div>
 
 <!--
-授课提示：已登记当前仓库时跳过第二行。在能访问本地仓库的ChatGPT桌面端或Codex中选择昇腾310B教材与技术文档写作套件。
+授课提示：本节可只安装写作套件。遇到授权提示时核对来源，按桌面端提示刷新会话后继续验证。
 -->
 
 ---
@@ -164,7 +160,7 @@ codex plugin list --marketplace ascend310-local
 - 核对启动步骤，用 `ascend310b-writing-docs`。
 - 查函数参数与返回值，用 `ascend310b-code-docs`。
 
-18个技能都以 `ascend310b-` 开头，仅用于本仓库或明确指定的昇腾310B任务。
+18个写作技能都以 `ascend310b-` 开头，仅用于本仓库或明确指定的昇腾310B任务。
 
 <div class="source">[附录4的技能选择指南](https://310b.cn/appendix/appendix4.html#src-appendix-appendix4-skill-guide)</div>
 
@@ -230,14 +226,56 @@ codex plugin list --marketplace ascend310-local
 
 <!-- _class: center -->
 
+## 如何选择昇腾310B调试技能
+
+两端各有 15 个同名技能，先根据手里的证据选择入口。
+
+| 任务 | 技能 |
+| --- | --- |
+| 不确定故障在哪一层 | `ascend310b-debug` |
+| 核对案例依赖和导入记录 | `ascend310b-env-check` |
+| 分析采集失败或输出偏差 | `ascend310b-camera-debug`、`ascend310b-precision-debug` |
+
+ChatGPT/Codex 提供 5 个只读工具。DSH 可预演任务，获准后再执行。
+
+<div class="source">教材：`src/appendix/appendix4.md`</div>
+
+<!--
+授课提示：让学生先选择技能，再说明所选宿主能否真正采集图像。
+-->
+
+---
+
+## 离线判断一条设备记录
+
+把模拟设备行作为 `rawText` 交给 `ascend_check`，指定 `case4`。
+
+```text
+| NPU Name | Health | Power(W) |
+| 0 310B4  | Alarm  | 12.8     |
+```
+
+- 可以确认 310B4，映射到 8T，并记录 Alarm。
+- 缺少驱动、CANN 和导入记录，结论为 `incomplete`。
+- 省略 `case` 检查核心依赖，传 `all` 检查全部登记依赖。
+
+<div class="source">教材：`src/appendix/appendix4.md`</div>
+
+<!--
+授课提示：换成 310B1 后另记 20T。提醒学生区分未采集、实测失败和推理未验证。
+-->
+
+---
+
 ## 调试插件能做什么
 
 | 工具 | 用途 |
 | --- | --- |
-| `ascend_probe` | 只读采集 SoC、CANN、驱动、固件 |
+| `ascend_probe` | 读取 SoC、CANN 和驱动，保留缺失项 |
 | `ascend_check` | 判断版本配套与验收门 |
 | `ascend_debug_plan` | 按 ACL、ATC、OM、DVPP、摄像头分层排查 |
-| `ascend_board_exec` | 在板端执行只读诊断 |
+| `ascend_sample_index` | 检索案例 1 至 9 的样例入口 |
+| `ascend_board_exec` | 在板端执行白名单只读诊断 |
 
 调试插件先采事实，再给计划；没有证据的结论只能写 `untested`。
 
@@ -276,7 +314,7 @@ codex plugin list --marketplace ascend310-local
 
 - Skill 只是一份 `SKILL.md`，告诉模型何时调用哪个工具
 - DSH 在**会话启动时**加载，更新后要新建会话
-- 在仓库根目录运行 `npm run skills:check`，有差异时先核对本地修改，再按需执行 `npm run skills:sync`。
+- 找不到技能时，请助手检查项目副本，保留本地修改并按需同步。
 
 ```text
 使用 ascend310b-writing-theory 只读检查附录4。

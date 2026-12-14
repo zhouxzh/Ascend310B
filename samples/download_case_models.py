@@ -11,10 +11,11 @@ from urllib.request import urlopen
 
 REPO = "zhouxzh/Ascend310B-Models"
 REVISION = "2e8a601c192a800b09fce590d7edfc1281703e8e"
+CASE_REVISIONS = {2: "1ae05f56502275f161742bc0e9086c85f1e514da"}
 # 固定清单本身的摘要，镜像返回的清单和模型必须同时匹配。
 MANIFESTS = {
     1: "4584d0ef660f8ea50c77cd27d0ed180165e01b41827515ffb58a1ea9d5539717",
-    2: "a9ba4b6b345398f09c84cabb788bcc614e8e6e960b1b9002077d643b66c5ca2d",
+    2: "31856a6d08242c20067b5bd84636548eaeba4bf78c4e9c9d2458c50054077b28",
     3: "0c33c2bcfe71984e7cbdcf4304fc0cdae00db2254f9bbc177779ab81ad5f122c",
     4: "737422ce73ce2e41a00cdced0d0bf1bedcd8439b49f3fcbcd3862ca3a88fcb63",
     5: "efbd294c4e9e6359e84c97c92e8c1e7978a4c5d537ca89d143a10c1239bb9ef8",
@@ -151,7 +152,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.profile and (args.case != 9 or args.format != "all"):
         parser.error("--profile 仅用于案例 9 的 MindSpore 权重")
-    base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{REVISION}/case{args.case}/"
+    revision = CASE_REVISIONS.get(args.case, REVISION)
+    base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{revision}/case{args.case}/"
     root = args.output.resolve()
     index = root / f"case{args.case:02}-{args.tier}.manifest.json"
     other = "20T" if args.tier == "8T" else "8T"

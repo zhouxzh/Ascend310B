@@ -27,6 +27,9 @@ DEFAULT_SOC_VERSION = os.environ.get("ASCEND_SOC_VERSION", "Ascend310B4")
 DEFAULT_INPUT_NAME = os.environ.get("ATC_INPUT_NAME", "input")
 DEFAULT_INPUT_SHAPE = os.environ.get("ATC_INPUT_SHAPE", "auto")
 
+# 仅对本案例复测过的骨干和芯片组合调整 ATC。显式传入的同名选项优先。
+NO_REUSE_VARIANTS = {"conv_medium", "conv_large", "hybrid_medium", "hybrid_large"}
+
 
 def parse_args() -> argparse.Namespace:
 	parser = argparse.ArgumentParser(description="Convert ONNX models in models/ to Ascend OM files with atc.")
@@ -130,6 +133,15 @@ def build_atc_command(
 	]
 	if input_shape:
 		command.append(f"--input_shape={input_shape}")
+	prefix = "ssd320_mobilenetv4_"
+	if onnx_path.stem.startswith(prefix):
+		variant = onnx_path.stem[len(prefix):]
+		keys = {arg.split("=", 1)[0] for arg in args.extra_arg}
+		if args.soc_version in ("Ascend310B4", "Ascend310B1") and variant in NO_REUSE_VARIANTS:
+			if "--precision_mode" not in keys:
+				command.append("--precision_mode=allow_fp32_to_fp16")
+			if "--disable_reuse_memory" not in keys:
+				command.append("--disable_reuse_memory=1")
 	command.extend(args.extra_arg)
 	return command
 

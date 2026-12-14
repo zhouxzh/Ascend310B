@@ -13,6 +13,10 @@
 | [07-review.md](07-review.md) | 模型资产、接口和证据边界审查 |
 | [08-web-deployment-and-board-acceptance.md](08-web-deployment-and-board-acceptance.md) | 网页使用、固定版本部署与三块板的实测记录 |
 
+当前发布版见 [MobileNetV4 重复推理与 COCO 500 张验证](10-coco500.md)和[双板精度数据](10-coco500.csv)。修复前的转换误差与推理耗时见[早期对照](09-ssd-comparison.md)和[逐模型数据](09-ssd-metrics.csv)。
+
+[20 款 SSD 检测模型的推理耗时与算子分布](11-msprof.md)提供 8T 和 20T 的逐模型计时、文件大小、算子明细与复测命令。
+
 ## 代码入口
 
 ```text

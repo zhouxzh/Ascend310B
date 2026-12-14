@@ -16,6 +16,22 @@
 
 如果你想看偏理论和教学化的讲解，可以结合仓库里的 `case2.md` 一起阅读。
 
+## 用相同图片比较模型
+
+在 `samples/case2` 目录、板端 `ascend` 环境和 CANN 环境中运行。先按下文下载相同名称的 ONNX 和本板 OM。保留上一级的 `download_case_datasets.py`，首次运行时下载[课堂测试包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/6840406c3a56a0e4a9fea06a326fbaa82c2a9cd5/case2)，约 5.3 MB。8T 与 20T 使用相同样本。
+
+```bash
+python ../download_case_datasets.py --case 2 --output coco32
+python ../download_case_datasets.py --case 2 --output coco32 --check
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+MODEL=ssd320_mobilenetv3_large_100
+python scripts/benchmark_ssd.py --om "models/$MODEL.om" --report "reports/$MODEL.json"
+```
+
+脚本用 ONNX Runtime 的 CPU 输出作参照，分别比较框偏移和类别分数。OM 推理预热 10 次，再对 32 张图片测 3 轮，含输入、输出拷贝。完整检测另测一轮，含预处理和解码，不含读盘、摄像头和跟踪。切换模型时同步更改 `MODEL`，复测请另取报告名。
+
+这 32 张图来自 COCO 2017 验证集，没有行人标注。图片作者及许可见包内 `credits.json`。这组图片适合比较转换误差与耗时，无法用于评价行人跟踪或推算完整 COCO 的 mAP。
+
 ## 硬件要求
 
 运行本案例时，建议准备以下硬件环境：
@@ -132,7 +148,7 @@ NPU 模式不通过 pip 安装 ACL；它由板端 CANN Toolkit 提供。启动�
 
 ### 准备模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case2)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)固定到 `1ae05f56502275f161742bc0e9086c85f1e514da`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -161,7 +177,7 @@ python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
 下载脚本默认模型对应的骨干名是 `mobilenetv3_large_100`。当前仓库内历史模型文件和新下载模型可能包含这些骨干网络：
 
 * MobileNet 系列：`mobilenetv1`、`mobilenetv2`、`mobilenetv3`、`mobilenetv3_large_100`、`mobilenetv4`
-* ResNet 系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet151`
+* ResNet 系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet152`
 
 命名规则与脚本自动发现逻辑一致：
 

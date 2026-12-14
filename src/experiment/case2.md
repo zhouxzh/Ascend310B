@@ -34,7 +34,7 @@
 
 CPU 推理使用 ONNX，NPU 推理使用对应算力的 OM，并需要板端 ACL 环境。默认模型为 `ssd320_mobilenetv3_large_100`。
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case2)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)固定到 `1ae05f56502275f161742bc0e9086c85f1e514da`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -44,14 +44,14 @@ python ../download_case_models.py --case 2 --tier "$TIER" --output models --chec
 
 脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-如需自行转换，给两条命令都加上 `--format onnx`，再在目标板用 `scripts/convert_onnx_to_om.py` 转换。
+如需自行转换，给两条命令都加上 `--format onnx`，再在目标板用 `scripts/convert_onnx_to_om.py` 转换。8T 指定 `--soc-version Ascend310B4`，20T 指定 `--soc-version Ascend310B1`。MobileNetV4 的 Conv Medium、Conv Large、Hybrid Medium 和 Hybrid Large 还要加上 `--extra-arg=--disable_reuse_memory=1`，避免同图重复推理时输出变化。
 
 ## SSD模型及其输入尺寸 {#src-experiment-case2-h3}
 
 样例列出了使用两类骨干网络的SSD模型：
 
 * MobileNet 系列：`mobilenetv1`、`mobilenetv2`、`mobilenetv3`、`mobilenetv3_large_100`、`mobilenetv4`
-* ResNet 系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet151`
+* ResNet 系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet152`
 
 其中：
 
@@ -210,6 +210,76 @@ SSD在一次前向计算中得到类别分数和位置偏移。读检测头代�
 *图6　默认SSDLite320模型的主干、六级特征图与双检测头*
 
 每个特征图位置对应6个先验框，六个尺度共有`6×(20²+10²+5²+3²+2²+1²)=3234`个候选。每个候选输出4个位置偏移量和81个分类值，其中含1个背景类别。样例在模型输出之后应用先验框解码，并在后处理阶段筛选分数、执行非极大值抑制（NMS）。
+
+### 比较模型文件大小
+
+先看部署时需要多少存储空间。图7至图12中，ResNet 系列使用 SSD300，V1 至 V4 分别代表采用相应版本 MobileNet 的 SSDLite320。
+
+图7按 OM 文件大小从大到小排列。左右两图的横轴刻度相同，沿同一行就能比较转换前的 ONNX 和转换后的 OM 文件大小。8T 和 20T 各有自己的 OM 文件，同款模型的两个版本保留一位小数后大小相同，右图只列一次。
+
+![20 款检测模型转换前后的文件大小](img2/ssd-sizes.png){#fig:case2-ssd-sizes width=100% .center}
+
+*图7　20 款检测模型的 ONNX 和 OM 文件大小*
+
+ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB 增至 6.4 MB。估算存储空间时，应查看转换后的文件大小。运行时的内存占用还包括输入、输出和中间特征，不能直接从文件大小推算。
+
+### 在相同图片上比较检测精度
+
+从 COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。8T 和 20T 各测了 20 款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50 和 AP75 分别要求预测框与标注框的 IoU 达到 0.50 和 0.75。mAP 则从 0.50 到 0.95 每隔 0.05 取一次 AP 后求平均。
+
+图8中，蓝色表示 mAP，橙色表示 AP50，绿色表示 AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的 AP50 和 AP75 时，请直接看格内的百分数。
+
+![20 款检测模型在同一批 500 张图片上的 mAP、AP50 和 AP75](img2/ssd-accuracy.png){#fig:case2-ssd-accuracy width=100% .center}
+
+*图8　COCO 2017 验证集固定 500 张子集的检测精度*
+
+以 MobileNetV4 Hybrid Medium 为例，AP50 为 39.56%，提高框的位置要求后，AP75 降到 24.11%。跟踪时若目标框偏离物体，相邻帧的框就更难匹配。检测 AP 只能说明单帧检测质量，跟踪 ID 能否连续保持还要用视频验证。
+
+本次只评测了固定子集，不能当作完整 COCO 验证集成绩。[查看 20 款模型的精度及校验清单](https://huggingface.co/zhouxzh/Ascend310B-Models/blob/1ae05f56502275f161742bc0e9086c85f1e514da/case2/README.md)。
+
+### 用 msprof 测量设备端推理时间 {#case2-ssd-latency}
+
+如果希望每秒处理 30 帧，每帧从读取到显示只有约 33.3 ms。先看模型本身用掉多少时间。两块板分别加载本板的 20 个 OM，每次输入同一张预处理好的图片。用 msprof 记录 50 次迭代，去掉前 20 次预热，对后 30 次的设备端迭代时间求平均。
+
+![两块板上 20 款模型的 msprof 平均迭代时间](img2/ssd-latency.png){#fig:case2-ssd-latency width=100% .center}
+
+*图9　8T 和 20T 的设备端平均迭代时间*
+
+图9按 8T 的平均迭代时间从长到短排列。左图是 8T，右图是 20T，两图横轴刻度相同，条形越短，推理越快。沿同一行看，MobileNetV4 Hybrid Medium 在 8T 上用时 18.26 ms，在 20T 上用时 13.26 ms。换成 MobileNetV2 140，两块板都要约 35.5 ms，单次推理已经超出 33.3 ms 的预算。
+
+### 从同步推理吞吐率估算视频处理能力
+
+程序要把输入送到设备，还要将输出拷回主机。关闭 msprof 后，先预热 20 次，再连续测 3 组，每组 100 次。用 1000 除以这 300 次同步调用的平均毫秒数，得到图10的每秒推理帧数。
+
+![计入输入输出拷贝后的同步推理吞吐率](img2/ssd-fps.png){#fig:case2-ssd-fps width=100% .center}
+
+*图10　8T 和 20T 的单张同步推理吞吐率*
+
+图10沿用图9的模型顺序，左图为 8T，右图为 20T。图9的条形越短，设备执行一次模型用时越少。图10的条形越长，每秒完成的同步推理次数越多。
+
+以 MobileNetV4 Hybrid Medium 为例，8T 每次同步调用平均耗时 19.87 ms，约为 50.32 帧/秒。20T 平均耗时 17.06 ms，约为 58.63 帧/秒。这个测量范围没有包括读帧、预处理、检测框解码、跟踪和绘制。要知道实际预览能达到多少帧，还要运行后面的跟踪程序。
+
+### 按时间预算选择检测模型
+
+图11左图为 8T，右图为 20T。每个点代表一款模型，横轴按对数刻度表示设备端平均迭代时间，纵轴表示图8中的 mAP。以 20 ms 为预算，先看竖虚线左侧的点，位置越高，检测精度越高。两枚菱形标出了下面要比较的两款模型。
+
+![各检测模型的设备端平均迭代时间与 mAP](img2/ssd-tradeoff.png){#fig:case2-ssd-tradeoff width=100% .center}
+
+*图11　设备端迭代时间与 COCO 500 张子集 mAP 的关系*
+
+例如，给 8T 上的模型留出 20 ms，MobileNetV3 Large 100 和 MobileNetV4 Hybrid Medium 都能满足平均耗时要求。前者用时 14.13 ms，后者用时 18.26 ms，mAP 从 20.62% 提高到 23.49%。如果还要给跟踪和绘制多留一些时间，可以先试前者，再用同一段视频比较漏检和轨迹中断的次数。
+
+### 从算子耗时看推理时间花在哪里
+
+在 msprof 的 `op_summary` 中，把同类算子的任务时长相加，再除以全部算子的任务时长之和。图12按这个比例划分每根横条。算子可能并行执行，所以不能把各项时长直接相加当作一次推理时间。
+
+![两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比](img2/ssd-operators.png){#fig:case2-ssd-operators width=100% .center}
+
+*图12　8T 和 20T 各模型的算子耗时分布*
+
+回到图9中超过 33.3 ms 的 MobileNetV2 140。数据类型转换（`Cast`）在 8T 和 20T 上分别占 46.86% 和 48.77%，与卷积（`Conv2D`）接近。排查这款模型时，可以先看哪些层前后反复转换数据类型，再检查格式转换（`TransData`）和特征拼接（`ConcatD`）的开销。
+
+[查看逐模型耗时、算子数据和板端复测命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/11-msprof.md)。
 
 ### MobileNet-SSD 用于目标跟踪的优缺点 {#src-experiment-case2-h16}
 
@@ -809,11 +879,11 @@ def update(self, z):
 
 ### DeepSORT.update 如何体现多目标跟踪主线 {#src-experiment-case2-h48}
 
-图7从当前帧的检测框画到轨迹输出。IoU匹配后，如果轨迹和检测框两边都有剩余，程序会按中心距离再匹配一次。接着，程序更新匹配的轨迹、为剩余检测框新建轨迹，并删除超期轨迹。只有本帧更新过、且累计匹配次数达到`min_hits`的轨迹才会绘制在画面上。
+图13从当前帧的检测框画到轨迹输出。IoU匹配后，如果轨迹和检测框两边都有剩余，程序会按中心距离再匹配一次。接着，程序更新匹配的轨迹、为剩余检测框新建轨迹，并删除超期轨迹。只有本帧更新过、且累计匹配次数达到`min_hits`的轨迹才会绘制在画面上。
 
 ![单帧轨迹预测、数据关联与更新流程](img2/主线图.png){#fig:ssd_main_line width=100% .center}
 
-*图7　单帧轨迹预测、数据关联与更新流程*
+*图13　单帧轨迹预测、数据关联与更新流程*
 
 tracking/deepsort.py 中的 DeepSORT.update 是整条跟踪主线最核心的函数，其执行顺序如下：
 
@@ -1492,6 +1562,6 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 * 用统一检测后端把 CPU 与 Ascend NPU 推理过程封装起来。
 * 用简化版 DeepSORT 完成轨迹预测、数据关联与轨迹维护。
 
-对照图1和图7可以检查轨迹中断的原因。先看当前帧有没有检出目标，再看检测框能否与预测轨迹匹配，最后检查轨迹是否达到显示条件。
+对照图1和图13可以检查轨迹中断的原因。先看当前帧有没有检出目标，再看检测框能否与预测轨迹匹配，最后检查轨迹是否达到显示条件。
 
 对于昇腾 310B 教程而言，这个案例的价值正在于此。它既保留了真实部署场景中需要考虑的实时性与工程组织问题，又把目标跟踪最核心的算法逻辑清楚地呈现出来，适合作为后续学习更复杂视觉任务的基础章节。

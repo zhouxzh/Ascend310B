@@ -369,12 +369,23 @@ def _download_one(url: str, target: Path, artifact: ArtifactSpec) -> None:
     try:
         with urlopen(request, timeout=60) as response, temporary.open("wb") as output:
             length = response.headers.get("Content-Length")
-            if length is None or int(length) != artifact.expected_bytes:
-                raise ArtifactError("download Content-Length mismatch for %s" % artifact.name)
+            if length is not None:
+                try:
+                    declared = int(length)
+                except (TypeError, ValueError) as exc:
+                    raise ArtifactError("invalid Content-Length for %s" % artifact.name) from exc
+                if declared != artifact.expected_bytes:
+                    raise ArtifactError("download Content-Length mismatch for %s" % artifact.name)
+            # HF Mirror may use chunked transfer. Bound writes by the pinned size.
+            _require_locked(artifact)
+            remaining = artifact.expected_bytes
             while True:
-                chunk = response.read(_CHUNK_SIZE)
+                chunk = response.read(min(_CHUNK_SIZE, remaining + 1))
                 if not chunk:
                     break
+                remaining -= len(chunk)
+                if remaining < 0:
+                    raise ArtifactError("download exceeds expected size for %s" % artifact.name)
                 output.write(chunk)
             output.flush()
             os.fsync(output.fileno())

@@ -37,11 +37,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build VuePress
-        run: pnpm run docs:build
-
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@v5
+
+      - name: Build VuePress
+        env:
+          VUEPRESS_BASE: ${{ steps.pages.outputs.base_path }}/
+        run: pnpm run docs:build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

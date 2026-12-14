@@ -11,9 +11,10 @@
 
 ## 下载并核对板端模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case5`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case5)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。先在开发板激活 `ascend` 环境并执行 `export CASE5_ROOT="$PWD"`。默认下载 Hantek DFT。
 
 ```bash
+export CASE5_ROOT="$PWD"
 TIER=8T  # 20T 开发板改为 20T
 python ../download_case_models.py --case 5 --tier "$TIER" --output models
 python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
@@ -21,7 +22,16 @@ python ../download_case_models.py --case 5 --tier "$TIER" --output models --chec
 
 脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-本版包含 Hantek DFT 模型。TorchSig 扩展需另备课堂包。
+做 RTL-SDR 扩展时，再下载 TorchSig YOLO11s。只做 Hantek 可跳过。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
+export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+```
+
+看到 `TorchSig 已校验 5 个文件` 后，在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
 
 ## 阅读导航
 
@@ -51,7 +61,7 @@ case5/
 └── data/                       # Hantek 会话、CU8、JSONL 和 QC；默认不提交
 ```
 
-所有板端命令都假定项目根目录为 `~/Documents/case5`。本地 Windows 工作区可做 Python 语法和单元测试，但不能运行 CANN、ATC、ACL、OM 或真实 USB/RTL-SDR 验收。
+所有板端命令都假定项目根目录为 前面记录的 `$CASE5_ROOT`（即 `samples/case5`）。本地 Windows 工作区可做 Python 语法和单元测试，但不能运行 CANN、ATC、ACL、OM 或真实 USB/RTL-SDR 验收。
 
 ## 固定分析契约
 
@@ -72,7 +82,7 @@ Hantek 分析队列容量为 2，RTL-SDR 推理队列默认容量为 4；队列�
 以下操作只在已部署 CANN 的 Ascend 310B 板端执行。项目脚本不会执行 `sudo`、安装系统包、强杀外部程序或重新生成不在当前步骤需要的模型。
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -109,7 +119,7 @@ sudo apt-get install -y libsigrok-dev sigrok-cli gcc pkg-config libfftw3-single3
 `requirements-board.txt` 只包含 PyUSB、PySide6 和 PyQtGraph；它不安装 CANN、ACL、NumPy、ONNX 或 ONNX Runtime。模型生成和数值验证依赖的 `numpy`、`onnx`、`onnxruntime` 应已经存在于板端受管的统一 `ascend` 环境中，前一节的 import 检查就是它们的准入条件。`requirements-dev.txt` 是本地模型/测试依赖清单，不用来替代板端 CANN 环境。
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -121,7 +131,7 @@ python -m pip install -r requirements-board.txt
 关闭 PulseView、`sigrok-cli`、GQRX、GNU Radio、SDR++、`rtl_test` 和旧仪表盘。诊断只枚举设备，不打开接口或上传固件：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 python -m time_frequency_dashboard.acquisition.usb_diagnostics
 ```
 
@@ -131,16 +141,15 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 ### Hantek 固定 DFT OM
 
-先编译采集桥，再在板端生成并验证 Hantek 的固定 DFT OM：
+编译采集桥，再对已下载的 Hantek 模型做板端数值验证。需要自行转换时，在独立副本中先执行 `python -m time_frequency_dashboard.model.prepare_models --soc-version Ascend310B4`，20T 将末尾参数改为 `Ascend310B1`。
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 bash scripts/build_sigrok_capture_bridge.sh
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-python -m time_frequency_dashboard.model.prepare_models
 python -m time_frequency_dashboard.model.verify_npu_model
 ```
 
@@ -151,7 +160,7 @@ python -m time_frequency_dashboard.model.verify_npu_model
 这条路径用于理解复数 IQ 和固定 DFT，不是仪表盘的神经网络检测路径：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -179,7 +188,7 @@ python -m time_frequency_dashboard.model.verify_rtl_iq_model
 3. 启动界面：
 
    ```bash
-   cd ~/Documents/case5
+   cd "$CASE5_ROOT"
    bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
    ```
 
@@ -197,7 +206,7 @@ python -m time_frequency_dashboard.model.verify_rtl_iq_model
 在不占用真实 RTL-SDR 的情况下，先运行可控的合成信号：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 bash scripts/run_rtl_sdr_npu_demo.sh --source tone --batches 2
 ```
 
@@ -208,10 +217,10 @@ bash scripts/run_rtl_sdr_npu_demo.sh --source tone --batches 2
 先停止 Hantek，确认没有 GQRX、GNU Radio、SDR++、`rtl_test` 或其他接收机进程占用 RTL-SDR。`rtl_test -t` 只能用于枚举，完成后必须退出。选择现有 `accepted` manifest 后，运行：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 bash scripts/run_rtl_sdr_npu_inference.sh \
   --source rtl \
-  --manifest models/generated/inference/candidates/<accepted-manifest>.json \
+  --manifest "${CASE5_RTL_MANIFEST:?请先下载并校验 TorchSig 包}" \
   --center-frequency 100000000 \
   --gain-db 40.2 \
   --rf-input-context antenna_connected \

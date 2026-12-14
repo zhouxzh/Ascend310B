@@ -10,6 +10,21 @@ import download_case_models as models
 
 
 class DownloadTests(unittest.TestCase):
+    def test_torchsig_offline_rejects_modified_checksum_list_and_mixed_tiers(self):
+        with TemporaryDirectory() as temp:
+            for tier in ("8T", "20T"):
+                root = Path(temp) / tier
+                folder = root / "generated" / "inference" / tier
+                folder.mkdir(parents=True)
+                args = ["--case", "5", "--profile", "torchsig", "--output", str(root)]
+                (folder / "SHA256SUMS").write_bytes(b"x" * 487)
+                with patch.object(models, "urlopen", side_effect=AssertionError):
+                    with self.assertRaisesRegex(ValueError, "SHA-256"):
+                        models.main(args + ["--tier", tier, "--check"])
+                    other = "20T" if tier == "8T" else "8T"
+                    with self.assertRaises(SystemExit):
+                        models.main(args + ["--tier", other])
+
     def test_each_tier_selects_one_om_with_shared_onnx(self):
         rows = [{"path": p} for p in ("onnx/a.onnx", "om/8T/a.om", "om/20T/a.om")]
         raw = json.dumps({"files": rows}).encode()

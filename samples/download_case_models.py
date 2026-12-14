@@ -11,7 +11,16 @@ from urllib.request import urlopen
 
 REPO = "zhouxzh/Ascend310B-Models"
 REVISION = "2e8a601c192a800b09fce590d7edfc1281703e8e"
-CASE_REVISIONS = {2: "1ae05f56502275f161742bc0e9086c85f1e514da"}
+CASE_REVISIONS = {
+    2: "1ae05f56502275f161742bc0e9086c85f1e514da",
+    5: "234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d",
+}
+TORCHSIG = {
+    "8T": ("334c3b381b55", "d8eb4b2ce0f842c96ccc55412cf975d5ee2fc80628c80b3f6663180448a5365a",
+           32986572, 2129, 5162),
+    "20T": ("89ecde81f3a4", "800b3d3c4ba41d6f03f725acd865950058a1e1239ddaed05068f6962b7456d3d",
+            40584513, 3514, 5156),
+}
 # 固定清单本身的摘要，镜像返回的清单和模型必须同时匹配。
 MANIFESTS = {
     1: "4584d0ef660f8ea50c77cd27d0ed180165e01b41827515ffb58a1ea9d5539717",
@@ -140,18 +149,46 @@ def piano_metadata(root, files, check):
             raise ValueError(f"DDSP-VST 校验清单不匹配 {name}")
 
 
+def torchsig_bundle(base, root, tier, check):
+    """固定清单摘要，保留验证程序要求的同目录相对路径。"""
+    folder, digest, om_size, cfg_size, manifest_size = TORCHSIG[tier]
+    base += f"experiments/om/{tier}/{folder}/"
+    directory = Path("generated", "inference", tier)
+    sums = directory / "SHA256SUMS"
+    fetch(base, root, sums, {"path": sums.name, "bytes": 487, "sha256": digest}, check)
+    prefix = "torchsig_yolo11_b1_mix_headkeep"
+    sizes = {
+        "torchsig_yolo11_b1.onnx": 38192280,
+        prefix + ".om": om_size,
+        "yolo11_head_keep_dtype.cfg": cfg_size,
+        prefix + ".accepted_v3.manifest.json": manifest_size,
+        "repeats.json": 813,
+    }
+    for line in (root / sums).read_text(encoding="utf8").splitlines():
+        sha, name = line.split(maxsplit=1)
+        if name not in sizes:
+            raise ValueError(f"清单包含未知或重复文件 {name}")
+        row = {"path": name, "bytes": sizes.pop(name), "sha256": sha}
+        fetch(base, root, directory / name, row, check)
+        print("OK", directory / name)
+    if sizes:
+        raise ValueError("TorchSig 清单缺少文件")
+    print(f"案例 5 {tier} TorchSig 已校验 5 个文件")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=int, choices=MANIFESTS, required=True)
     parser.add_argument("--tier", type=str.upper, choices=["8T", "20T"], required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--profile", help="案例 9 的 MindSpore 目录名")
+    parser.add_argument("--profile", help="案例 5 的 torchsig 扩展或案例 9 的 MindSpore 目录名")
     parser.add_argument("--format", choices=["om", "onnx", "all"], default="all")
     parser.add_argument("--check", action="store_true", help="离线复核已下载文件")
     parser.add_argument("--endpoint", default=os.getenv("HF_ENDPOINT", "https://hf-mirror.com"))
     args = parser.parse_args(argv)
-    if args.profile and (args.case != 9 or args.format != "all"):
-        parser.error("--profile 仅用于案例 9 的 MindSpore 权重")
+    rtl = args.case == 5 and args.profile == "torchsig"
+    if args.profile and ((not rtl and args.case != 9) or args.format != "all"):
+        parser.error("--profile 仅用于案例 5 的 torchsig 或案例 9 的 MindSpore 完整包")
     revision = CASE_REVISIONS.get(args.case, REVISION)
     base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{revision}/case{args.case}/"
     root = args.output.resolve()
@@ -159,6 +196,10 @@ def main(argv=None):
     other = "20T" if args.tier == "8T" else "8T"
     if (root / f"case{args.case:02}-{other}.manifest.json").exists():
         parser.error("请为 8T 和 20T 使用独立的模型目录")
+    if args.case == 5 and (root / "generated" / "inference" / other).exists():
+        parser.error("请为 8T 和 20T 使用独立的模型目录")
+    if rtl:
+        return torchsig_bundle(base, root, args.tier, args.check)
     if index.is_symlink():
         parser.error("清单不能为符号链接")
     if index.exists() or args.check:

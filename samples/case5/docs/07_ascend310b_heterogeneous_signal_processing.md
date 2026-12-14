@@ -6,7 +6,7 @@
 
 ## 按算力下载教材模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case5`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case5)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -16,7 +16,77 @@ python ../download_case_models.py --case 5 --tier "$TIER" --output models --chec
 
 脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-这里只包含 Hantek 主实验的 DFT 模型，TorchSig 课堂包需另备。
+上述命令下载 Hantek 主实验的 DFT 模型。只做 CAL 采集和频谱分析时，可跳过下面的扩展步骤。
+
+### 下载 RTL-SDR 信号检测模型
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
+export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+(cd "models/generated/inference/$TIER" && sha256sum -c SHA256SUMS)
+```
+
+脚本先按内置 SHA-256 校验对应的 `SHA256SUMS`，再核对 5 个文件的长度和摘要。最后一条命令可用系统工具交叉检查。启动时显式传入 `--manifest "$CASE5_RTL_MANIFEST"`，避免选中历史版本。见 [RTL-SDR 运行步骤](06_rtl_sdr_npu_demo.md)。
+
+### TorchSig 双板推理实测
+
+两块板均使用 CANN 8.0.0 和[同一版验证程序](https://github.com/zhouxzh/Ascend310B/tree/5bd91eba7be85e2f624fbdcc79762a98b79e0892/samples/case5/time_frequency_dashboard/model)。输入由 NumPy `default_rng(310005)` 在 [0,1) 生成并转为 float32，形状为 `[1,3,1024,1024]`。CPU 运行 ONNX Runtime，NPU 运行本板 OM。各预热 50 次、计时 300 次，NPU 计时含输入准备、传输、执行和输出复制。
+
+| 模型包 | OM 字节数 | 保精度节点数 | CPU P50 (ms) | NPU P50 (ms) | NPU P95 (ms) | 最大绝对差 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [8T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/om/8T/334c3b381b55) | 32986572 | 184 | 2198.99 | 470.94 | 471.36 | 1.464783 |
+| [20T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/om/20T/89ecde81f3a4) | 40584513 | 314 | 3045.54 | 395.39 | 396.06 | 1.321228 |
+
+原先仅保护末端 17 个节点时，8T 有框坐标超差，20T 同一输入重复推理的输出有变化。两板均改用 `allow_mix_precision`、`--disable_reuse_memory=1` 和各自的 `yolo11_head_keep_dtype.cfg`。精确参数见清单的 `conversion.atc_command`。8T 试用 314 个节点时 P95 约 594 ms，超出 512 ms，因此保留数值和耗时都达标的 184 节点配置。
+
+以 ONNX 输出为参考，逐元素检查绝对差是否不超过 `0.001 + 0.01 × abs(参考值)`。两板均通过，表中最大绝对差不能单独与 0.001 比较。另用种子 310005、310006、310007 各运行 10 次，输出均有限，同组后 9 次与首次逐位一致，详见 `repeats.json`。两板系统快照均记录 Health Alarm，本次模型检查正常完成。发布后在两块板上从 HF Mirror 下载、核对摘要并再次运行 NPU，首组输出摘要与各自发布前一致。
+
+这些数据只覆盖单窗口模型调用。下文的真实射频采集、连续运行和历史候选比较使用早期模型，不能据此判断新版的丢批率或调制识别精度。
+
+在开发电脑上分别将两档扩展包下载到独立目录后，可从教材仓库根目录重绘性能图。两个参数分别为下载脚本的 8T、20T 输出目录。绘图使用 Seaborn 0.13、Matplotlib 和中文字体。
+
+```bash
+python src/experiment/img5/plot-torchsig.py models8 models20
+```
+
+### 获取 TorchSig YOLO11s 原始权重
+
+如需复核 RTL-SDR 扩展的模型来源，可从 [TorchSig v1.1.0 发布页](https://github.com/TorchDSP/torchsig/releases/tag/v1.1.0) 获取 `11s.pt`。在开发电脑的 Bash 中使用新目录下载并校验。
+
+```bash
+(
+  set -e
+  mkdir torchsig-v1.1.0
+  cd torchsig-v1.1.0
+  curl -fL --retry 3 https://github.com/TorchDSP/torchsig/releases/download/v1.1.0/11s.pt -o 11s.pt
+  test "$(wc -c < 11s.pt)" -eq 38295816
+  echo '09b774d8f90aad1ad1947df2d26ebac191ef0d400d1ac38c58bf23a91bf26df2  11s.pt' | sha256sum -c -
+)
+```
+
+看到 `11s.pt: OK` 表示原始权重与本案例登记的文件一致。开发板加载的是 OM。运行扩展还需配套的 ONNX、目标板 OM 和通过验证的清单。请勿把 `11s.pt` 改名为 OM，也不要用通用 COCO 权重或 TorchSig YOLO11n 代替它。
+
+### 复查早期 17 节点配置
+
+下列命令仅用于复查[初始精度配置](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/onnx/d7852423994f)，运行公开 OM 时跳过。
+
+```bash
+(
+  set -e
+  base="${HF_ENDPOINT:-https://hf-mirror.com}/zhouxzh/Ascend310B-Models/resolve/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/onnx/d7852423994f"
+  mkdir torchsig-d7852423994f
+  cd torchsig-d7852423994f
+  for f in torchsig_yolo11_b1.onnx yolo11_head_keep_dtype.cfg; do
+    curl -fL --retry 3 "$base/$f" -o "$f"
+  done
+  echo 'd7852423994f50de929d23c58fc62e3b9d0acc9781b67ff7b1b7ccfef5deb067  torchsig_yolo11_b1.onnx' | sha256sum -c -
+  echo '350622faa47d385261b75026e1ad60d0c7a278355e3b93e17c27d0211c5573af  yolo11_head_keep_dtype.cfg' | sha256sum -c -
+)
+```
+
+本图由原始权重用 NumPy 和 ONNX 重建，输入 `images` 为 `[1,3,1024,1024]`，输出 `output0` 为 `[1,55,21504]`。下文早期采集实验使用另一份图和 23 个保精度节点。请勿将历史配置或清单用于当前公开模型。
 
 ## 测量方法和边界
 
@@ -74,13 +144,13 @@ NumPy FFT `1.208/1.270 ms`，固定稠密 DFT `6.168/6.421 ms`，OM 固定 DFT
 快约 3.81 倍。不能把 NPU DFT 结果表述为 FFTW 的替代品。FFT、去直流、窗口和轻量滤波
 默认留在 ARM + FFTW/VOLK。
 
-## 模型准入结果
+## 历史候选模型准入结果
 
 模型导出和 ATC 在独立临时环境/板端完成，权重不提交仓库；每个版本化 manifest 记录 URL、
 revision、许可证、上游权重 SHA256、采样/预处理约定、ONNX/OM SHA256、ATC 命令和 CANN
 版本。实时入口会在加载前重新校验 ONNX/OM 哈希、`accepted`、数值通过、来源合同、NPU
 窗口预算和 live-demo eligibility；JSONL 也固化这些工件哈希和 CANN 版本。`accepted` 是
-模型/NPU 准入，不等价于主机全流水线实时通过。加载方式为：
+模型/NPU 准入，不等价于主机全流水线实时通过。下面仅示范历史 XCiT 候选的清单生成方式：
 
 ```bash
 python -m time_frequency_dashboard.model.materialize_inference_manifest \

@@ -44,24 +44,12 @@
 
 ## 准备开发板 {#src-experiment-case5-board-setup}
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case5`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case5)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
-
-```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
-```
-
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
-
- Hantek 主实验使用 `models/generated/` 下的 OM。RTL-SDR 扩展的 TorchSig YOLO11s 尚未收录。
-
-课程提供已准备好的 Case 5 项目目录。下面以现有课堂目录 `~/Documents/case5` 为例。自行准备时，从[固定源码版本](https://github.com/zhouxzh/Ascend310B/tree/d88850c985d7d11af515a15fe1d80021c6c9cc8f/samples/case5)取得项目，使用课程指定的部署目录，并在后续终端中进入同一目录。
+在开发板上打开教材源码的 `samples/case5`，保留同一份源码中的 `samples/download_case_models.py`。以下命令在同一个终端执行。先记录项目路径，再激活板端环境。
 
 请先按课程说明备好 `libsigrok-dev`、`sigrok-cli`、`gcc`、`pkg-config` 和 PulseView。做 RTL-SDR 扩展时还需要 `rtl-sdr` 和 `libfftw3-single3`。
 
 ```bash
-cd ~/Documents/case5
+export CASE5_ROOT="$PWD"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -72,6 +60,18 @@ python -c 'import numpy, onnx, onnxruntime, aclruntime; print("CANN Python envir
 ```
 
 看到 `atc` 的路径和 `CANN Python environment ready` 后再继续。若导入失败，请教师补齐板端 `ascend` 环境。板端依赖文件只负责 USB 和 Qt 界面所需的用户态包。
+
+### 按算力下载 Hantek 频谱模型 {#src-experiment-case5-download-dft}
+
+在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。主实验只需固定 DFT，做 RTL-SDR 扩展时再[下载 TorchSig](#src-experiment-case5-download-torchsig)。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 5 --tier "$TIER" --output models
+python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+```
+
+看到两行 `OK`，确认 `models/generated/` 中同时有 ONNX 和 OM。首次下载默认走 HF Mirror，镜像未同步时执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 不联网，按固定清单复查文件大小和 SHA-256。校验失败时先检查算力和目录，保留旧文件，在干净的项目副本中重新下载。
 
 ## 实验器材、接线与安全 {#src-experiment-case5-hardware}
 
@@ -183,7 +183,7 @@ $$
 USB 诊断程序只枚举已知设备，不打开示波器，也不上传固件。这样可以先区分“没有识别到设备”“当前用户没有权限”和“设备被其他程序占用”。在开发板的项目根目录执行：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 python -m time_frequency_dashboard.acquisition.usb_diagnostics
 ```
 
@@ -206,7 +206,7 @@ Case 5 不要求安装 `pyhantek6022`，也不再编译 OpenHantek 桥。板端�
 系统包由用户手动安装完成后，执行：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 bash scripts/build_sigrok_capture_bridge.sh
 ```
 
@@ -301,22 +301,23 @@ nodes = [
 
 *图5　Hantek固定DFT的板端转换、验证与运行。初始化失败或OM推理报错时显示`NPU unavailable`。运行时发现输出形状有误时，报告形状错误并停止更新频谱和瀑布。开启会话记录时，有效的线性功率也写入`analysis.jsonl`。*
 
-### 在开发板生成并验证 OM {#src-experiment-case5-prepare-hantek-om}
+### 在开发板验证 DFT 模型 {#src-experiment-case5-prepare-hantek-om}
 
-以下命令只能在 Ascend 310B 开发板执行。`prepare_models` 先生成 ONNX，再调用板端 ATC 转为 OM；`verify_npu_model` 使用同一测试输入比较数值参考与真实 OM 输出。
+用同一测试窗口比较 ONNX 和板端 OM 的输出。已下载的模型可以直接验证。
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 
-python -m time_frequency_dashboard.model.prepare_models
 python -m time_frequency_dashboard.model.verify_npu_model
 ```
 
-**你应该看到：** `models/generated/` 中出现 ONNX、OM 和元数据文件，验证程序报告真实 OM 已加载、输出形状正确、数值有限且误差满足设定门限。
+**你应该看到** 验证程序加载 OM，输出形状正确、数值有限，误差满足设定门限。
+
+想练习 ATC 转换时，在独立的项目副本中运行 `python -m time_frequency_dashboard.model.prepare_models --soc-version Ascend310B4`，20T 将参数改为 `Ascend310B1`。转换后再次执行上面的验证命令，避免覆盖从 HF 下载的模型。
 
 **检查点：** 生成 ONNX 成功不等于 NPU 验证成功。只有 `aclruntime.InferenceSession` 实际加载 OM 并完成推理，才能记录 `NPU (Ascend 310B)`。
 
@@ -325,7 +326,7 @@ python -m time_frequency_dashboard.model.verify_npu_model
 确认 PulseView 和 `sigrok-cli` 已退出，启动 Qt 仪表盘。
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 ```
 
@@ -582,14 +583,30 @@ $$
 
 这一段 CPU 后处理不构成 CPU 推理回退：卷积、特征融合和头部计算已经由 OM 完成，CPU 只执行框坐标换算、阈值筛选、NMS 和物理坐标映射。当前实现保留按评分通道分组的兼容逻辑，但它不能被表述为语义正确的 class-aware NMS；单类部署的正式后处理应改用单一候选得分和 class-agnostic NMS。在该源代码完成相应修订前，本章只把当前输出用于验证张量格式、数值有限性和流水线连通。若初始化时 OM 无法加载，实时入口显示或记录 `NPU unavailable`；若已运行的 OM 返回 NaN、Inf 或不满足 manifest 的形状，RTL 服务会终止本次运行并写入失败记录。两种失败都不会用另一个 CPU 检测器伪造 NPU 成功。
 
+### 一个窗口内能算完吗 {#src-experiment-case5-torchsig-latency}
+
+采样率为 2.048 MS/s 时，每隔 512 ms 就有一个新的时频窗口。先让两块板处理同一份固定输入，看看模型能否跟上这个节奏。CPU 用 ONNX Runtime 运行同一份 ONNX，NPU 分别运行适配本板的 OM。每种后端预热 50 次，再计时 300 次。
+
+![TorchSig YOLO11s 双板单窗口推理耗时](./img5/case5-torchsig-latency.png){#fig:case5-torchsig-latency width=660px .center}
+
+*图14　TorchSig YOLO11s 单窗口推理耗时。左图比较中位数，右图用第 95 百分位数与窗口时长对照。*
+
+先看左图。即使只取中位数，CPU 在两块板上处理一个窗口都需要两秒以上。换成 NPU，8T 和 20T 的中位耗时分别为 470.94 ms 和 395.39 ms。
+
+再看右图。8T 的 P95 为 471.36 ms，20T 为 396.06 ms，距下一窗口到达分别还差 40.64 ms 和 115.94 ms。这里计入了数据传输和输出复制。要判断整套程序会不会丢批，还得接入接收机，检查时频图生成、排队、后处理和实际完成的窗口数。
+
+两套 OM 的输出都通过了与 ONNX 的逐元素比较。换用三组固定随机输入，每组重复推理 10 次，同一输入的输出逐位一致，均未出现 NaN 或无穷值。这项测试衡量转换后的数值和耗时，不能推断真实信号的检测准确率。
+
 ### 可选练习：用固定 DFT 理解 IQ 频谱 {#src-experiment-case5-rtl-dft-demo}
+
+[频谱练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case5)含两份合成信号。`cal-demo.npy` 的两个通道分别含 1 kHz 方波和 3 kHz 正弦波。`tone-128k.cu8` 采用 2.048 MHz 采样率，检查复数频谱时应在 +128 kHz 附近找到峰值。完成离线练习后，还要用示波器的 CAL 输出检查实际采集。
 
 正式检测模型包含时频预处理、目标检测和模型准入，第一次接触时不容易判断错误来自哪一层。旧固定复数 DFT Demo 提供了一条更小的教学路径：先生成一个频率已知的复数正弦波，确认 OM 的峰值频点正确，再接入真实接收机。
 
 在开发板生成并验证模型：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -642,7 +659,7 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 ![RTL-SDR 实时服务从 CU8 到 OM 检测与 JSONL 的流程](./img5/case5-rtl-service-flow-textbook.png){#fig:case5-rtl-service-flow width=540px .center}
 
-*图14　RTL-SDR 实时服务流程。原始 CU8 先归档并绑定 SHA256；输入队列积压时丢弃最旧待推理批次；FFTW 生成时频图后由 OM 执行检测。初始化失败时入口拒绝 NPU 运行；执行期输出异常则以失败记录终止本次 run，二者都不会改用 CPU 检测器。*
+*图15　RTL-SDR 实时服务流程。原始 CU8 先归档并绑定 SHA256；输入队列积压时丢弃最旧待推理批次；FFTW 生成时频图后由 OM 执行检测。初始化失败时入口拒绝 NPU 运行；执行期输出异常则以失败记录终止本次 run，二者都不会改用 CPU 检测器。*
 
 ### 谁计算时频图，谁完成检测 {#src-experiment-case5-rtl-cpu-npu-boundary}
 
@@ -652,15 +669,15 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 对于 raw-IQ 分类模型，CPU 只按 manifest 进行去直流和归一化，NPU 返回类别 logits，界面再显示 Top-K。两类模型共用服务，但输入形状和后处理不能混用。
 
-图15和图16展示8T开发板的一次真实短运行。运行选择已准入的 `torchsig-yolo11s-v1.1.0-b1` OM，记录中心频率 100 MHz、采样率 2.048 MS/s、手动增益 40.2 dB、`antenna_connected` 和 10 s 请求。服务将请求扩展为 20 个完整窗口；本次完成 20/20 批、推理队列丢批为 0，并对同一 CU8/JSONL 的只读 QC 报告端到端 P95 为 902.59 ms。该记录证明数据流与后端，不构成天线、频率轴、信号类别或检测准确率的计量结论。
+图16和图17展示 8T 开发板上早期模型的一次真实短运行。运行选择已准入的 `torchsig-yolo11s-v1.1.0-b1` OM，记录中心频率 100 MHz、采样率 2.048 MS/s、手动增益 40.2 dB、`antenna_connected` 和 10 s 请求。服务将请求扩展为 20 个完整窗口；本次完成 20/20 批、推理队列丢批为 0，并对同一 CU8/JSONL 的只读 QC 报告端到端 P95 为 902.59 ms。该记录证明数据流与后端，不构成天线、频率轴、信号类别或检测准确率的计量结论。
 
 ![RTL-SDR 真实 I/Q 与星座工作区](./img5/case5-sdr-iq-1920x1080.png)
 
-*图15　RTL-SDR I/Q 与星座页，中间两图是已归档 CU8 解码后的未校准 I/Q 和显示用星座，右侧表是 OM 输出经确定性解码后的最近候选。顶部绿色块明确给出 `NPU (Ascend 310B)`；表中省略的长时间和频率值可由悬浮提示读取。*
+*图16　RTL-SDR I/Q 与星座页，中间两图是已归档 CU8 解码后的未校准 I/Q 和显示用星座，右侧表是 OM 输出经确定性解码后的最近候选。顶部绿色块明确给出 `NPU (Ascend 310B)`；表中省略的长时间和频率值可由悬浮提示读取。*
 
 ![RTL-SDR 真实时频检测工作区](./img5/case5-sdr-detection-1920x1080.png)
 
-*图16　RTL-SDR 时频检测页。灰度图是 CPU FFTW/Blackman 预处理后实际送入 OM 的 `[1,3,1024,1024]` 图像；绿色框来自 OM 神经网络输出的 CPU 确定性解码。为保证触摸屏可读性，界面保留全部框和结果表，但只标注一组不重叠的高置信度框。`bpsk` 是当前单类 checkpoint 的部署映射文字，不能解释为已验证的 BPSK 识别或 51 类调制识别。名义 RF 轴尚未校准。*
+*图17　RTL-SDR 时频检测页。灰度图是 CPU FFTW/Blackman 预处理后实际送入 OM 的 `[1,3,1024,1024]` 图像；绿色框来自 OM 神经网络输出的 CPU 确定性解码。为保证触摸屏可读性，界面保留全部框和结果表，但只标注一组不重叠的高置信度框。`bpsk` 是当前单类 checkpoint 的部署映射文字，不能解释为已验证的 BPSK 识别或 51 类调制识别。名义 RF 轴尚未校准。*
 
 ## 模型准入与真实板端运行 {#src-experiment-case5-rtl-admission}
 
@@ -683,7 +700,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 ![模型准入与连续流水线证据的流程](./img5/case5-model-admission-flow.png){#fig:case5-model-admission-flow width=540px .center}
 
-*图17　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
+*图18　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
 
 ### 从模型原理到板端候选 {#src-experiment-case5-yolo-model}
 
@@ -691,14 +708,26 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 若基础混合精度不能满足数值门限，板端准备流程可以采用 CANN 的局部精度保护机制。它只处理已发现的数值敏感边界，不改变模型训练语义，也不能把单类训练权重的通道布局变成多类识别。具体参数、工件名和重建命令随工具链演进，应以[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)为准；不得通过手工修改 `status` 把 candidate 变成 accepted。[^6] [^7]
 
-### 运行一次完整的真实窗口实验 {#src-experiment-case5-run-rtl}
+### 下载并校验 TorchSig 双板模型 {#src-experiment-case5-download-torchsig}
 
-课堂使用 `torchsig-yolo11s-v1.1.0-b1`，上游权重固定到 `868cb381e1fdd7d13ad70ecaf271e5060c43308d`。向教师领取适配本板的已审查 ONNX、OM 和 `torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json`，保留清单中记录的相对路径。仓库只提供运行代码和[模型准备记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)，公开上游权重与课堂 OM 包是两套文件。没有课堂模型包时，先完成 Hantek 主实验。
-
-在项目目录的同一 `ascend` 终端校验模型，再接好天线，执行 10 秒短跑。
+回到项目目录，选择与本板一致的算力。两块板共用同一份 ONNX，各自使用不同的 OM 和精度配置。下载包已包含运行所需文件，无需另行下载训练权重。
 
 ```bash
-export CASE5_RTL_MANIFEST=models/generated/inference/candidates/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json
+cd "$CASE5_ROOT"
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
+export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+```
+
+看到 `TorchSig 已校验 5 个文件` 后，检查 `models/generated/inference/` 下与本板算力同名的目录。除 ONNX 和 OM 外，还有精度配置、验证清单和重复推理记录。切换终端后需重新设置路径和算力。若清单不匹配，先检查是否混用了两块板的文件。
+
+### 运行一次完整的真实窗口实验 {#src-experiment-case5-run-rtl}
+
+接好天线，在同一终端检查模型是否满足运行条件。检查通过后，下面的命令才会启动 10 秒采集。
+
+```bash
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check &&
 python - <<'PY' &&
 import os
 from pathlib import Path
@@ -711,8 +740,6 @@ if model.model_id != "torchsig-yolo11s-v1.1.0-b1":
     raise SystemExit("模型 ID 不符合课堂版本")
 if model.source_revision != "868cb381e1fdd7d13ad70ecaf271e5060c43308d":
     raise SystemExit("上游版本不符合课堂版本")
-if model.om_sha256 != "b7f6b5dd940ef906447a66f2f8ebc310b18236fd889ec955ddb59497d4077a80":
-    raise SystemExit("OM 不符合课堂版本")
 verify_artifact_hashes(model)
 ensure_live_deployment_ready(model)
 print("模型版本、ONNX 和 OM 校验通过")
@@ -772,7 +799,7 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 ### RTL-SDR 连续流水线 {#src-experiment-case5-rtl-soak}
 
-表9摘录一次已接天线的连续板端运行：中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB、模型窗口 512 ms。除非另有说明，时延均从主机获得完整 IQ 批次后开始计时；“NPU 调用边界”包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制，不是射频首个样本到界面显示的端到端时延。完整环境与原始记录见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
+表9保留早期模型的一次已接天线的连续板端运行记录。该记录与图14的双板固定输入测试使用不同版本的 OM。采集条件为中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB、模型窗口 512 ms。除非另有说明，时延均从主机获得完整 IQ 批次后开始计时；“NPU 调用边界”包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制，不是射频首个样本到界面显示的端到端时延。完整环境与原始记录见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
 **表9　RTL-SDR连续采集与推理实测**
 
@@ -824,7 +851,7 @@ pytest 覆盖帧协议、窗口缺口、单位换算、有界队列、ONNX 与 N
 1. 运行 USB 诊断，确认设备存在且当前用户可写；
 2. 用 PulseView 和 `CAL` 完成最小真实基线，随后关闭 PulseView；
 3. 编译 `build/sigrok_capture_bridge`；
-4. 生成并验证 Hantek 固定 DFT OM；
+4. 下载并验证 Hantek 固定 DFT OM；
 5. 启动仪表盘，确认实际采样率为 1 MS/s；
 6. 确认后端为 `NPU (Ascend 310B)`，频谱和瀑布随 OM 结果更新；
 7. 停止采集，复核会话目录中的原始帧、分析记录和 summary；
@@ -834,7 +861,7 @@ Little Bee 接入属于扩展任务。只有完成零点、模式、匝数、幅
 真实 USB 与 OM 集成测试只能在板端显式启用：
 
 ```bash
-cd ~/Documents/case5
+cd "$CASE5_ROOT"
 export CASE5_RUN_HARDWARE_TESTS=1
 python -m pytest -q tests/test_hardware_capture_and_inference.py
 ```
@@ -844,9 +871,9 @@ python -m pytest -q tests/test_hardware_capture_and_inference.py
 ### RTL-SDR 验收顺序 {#src-experiment-case5-rtl-acceptance}
 
 1. 用 `command -v rtl_sdr` 和 `rtl_test -t` 确认工具与接收机可用；
-2. 生成并验证旧固定 IQ DFT OM，先运行 `--source tone`；
+2. 如需练习固定 IQ DFT，可单独运行 `--source tone`，此步为选做；
 3. 使用有限真实 IQ 检查中心频率、增益、PPM 和 CU8 削顶；
-4. 准备带来源、哈希、数值和预算证据的 accepted manifest；
+4. 按算力下载 TorchSig 包，离线校验并指定同目录的验证清单；
 5. 运行 10 秒正式服务，检查完整窗口、真实 NPU 后端和零丢批；
 6. 对同一 JSONL/CU8 生成只读 QC；
 7. 需要连续验收时，再执行至少 600 秒、已接天线或受控线缆的运行。
@@ -855,22 +882,29 @@ Hantek 与 RTL-SDR 在仪表盘中互斥。切换前必须先停止当前来源�
 
 ### 常见故障 {#src-experiment-case5-troubleshooting}
 
-**表11　数据采集常见故障排查**
+**设备连接与采集**
 
-| 现象 | 原因 | 处理 |
-| --- | --- | --- |
-| `Resource busy` / `LIBUSB_ERROR_BUSY` | PulseView、`sigrok-cli` 或旧仪表盘仍占用 6022BE | 关闭占用程序；必要时物理拔插 |
-| `writable=False` | 当前用户没有 USB 写权限 | 安装项目 udev 规则，不要 sudo 启动 UI |
-| `sigrok capture bridge not found` | 尚未编译桥或路径错误 | 运行 `scripts/` 下的 `build_sigrok_capture_bridge.sh` |
-| 实际采样率不是 1 MS/s | 采样设置与固定 OM 的输入要求不匹配 | 检查驱动、量程和启动参数 |
-| `NPU unavailable` | Hantek runner 在初始化或输出格式检查中失败，或 RTL 服务在启动预检时无法建立 OM | 先区分 Hantek 与 RTL 路径，再运行对应 `verify_*_model` 并查看具体消息 |
-| RTL run `failed` / `error` | runner 已启动后输出出现 NaN/Inf 或违反形状合同 | 保留 JSONL，检查失败记录；不要把运行期错误写成 CPU 或 NPU 成功 |
-| `GeExecutor has not been initialized` 或 `[ACL: invalid parameter]` | 本次板端审查中，Hantek 停止后同一 Python 进程重新启动 RTL-SDR OM 时出现的 CANN 生命周期错误 | 保留日志和失败 JSONL，确认 USB 已释放后关闭并重新启动仪表盘；不得改用 CPU 检测器。该跨来源重初始化问题不应被写成已通过的直接切换验收 |
-| Hantek 频谱不更新 | NPU 没有 ready 或未形成完整窗口 | 检查后端、采样率、帧缺口和队列计数 |
-| CH2 数值异常 | Little Bee 模式、匝数、去零或削顶不正确 | 回到探头说明和经确认隔离的教学回路重新检查；标定前不把 CH2 数值当作计量结果 |
-| SDR 页面没有模型 | 没有通过准入和哈希复核的 manifest | 按 `docs/07` 完成模型准入 |
-| RTL 后采集延迟超过 512 ms | CPU 预处理、排队或 NPU 超出窗口预算 | 检查逐阶段 P95/max 和丢批，不得宣称实时通过 |
-| 检测框很多但无法解释 | 当前 checkpoint 为单类区域检测，且真实 IQ 没有地面真值或接收链过载 | 检查 QC；只能报告候选区域链路连通，不能把软件标签写成多类准确率 |
+- **6022BE 提示 `Resource busy` 或 `LIBUSB_ERROR_BUSY`**。先关闭占用设备的 PulseView、`sigrok-cli` 或旧仪表盘。设备仍被占用时，拔下 USB 线再接回。
+- **USB 诊断显示 `writable=False`**。当前用户没有写权限，按项目说明安装 udev 规则。不要用 `sudo` 启动仪表盘。
+- **提示 `sigrok capture bridge not found`**。在项目根目录运行 `bash scripts/build_sigrok_capture_bridge.sh`，确认生成了 `build/sigrok_capture_bridge`。
+
+**Hantek 波形与频谱**
+
+- **实际采样率偏离 1 MS/s**。检查驱动、量程和启动参数。以设备读回的采样率为准，确认它与固定 DFT 模型的要求一致。
+- **频谱不更新**。先看 NPU 是否就绪，再检查采样率、帧缺口和队列计数。采样点不足一个完整窗口时，程序不会生成新的频谱。
+- **CH2 读数异常**。在已确认隔离的教学回路上，按探头说明核对 Little Bee 的模式、匝数和调零情况，再检查波形是否削顶。标定前不要把读数当作计量结果。
+
+**模型加载与切换**
+
+- **SDR 页面没有可选模型**。按[双板模型下载步骤](#src-experiment-case5-download-torchsig)重新运行 `--check`，确认本板目录中的验证清单和模型文件齐全，摘要一致。
+- **显示 `NPU unavailable`**。Hantek 先运行 `python -m time_frequency_dashboard.model.verify_npu_model`，检查初始化和输出格式。RTL-SDR 则查看启动预检日志，确认程序能加载清单指定的 OM。
+- **从 Hantek 切换到 RTL-SDR 后报错**。若出现 `GeExecutor has not been initialized` 或 `[ACL: invalid parameter]`，可能是同一进程重新初始化 CANN 时出错。保留日志和失败的 JSONL，确认 USB 已释放，退出仪表盘再重新启动。重启后能运行，仍需单独验证直接切换功能。
+
+**RTL-SDR 运行与结果**
+
+- **运行状态变为 `failed` 或 `error`**。保留 JSONL，找到首条错误记录，检查输出是否含 NaN、Inf，或张量形状是否与清单一致。不要切换到 CPU 检测器掩盖错误。
+- **采集后处理耗时超过 512 ms**。依次查看 CPU 预处理、排队和 NPU 推理的 P95、最大耗时及丢批数。即使模型单独推理达标，整条流程仍可能跟不上采集速度。
+- **检测框很多，标签却难以解释**。先看 QC 汇总中的削顶率，排查接收过载。当前模型只学习了信号区域定位，不能用界面上的标签判断调制类型，也不能用未标注的 IQ 数据计算识别准确率。
 
 ## 思考题、总结与参考资料 {#src-experiment-case5-summary}
 
@@ -890,17 +924,6 @@ Hantek 与 RTL-SDR 在仪表盘中互斥。切换前必须先停止当前来源�
 Case 5 的两条实验链面对不同物理信号，却使用了相同的工程方法。第一，先建立统一的采集数据格式，把具体设备格式隔离在适配层。第二，把连续数据整理成固定窗口，让时间、序号和原始文件始终可追溯。第三，只把适合固定形状和较高计算量的任务交给 NPU，并用最佳 CPU 实现作为比较基线。第四，后端状态、模型版本、延迟和错误必须进入界面和记录，不能在失败时悄悄替换结果。第五，把模型标签视为可检验的科学假设：对于本章这个 `single_cls=True` checkpoint，当前软件标签和框数仅服务于兼容性显示，不能代表类别或事件数量。要进行多类调制识别，必须替换为多类监督模型，并给出独立标签与适当指标。
 
 这套方法比某一个示波器或某一个模型更重要。更换采集设备时，公共处理和存储格式仍然成立；更换模型时，manifest 和固定窗口预算仍然约束运行；增加新分析任务时，读者也能明确回答“输入是什么、谁计算、输出是什么、怎样验证、结果依据在哪里”。
-
-### Case 5 专项文档 {#src-experiment-case5-project-references}
-
-- [01 Hantek 6022BE：sigrok 驱动和实机采集](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01_hantek6022be.md)
-- [02 Little Bee B1：开源电流与磁场探头](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/02_little_bee_b1.md)
-- [03 架构与 sigrok 数据流](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/03_architecture.md)
-- [04 实时信号分析仪表盘前端](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/04_frontend_design.md)
-- [05 第三方代码与许可证](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/05_third_party_licenses.md)
-- [06 RTL-SDR 实时 NPU 服务与旧 DFT 教学路径](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/06_rtl_sdr_npu_demo.md)
-- [07 昇腾 310B 异构信号处理评估与 SDR-NPU 指引](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)
-- [Case 5 代码入口与板端命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/README.md)
 
 ### 外部资料 {#src-experiment-case5-external-references}
 

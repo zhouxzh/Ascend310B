@@ -40,7 +40,7 @@ RTL-SDR CU8 I/Q
 在已完成板端 OM 准备后，先用合成音测试：
 
 ```bash
-cd ~/Documents/case5
+cd "${CASE5_ROOT:?请按 README 设置项目路径}"
 bash scripts/run_rtl_sdr_npu_demo.sh --source tone --batches 2
 ```
 
@@ -60,13 +60,14 @@ Demo 不依赖 `rtl_sdr -n` 结束：它精确读取所需的 `2 * batch_count *
 
 ## 正式实时检测
 
-实时检测需要现有的 `accepted` manifest。一个实际连接天线的短时运行示例：
+在开发板的 `samples/case5` 目录中，按[双板下载说明](07_ascend310b_heterogeneous_signal_processing.md)取得本板的 TorchSig 包。接好天线后，在同一终端复查并启动。
 
 ```bash
-cd ~/Documents/case5
+cd "${CASE5_ROOT:?请按 README 设置项目路径}"
+python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check &&
 bash scripts/run_rtl_sdr_npu_inference.sh \
   --source rtl \
-  --manifest models/generated/inference/candidates/<accepted-manifest>.json \
+  --manifest "${CASE5_RTL_MANIFEST:?请指定本板验证清单}" \
   --center-frequency 100000000 \
   --gain-db 40.2 \
   --rf-input-context antenna_connected \

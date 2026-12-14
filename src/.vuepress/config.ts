@@ -59,9 +59,9 @@ export default defineUserConfig({
   ],
   extendsMarkdown: (md) => {
     md.use(markdownItAttrs);
-    md.core.ruler.before("inline", "case3_pdf_page_breaks", (state) => {
+    md.core.ruler.before("inline", "case_pdf_page_breaks", (state) => {
       const file = (state.env.filePathRelative ?? "").replaceAll("\\", "/");
-      if (file !== "experiment/case3.md") return;
+      if (file !== "experiment/case3.md" && file !== "experiment/case8.md") return;
 
       // Pandoc reads the original Markdown. VuePress skips its PDF-only page breaks.
       state.tokens = state.tokens.filter((token) => !(

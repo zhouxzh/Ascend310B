@@ -8,9 +8,9 @@ case8 的硬件相关操作必须在 Ascend 310B 开发板上执行。本地 Win
 
 | 项目 | 推荐/已验证值 |
 | --- | --- |
-| 板卡 | Orange Pi AI Pro，或官方 Huawei Atlas，Ascend 310B4 / 8T |
-| 板端 IP | Orange Pi：`192.168.1.100`；官方 Atlas：`192.168.1.99` |
-| 部署目录 | `/home/HwHiAiUser/Documents/case8` |
+| 板卡 | Orange Pi AI Pro，或官方 Huawei Atlas，按Ascend310B4 / 8T和Ascend310B1 / 20T分别选择模型 |
+| 板端地址 | 使用实际网卡地址和服务打印的端口 |
+| 部署目录 | `/home/HwHiAiUser/Documents/Ascend310/deployments/case8/<板型>/<版本>` |
 | 摄像头 | `/dev/video0`，优先 MJPG |
 | 模型输入 | 静态 `1x3x640x640` |
 | 默认服务 | `0.0.0.0:8080` |
@@ -20,9 +20,7 @@ case8 的硬件相关操作必须在 Ascend 310B 开发板上执行。本地 Win
 
 ## 📷 摄像头权限与重新初始化
 
-官方 Atlas 系统中的 V4L2 节点通常属于 `root:video`，权限为 `0660`。使用
-`HwHiAiUser` 启动服务前，必须配置用户组，并在当前板端的实际验证流程中重新
-插拔摄像头：
+先用 `v4l2-ctl --list-devices` 核对USB节点和当前用户的访问权限。只有访问被拒绝且确实缺少用户组权限时才请管理员操作。以下为官方Atlas上的处理示例。
 
 ```bash
 sudo usermod -aG video HwHiAiUser
@@ -39,34 +37,93 @@ Atlas 验证中，缺少这一步会出现首帧等待超时。`/dev/video0` 是
 
 ## 📦 获取源码和模型
 
-请使用包含统一下载脚本的固定 GitHub 提交。
-
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+课堂已准备好模型时，直接检查下一节中的发行目录。自行复现时，先在板端独立工作目录提取固定版本的代码。以下示例需要 Git，目录已存在时停止，避免覆盖之前的实验。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 8 --tier "$TIER" --output models
-python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
+(
+  set -e
+  TASK=/home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1
+  REV=3a27fb1c4d4b0c7e557236602e187eb31e47cd83
+  test "$(realpath -m "$TASK")" = "$TASK"
+  mkdir -p "$(dirname "$TASK")"
+  mkdir "$TASK"
+  cd "$TASK"
+  git init source
+  git -C source remote add origin https://github.com/zhouxzh/Ascend310B.git
+  git -C source config http.version HTTP/1.1
+  git -C source config remote.origin.promisor true
+  git -C source config remote.origin.partialclonefilter blob:none
+  git -C source fetch --depth=1 --filter=blob:none origin "$REV"
+  test "$(git -C source rev-parse FETCH_HEAD)" = "$REV"
+  git -C source archive -o "$TASK/case8.tar" "$REV:samples/case8"
+  git -C source show "$REV:samples/download_case_models.py" > download_case_models.py
+  tar -xf case8.tar
+)
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+固定版本包含运行程序和 ATC 脚本。若 Git 报 HTTP/2 framing 错误，检查上述仓库是否已单独设置 HTTP/1.1，随后只重试获取和提取步骤。
 
-每档下载四个模型及配套标签和元数据。确认 16 个文件均显示 `OK` 后，可直接进行 OM 推理。
+上面的括号结束后会返回原目录。在同一个终端进入工作目录，执行从同一提交提取的脚本。只练习 ATC 时跳过以下下载步骤。
 
-模型权重、数据集和运行报告不进入 Git；下载后记录 repo、revision、文件大小、SHA-256 和许可证。离线包只能是明确标注的 `offline-bundle`，不能把本地 `.pt`、ONNX 或 OM 的 `scp`/`rsync` 当作在线 HF 下载证据。
+```bash
+cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1 || exit 1
+TIER=8T  # 20T 开发板改为 20T
+python download_case_models.py --case 8 --tier "$TIER" --output models
+python download_case_models.py --case 8 --tier "$TIER" --output models --check
+```
+
+默认下载四套模型。安装时若需要全部四套，按下一节注释修改 `names`。若只下载 ONNX，核对摘要后按[板端转换](03-model-dataset-and-conversion.md)编译为本机 OM。8T 使用 Ascend310B4，20T 使用 Ascend310B1。
+
+模型、数据集和运行报告不进入 Git。保留上游来源、文件大小、SHA256、芯片型号和转换参数。
+
+### 从工作目录安装到新版本
+
+以下示例以8T为例。20T把 `tier` 改成 `20t`，并用310B1生成的OM。先在工作目录的 `models/` 中准备好转换后的文件。逐个检查 ATC 结果。下面生成的清单只检查复制前后是否一致。
+
+```bash
+(
+  set -e
+  base=/home/HwHiAiUser/Documents/Ascend310
+  tier=8t
+  task=$base/workspaces/case8/source-3a27fb1
+  dest=$base/deployments/case8/$tier/3a27fb1-study1
+  test "$(realpath -m "$task")" = "$task"
+  test "$(realpath -m "$dest")" = "$dest"
+  cd "$task"
+  names=(YOLOv10n_gestures)
+  # 四个模型均已准备好时改用 names=(YOLOv10{n,x}_{gestures,hands})
+  (cd models
+   for name in "${names[@]}"; do
+     sha256sum "$name.om" "${name}_labels.txt" "${name}_metadata.json"
+   done) > copy.sha256
+  mkdir -p "$(dirname "$dest")"
+  mkdir "$dest"
+  tar -xf case8.tar -C "$dest"
+  mkdir -p "$dest/models"
+  for name in "${names[@]}"; do
+    cp "models/$name.om" "models/${name}_labels.txt" \
+      "models/${name}_metadata.json" "$dest/models/"
+  done
+  cp copy.sha256 "$dest/models/SHA256SUMS"
+  cd "$dest/models"
+  sha256sum -c SHA256SUMS
+)
+```
+
+下文进入发行目录时，将 `4eb2012-lab1` 换成新建的 `3a27fb1-study1`。固定提交中的旧转换程序不会阻止覆盖，务必使用空工作目录。
 
 ## 🧪 激活板端环境
 
 ```bash
-# 继续在板端的 samples/case8 目录操作
+# 在板端执行，20T将路径中的8t替换为20t，版本名按实际部署填写
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd /home/HwHiAiUser/Documents/Ascend310/deployments/case8/8t/4eb2012-lab1 || exit 1
 ```
 
-如果板端使用其他已配置的 conda 环境，只替换 `conda activate`，不要跳过
-CANN `set_env.sh`。运行前先检查：
+在同一个终端确认Python来自ascend环境并检查模型文件。 依赖清单固定了 aiortc 1.9.0 和 av 12.3.0，20T使用该组合。8T实测环境为 aiortc 1.5.0 和 av 10.0.0。保留能正常运行的环境，不能从该结果推断8T已验证清单中的所有版本。
 
 ```bash
 python -c "import acl; print('acl import ok')"
@@ -115,11 +172,11 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 python scripts/webrtc_om_app.py
 ```
 
-浏览器访问 `http://192.168.1.100:8080`，然后按顺序检查：
+浏览器访问服务打印的局域网地址，以下检查使用实际端口。
 
 1. 页面能加载模型列表。
-2. 选择模型、摄像头后端和编码器。
-3. 选择 `CANN VENC` 建立视频连接。
+2. 选择模型、摄像头后端，在「摄像头」文本框填入采集节点。
+3. 选择 `CANN VENC` 并点击「开始」。若测试软件编码，单独选择 `CPU libx264`，分别记录。
 4. `/stats` 出现实际编码状态、采集帧率和推理指标。
 5. 视频连续运行后正常停止，日志没有未释放资源错误。
 

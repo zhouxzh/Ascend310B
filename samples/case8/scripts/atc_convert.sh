@@ -49,6 +49,10 @@ convert_one() {
   local onnx_model="$1"
   local output_prefix="${2:-${onnx_model%.onnx}}"
   output_prefix="${output_prefix%.om}"
+  if [[ -e "${output_prefix}.om" || -L "${output_prefix}.om" ]]; then
+    echo "[ATC] 已有同名输出，请换用新目录: ${output_prefix}.om" >&2
+    return 1
+  fi
 
   local metadata="${METADATA:-${onnx_model%.onnx}_metadata.json}"
   local metadata_input_name=""

@@ -3,6 +3,7 @@
 /weights/*
 
 !/models/README.md
+!/models/onnx.sha256
 !/weights/README.md
 !/weights/export_yolo_to_onnx.py
 

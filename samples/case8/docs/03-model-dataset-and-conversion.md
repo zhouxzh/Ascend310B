@@ -1,8 +1,8 @@
 # case8 模型、数据集与转换
 
-## 🧾 模型资产
+## 按算力下载教材模型
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -12,20 +12,24 @@ python ../download_case_models.py --case 8 --tier "$TIER" --output models --chec
 
 脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
-每档下载四个模型及配套标签和元数据。确认 16 个文件均显示 `OK` 后，可直接进行 OM 推理。
+下文的导出与转换只供扩展实验使用。
 
-下表中的原作者权重仅用于自行导出。
+## 🧾 模型资产
+
+使用 HaGRID 团队训练的 YOLOv10。先[下载并校验 ONNX](../models/README.md)，在目标板上编译为 OM。仓库只记录文件摘要和复现方法。仅在没有对应 ONNX 时才需要从原作者权重自行导出。
 
 | 文件 | 用途 | 运行位置 |
 | --- | --- | --- |
 | `YOLOv10n_gestures.pt` | HaGRID 手势检测权重 | PC/GPU 工作站 |
 | `YOLOv10x_gestures.pt` | 较大手势检测权重 | PC/GPU 工作站 |
-| `YOLOv10n_hands.pt` | 手部检测权重 | PC/GPU 工作站 |
-| `YOLOv10x_hands.pt` | 较大手部检测权重 | PC/GPU 工作站 |
+| `YOLOv10n_hands.pt` | 手部定位，当前导出文件附34项标签 | PC/GPU 工作站 |
+| `YOLOv10x_hands.pt` | 手部定位，当前导出文件附48项标签 | PC/GPU 工作站 |
 | `*.onnx` | ATC 的输入模型 | 开发板转换前 |
 | `*_labels.txt` | 类别编号到名称的映射 | ONNX/OM 推理 |
 | `*_metadata.json` | 输入名、形状、类别和导出参数 | 导出和 ATC |
 | `*.om` | Ascend 离线模型 | 310B ACL 推理 |
+
+[HaGRID模型列表](https://github.com/hukenovs/hagrid#models)区分手势检测和手部定位。标签表长度不能证明模型受过相应数量的手势分类训练。复核手部定位时检查框的位置和数量，辨别动作时选择 `gestures`。详见[双板模型复核](08-native-model-checks.md)。
 
 WebRTC 默认使用 `models/YOLOv10n_gestures.om`。实际运行前必须确认 OM、
 标签文件和元数据来自同一次导出；文档不把文件存在写成文件内容已经验证。
@@ -41,7 +45,7 @@ WebRTC 默认使用 `models/YOLOv10n_gestures.om`。实际运行前必须确认 
 准备与权重匹配的模型和标签文件。未在当前工作区中的数据集、权重和准确率
 均标记为 `untested`，不能从实时推流成功推导出识别质量。
 
-## 📐 模型输入输出契约
+## 📐 模型输入和输出格式
 
 当前示例模型采用静态输入：
 
@@ -55,18 +59,18 @@ NCHW 张量；`AclModel._prepare_input_bytes()` 根据模型输入大小选择
 `float32` 或 `float16` 字节表示；`decode_detections()` 要求每行至少包含
 四个框坐标、一个分数和一个类别编号。
 
-模型输入尺寸由模型契约决定，不能在网页中临时改成另一个尺寸。摄像头分辨
+模型输入尺寸由导出时的形状决定，不能在网页中临时改成另一个尺寸。摄像头分辨
 率可以改变，但它会先经过 letterbox 变成模型固定输入。
 
-## 🔧 ONNX 导出
+## 可选实验：从原作者权重导出 ONNX
 
-在 PC 或 GPU 工作站上执行：
+先按[四份权重的来源与校验](../weights/README.md)核对文件。单独导出一个模型时，在开发电脑的仓库根目录运行下列命令，输出目录必须尚未创建。
 
 ```bash
 cd samples/case8
 python weights/export_yolo_to_onnx.py \
   --weights weights/YOLOv10n_gestures.pt \
-  --output-dir models \
+  --output-dir ../../tmp/case8-export/single-n \
   --imgsz 640 \
   --batch 1 \
   --opset 13 \
@@ -76,9 +80,9 @@ python weights/export_yolo_to_onnx.py \
 脚本调用 Ultralytics 导出接口，然后执行 `onnx.checker`，并写出：
 
 ```text
-models/YOLOv10n_gestures.onnx
-models/YOLOv10n_gestures_labels.txt
-models/YOLOv10n_gestures_metadata.json
+../../tmp/case8-export/single-n/YOLOv10n_gestures.onnx
+../../tmp/case8-export/single-n/YOLOv10n_gestures_labels.txt
+../../tmp/case8-export/single-n/YOLOv10n_gestures_metadata.json
 ```
 
 `--opset 13` 是当前转换起点；只有 ATC 明确需要时，才单独尝试
@@ -87,17 +91,16 @@ CPU 功能验证，但这不等于 OM 已经可用。
 
 ## 🏗️ ATC 转换
 
-ATC 只在目标开发板上执行，并且必须先加载 CANN 环境：
+ATC只在目标开发板上执行。把通过校验的文件放在独立工作目录的 `models/` 中。示例针对8T，20T须显式改用 `Ascend310B1`。未指定模型时脚本会转换目录下全部ONNX，先确认没有同名OM。
 
 ```bash
-cd /home/HwHiAiUser/Documents/case8
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
-```
-
-转换单个模型：
-
-```bash
+cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1 || exit 1
+npu-smi info
+test ! -e models/YOLOv10n_gestures.om || exit 1
 SOC_VERSION=Ascend310B4 \
   bash scripts/atc_convert.sh \
   models/YOLOv10n_gestures.onnx \

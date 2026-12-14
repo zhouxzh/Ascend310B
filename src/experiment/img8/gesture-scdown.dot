@@ -1,0 +1,26 @@
+digraph SCDown {
+  graph [rankdir=TB, size="7.2,4.2", dpi=180, pad=0.08, bgcolor="white",
+         splines=ortho, nodesep=0.58, ranksep=0.30, fontname="Microsoft YaHei"];
+  node [shape=box, style=filled, fontname="Microsoft YaHei", fontsize=16,
+        color="#52779B", fontcolor="#143753", fillcolor="#EEF5FC",
+        penwidth=1.3, margin="0.12,0.07", width=3.05, height=0.76];
+  edge [fontname="Microsoft YaHei", fontsize=13, color="#365D80",
+        penwidth=1.5, arrowsize=0.76];
+
+  input [label="P3 输入特征", fillcolor="#F3F5F8", color="#8192A3"];
+  pointwise [label="1 × 1 逐点卷积\n步幅 1"];
+  depthwise [label="3 × 3 逐通道卷积\n步幅 2"];
+  input -> pointwise -> depthwise;
+
+  node [width=2.55, color="#28786F", fillcolor="#E6F6F2", fontcolor="#124E48"];
+  original [label=<通道 × 高 × 宽<BR/><B>64 × 80 × 80</B>>, fillcolor="#F3F5F8", color="#8192A3", fontcolor="#143753"];
+  channels [label=<通道数加倍<BR/><B>128</B> × 80 × 80>];
+  spatial [label=<高、宽各减半<BR/>128 × <B>40 × 40</B>>];
+
+  { rank=same; input; original; }
+  { rank=same; pointwise; channels; }
+  { rank=same; depthwise; spatial; }
+  input -> original [color="#65798B"];
+  pointwise -> channels [color="#28786F"];
+  depthwise -> spatial [color="#28786F"];
+}

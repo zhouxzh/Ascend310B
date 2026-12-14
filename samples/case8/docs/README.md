@@ -10,11 +10,14 @@ case8 是教材中的一个实践案例：在 Ascend 310B 上使用 YOLOv10 和 
 | [00 文档说明](00-document-guide.md) | 学习目标、阅读顺序和证据约定 |
 | [01 项目设计](01-project-design.md) | 任务理论、系统设计和数据流 |
 | [02 程序解析](02-program-analysis.md) | 源码模块、接口、生命周期和错误处理 |
-| [03 模型、数据集与转换](03-model-dataset-and-conversion.md) | HaGRID、模型契约、ONNX、ATC 和 OM |
+| [03 模型、数据集与转换](03-model-dataset-and-conversion.md) | HaGRID、模型输入和输出格式、ONNX、ATC 和 OM |
 | [04 部署与测试](04-deployment-and-testing.md) | 板端环境、部署命令和验收方法 |
 | [05 问题与版本兼容性](05-known-issues-and-version-compatibility.md) | CANN VENC 实测结果和已知限制 |
 | [测试问题台账](06-troubleshooting.md) | 统一登记 VENC/IOMMU 故障、证据和回归边界 |
 | [案例审查报告](07-review.md) | NMS、任务术语、性能证据和发布边界审查 |
+| [双板模型复核](08-native-model-checks.md) | 四个模型的原生推理、标签、NMS对照及无实拍界面 |
+| [HaGRIDv2测试子集与三种NMS策略](10-hagrid-nms.md) | 官方测试集固定抽样、双板四模型精度与后处理比较 |
+| [石头剪刀布泛化实验](09-gesture-accuracy.md) | 跨数据集标签映射、双板计分和示例图来源 |
 
 ## 🔗 代码入口
 

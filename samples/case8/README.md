@@ -1,8 +1,20 @@
 # 案例 8：实时手势识别
 
-本案例在 Orange Pi AI Pro 8T（Ascend 310B4）上运行 HaGRID YOLOv10 手势
+本案例在8T（Ascend310B4）和20T（Ascend310B1）上运行HaGRID YOLOv10手势
 检测模型：摄像头帧由 ACL/OM 在 NPU 上推理，结果绘制后通过 H.264/WebRTC
 发送到浏览器。
+
+## 下载并核对板端模型
+
+在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+
+```bash
+TIER=8T  # 20T 开发板改为 20T
+python ../download_case_models.py --case 8 --tier "$TIER" --output models
+python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
+```
+
+脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
 
 ## 目录
 
@@ -33,7 +45,7 @@ case8/
 ## 摄像头权限
 
 官方昇腾 310B 系统通常把 V4L2 摄像头节点设置为 `root:video`、`0660`。
-因此，使用 `HwHiAiUser` 启动程序前，必须把该用户加入 `video` 组：
+先检查当前用户实际访问权限。只有确认缺少组权限时才请管理员执行以下命令。
 
 ```bash
 sudo usermod -aG video HwHiAiUser
@@ -75,30 +87,19 @@ ls -l /dev/video0 /dev/video1
 
 ## 快速部署
 
-发布复现必须在板端从固定源码 commit 和 Hugging Face 模型 revision 重建。PC 上导出 ONNX 只能作为开发步骤，不能作为公开复现证据。
-
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
-
-```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 8 --tier "$TIER" --output models
-python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
-```
-
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
-
-每档下载四个模型及配套标签和元数据。确认 16 个文件均显示 `OK` 后，可直接进行 OM 推理。
-
-在目标板的 `samples/case8` 目录中激活环境。使用下载的 OM 时跳过 ATC。
+新板按[部署与测试](docs/04-deployment-and-testing.md)从固定Git提交获取程序并核对模型清单。Git不包含模型。按[ONNX 下载说明](models/README.md)取得模型、标签和元数据，在目标板上用 ATC 转换。已准备好OM后，在板端执行以下命令。20T将目录中的8t改为20t，发行版本按实际安装填写。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd /home/HwHiAiUser/Documents/Ascend310/deployments/case8/8t/4eb2012-lab1 || exit 1
+ls -lh models/YOLOv10n_gestures*
+v4l2-ctl --list-devices
 ```
 
-开发阶段的 PC 导出命令仍然可以用于制作候选 ONNX，但不是发布测试的下载来源。
+只有ONNX时，先在独立工作目录按[模型转换](docs/03-model-dataset-and-conversion.md)指定目标芯片，验证后再部署。
 
 先做 OM 推理冒烟：
 
@@ -113,7 +114,7 @@ python scripts/infer_om_camera.py \
 python scripts/webrtc_om_app.py
 ```
 
-浏览器打开服务打印的地址，默认是 `http://192.168.1.100:8080`。
+浏览器打开服务打印的地址，默认端口从8080开始。填写实际USB采集节点，然后点击「开始」。
 
 ## 编码器行为
 
@@ -139,7 +140,7 @@ python scripts/webrtc_om_app.py \
   --infer-every-n 1 --bitrate-kbps 4000
 ```
 
-模型尺寸不是运行参数；它由 OM 模型契约决定。摄像头分辨率、推理间隔、码率、
+模型输入尺寸在导出时固定。摄像头分辨率、推理间隔、码率、
 置信度和 IoU 可以按测试需要调整。
 
 ## 服务检查

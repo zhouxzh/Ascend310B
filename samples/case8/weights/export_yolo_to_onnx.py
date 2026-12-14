@@ -3,6 +3,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -26,9 +27,6 @@ def restart_without_system_cuda_ld_library_path():
 if os.environ.get("HAGRID_CLEANED_LD_LIBRARY_PATH") != "1":
     restart_without_system_cuda_ld_library_path()
 
-import onnx
-from ultralytics import YOLO
-
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Export HaGRID YOLO weights to ONNX for Ascend conversion.")
@@ -42,9 +40,9 @@ def parse_args():
     parser.add_argument(
         "-o",
         "--output-dir",
-        default=Path("models"),
+        required=True,
         type=Path,
-        help="Directory for exported ONNX and metadata.",
+        help="New directory for ONNX, labels and metadata. Must not exist.",
     )
     parser.add_argument(
         "--imgsz",
@@ -106,6 +104,8 @@ def write_labels(output_dir, stem, names):
 
 
 def get_onnx_io(onnx_path):
+    import onnx
+
     model = onnx.load(onnx_path)
     inputs = [node.name for node in model.graph.input]
     outputs = [node.name for node in model.graph.output]
@@ -120,9 +120,25 @@ def get_onnx_io(onnx_path):
 
 def main():
     args = parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
+    if not args.weights.is_file() or args.weights.suffix != ".pt":
+        raise SystemExit("Expected a local .pt file")
+    # Reserve a fresh directory before invoking the exporter. Ultralytics
+    # writes beside its checkpoint, even when the caller wants a different path.
+    try:
+        args.output_dir.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        raise SystemExit(f"输出目录已存在，请换用新目录：{args.output_dir}")
+    with tempfile.TemporaryDirectory(dir=args.output_dir) as staging:
+        checkpoint = Path(staging).resolve() / args.weights.name
+        shutil.copyfile(args.weights, checkpoint)
+        export_model(args, checkpoint)
 
-    model = YOLO(args.weights)
+
+def export_model(args, checkpoint):
+    import onnx
+    from ultralytics import YOLO
+
+    model = YOLO(str(checkpoint))
     names = sorted_names(model.names)
 
     exported = model.export(

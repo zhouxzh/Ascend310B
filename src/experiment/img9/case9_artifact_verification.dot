@@ -4,12 +4,12 @@ digraph case9_artifact_verification {
     node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=16, fontcolor="#172B3D", penwidth=1];
     edge [color="#41536A", fontname="Microsoft YaHei", fontsize=13, penwidth=1.1, arrowsize=0.75];
 
-    rev [pos="79,235!", label="读取工件锁\n取得固定revision", width=1.99, height=0.72, fillcolor="#EEF2F6", color="#54697C"];
+    rev [pos="79,235!", label="查看模型清单\n确定下载版本", width=1.99, height=0.72, fillcolor="#EEF2F6", color="#54697C"];
     part [pos="254,235!", label="下载或离线复制\n写入.part临时文件", width=2.15, height=0.72, fillcolor="#E5EFFA", color="#35516A"];
     verify [pos="430,235!", label="先核对字节数\n再核对SHA-256", width=2.13, height=0.72, fillcolor="#E5EFFA", color="#35516A"];
-    check [pos="430,148!", label="均与锁一致？", width=2.33, height=0.81, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
-    commit [pos="254,148!", label="原子改名\n保存为正式文件", width=2.15, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
-    load [pos="79,148!", label="全部工件通过后\n允许worker加载", width=1.99, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
+    check [pos="430,148!", label="两项都相符？", width=2.33, height=0.81, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
+    commit [pos="254,148!", label="重命名\n保存为正式文件", width=2.15, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
+    load [pos="79,148!", label="校验全部通过\n加载模型", width=1.99, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
     stop [pos="430,64!", label="删除临时文件\n报告错误并中止", width=2.13, height=0.72, fillcolor="#FBE7E4", color="#9A514C"];
     yes [pos="339,162!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=13];
     no [pos="448,105!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=13];

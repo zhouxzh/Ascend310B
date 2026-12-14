@@ -229,3 +229,51 @@ PyACL不能直接加载ONNX。只有在静态导出通过目标CANN ATC算子解
 - 同一MindSpore聊天路径现在已在Ascend310B4/8T和Ascend310B1/20T上为`observed-pass`，并具有单独的内存预检和板端记录。8T在`2026-10-31`进行的运行要求模型加载前有9556MB已计入可用内存，并在加载后达到256个生成令牌。这并不保证在任意并发NPU使用下都能启动：如果板卡特定HBM预检失败，请在加载前停止。早先的CANN7/CANN8分配器失败仍是历史失败组合，并不是MindSpore无法在8T上运行的笼统结论。
 - `SN0002 1080P USB Camera`（`2bdf:0289`）可用于UVC视频，但其UAC麦克风路径与所测试的Orange Pi AI Pro 20T和8T系统镜像不兼容；采集会以`Input/output error`停止，不得将其选作语音输入。详细信息和按板卡分开的证据见[语音模式与板端终端计划](08-board-voice-terminal-plan.md#known-camera-microphone-incompatibility)。
 - 历史替代模型、转换路径、语音实验和设备集成仅作为归档证据保留。
+
+## 双板同题复测（2026-12-14 至 15 日）
+
+### 哪些模型能完成对话
+
+每款模型独立启动。先用“你好”发送一次非流式 JSON 请求（最多 4 个 token），再各发一次中英文 SSE 请求（最多 8 个 token）。中文问“中国的首都是哪里？只回答城市名。”，英文问“What is the capital of France? Reply with the city only.”。请求无历史对话，temperature=0，top_p=1。
+
+以下以秒为单位。每格依次为首段非空文字到达时间和收到 `[DONE]` 的总耗时，均从发起该次 HTTP 请求开始计时。单次观测包含分词、推理、解码和传输时间，不能当作算子耗时或平均速度。
+
+| 模型 | 8T 中文 | 20T 中文 | 8T 英文 | 20T 英文 |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen1.5-0.5B-Chat | 0.80 / 1.46 | 0.69 / 1.32 | 1.18 / 1.19 | 1.31 / 1.33 |
+| Qwen1.5-1.8B-Chat | 首次生成失败 | 1.58 / 2.96 | 未执行 | 2.08 / 2.10 |
+| Qwen2-0.5B-Instruct | 0.90 / 1.63 | 0.71 / 1.42 | 1.72 / 1.73 | 1.82 / 1.84 |
+| Qwen2-1.5B-Instruct | 2.21 / 4.13 | 1.46 / 2.73 | 4.21 / 4.22 | 2.75 / 2.77 |
+| Qwen2.5-0.5B-Instruct | 0.85 / 1.56 | 0.78 / 1.51 | 1.55 / 1.56 | 1.62 / 1.64 |
+| Qwen2.5-1.5B-Instruct | 2.20 / 4.14 | 1.50 / 2.80 | 4.17 / 4.19 | 2.71 / 2.72 |
+| TinyLlama-1.1B | 6.39 / 12.56 | 4.02 / 7.83 | 3.28 / 12.47 | 2.06 / 7.70 |
+| DeepSeek-R1-Distill-Qwen-1.5B | 未就绪 | 首次生成失败 | 未执行 | 未执行 |
+
+- 完成问答的 Qwen 模型均答“北京”和“Paris”，各生成 2 个 token，以 `stop` 结束。
+- 两板的 TinyLlama 均答出正确城市，但中文题返回英文片段“Beijing is the capital city of”，达到长度上限。英文题返回“The capital of France is Paris.”，也未遵守只输出城市名的要求。
+- 8T 的 Qwen1.5-1.8B 已就绪，首次 JSON 请求返回 HTTP 503，MindSpore 报 `Alloc failed, size:632186368`。两项流式测试均未执行。
+- DeepSeek 在 8T 就绪前、20T 就绪后的首次 JSON 请求期间，分别被 Linux OOM 终止。内核记录的 PID 15033 和 14054 与对应推理进程一致。两板均未进入流式测试。20T 以往曾生成回答，本次失败只适用于本轮运行条件。
+
+### 中文长回答
+
+Qwen2.5-1.5B-Instruct 重新启动并就绪后直接提问“请用中文写一篇五百字的科普文章，详细说明太阳光如何转化为电能。”，不预热，每板一次，生成时限 300 秒。
+
+| 开发板 | 首段文字（秒） | 总耗时（秒） | 生成 token 数 | 替换字符数 |
+| --- | ---: | ---: | ---: | ---: |
+| 8T | 11.77 | 259.39 | 128 | 0 |
+| 20T | 10.77 | 180.09 | 128 | 0 |
+
+两板文本的 SHA-256 相同，都停在“由于自由电子和空穴之间的”，终止原因均为 `length`。收到 `[DONE]`，请求后健康检查通过。本次未复现历史记录中的 U+FFFD，不能推断其他问题或输出长度下都不会出现。详见 `long.jsonl` 和 `longtrial.log`。
+
+### 默认模型的下载和网页服务
+
+HF Mirror 的部分小文件采用分块传输，原下载器因没有 Content-Length 拒绝下载。独立测试副本改为有长度头时核对头部，始终限制写入字节数并校验完整文件大小和 SHA-256。两板均验证了默认模型的 7 个文件。下载器的改动仅在独立副本中验证。
+
+使用上述在线下载的 Qwen1.5-0.5B-Chat 启动原版本服务。两板首页 HTTP 200，配置、聊天、模型列表、鉴权拒绝、无效模型拒绝均通过。网关流式问答均返回“北京”，8T 总耗时 1.45 秒，20T 为 1.41 秒。使用板端回环地址发起 HTTP 请求，未测试浏览器交互。记录见 `download.log` 和 `uicheck.log`。
+
+### 复测条件
+
+- [程序版本](https://github.com/zhouxzh/Ascend310B/tree/73b2e2178d7c9f720578a9c4ce372c13fa293562/samples/case9)与[模型版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定。两板分别核对已有的 45 个模型文件的字节数和 SHA-256。默认模型另从 HF Mirror 下载。校验后仅释放模型文件的可回收读缓存，保留原内存检查。
+- 8T 为 Ascend310B4，系统可见内存 15610 MiB。20T 为 Ascend310B1，系统可见内存 23673 MiB。两板均记录 Health Alarm。Python 3.9.25、CANN 8.0.0、MindSpore 2.4.10、MindNLP 0.4.1。
+- 20T 使用原模型配置。8T 除默认模型外，另七款使用独立实验配置调整目标板标识。就绪时检查 Ascend 上下文，未逐算子确认设备放置。范围限于八款 MindSpore 模型，未覆盖静态 KV、OM、麦克风和扬声器。
+- 两板各自保留原始记录，路径为 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case9/retest-73b2e21-1214/reports/`。短问答见 `results.jsonl`，异常对照 `batch.log`、`worker1.log`、`worker7.log` 和 `oom-killed.txt`。

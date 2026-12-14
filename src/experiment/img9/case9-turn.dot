@@ -1,0 +1,10 @@
+digraph turn {
+  graph [rankdir=TB, bgcolor=white, pad=0.08, nodesep=0.27, ranksep=0.34, splines=ortho, dpi=200, size="7.1,3.6", ordering=out];
+  node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=15, margin="0.13,0.10", color="#395879", fontcolor="#152E46", fillcolor="#E7F1FD"];
+  edge [color="#405773", arrowsize=0.68, penwidth=1.3];
+  a [label="等待说话",group="a"]; b [label="采集语音",group="b"]; c [label="等待静音",group="c"]; d [label="识别文字",group="d",fillcolor="#EEE8FC"];
+  e [label="生成回答",group="d",fillcolor="#EEE8FC"]; f [label="合成语音",group="c",fillcolor="#DAF2E6"]; g [label="播放回答",group="b",fillcolor="#DAF2E6"]; h [label="等待回声消退",group="a",fillcolor="#FFF0CD"];
+  {rank=same;a -> b -> c -> d}
+  {rank=same;h -> g -> f -> e [dir=back]}
+  d -> e; a -> h [dir=back];
+}

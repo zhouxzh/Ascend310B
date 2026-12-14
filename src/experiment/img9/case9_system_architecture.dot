@@ -7,11 +7,11 @@ digraph case9_system_architecture {
     browser [pos="78,244!", label="浏览器\n可信局域网", width=1.85, height=0.72, fillcolor="#EEF2F6", color="#54697C"];
     ui [pos="248,244!", label="UI :7865\n在服务端保存密钥", width=2.11, height=0.72, fillcolor="#E5EFFA", color="#35516A"];
     gateway [pos="425,244!", label="网关 :7861\n仅回环 · Bearer鉴权", width=2.17, height=0.72, fillcolor="#EAE5F8", color="#665A8C"];
-    ms [pos="134,125!", label="MindSpore worker :8090\n加载safetensors和tokenizer", width=3.22, height=0.81, fillcolor="#DFF3EA", color="#40745F"];
-    acl [pos="425,125!", label="ACL static-KV :8084\n加载OM（51入、49出）", width=3.03, height=0.81, fillcolor="#FFF0CC", color="#92713A"];
-    msNpu [pos="134,43!", label="Ascend 310B1 · 20T", width=3.22, height=0.61, fillcolor="#DFF3EA", color="#40745F"];
-    aclNpu [pos="425,43!", label="Ascend 310B4 · 8T", width=3.03, height=0.61, fillcolor="#FFF0CC", color="#92713A"];
-    once [pos="280,197!", label="按发布配置选择一个后端", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    ms [pos="134,125!", label="MindSpore :8090\n加载 Qwen1.5 权重", width=3.22, height=0.81, fillcolor="#DFF3EA", color="#40745F"];
+    acl [pos="425,125!", label="PyACL :8084\n加载 Qwen2.5 静态 KV 模型", width=3.03, height=0.81, fillcolor="#FFF0CC", color="#92713A"];
+    msNpu [pos="134,43!", label="8T 和 20T 默认使用", width=3.22, height=0.61, fillcolor="#DFF3EA", color="#40745F"];
+    aclNpu [pos="425,43!", label="按芯片选配 OM", width=3.03, height=0.61, fillcolor="#FFF0CC", color="#92713A"];
+    once [pos="280,197!", label="每次选择一种推理方式", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     browser -> ui [pos="e,172,244 145,244 145,244 164.5,244 164.5,244"];
     ui -> gateway [pos="e,347,244 324,244 324,244 339.5,244 339.5,244"];

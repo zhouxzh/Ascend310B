@@ -385,10 +385,12 @@ export const presentationCatalog = Object.freeze([
     status: "ready",
     build: true,
     lessonPlan: [
-      "边缘聊天服务的信任与算力边界",
-      "模型工件锁和环境准备",
-      "worker、网关与文字界面",
-      "OpenAI兼容JSON和SSE验收",
+      "逐段显示与 Qwen 解码器、KV 缓存",
+      "双板同题实测、内存不足和中文输出",
+      "网页服务、网关和推理后端",
+      "双板统一部署与网页对话",
+      "JSON、SSE 与中文回答检查",
+      "语音问答与新模型实验",
     ],
   },
   {

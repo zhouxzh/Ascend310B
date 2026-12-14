@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">摸鱼时钟 · 昇腾310B实战</title>
+  <rect width="96" height="96" rx="24" fill="#0a293c"/>
+  <path d="M42 28Q52 7 69 16L64 29" fill="#ff7966"/>
+  <path d="M34 41Q16 25 9 30L15 46 9 62Q20 66 34 51Z" fill="#73ebcf"/>
+  <path d="M26 46C39 17 70 11 88 44Q89 47 86 50C67 74 41 70 26 46Z" fill="#ecfffc"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M67 40q5 7 11 0" stroke="#0a293c" stroke-width="4.8"/>
+    <path d="M22 46v28m-9 0h18m-13 7h8" stroke="#73ebcf" stroke-width="4"/>
+    <path d="M29 46h13V35h10v11h7" stroke="#087b71" stroke-width="5"/>
+    <path d="M68 51h5" stroke="#ff7966" stroke-width="4"/>
+  </g>
+</svg>

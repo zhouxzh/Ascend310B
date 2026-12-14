@@ -22,7 +22,7 @@ export default defineUserConfig({
   ],
 
   head: [
-    ["link", { rel: "icon", href: `${base}favicon.ico` }],
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}clock-fish.svg` }],
   ],
 
   lang: "zh-CN",

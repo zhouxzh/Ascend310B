@@ -11,7 +11,7 @@ export default hopeTheme({
     url: "https://310b.cn/book/",
   },
 
-  logo: "logo.png",
+  logo: "/clock-fish.svg",
 
   repo: "zhouxzh/Ascend310B",
 

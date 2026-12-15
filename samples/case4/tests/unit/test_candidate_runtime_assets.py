@@ -66,7 +66,7 @@ class CandidateRuntimeAssetTests(unittest.TestCase):
                     self.assertIn(artifact.get("tier"), {"8T", "20T"})
                     self.assertRegex(
                         str(artifact.get("om_path") or ""),
-                        r"^models/om/[A-Za-z0-9_.-]+\.om$",
+                        rf"^models/om/(?:{artifact['tier']}/(?:[0-9a-f]{{12}}/)?)?[A-Za-z0-9_.-]+\.om$",
                     )
                     self.assertIsInstance(artifact.get("bytes"), int)
                     self.assertGreater(artifact["bytes"], 0)
@@ -75,6 +75,18 @@ class CandidateRuntimeAssetTests(unittest.TestCase):
                         artifact.get("generated_cann") or entry.get("generated_cann"),
                         "8.0.0",
                     )
+
+    def test_palm_gate_has_a_verified_download_entry_for_each_tier(self) -> None:
+        rows = json.loads((ROOT / "models/manifest.json").read_bytes())["files"]
+        downloads = {("models/" + row["path"], row.get("tier"), row["bytes"], row["sha256"])
+                     for row in rows}
+        for entry in json.loads(MANIFEST.read_bytes())["models"]:
+            if not entry["id"].startswith("palm_reject_"):
+                continue
+            artifacts = [entry, *entry.get("artifact_variants", [])]
+            tiers = {a["tier"] for a in artifacts if
+                     (a["om_path"], a["tier"], a["bytes"], a["sha256"]) in downloads}
+            self.assertEqual(tiers, {"8T", "20T"}, entry["id"])
 
     def test_palm_reject_entries_declare_onnx_contract_metadata(self) -> None:
         payload = json.loads(MANIFEST.read_text(encoding="utf-8"))

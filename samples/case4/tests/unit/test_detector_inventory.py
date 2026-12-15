@@ -94,6 +94,30 @@ class DetectorInventoryTests(unittest.TestCase):
         )
         return manifest, path
 
+    @patch.dict(os.environ, {"ASCEND_MODEL_TIER": ""})
+    def test_catalog_resolves_legacy_alias_only_for_active_tier(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            manifest, artifact = self._catalog_fixture(root, b"ORIGINAL-OM")
+            models = root / "models"
+            rows = [
+                {"tier": tier, "path": f"om/{tier}/actual.om",
+                 "remote": f"om/{tier}/actual.om", "aliases": [f"om/{tier}/hash-test.om"]}
+                for tier in ("8T", "20T")
+            ]
+            (models / "manifest.json").write_text(json.dumps({"files": rows}), encoding="utf-8")
+            target = models / "om/20T/actual.om"
+            target.parent.mkdir()
+            artifact.rename(target)
+            with patch.object(self.detector, "MANIFEST_PATH", manifest), patch.object(
+                self.detector, "MODEL_ASSET_ROOT", root
+            ):
+                marker = models / ".active-tier"
+                marker.write_text("20T", encoding="ascii")
+                self.assertTrue(self.detector.detector_catalog()[0]["available"])
+                marker.write_text("8T", encoding="ascii")
+                self.assertFalse(self.detector.detector_catalog()[0]["file_present"])
+
     def test_catalog_uses_cached_full_hash_and_keeps_missing_rows_visible(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

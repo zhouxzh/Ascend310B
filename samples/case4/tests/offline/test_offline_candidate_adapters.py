@@ -36,9 +36,10 @@ class OfflineCandidateRegistryTests(unittest.TestCase):
                 self.assertEqual(spec.raw["candidate_id"], candidate_id)
                 self.assertEqual(spec.path("reference_onnx").name, f"{candidate_id}.onnx")
                 self.assertEqual(spec.om_path("origin").name, f"{candidate_id}__8t__cann8.0.0__origin.om")
+                tier = registry.board_environment().compute_tier or "8T"
                 self.assertEqual(
                     spec.om_path("mixed_fp16").name,
-                    f"{candidate_id}__8t__cann8.0.0__mixed_fp16.om",
+                    f"{candidate_id}__{tier.lower()}__cann8.0.0__mixed_fp16.om",
                 )
 
     def test_task_adapted_catalog_and_offline_adapter_share_compnet_contract(self):
@@ -88,14 +89,16 @@ class OfflineBenchmarkAdapterTests(unittest.TestCase):
         self.assertTrue({"ccnet", "compnet", "edcc"}.issubset(choices))
 
     @patch("palmprint_tools.offline.benchmark.create_adapter")
-    def test_build_adapter_uses_offline_candidate_spec(self, create_adapter):
+    def test_build_adapter_prefers_registered_candidate_spec(self, create_adapter):
         expected = MagicMock()
         create_adapter.return_value = expected
         result = _build_adapter("compnet_tongji_600", "npu", "mixed_fp16", 4)
         self.assertIs(result, expected)
         spec = create_adapter.call_args.args[0]
         self.assertEqual(spec.id, "compnet_tongji_600")
-        self.assertTrue(spec.raw["offline_candidate"])
+        self.assertEqual(spec.raw["candidate_id"], spec.id)
+        self.assertEqual(spec.raw["runtime_adapter"], "embedding")
+        self.assertEqual(spec.om_path("mixed_fp16"), ModelRegistry().get_runtime(spec.id).om_path("mixed_fp16"))
         self.assertEqual(create_adapter.call_args.args[1:], ("npu", "mixed_fp16"))
 
     def test_marker_requires_candidate_id_and_verified_checkpoint_hash(self):

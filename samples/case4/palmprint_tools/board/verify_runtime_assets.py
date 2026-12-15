@@ -12,7 +12,7 @@ from typing import Any
 
 from palmprint_workbench.config import MODEL_ASSET_ROOT, ROOT
 
-from palmprint_workbench.domain.registry import ModelRegistry, ModelSpec, detect_board_environment
+from palmprint_workbench.domain.registry import ModelRegistry, ModelSpec, detect_board_environment, resolve_model_asset
 from palmprint_workbench.runtime.detector import detector_catalog
 
 
@@ -135,7 +135,7 @@ def validate_detector() -> list[dict[str, Any]]:
                 f"palm detector {row.get('id')} is not ready: "
                 f"{row.get('reason') or 'unknown asset failure'}"
             )
-        path = (MODEL_ASSET_ROOT / str(artifact.get("path", ""))).resolve()
+        path = resolve_model_asset(artifact.get("path"), "detector.om", MODEL_ASSET_ROOT)
         result: dict[str, Any] = {
             "model_id": row.get("id"),
             "family": row.get("family"),

@@ -53,9 +53,7 @@ WSL/Git Bash 会话中执行整段同步命令。SSH 密钥、端口和远端目
 
 ```bash
 ssh USER@HOST
-export TIER=<8t-or-20t>
-export RELEASE_ID=<git-commit-or-reviewed-release-id>
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case4/$TIER/$RELEASE_ID"
+export RELEASE_ROOT=/home/HwHiAiUser/Ascend310B/samples/case4
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -112,40 +110,19 @@ export PALMPRINT_MAX_API_REPORT_BYTES=536870912
 
 ## 手动同步与启动
 
-在本地构建`frontend/dist`后，先用GitHub固定commit建立板端发行目录，再用不删除远端文件的`rsync`同步本次已审核的调试包。正式复现必须从固定commit检出；控制器的未提交源码只能作为明确标记的离线调试包，不能写成发布证据。8T可见光与20T红外分别使用不同的`TIER`目录、模型资产、模板、校准和报告。以下命令只同步源码包，不触碰板端模型、数据集、模板和报告：
+在开发机和板端核对相同的提交号。开发机从 `samples/case4` 同步已审核的前端资源，不会删除目的目录的文件。
 
 ```bash
-export TIER=<8t-or-20t>
-export RELEASE_ID=<git-commit-or-reviewed-debug-id>
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case4/$TIER/$RELEASE_ID"
-ssh USER@HOST "mkdir -p '$RELEASE_ROOT'"
-rsync -a --protect-args \
-  --exclude '.git/' \
-  --exclude '.env' \
-  --exclude '.env.*' \
-  --exclude '__pycache__/' \
-  --exclude '*.pyc' \
-  --exclude '.pytest_cache/' \
-  --exclude 'build/' \
-  --exclude '*.egg-info/' \
-  --exclude 'frontend/node_modules/' \
-  --exclude 'frontend/.vite/' \
-  --exclude 'data/' \
-  --exclude 'models/om/' \
-  --exclude 'models/onnx/' \
-  --exclude 'models/checkpoints/' \
-  --exclude 'reports/' \
-  --exclude 'artifacts/' \
-  --exclude 'third_party/' \
-  ./ "USER@HOST:$RELEASE_ROOT/"
+rsync -a frontend/dist/ USER@HOST:/home/HwHiAiUser/Ascend310B/samples/case4/frontend/dist/
 ```
 
-不要加`--delete`。同步后在板端核对`release_manifest.json`、`models/registry.json`和前端bundle的SHA-256，再人工更新一个指向已核验版本的符号链接或目录变量。失败时只恢复上一个源码版本，不删除模型、数据集、模板或报告。不要向`/home/HwHiAiUser`根目录、旧`case4`目录或DSH工作区同步服务源码。
+不要加`--delete`。同步后在板端核对`release_manifest.json`、`models/registry.json`和前端bundle的SHA-256，确认板端与本地使用同一提交。失败时只恢复上一个源码版本，不删除模型、数据集、模板或报告。不要向`/home/HwHiAiUser`根目录、旧`case4`目录或DSH工作区同步服务源码。
 
 在已经加载 conda/CANN 的同一 shell 中执行。资产校验只检查当前发行目录和已明确同步的模型，不会下载或转换模型：
 
 ```bash
-cd "$RELEASE_ROOT"
+cd ~/Ascend310B/samples/case4 || exit 1
+export RELEASE_ROOT="$PWD"
 export PALMPRINT_ROOT="$RELEASE_ROOT"
 # 已将模型下载到当前发行目录的 models/，使用本版随附的 registry.json。
 export PALMPRINT_MODEL_ASSET_ROOT="$RELEASE_ROOT"
@@ -187,10 +164,8 @@ curl --fail http://127.0.0.1:7860/
 部署新源码前，在板端为源码版本、运行时模型目录、候选清单、release manifest、前端 bundle 和服务 PID 建立一个带时间戳的备份。模型、数据集、模板、图片和报告不复制到源码包，也不在回滚时删除：
 
 ```bash
-export TIER=<8t-or-20t>
-export RELEASE_ID=<current-release-id>
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case4/$TIER/$RELEASE_ID"
-export BACKUP_ROOT="/home/HwHiAiUser/Documents/Ascend310/archives/case4/$TIER/$(date +%Y%m%d-%H%M%S)"
+export RELEASE_ROOT=/home/HwHiAiUser/Ascend310B/samples/case4
+export BACKUP_ROOT="$RELEASE_ROOT/reports/backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_ROOT/frontend-dist"
 cp -a "$RELEASE_ROOT/models/registry.json" "$BACKUP_ROOT/"
 cp -a "$RELEASE_ROOT/candidate_manifest.json" "$BACKUP_ROOT/"
@@ -199,20 +174,7 @@ cp -a "$RELEASE_ROOT/frontend/dist/." "$BACKUP_ROOT/frontend-dist/"
 pgrep -af 'python -m palmprint_workbench.api' | tee "$BACKUP_ROOT/service-process.txt"
 ```
 
-失败时只停止确认过的新 PID，并切换到上一个已经核验的版本目录；不要用 `killall`, `pkill -f python` 或 `rsync --delete`：
-
-```bash
-export NEW_PID=<the-new-service-pid>
-export PREVIOUS_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case4/$TIER/<previous-release-id>"
-kill "$NEW_PID"
-cd "$PREVIOUS_ROOT"
-export PALMPRINT_ROOT="$PREVIOUS_ROOT"
-export PALMPRINT_PROFILE=test
-unset PALMPRINT_TEMPLATE_KEY_FILE
-unset PALMPRINT_TEMPLATE_DIR
-unset PALMPRINT_REQUIRE_TEMPLATE_ENCRYPTION
-python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
-```
+若更新失败，只停止已核实的服务 PID。核对备份中的提交号和登记表，恢复相同版本的代码与前端资源，保留现有模型、照片和模板，重新校验后启动服务。
 
 在另一终端确认 PID、`/api/health`、`/api/bootstrap` 和首页恢复后，再处理旧版本目录。模板、图片、数据集、OM/ONNX 和报告始终由人工按各自清单管理；运行数据迁移须单独核对隐私、保留期限及模型/ROI/摄像头合同，不随源码切换盲目复制。
 
@@ -230,21 +192,17 @@ python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
 
 源码包不包含模型二进制。运行时从受信的板端资产目录读取 `models/om/`；`models/registry.json` 保存默认模型、按8T/20T选择的制品路径及`runtime_candidate_ids`引用的任务适配信息，不是质量白名单。CCNet和五个canonical CompNet的mixed-FP16 OM按各自manifest核对字节数与SHA-256；板卡或CANN未知、目标档缺失或跨档复用都会拒绝运行。控制器上的本地文件不是公开来源复现证据，模型二进制保持Git忽略，独立资产包须核验来源和许可。
 
-当前不自动从 GitHub、Hugging Face 或其他远程服务下载模型。板端或受控资产包提供 OM 后，先按 `om_manifest.json` 核对字节数和 SHA-256，再运行：
+工作台启动时只读取本地模型。首次安装或更新掌心判断模型时，先执行下面的下载和校验命令。
+
+在 `~/Ascend310B/samples/case4` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
+python scripts/download_models.py
+python scripts/download_models.py --check
 python -m palmprint_workbench.tools.verify_assets --strict
 ```
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
-
-```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 4 --tier "$TIER" --output models
-python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
-```
-
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 按人工评测结论，当前程序保留8个letterbox检测器，其中新增NanoDet仅供人工测试，数值与任务质量限制见[模型目录](docs/07-models-data-and-training.md)，direct-stretch检测器已从源码清单、转换输入和运行矩阵中删除。
 

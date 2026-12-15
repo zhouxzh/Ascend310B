@@ -94,13 +94,8 @@ class DetectorSpec:
     generated_cann: str | None
 
     def asset_path(self) -> Path:
-        root = MODEL_ASSET_ROOT.resolve()
-        path = (root / self.path).resolve()
-        try:
-            path.relative_to(root)
-        except ValueError as exc:
-            raise ValueError("手掌检测 OM 路径越出模型资产目录") from exc
-        return path
+        from ..domain.registry import resolve_model_asset
+        return resolve_model_asset(self.path, "detector.om", MODEL_ASSET_ROOT)
 
 
 def _require(condition: bool, message: str) -> None:

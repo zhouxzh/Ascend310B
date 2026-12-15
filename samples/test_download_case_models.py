@@ -10,6 +10,20 @@ import download_case_models as models
 
 
 class DownloadTests(unittest.TestCase):
+    def test_case4_gate_matches_runtime_for_each_tier(self):
+        case = Path(__file__).resolve().parent / "case4"
+        catalog = json.loads((case / "candidate_runtime_manifest.json").read_bytes())
+        manifest = json.loads((case / "models/manifest.json").read_bytes())
+        self.assertEqual(manifest["revision"], models.CASE_REVISIONS[4])
+        gate = next(x for x in catalog["models"] if x["id"] == "palm_reject_efficientnet_b0")
+        for tier in ("8T", "20T"):
+            spec = next(x for x in [gate, *gate["artifact_variants"]] if x["tier"] == tier)
+            path = Path(spec["om_path"]).relative_to("models")
+            row, = [x for x in manifest["files"] if Path(x["path"]) == path]
+            self.assertEqual((row["tier"], row["role"]), (tier, "runtime"))
+            self.assertEqual((row["bytes"], row["sha256"]), (spec["bytes"], spec["sha256"]))
+            self.assertEqual(models.destination(4, dict(path=row["remote"], source="case4/onnx/gate.onnx")), path)
+
     def test_torchsig_offline_rejects_modified_checksum_list_and_mixed_tiers(self):
         with TemporaryDirectory() as temp:
             for tier in ("8T", "20T"):

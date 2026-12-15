@@ -86,3 +86,5 @@ palmprint_tools/board/validate_two_stage_image.py
 palmprint_tools/offline/ppnet_quality_probe.py
 palmprint_tools/offline/legacy/
 docs/12-ace1-nanodet-dual-board-conversion.md
+!/models/manifest.json
+/datasets/

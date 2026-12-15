@@ -27,7 +27,8 @@ from typing import Any, Mapping
 
 from palmprint_workbench.config import REPORT_DIR, ROOT
 from palmprint_workbench.domain.candidates import CandidateManifest, CandidateSpec
-from palmprint_workbench.domain.registry import ModelRegistry
+from palmprint_workbench.domain.registry import ModelRegistry, resolve_model_asset
+from common.case_assets import om_dir
 
 
 CAMPAIGN_SCHEMA_VERSION = 1
@@ -157,7 +158,7 @@ def _declared_artifacts(candidate: CandidateSpec, root: Path) -> list[dict[str, 
                 {
                     "kind": "onnx",
                     **_artifact_record(
-                        path=(root / str(onnx_path)).resolve(),
+                        path=resolve_model_asset(onnx_path, "conversion.onnx_path", root),
                         root=root,
                         expected_bytes=conversion.get("onnx_bytes"),
                         expected_sha256=conversion.get("onnx_sha256"),
@@ -166,16 +167,20 @@ def _declared_artifacts(candidate: CandidateSpec, root: Path) -> list[dict[str, 
             )
         om_paths = conversion.get("om_paths", {})
         if isinstance(om_paths, Mapping):
-            mixed = om_paths.get("mixed_fp16")
+            tier = om_dir(root).name.lower()
+            tiers = conversion.get("om_artifacts_by_tier") or {}
+            selected = tiers.get(tier) or tiers.get(tier.upper()) or {}
+            artifact = selected.get("mixed_fp16") or {}
+            mixed = artifact.get("path") or om_paths.get("mixed_fp16")
             if mixed:
                 result.append(
                     {
                         "kind": "mixed_fp16_om",
                         **_artifact_record(
-                            path=(root / str(mixed)).resolve(),
+                            path=resolve_model_asset(mixed, "conversion.om_paths.mixed_fp16", root),
                             root=root,
-                            expected_bytes=conversion.get("mixed_fp16_bytes"),
-                            expected_sha256=conversion.get("mixed_fp16_sha256"),
+                            expected_bytes=artifact.get("bytes", conversion.get("mixed_fp16_bytes")),
+                            expected_sha256=artifact.get("sha256", conversion.get("mixed_fp16_sha256")),
                         ),
                     }
                 )
@@ -188,7 +193,10 @@ def _runtime_artifacts(candidate: CandidateSpec, root: Path) -> list[dict[str, A
     if candidate.id != "ccnet":
         return []
     try:
-        runtime = ModelRegistry().get_runtime("ccnet")
+        registry = ModelRegistry()
+        runtime = registry.get_runtime("ccnet")
+        if registry.board_environment().observed:
+            runtime = registry.runtime_spec_for_board(runtime)
     except (KeyError, ValueError):
         return []
     result: list[dict[str, Any]] = []

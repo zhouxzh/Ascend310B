@@ -14,6 +14,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from common.case_assets import om_dir
+
 import re
 import subprocess
 import threading
@@ -225,7 +229,19 @@ def _sha256(value: Any, field: str) -> str | None:
     return value
 
 
+from functools import lru_cache
+
+
+@lru_cache(maxsize=4)
+def _model_files(path: Path):
+    return json.loads(path.read_bytes())["files"]
+
+
 def _relative_asset_path(value: Any, field: str) -> Path:
+    return resolve_model_asset(value, field, MODEL_ASSET_ROOT)
+
+
+def resolve_model_asset(value: Any, field: str, asset_root: Path) -> Path:
     """Resolve a project-relative asset path and reject traversal.
 
     Asset paths are metadata, but they are later used by preparation and
@@ -243,8 +259,28 @@ def _relative_asset_path(value: Any, field: str) -> Path:
         # parent components are unsafe. A single ``.`` is unnecessary too.
         raise ValueError(f"{field} must not contain empty or traversal components")
     candidate = Path(normalized)
-    resolved = (MODEL_ASSET_ROOT / candidate).resolve()
-    root = MODEL_ASSET_ROOT.resolve()
+    if normalized.startswith(("models/om/", "models/onnx/")) and candidate.suffix in (".om", ".onnx"):
+        catalog = asset_root / "models" / "manifest.json"
+        if catalog.is_file():
+            active = om_dir(asset_root).name
+            if active not in ("8T", "20T"):
+                match = re.search(r"(?:^|[_/-])(20t|8t)(?=[_./-])", normalized, re.I)
+                active = match.group(1).upper() if match else active
+            for row in _model_files(catalog):
+                if row.get("tier", active) != active:
+                    continue
+                for name in [row["remote"], *row.get("aliases", [])]:
+                    parts = name.split("/")
+                    if len(parts) > 2 and parts[1] in ("8T", "20T"):
+                        parts.pop(1)
+                    if normalized == "models/" + "/".join(parts):
+                        candidate = Path("models") / row["path"]
+                        break
+                else:
+                    continue
+                break
+    resolved = (asset_root / candidate).resolve()
+    root = asset_root.resolve()
     try:
         resolved.relative_to(root)
     except ValueError as exc:

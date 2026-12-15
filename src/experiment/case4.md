@@ -111,15 +111,21 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 
 ## 准备工作台 {#src-experiment-case4-workbench-overview}
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 4 --tier "$TIER" --output models
-python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case4 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
 保留源码自带的登记表。下载内容包含研究候选模型，可选项以启动后的模型检查为准。
 
@@ -146,15 +152,17 @@ python ../download_case_models.py --case 4 --tier "$TIER" --output models --chec
 
 ### 自行启动工作台 {#src-experiment-case4-self-deploy}
 
-请在开发板终端操作。将可见光摄像头接到开发板上，进入课程提供的工作台发行目录，确认其中有`scripts/run_palmprint_service.sh`和构建好的`frontend/dist`。将下方资产路径替换成教师提供的绝对路径。资产包须与本板的SoC和CANN版本相符，且包含`models/om`。
+将可见光摄像头接到开发板上。确认已加载上文的环境，工作台目录中有构建好的 `frontend/dist`。在板端执行以下命令。
 
 ```bash
-export PALMPRINT_MODEL_ASSET_ROOT="/替换为本板模型资产包的绝对路径"
-test -d "$PALMPRINT_MODEL_ASSET_ROOT/models/om" &&
-  PALMPRINT_CAMERA_SPECTRUM=visible bash scripts/run_palmprint_service.sh
+cd ~/Ascend310B/samples/case4 || exit 1
+export PALMPRINT_ROOT="$PWD" PALMPRINT_MODEL_ASSET_ROOT="$PWD"
+export PALMPRINT_CAMERA_SPECTRUM=visible PALMPRINT_CAMERA_MODALITY=palmprint
+python scripts/download_models.py --check &&
+python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
 ```
 
-如果命令未启动服务，先核对模型资产包路径和其中的`models/om`目录。脚本会激活`ascend`并加载CANN。看到服务监听`7860`后，保留启动终端，在开发板上另开一个终端运行`hostname -I`，找出电脑可访问的局域网地址。在电脑浏览器中输入`http://<开发板局域网地址>:7860/`。看到「掌纹识别工作台」和「服务正常」后，再按「第一次检测」中的步骤检查摄像头和模型。工作台只在受信局域网中使用。
+保留启动终端。看到服务监听 7860 后，另开板端终端运行 `hostname -I`，在电脑浏览器打开 `http://开发板IP:7860/`。
 
 #### 8T与20T为什么不能共用OM {#src-experiment-case4-tier-contract}
 
@@ -224,6 +232,8 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 ## 查看模型测试与系统状态 {#src-experiment-case4-model-status-pages}
 
 ### 模型测试页怎样区分资产和结果 {#src-experiment-case4-model-testing-page}
+
+[掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case4)默认提供一张 128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和 1,556 条掌心分类样本。复现 Tongji 和 PolyU 身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
 
 ![20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮](img4/palmprint-ui-evaluation-20t.png){width=600px .center}
 

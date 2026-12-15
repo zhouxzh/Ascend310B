@@ -104,12 +104,16 @@
         416
       ],
       "output_kind": "binary_logits",
-      "om_path": "models/om/palm-reject-efficientnet-b0__20t__cann8.0.0.om",
-      "sha256": "1d164ead7c8a49ae4d9542dbb30bd7b79e8036547df377b4065f2ea10bb6ee0d",
+      "om_path": "models/om/20T/palm-reject-efficientnet-b0_keep-origin-noreuse.om",
+      "sha256": "f19f4475243a5d58b0a2b012ab22f902e71ba6aa37f5e4f8427e3316431c1732",
+      "disable_reuse_memory": true,
+      "precision": "must_keep_origin_dtype",
+      "soc_version": "Ascend310B1",
+      "conversion_sha256": "83a7d7115a068e572bdf294c15fbcb5531ed03d549c6c84e755031b112512bd1",
       "threshold": 0.1597617268562317,
       "onnx_path": "models/onnx/palm-reject-efficientnet-b0.onnx",
       "contract_path": "models/onnx/palm-reject-efficientnet-b0.contract.json",
-      "bytes": 15186271,
+      "bytes": 28709395,
       "audit_candidate_id": "palm_reject_efficientnet_b0",
       "source_url": "https://huggingface.co/zhouxzh/ascend310-palmprint",
       "source_revision": "f6e1e709b266345d7f8b3860a741bac3b655ee91",
@@ -118,6 +122,33 @@
       "audit_status": "om_ready_quality_issues",
       "tier": "20T",
       "artifact_variants": [
+        {
+          "tier": "20T",
+          "om_path": "models/om/20T/palm-reject-efficientnet-b0__20t__cann8.0.0.om",
+          "sha256": "1d164ead7c8a49ae4d9542dbb30bd7b79e8036547df377b4065f2ea10bb6ee0d",
+          "bytes": 15186271,
+          "soc_version": "Ascend310B1",
+          "generated_cann": "8.0.0"
+        },
+        {
+          "tier": "8T",
+          "om_path": "models/om/8T/palm-reject-efficientnet-b0_keep-origin-noreuse.om",
+          "bytes": 28709395,
+          "sha256": "22cb13d4c721836f88ee1e621d4851466cc9890790a94d15f0b551a9b6dc49db",
+          "disable_reuse_memory": true,
+          "precision": "must_keep_origin_dtype",
+          "soc_version": "Ascend310B4",
+          "generated_cann": "8.0.0",
+          "conversion_sha256": "83a7d7115a068e572bdf294c15fbcb5531ed03d549c6c84e755031b112512bd1"
+        },
+        {
+          "tier": "8T",
+          "om_path": "models/om/8T/palm-reject-efficientnet-b0_8t_cann8.0_mixed_fp16.om",
+          "bytes": 14658484,
+          "sha256": "c83c86e24dfa0b6a3c5818376c02bdd337662e830cc1b554ec684f43deb0ec64",
+          "soc_version": "Ascend310B4",
+          "generated_cann": "8.0.0"
+        },
         {
           "tier": "8T",
           "om_path": "models/om/palm-reject-efficientnet-b0__8t__cann8.0.0.om",
@@ -146,7 +177,7 @@
         416
       ],
       "output_kind": "binary_logits",
-      "om_path": "models/om/palm-reject-lcnet-100__20t__cann8.0.0.om",
+      "om_path": "models/om/20T/palm-reject-lcnet-100__20t__cann8.0.0.om",
       "sha256": "2d1c3e92117edac218598fb9388be5e294878032383df158f844f2bdf78b0158",
       "threshold": 0.15316201746463776,
       "onnx_path": "models/onnx/palm-reject-lcnet-100.onnx",
@@ -160,6 +191,14 @@
       "audit_status": "om_ready_quality_issues",
       "tier": "20T",
       "artifact_variants": [
+        {
+          "tier": "8T",
+          "om_path": "models/om/8T/4e3aa4e6b8d6/palm-reject-lcnet-100-8T.om",
+          "bytes": 5534022,
+          "sha256": "4e3aa4e6b8d62bb65f10a1d1f1b8e6625a5df1b58a685682f2d1e4aa7169860a",
+          "soc_version": "Ascend310B4",
+          "generated_cann": "8.0.0"
+        },
         {
           "tier": "8T",
           "om_path": "models/om/palm-reject-lcnet-100__8t__cann8.0.0.om",
@@ -188,7 +227,7 @@
         416
       ],
       "output_kind": "binary_logits",
-      "om_path": "models/om/palm-reject-nanodet-shufflenetv2-x1__20t__cann8.0.0.om",
+      "om_path": "models/om/20T/palm-reject-nanodet-shufflenetv2-x1__20t__cann8.0.0.om",
       "sha256": "2a84c1101cabf154bbefac6fc5beebb4f38faa284c58b3488a4559f6b5775cb4",
       "threshold": 0.13814690709114075,
       "onnx_path": "models/onnx/palm-reject-nanodet-shufflenetv2-x1.onnx",
@@ -202,6 +241,14 @@
       "audit_status": "om_ready_quality_issues",
       "tier": "20T",
       "artifact_variants": [
+        {
+          "tier": "8T",
+          "om_path": "models/om/8T/e00f0d74e20d/palm-reject-nanodet-shufflenetv2-x1-8T.om",
+          "bytes": 3282167,
+          "sha256": "e00f0d74e20d6969cd5bb7356b227f8844cfbb79f5c38a60fb4d2f4b9a5afa76",
+          "soc_version": "Ascend310B4",
+          "generated_cann": "8.0.0"
+        },
         {
           "tier": "8T",
           "om_path": "models/om/palm-reject-nanodet-shufflenetv2-x1__8t__cann8.0.0.om",

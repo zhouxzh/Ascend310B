@@ -12,6 +12,7 @@ from urllib.request import urlopen
 REPO = "zhouxzh/Ascend310B-Models"
 REVISION = "2e8a601c192a800b09fce590d7edfc1281703e8e"
 CASE_REVISIONS = {
+    4: "542b706cf294ba922dd27fba56888119d9c5ffe4",
     2: "1ae05f56502275f161742bc0e9086c85f1e514da",
     5: "234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d",
 }
@@ -26,7 +27,7 @@ MANIFESTS = {
     1: "4584d0ef660f8ea50c77cd27d0ed180165e01b41827515ffb58a1ea9d5539717",
     2: "31856a6d08242c20067b5bd84636548eaeba4bf78c4e9c9d2458c50054077b28",
     3: "0c33c2bcfe71984e7cbdcf4304fc0cdae00db2254f9bbc177779ab81ad5f122c",
-    4: "737422ce73ce2e41a00cdced0d0bf1bedcd8439b49f3fcbcd3862ca3a88fcb63",
+    4: "09fa8af5bfa38e480a0d55b89fa2e8dc4e73c57df69bd05df866c5f17217c8c8",
     5: "efbd294c4e9e6359e84c97c92e8c1e7978a4c5d537ca89d143a10c1239bb9ef8",
     6: "a22f21f02f7c279d46fe92a47a9f02ff5a160cefdce6581bc3aedb8b44e40f0b",
     7: "2550a689fcf10cee7a7f66821a971806796f6a0507384d97ab07308957b911da",
@@ -45,6 +46,8 @@ def destination(case, row):
     if case == 3:
         return Path(row["runtime_path"])
     if case == 4:
+        if row["source"].startswith("case4/onnx/"):
+            return path
         return Path(row["source"].split("/models/", 1)[1])
     if case == 5:
         return Path("generated", path.name)
@@ -189,6 +192,13 @@ def main(argv=None):
     rtl = args.case == 5 and args.profile == "torchsig"
     if args.profile and ((not rtl and args.case != 9) or args.format != "all"):
         parser.error("--profile 仅用于案例 5 的 torchsig 或案例 9 的 MindSpore 完整包")
+    if args.case == 4 and args.output.resolve() == Path(__file__).resolve().parent / "case4/models":
+        from common.model_downloader import main as install
+        options = ["--endpoint", args.endpoint]
+        if args.check:
+            options.append("--check")
+        scope = ["--onnx"] if args.format == "onnx" else ["--tier", args.tier]
+        return install(args.output.resolve().parent, [*scope, *options])
     revision = CASE_REVISIONS.get(args.case, REVISION)
     base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{revision}/case{args.case}/"
     root = args.output.resolve()

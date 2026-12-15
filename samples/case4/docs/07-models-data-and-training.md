@@ -62,17 +62,16 @@
 
 ## 公开模型发布记录
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case4` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 4 --tier "$TIER" --output models
-python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-本版包含 55 个 ONNX、50 个 8T OM 和 55 个 20T OM。旧版 202 项核查记录含其他材料，不用于本版下载。
+HF 的 `case4/SHA256SUMS` 收录 55 个 ONNX、51 个 8T OM 和 56 个 20T OM。案例脚本按 `models/manifest.json` 选择文件，默认在 8T 校验 41 项，在 20T 校验 43 项。`--all` 还包括实验文件，按本地清单校验 224 项。
 
 仓库所有者授权上传不改变各模型自身的上游许可。`NOASSERTION`、非商业、GPL和`other`条目仍按各自合同处理；公开可下载不等于质量通过，也不自动授予训练数据或权重再分发权。
 
@@ -136,7 +135,44 @@ Tongji评测协议为`palmprint-verification-v2`：600掌身份、120校准/480�
 
 检测模型来源和训练批次不能从文件名推断。PicoDet与NanoDet的当前来源、revision、许可和制品哈希必须分别从检测器清单、候选清单或发布记录核对。缺少逐项来源时保持`unknown`，不能用OM哈希代替训练代码和数据许可。
 
+## 复查掌心分类器的重复性
+
+在开发板的 `~/Ascend310B/samples/case4` 目录激活 `ascend` 并加载 CANN。准备好当前档位的 OM、配套 ONNX 和课堂合成图，再执行以下命令。
+
+```bash
+python scripts/download_models.py --check
+python scripts/download_datasets.py --check
+python -m palmprint_tools.board.check_palm_gate --repeats 5
+```
+
+缺少 ONNX 时可用 `python scripts/download_models.py --onnx` 获取案例的 ONNX 文件。单独测试刚转换的模型时，把输出放在本案例的 `reports/` 子目录，给检查命令加上 `--candidate reports/子目录/模型名.om`。核对输出中的 `om_sha256`，确认实际加载的文件。
+
+脚本把同一份输入分别交给 ONNX Runtime 和 NPU。首轮按编号运行，随后打乱顺序。每个输入的 `changed` 记录后续输出与首次 OM 输出不同的次数。`same_decision` 表示各轮是否都与 ONNX 给出相同的掌心判断。`max_abs` 是两个分类分数在各轮中的最大绝对误差。纯噪声输入用于检查数值稳定性，不能用来估算掌纹识别准确率。
+
 ## 转换与发布
+
+本次双板调试使用 CANN 8.0.0，EfficientNet-B0 转换时保留原始数据类型并关闭中间内存复用。以下命令只生成待检查的文件，不覆盖工作台的模型。先用 `npu-smi info` 确认本机型号与下载目录一致。
+
+```bash
+(
+  set -e
+  case "$(cat models/.active-tier)" in
+    8T) soc=Ascend310B4 ;;
+    20T) soc=Ascend310B1 ;;
+    *) exit 1 ;;
+  esac
+  src=models/onnx/palm-reject-classifier/20261123-aug-optimization/palm-reject-efficientnet-b0/palm-reject-efficientnet-b0.onnx
+  echo "83a7d7115a068e572bdf294c15fbcb5531ed03d549c6c84e755031b112512bd1  $src" | sha256sum -c -
+  mkdir -p reports
+  dest=$(mktemp -d reports/palm-gate.XXXXXXXX)
+  MAX_COMPILE_CORE_NUMBER=2 atc --framework=5 --model="$src" --output="$dest/keep_no_reuse" \
+    --soc_version="$soc" --input_shape="images:1,3,416,416" --precision_mode=must_keep_origin_dtype \
+    --disable_reuse_memory=1 --op_select_implmode=high_precision >"$dest/atc.log" 2>&1
+  python -m palmprint_tools.board.check_palm_gate --candidate "$dest/keep_no_reuse.om" --repeats 5
+)
+```
+
+工作台按 `candidate_runtime_manifest.json` 选择本板的掌心判断模型，优先使用 `palm-reject-efficientnet-b0_keep-origin-noreuse.om`。已安装旧版的开发板再次执行下载命令即可补齐该文件，原有 OM 保留。运行 `python -m palmprint_tools.board.check_palm_gate --repeats 5` 复测时需要对应的 ONNX。核对输出中的 `om_sha256` 与本板清单是否一致，两块板的文件同名、大小相同，哈希不同。
 
 ATC只允许在目标Ascend 310B板上执行。每次转换必须保存：
 
@@ -152,7 +188,7 @@ ATC只允许在目标Ascend 310B板上执行。每次转换必须保存：
 
 ## 维护分板 OM 发布清单
 
-在 `samples/case4` 执行，保留上一级的 `download_case_models.py` 和 `publish_case_models.py`。每次选择一档，核对 CCNet 和五个 CompNet 文件。20T 的 CCNet 文件名为 `ccnet_20t_cann8.0_mixed_fp16.om`。示例只在本地生成和复核清单。
+在 `samples/case4` 执行，保留上一级的 `publish_case_models.py`。每次选择一档，核对 CCNet 和五个 CompNet 文件。20T 的 CCNet 文件名为 `ccnet_20t_cann8.0_mixed_fp16.om`。示例只在本地生成和复核清单。
 
 ```bash
 TIER=8T  # 20T 板改为 20T

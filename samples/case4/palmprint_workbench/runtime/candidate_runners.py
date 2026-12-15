@@ -178,9 +178,9 @@ def _candidate_asset_status_for(
     ):
         row["reason"] = "candidate runtime OM SHA-256 is invalid"
         return row
-    path = (MODEL_ASSET_ROOT / value).resolve()
+    from ..domain.registry import resolve_model_asset
     try:
-        path.relative_to(MODEL_ASSET_ROOT.resolve())
+        path = resolve_model_asset(value, "candidate.om", MODEL_ASSET_ROOT)
     except ValueError:
         row["status"] = "invalid_path"
         row["reason"] = "candidate OM path escapes model asset root"
@@ -287,12 +287,8 @@ def verify_candidate_asset(spec: Mapping[str, Any]) -> Path:
         raise ValueError(str(status["reason"]))
     if not isinstance(value, str) or not value:
         raise ValueError("candidate OM path is unavailable")
-    path = (MODEL_ASSET_ROOT / value).resolve()
-    try:
-        path.relative_to(MODEL_ASSET_ROOT.resolve())
-    except ValueError as exc:
-        raise ValueError("candidate OM path escapes model asset root") from exc
-    return path
+    from ..domain.registry import resolve_model_asset
+    return resolve_model_asset(value, "candidate.om", MODEL_ASSET_ROOT)
 
 
 def _dtype(acl: Any, value: Any) -> np.dtype:

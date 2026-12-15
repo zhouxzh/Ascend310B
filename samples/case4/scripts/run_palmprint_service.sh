@@ -3,13 +3,16 @@ set -eo pipefail
 
 release_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 case "$release_root" in
+  /home/HwHiAiUser/Ascend310B/samples/case4)
+    asset_root="$release_root"
+    ;;
   /home/HwHiAiUser/Documents/Ascend310/deployments/case4/8t/*) tier=8t ;;
   /home/HwHiAiUser/Documents/Ascend310/deployments/case4/20t/*) tier=20t ;;
   *) echo "Invalid Ascend 310B case4 release root: $release_root" >&2; exit 1 ;;
 esac
 
 release_id=$(basename "$release_root")
-asset_root="${PALMPRINT_MODEL_ASSET_ROOT:-/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/$tier/$release_id}"
+asset_root="${asset_root:-${PALMPRINT_MODEL_ASSET_ROOT:-/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/$tier/$release_id}}"
 test -d "$asset_root/models/om"
 : "${PALMPRINT_CAMERA_SPECTRUM:?set PALMPRINT_CAMERA_SPECTRUM to visible or infrared}"
 case "$PALMPRINT_CAMERA_SPECTRUM" in

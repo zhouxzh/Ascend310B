@@ -38,27 +38,11 @@ COMPNET_RUNTIME_IDS = {
     "compnet_xjtu_natural_200",
 }
 TASK_ADAPTED_IDS = {"ccnet", *COMPNET_RUNTIME_IDS}
-HAS_CCNET_OM = all(
-    (
-        MODEL_ASSET_ROOT
-        / "models"
-        / "om"
-        / filename
-    ).is_file()
-    for filename in (
-        "ccnet_8t_cann8.0_mixed_fp16.om",
-        "ccnet_20t_cann8.0_mixed_fp16.om",
-    )
-)
-HAS_COMPNET_OMS = all(
-    (
-        MODEL_ASSET_ROOT
-        / "models"
-        / "om"
-        / f"{candidate_id}__8t__cann8.0.0__mixed_fp16.om"
-    ).is_file()
-    for candidate_id in COMPNET_RUNTIME_IDS
-)
+OM_ROOT = registry_module.om_dir(MODEL_ASSET_ROOT)
+ACTIVE_TIER = OM_ROOT.name if OM_ROOT.name in ("8T", "20T") else None
+ASSET_TIERS = [ACTIVE_TIER] if ACTIVE_TIER else [
+    tier for tier in ("8T", "20T") if (OM_ROOT / tier).is_dir()
+]
 
 
 def registry_for_board(
@@ -219,9 +203,9 @@ class ModelRegistryCandidateTests(unittest.TestCase):
         )
         self.assertNotIn("ppnet", registry.runtime_candidate_ids())
 
-    @unittest.skipUnless(HAS_COMPNET_OMS, "external tier-specific OM assets are not staged")
+    @unittest.skipUnless(ASSET_TIERS, "external tier-specific OM assets are not staged")
     def test_quality_findings_do_not_block_task_adapted_runtime_models(self):
-        registry = registry_8t()
+        registry = registry_20t() if ASSET_TIERS[0] == "20T" else registry_8t()
         for candidate_id in sorted(COMPNET_RUNTIME_IDS):
             with self.subTest(candidate_id=candidate_id):
                 spec = registry.get_runtime(candidate_id)
@@ -234,9 +218,9 @@ class ModelRegistryCandidateTests(unittest.TestCase):
                 self.assertTrue(readiness.ready, readiness.reasons)
                 self.assertTrue(status["ok"], status)
 
-    @unittest.skipUnless(HAS_COMPNET_OMS, "external tier-specific OM assets are not staged")
+    @unittest.skipUnless(ASSET_TIERS, "external tier-specific OM assets are not staged")
     def test_runtime_candidate_asset_gate_keeps_candidate_spec_context(self):
-        registry = registry_8t()
+        registry = registry_20t() if ASSET_TIERS[0] == "20T" else registry_8t()
         spec = resolve_runtime_model(
             "compnet_tongji_600",
             registry=registry,
@@ -266,28 +250,24 @@ class ModelRegistryCandidateTests(unittest.TestCase):
                 ModelRegistry(board_environment_provider=lambda: None).get_runtime("ccnet")
             )
 
-    @unittest.skipUnless(HAS_CCNET_OM, "external tier-specific OM assets are not staged")
-    def test_ccnet_runtime_assets_are_pinned_and_verified_on_both_admitted_boards(self):
-        registry_8t_instance = registry_8t()
-        status_8t = registry_8t_instance.runtime_asset_status("ccnet")
-        self.assertTrue(status_8t["ok"], status_8t)
-        self.assertEqual(status_8t["precision"], "mixed_fp16")
-        self.assertEqual(status_8t["assets"]["mixed_fp16_om"]["status"], "ready")
-        self.assertEqual(status_8t["board"]["matched_target"]["npu_model"], "Ascend 310B4")
-        self.assertEqual(status_8t["board"]["matched_target"]["compute_tier"], "8T")
-        self.assertEqual(status_8t["board"]["matched_target"]["cann_version"], "8.0.0")
-        threshold = registry_8t_instance.model_threshold_info("ccnet")
-        self.assertEqual(threshold["value"], 0.75)
-        self.assertEqual(threshold["source"], "model_manifest")
-        self.assertFalse(threshold["calibrated"])
-
-        registry_20t_instance = registry_20t()
-        status_20t = registry_20t_instance.runtime_asset_status("ccnet")
-        self.assertTrue(status_20t["ok"], status_20t)
-        self.assertEqual(status_20t["assets"]["mixed_fp16_om"]["status"], "ready")
-        self.assertEqual(status_20t["board"]["matched_target"]["npu_model"], "Ascend 310B1")
-        self.assertEqual(status_20t["board"]["matched_target"]["compute_tier"], "20T")
-        self.assertEqual(len(status_20t["board"]["expected"]), 2)
+    @unittest.skipUnless(ASSET_TIERS, "external tier-specific OM assets are not staged")
+    def test_ccnet_runtime_assets_are_pinned_for_each_installed_tier(self):
+        for tier in ASSET_TIERS:
+            with self.subTest(tier=tier):
+                registry = registry_20t() if tier == "20T" else registry_8t()
+                status = registry.runtime_asset_status("ccnet")
+                self.assertTrue(status["ok"], status)
+                self.assertEqual(status["precision"], "mixed_fp16")
+                self.assertEqual(status["assets"]["mixed_fp16_om"]["status"], "ready")
+                target = status["board"]["matched_target"]
+                self.assertEqual(target["npu_model"], "Ascend 310B1" if tier == "20T" else "Ascend 310B4")
+                self.assertEqual(target["compute_tier"], tier)
+                self.assertEqual(target["cann_version"], "8.0.0")
+                self.assertEqual(len(status["board"]["expected"]), 2)
+                threshold = registry.model_threshold_info("ccnet")
+                self.assertEqual(threshold["value"], 0.75)
+                self.assertEqual(threshold["source"], "model_manifest")
+                self.assertFalse(threshold["calibrated"])
 
     def test_board_detection_uses_one_model_and_does_not_merge_tiers(self):
         class Result:
@@ -308,15 +288,23 @@ class ModelRegistryCandidateTests(unittest.TestCase):
         self.assertIsNone(mixed.npu_model)
         self.assertIsNone(mixed.compute_tier)
 
-    def test_20t_board_passes_and_unlisted_or_unknown_board_fails_closed(self):
+    @patch.dict(os.environ, {"ASCEND_MODEL_TIER": "20T"})
+    def test_20t_board_requires_its_own_om(self):
         board_20t = registry_20t()
         status_20t = board_20t.runtime_asset_status("ccnet")
-        self.assertTrue(status_20t["ok"], status_20t)
         self.assertTrue(status_20t["board"]["ok"])
         self.assertEqual(status_20t["board"]["matched_target"]["npu_model"], "Ascend 310B1")
         self.assertEqual(status_20t["board"]["matched_target"]["compute_tier"], "20T")
+        if not (MODEL_ASSET_ROOT / "models/om/20T/ccnet_20t_cann8.0_mixed_fp16.om").is_file():
+            self.assertFalse(status_20t["ok"])
+            self.assertEqual(status_20t["assets"]["mixed_fp16_om"]["status"], "missing")
+            with self.assertRaises(RuntimeError):
+                resolve_runtime_model("ccnet", registry=board_20t)
+            return
+        self.assertTrue(status_20t["ok"], status_20t)
         self.assertEqual(resolve_runtime_model("ccnet", registry=board_20t).id, "ccnet")
 
+    def test_unlisted_or_unknown_board_fails_closed(self):
         unlisted_board = registry_for_board("Ascend 310B2", "8T", cann_version="8.0.0")
         status = unlisted_board.runtime_asset_status("ccnet")
         self.assertFalse(status["ok"])
@@ -498,9 +486,9 @@ class ModelRegistryCandidateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid runtime candidate manifest"):
             load_runtime_candidate_manifest()
 
-    @unittest.skipUnless(HAS_CCNET_OM, "external tier-specific OM assets are not staged")
+    @unittest.skipUnless(ASSET_TIERS, "external tier-specific OM assets are not staged")
     def test_reference_onnx_is_optional_for_om_only_runtime_assets(self):
-        registry = registry_8t()
+        registry = registry_20t() if ASSET_TIERS[0] == "20T" else registry_8t()
         spec = registry.get_runtime("ccnet")
         raw = copy.deepcopy(dict(spec.raw))
         raw["reference_onnx"] = "models/onnx/not-shipped-with-om-package.onnx"

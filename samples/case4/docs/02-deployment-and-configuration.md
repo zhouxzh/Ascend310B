@@ -4,41 +4,29 @@
 
 开发板使用用户拥有的conda `ascend`环境、Python `3.9.25`、`PYTHONNOUSERSITE=1`及匹配的CANN/PyACL。依赖由操作者按[依赖声明](../pyproject.toml)审核安装，服务不会安装依赖、下载模型或转换制品。前端在控制器构建，板端不需要Node.js。
 
-发行目录固定在`/home/HwHiAiUser/Documents/Ascend310/deployments/case4/<tier>/<release-id>/`。外部模型资产在`/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/<tier>/<asset-id>/`，根下包含`models/registry.json`及其声明的模型；不能把资产根直接设成`models/om`。工作任务与回滚档案分别使用项目根下的`workspaces/case4/`和`archives/case4/`。
+程序、模型和登记数据保留在 `~/Ascend310B/samples/case4`。
 
 每次写入前确认实际绝对路径和已有服务归属。8T、20T及不同摄像头合同分别管理资产、模板、校准与报告。源码同步排除`data/`、`reports/`、秘密配置和模型二进制，不使用同步删除。网络暴露、明文数据与备份要求见[数据安全与保留](10-data-security-and-retention.md)。
 
 ## 固定来源获取与构建
 
-正式复现从公开GitHub固定commit获取程序，从Hugging Face固定revision获取模型；板端默认镜像为`https://hf-mirror.com`。当前模型发布提交和逐文件校验见[模型、数据与训练](07-models-data-and-training.md)；源码提交必须写入`release_manifest.json`的`git_revision`，该字段为空时不得把当前包称为公开发布版。仓库URL、commit、模型revision、许可证、字节数和SHA-256缺一项即停止发布。元数据来源与模型合同见[模型、数据与训练](07-models-data-and-training.md)。
-
-以下由操作者替换占位符后在受控构建目录运行。输入是发布记录的公开仓库与40位commit，输出是固定提交的源码；commit不符或工作区不干净时停止：
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-git clone <public-github-url> <reviewed-source-directory>
-cd <reviewed-source-directory>
-git checkout --detach <full-commit>
-git rev-parse HEAD
-git status --porcelain
-cd samples/case4/frontend
-npm ci
-npm test
-npm run build
-cd ..
-python -m palmprint_tools.board.verify_frontend_assets --dist frontend/dist --strict
+cd ~/Ascend310B/samples/case4 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case4`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 4 --tier "$TIER" --output models
-python ../download_case_models.py --case 4 --tier "$TIER" --output models --check
-```
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
-
-下载器仅依赖 Python 标准库。OM-only运行不要求同时部署ONNX和checkpoint，但需要registry与运行合同元数据。没有许可或访问权限时不公开上传、不以作者本地文件冒充在线获取。明确标记的`offline-bundle`须附来源、缺失项、文件清单与哈希，不能作为公开固定来源复现证据。
+前端在开发电脑的 `samples/case4/frontend` 执行 `npm ci`、`npm test` 和 `npm run build`，仅同步对应提交的 `dist/` 到板端同一位置。
 
 ## 关键配置
 
@@ -78,10 +66,8 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-export RELEASE_ROOT=/home/HwHiAiUser/Documents/Ascend310/deployments/case4/<tier>/<release-id>
-cd "$RELEASE_ROOT"
-export PALMPRINT_ROOT="$RELEASE_ROOT"
-export PALMPRINT_MODEL_ASSET_ROOT=/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/<tier>/<asset-id>
+cd ~/Ascend310B/samples/case4 || exit 1
+export PALMPRINT_ROOT="$PWD" PALMPRINT_MODEL_ASSET_ROOT="$PWD"
 export ACL_PYTHON_SITE=/usr/local/Ascend/ascend-toolkit/latest/python/site-packages
 export PYTHONPATH="$PALMPRINT_ROOT:$ACL_PYTHON_SITE${PYTHONPATH:+:$PYTHONPATH}"
 export PALMPRINT_PROFILE=test

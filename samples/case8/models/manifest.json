@@ -1,0 +1,214 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "labels/YOLOv10n_gestures_labels.txt",
+      "remote": "labels/YOLOv10n_gestures_labels.txt",
+      "bytes": 282,
+      "sha256": "69f2db691a40dd578993d799e3934370f913ddedabeef2f0459d57071a441156",
+      "role": "runtime"
+    },
+    {
+      "path": "labels/YOLOv10n_hands_labels.txt",
+      "remote": "labels/YOLOv10n_hands_labels.txt",
+      "bytes": 282,
+      "sha256": "69f2db691a40dd578993d799e3934370f913ddedabeef2f0459d57071a441156",
+      "role": "runtime"
+    },
+    {
+      "path": "labels/YOLOv10x_gestures_labels.txt",
+      "remote": "labels/YOLOv10x_gestures_labels.txt",
+      "bytes": 282,
+      "sha256": "69f2db691a40dd578993d799e3934370f913ddedabeef2f0459d57071a441156",
+      "role": "runtime"
+    },
+    {
+      "path": "labels/YOLOv10x_hands_labels.txt",
+      "remote": "labels/YOLOv10x_hands_labels.txt",
+      "bytes": 495,
+      "sha256": "828f8e3f8621a72bf4efead4c653ca638914a964159070bdd96aacf5bbbfb211",
+      "role": "runtime"
+    },
+    {
+      "path": "metadata/YOLOv10n_gestures_metadata.json",
+      "remote": "metadata/YOLOv10n_gestures_metadata.json",
+      "bytes": 933,
+      "sha256": "dffc1f3182648f6b1afaa08a129aecea690cc1afd45cabf57cf57899bf3ff184",
+      "role": "runtime"
+    },
+    {
+      "path": "metadata/YOLOv10n_hands_metadata.json",
+      "remote": "metadata/YOLOv10n_hands_metadata.json",
+      "bytes": 924,
+      "sha256": "7436d5d4a1a312a2dee893b862f305f0bd04a17fb547cb7f91b2b21615bbf5d7",
+      "role": "runtime"
+    },
+    {
+      "path": "metadata/YOLOv10x_gestures_metadata.json",
+      "remote": "metadata/YOLOv10x_gestures_metadata.json",
+      "bytes": 933,
+      "sha256": "fc294b5ed6c258e5421834df3116ee60780ef067a1e95b192c2b3fed24096c73",
+      "role": "runtime"
+    },
+    {
+      "path": "metadata/YOLOv10x_hands_metadata.json",
+      "remote": "metadata/YOLOv10x_hands_metadata.json",
+      "bytes": 1235,
+      "sha256": "9fed77e6641a81935025227e52f6d8d723a9545ce8b6e0cbf846123aaf3861d3",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/YOLOv10n_gestures.om",
+      "remote": "om/20T/YOLOv10n_gestures.om",
+      "bytes": 6583997,
+      "sha256": "5e86ba6422ae71d0307c7f667b81050d4ac00a50652f7e9496e35cc2a08c1aae",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/YOLOv10n_hands.om",
+      "remote": "om/20T/YOLOv10n_hands.om",
+      "bytes": 6583894,
+      "sha256": "0ddab91e49a869b62f161eb53adef10d68e32cbf3bfa4d86a49b7caf8bba0078",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/YOLOv10x_gestures.om",
+      "remote": "om/20T/YOLOv10x_gestures.om",
+      "bytes": 66758770,
+      "sha256": "e82a40071dc6767999f3625232e0baf49bf1ebad60a2d4145d29c310fe65d747",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/YOLOv10x_hands.om",
+      "remote": "om/20T/YOLOv10x_hands.om",
+      "bytes": 67669905,
+      "sha256": "19b28f4a05dacbe734f74db6cd8a819231759de8ce16864e794bea60e5464d26",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/YOLOv10n_gestures.om",
+      "remote": "om/8T/YOLOv10n_gestures.om",
+      "bytes": 6584052,
+      "sha256": "4d5806360805bfa9d2ff490b68ac1ab9f9cec5ae17c3056792dceb1b2e35cdae",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/YOLOv10n_hands.om",
+      "remote": "om/8T/YOLOv10n_hands.om",
+      "bytes": 6583949,
+      "sha256": "f7c525c95bf8d163f6fa38d69c9d5a7811225ef1e1c478594153128a6940cc5a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/YOLOv10x_gestures.om",
+      "remote": "om/8T/YOLOv10x_gestures.om",
+      "bytes": 66759133,
+      "sha256": "9cb7b13497f02280e227fbffd43b9dba11af871b24f110082d62f36e653bf1da",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/YOLOv10x_hands.om",
+      "remote": "om/8T/YOLOv10x_hands.om",
+      "bytes": 67670268,
+      "sha256": "7c0e39d9a970f314f8ae700fc34aab62b5a2b24b18c34815981885478af9bb5e",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/YOLOv10n_gestures.onnx",
+      "remote": "onnx/YOLOv10n_gestures.onnx",
+      "bytes": 9327904,
+      "sha256": "6b20d9077bb22e9e74cd09cfaef47e4a68d860bb3a3a32e8c9b1e36db7aec49c",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/YOLOv10n_hands.onnx",
+      "remote": "onnx/YOLOv10n_hands.onnx",
+      "bytes": 9327901,
+      "sha256": "0dbbaaafb500d011ffd7111b4ef20cbdee58aa1eadc7dcaf4660f68f12d28cf4",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/YOLOv10x_gestures.onnx",
+      "remote": "onnx/YOLOv10x_gestures.onnx",
+      "bytes": 116349444,
+      "sha256": "137f510873ea38f976a29f595f7c58f13ae41b1030fc8b406b48beb43e9bf5b3",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/YOLOv10x_hands.onnx",
+      "remote": "onnx/YOLOv10x_hands.onnx",
+      "bytes": 118053480,
+      "sha256": "b5712166d0ccbfa175d7beab876746cfc4677ba519a1c4ce48a5eb0091560b12",
+      "role": "onnx"
+    },
+    {
+      "path": "checkpoints/pt/8d1faefb7506/YOLOv10x_gestures.pt",
+      "remote": "experiments/checkpoints/pt/8d1faefb7506/YOLOv10x_gestures.pt",
+      "bytes": 255403522,
+      "sha256": "8d1faefb7506c557c37943565eee783addfefd9d614225036344a3ebcbd36fc4",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/pt/bf628ce3a163/YOLOv10n_gestures.pt",
+      "remote": "experiments/checkpoints/pt/bf628ce3a163/YOLOv10n_gestures.pt",
+      "bytes": 22442394,
+      "sha256": "bf628ce3a1638ab19a7ab635c0f674cfec2988989f42f1eef394a6dce5a35b9f",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/pt/c6ea3b5f0323/YOLOv10n_hands.pt",
+      "remote": "experiments/checkpoints/pt/c6ea3b5f0323/YOLOv10n_hands.pt",
+      "bytes": 5765412,
+      "sha256": "c6ea3b5f0323d94d9ee461ebb2bcb21bd1c743b19b5aa6a008d118d83c97dc03",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/pt/f7925d7b0388/YOLOv10x_hands.pt",
+      "remote": "experiments/checkpoints/pt/f7925d7b0388/YOLOv10x_hands.pt",
+      "bytes": 64252091,
+      "sha256": "f7925d7b03883de8c2efa763e7c6c8278f870a8f4c321e881882efa52ef3ea6e",
+      "role": "optional"
+    },
+    {
+      "path": "om/8T/02d3af214141/YOLOv10n_gestures.om",
+      "remote": "experiments/om/8T/02d3af214141/YOLOv10n_gestures.om",
+      "bytes": 6609528,
+      "sha256": "02d3af214141fbf861a8d7894fbad9f8e03876068a509612bfa3d5dc48220220",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/11468cbb900e/YOLOv10n_hands.om",
+      "remote": "experiments/om/8T/11468cbb900e/YOLOv10n_hands.om",
+      "bytes": 6609455,
+      "sha256": "11468cbb900e7f5513eeefe386abb8572437ac1a458284f301bc27fe7b4a9edd",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/b123fcb80de6/YOLOv10x_gestures.om",
+      "remote": "experiments/om/8T/b123fcb80de6/YOLOv10x_gestures.om",
+      "bytes": 66788915,
+      "sha256": "b123fcb80de68f48555e6fe2bf95411d24d24759e4aab689f9d02fc7121b8e0e",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/c8ddafd04e4d/YOLOv10x_hands.om",
+      "remote": "experiments/om/8T/c8ddafd04e4d/YOLOv10x_hands.om",
+      "bytes": 67700354,
+      "sha256": "c8ddafd04e4d7e0c27f167c01a1dde189058a79e01642ff057152b28a495dbae",
+      "role": "optional",
+      "tier": "8T"
+    }
+  ]
+}

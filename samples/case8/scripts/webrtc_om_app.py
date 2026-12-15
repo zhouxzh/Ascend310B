@@ -13,6 +13,9 @@ import time
 import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 from typing import NoReturn, Optional
 
 import av
@@ -53,7 +56,7 @@ except ImportError:
 
 
 WEB_DIR = ROOT / "web"
-MODELS_DIR = ROOT / "models"
+MODELS_DIR = om_dir(ROOT)
 LOG_DIR = ROOT / "logs"
 DEFAULT_MODEL_NAME = "YOLOv10n_gestures.om"
 DEFAULT_H264_BITRATE_KBPS = 4000

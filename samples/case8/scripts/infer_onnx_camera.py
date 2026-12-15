@@ -3,13 +3,14 @@ import argparse
 import sys
 from pathlib import Path
 
+
 import cv2
 
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-DEFAULT_MODEL = ROOT / "models" / "YOLOv10n_gestures.onnx"
+DEFAULT_MODEL = ROOT / "models/onnx" / "YOLOv10n_gestures.onnx"
 
 from hagrid_yolo.backends.onnx_backend import OnnxBackend
 from hagrid_yolo.camera import infer_camera, infer_image

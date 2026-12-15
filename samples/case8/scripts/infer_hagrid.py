@@ -4,15 +4,18 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 
 import cv2
 import numpy as np
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from hagrid_yolo.preprocess import preprocess_image
 
-DATA = ROOT / "hagrid-v1"
+DATA = ROOT / "datasets"
 MANIFEST_SHA = "ff9acc4280f1e8d4a9eef178bf128300719d343dd35620dc7fb5e26e8cb6f7e2"
 MODELS = ["YOLOv10" + s + "_" + task for s in "nx" for task in ("gestures", "hands")]
 
@@ -28,9 +31,9 @@ def run(name):
     from hagrid_yolo.backends.acl_backend import AclModel
 
     items = manifest()
-    path = ROOT / "models" / (name + ".om")
-    labels = path.with_name(name + "_labels.txt").read_text().splitlines()
-    if labels != json.loads(path.with_name(name + "_metadata.json").read_text())["names"]:
+    path = om_dir(ROOT) / (name + ".om")
+    labels = (ROOT / "models/labels" / (name + "_labels.txt")).read_text().splitlines()
+    if labels != json.loads((ROOT / "models/metadata" / (name + "_metadata.json")).read_text())["names"]:
         raise ValueError("标签与模型元数据不一致")
     dest = ROOT / "reports" / ("hg340-" + name + ".npz")
     if dest.exists():

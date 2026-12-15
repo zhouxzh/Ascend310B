@@ -3,17 +3,20 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 
 import cv2
 import numpy as np
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from hagrid_yolo.backends.acl_backend import AclModel
 from hagrid_yolo.postprocess import decode_detections
 from hagrid_yolo.preprocess import preprocess_image
 
-DATA = ROOT / "rps-val"
+DATA = ROOT / "datasets"
 SHA = "cc5dece730a966670f8d964587f5db65f9f0900941c8e7ff7fd375d2d5497f25"
 
 
@@ -32,8 +35,8 @@ def run(name):
         if digest(DATA / filename) != sha:
             raise ValueError(filename)
     cv2.setNumThreads(1)
-    path = ROOT / "models" / (name + ".om")
-    labels = path.with_name(name + "_labels.txt").read_text().splitlines()
+    path = om_dir(ROOT) / (name + ".om")
+    labels = (ROOT / "models/labels" / (name + "_labels.txt")).read_text().splitlines()
     report = dict(model=name, om=digest(path), dataset=SHA, images={})
     device = AclModel(path)
     try:

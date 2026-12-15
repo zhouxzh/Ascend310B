@@ -1,6 +1,7 @@
 """仅在开发电脑回环地址提供已校验的 Case8 ONNX 及配套文件。"""
 
 import hashlib
+import json
 import shutil
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,12 +12,13 @@ ROOT = Path(__file__).resolve().parents[1] / "models"
 
 def available_files():
     files = {}
-    for row in (ROOT / "onnx.sha256").read_text(encoding="ascii").splitlines():
-        digest, name = row.split()
-        path = ROOT / name
-        if path.resolve().parent != ROOT or not name.endswith(
-            (".onnx", "_metadata.json", "_labels.txt")
-        ):
+    for row in json.loads((ROOT / "manifest.json").read_bytes())["files"]:
+        path = ROOT / row["path"]
+        name = path.name
+        digest = row["sha256"]
+        if not name.endswith((".onnx", "_metadata.json", "_labels.txt")):
+            continue
+        if path.resolve() != path or not path.is_relative_to(ROOT):
             raise ValueError(name)
         if path.is_file():
             with path.open("rb") as stream:

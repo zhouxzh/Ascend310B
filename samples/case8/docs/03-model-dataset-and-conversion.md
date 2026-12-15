@@ -2,15 +2,14 @@
 
 ## 按算力下载教材模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case8` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 8 --tier "$TIER" --output models
-python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 下文的导出与转换只供扩展实验使用。
 
@@ -98,13 +97,15 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1 || exit 1
+cd ~/Ascend310B/samples/case8 || exit 1
+python scripts/download_models.py --onnx
 npu-smi info
-test ! -e models/YOLOv10n_gestures.om || exit 1
+out="models/om/$(cat models/.active-tier)/atc-test"
+mkdir -p "$out"
 SOC_VERSION=Ascend310B4 \
   bash scripts/atc_convert.sh \
-  models/YOLOv10n_gestures.onnx \
-  models/YOLOv10n_gestures
+  models/onnx/YOLOv10n_gestures.onnx \
+  "$out/YOLOv10n_gestures"
 ```
 
 脚本的核心参数是：

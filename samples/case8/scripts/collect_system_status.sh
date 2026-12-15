@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -eo pipefail
 cd "$(dirname "$0")/.."
-[[ "$(pwd -P)" =~ ^/home/HwHiAiUser/Documents/Ascend310/(workspaces/case8/[^/]+|deployments/case8/(8t|20t)/[^/]+)$ ]]
+[[ "$(pwd -P)" == /home/HwHiAiUser/Ascend310B/samples/case8 ||
+   "$(pwd -P)" =~ ^/home/HwHiAiUser/Documents/Ascend310/(workspaces/case8/[^/]+|deployments/case8/(8t|20t)/[^/]+)$ ]]
 [[ "$(realpath -m reports)" == "$(pwd -P)/reports" ]]
 [[ "$CONDA_DEFAULT_ENV" == ascend && "$PYTHONNOUSERSITE" == 1 ]]
 mkdir -p reports

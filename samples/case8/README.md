@@ -6,15 +6,14 @@
 
 ## 下载并核对板端模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case8`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case8` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 8 --tier "$TIER" --output models
-python ../download_case_models.py --case 8 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 ## 目录
 
@@ -41,6 +40,10 @@ case8/
 
 当前已验证的运行范围、CANN VENC 限制和系统版本对照见
 [问题与版本兼容性](docs/05-known-issues-and-version-compatibility.md)。
+
+## 不接摄像头检查程序
+
+进入 `samples/case8`，在已安装 NumPy、OpenCV 和 pytest 的环境运行 `python -m pytest -q`。测试使用合成图像和临时标签文件，检查模型配套文件、颜色通道、缩放补边、检测框还原和空结果。无需下载模型。
 
 ## 摄像头权限
 
@@ -94,12 +97,12 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/Ascend310/deployments/case8/8t/4eb2012-lab1 || exit 1
-ls -lh models/YOLOv10n_gestures*
+cd /home/HwHiAiUser/Ascend310B/samples/case8 || exit 1
+python scripts/download_models.py --check
 v4l2-ctl --list-devices
 ```
 
-只有ONNX时，先在独立工作目录按[模型转换](docs/03-model-dataset-and-conversion.md)指定目标芯片，验证后再部署。
+只有ONNX时，先在当前案例目录按[模型转换](docs/03-model-dataset-and-conversion.md)指定目标芯片，验证后再部署。
 
 先做 OM 推理冒烟：
 
@@ -133,7 +136,7 @@ python scripts/webrtc_om_app.py --no-hardware-encode
 
 ```bash
 python scripts/webrtc_om_app.py \
-  --model models/YOLOv10n_gestures.om \
+  --model "models/om/$(cat models/.active-tier)/YOLOv10n_gestures.om" \
   --source /dev/video0 \
   --camera-width 1280 --camera-height 720 --camera-fps 30 \
   --camera-backend opencv --camera-fourcc MJPG \

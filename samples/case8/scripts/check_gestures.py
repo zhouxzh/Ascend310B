@@ -4,6 +4,9 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 from time import perf_counter_ns
 
 import cv2
@@ -43,8 +46,8 @@ def main():
     import onnxruntime as ort
     cv2.setNumThreads(1)
     base = ROOT / "models" / name
-    om, onnx = base.with_suffix(".om"), base.with_suffix(".onnx")
-    labels = base.with_name(name + "_labels.txt").read_text().splitlines()
+    om, onnx = om_dir(ROOT) / (name + ".om"), base.parent / "onnx" / (name + ".onnx")
+    labels = (base.parent / "labels" / (name + "_labels.txt")).read_text().splitlines()
     report = dict(model=name, om=digest(om), onnx=digest(onnx), bytes=om.stat().st_size,
                   images={}, times=[], nms_fixture={})
     for test, cls in (("same", 0), ("different", 1)):

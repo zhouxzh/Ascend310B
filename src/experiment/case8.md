@@ -269,7 +269,7 @@ MJPG将每一帧独立压缩为JPEG，YUYV传输未压缩的像素数据。OpenC
 
 ## 用ChatGPT或DSH准备实验
 
-已经配好开发板的同学，先向老师确认板型和发行目录。若服务也已经启动，直接从“WebRTC推流”一节开始，不要重复启动服务。空白开发板先看[独立部署与模型转换](#case8-convert)，再回到这里。
+已经配好开发板的同学，先向老师确认板型和案例目录。若服务也已经启动，直接从“WebRTC推流”一节开始，不要重复启动服务。空白开发板先看[独立部署与模型转换](#case8-convert)，再回到这里。
 
 ### 两种工具共用一个任务
 
@@ -285,17 +285,17 @@ MJPG将每一帧独立压缩为JPEG，YUYV传输未压缩的像素数据。OpenC
 
 ### 确认模型和环境 {#case8-env}
 
-在板端进入老师提供的发行目录。以下目录与本章离线实验一致，20T把路径中的 `8t` 换成 `20t`。其他发行版本以实际目录为准。
+在开发板打开终端。如果尚未下载模型，先完成[模型下载](#case8-download)。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/Ascend310/deployments/case8/8t/4eb2012-lab1
+cd ~/Ascend310B/samples/case8 || exit 1
 python -c "import sys,acl,cv2,aiortc,av; print(sys.executable,sys.version,acl.__file__); print(aiortc.__version__,av.__version__)"
 npu-smi info
-ls -lh models/YOLOv10n_gestures*
+ls -lh "models/om/$(cat models/.active-tier)/YOLOv10n_gestures.om" models/{labels,metadata}/YOLOv10n_gestures*
 ```
 
 Python应来自 `ascend` 环境，课程使用Python 3.9.25。8T对应310B4，20T对应310B1。确认同一文件名前缀下有 `.om`、`_labels.txt` 和 `_metadata.json`。只有ONNX时还需要转换。若无法导入 `acl`，先确认在**同一个终端**激活了环境并加载了CANN。
@@ -311,7 +311,7 @@ python scripts/infer_om_camera.py \
 
 找到 `input[0]`、`output[0]` 和 `benchmark runs=20`。输入应为 `(1, 3, 640, 640)`，输出应为 `(1, 300, 6)`，随后能读到平均、最短和最长耗时。若加载失败，先查OM的目标芯片和CANN版本，此时与摄像头无关。
 
-再用一张公开的[握拳测试图](https://storage.googleapis.com/mediapipe-assets/fist.jpg)检查检测框。以下命令在发行目录执行，已有图片会直接校验。看到 `inputs/fist.jpg: OK` 后再运行推理。若校验失败，先移走有问题的文件再重新下载。
+再用一张公开的[握拳测试图](https://storage.googleapis.com/mediapipe-assets/fist.jpg)检查检测框。以下命令在案例目录执行，已有图片会直接校验。看到 `inputs/fist.jpg: OK` 后再运行推理。若校验失败，先移走有问题的文件再重新下载。
 
 ```bash
 mkdir -p inputs
@@ -372,11 +372,11 @@ python scripts/infer_om_camera.py \
 
 ### 从开发板打开页面
 
-已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一发行目录运行 `python scripts/webrtc_om_app.py --source /dev/video0`，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。只有开发板地址正好为 `192.168.1.100` 且端口为8080时，才使用 `http://192.168.1.100:8080`。不要在电脑上用 `localhost` 代替开发板地址。
+已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一案例目录运行 `python scripts/webrtc_om_app.py --source /dev/video0`，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。只有开发板地址正好为 `192.168.1.100` 且端口为8080时，才使用 `http://192.168.1.100:8080`。不要在电脑上用 `localhost` 代替开发板地址。
 
 ### 用彩条检查浏览器播放 {#case8-bars}
 
-没有摄像头或暂时不方便拍摄时，先用彩条观察视频能否连续播放。在发行目录另开一个终端，使用带有 `drawtext` 滤镜的FFmpeg生成80秒的测试视频。已有 `pattern.avi` 时直接使用，命令中的 `-n` 会阻止覆盖。
+没有摄像头或暂时不方便拍摄时，先用彩条观察视频能否连续播放。在案例目录另开一个终端，使用带有 `drawtext` 滤镜的FFmpeg生成80秒的测试视频。已有 `pattern.avi` 时直接使用，命令中的 `-n` 会阻止覆盖。
 
 ```bash
 ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
@@ -467,7 +467,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 ## 独立部署与模型转换 {#case8-convert}
 
-已有可用服务时可跳过本节。自行部署时，先取运行程序，再选择下载原生 OM 或自行转换，最后安装到新的发行目录。两条路线使用不同的空工作目录，避免覆盖模型。
+已有服务时可跳过本节。新板先下载原生 OM。想了解转换过程时，再单独下载 ONNX 并编译到实验目录。
 
 ### 在新板上准备同一份程序
 
@@ -477,52 +477,34 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 *图24　下载并校验ONNX，在目标芯片上转换和验证OM*
 
-1. **获取程序。** 请ChatGPT或DSH按[固定版本](https://github.com/zhouxzh/Ascend310B/tree/3a27fb1c4d4b0c7e557236602e187eb31e47cd83/samples/case8)将程序提取到板端工作目录 `workspaces/case8/source-3a27fb1`，保留 `case8.tar`，同时从该提交提取 `samples/download_case_models.py` 到工作目录。具体命令见[部署与测试](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md)。
-2. **选择模型。** [案例8模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)提供四份ONNX、标签、元数据和两套板端OM。先用轻量手势模型 `YOLOv10n_gestures` 练习转换。只想运行程序时，可按[下载原生OM的步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/models/README.md)选择 `8T` 或 `20T` 目录，跳过ATC。
-3. **确认芯片。** 在同一板端终端激活 `ascend` 环境，加载CANN，执行 `npu-smi info`。8T应显示310B4，20T应显示310B1。
+运行 `npu-smi info`，确认 8T 显示 310B4，20T 显示 310B1。
 
 ### 直接下载双板模型 {#case8-download}
 
-按上一步的部署说明提取程序后，在板端工作目录执行。8T 和 20T 各使用自己的目录。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1 || exit 1
-TIER=8T  # 20T 开发板改为 20T
-python download_case_models.py --case 8 --tier "$TIER" --output models
-python download_case_models.py --case 8 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case8 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror，镜像未同步时执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。每块板应校验 16 个文件，四个模型各有 ONNX、OM、标签和元数据。`--check` 按固定清单离线复核字节数和 SHA-256。若校验失败，请检查算力和版本，保留原文件。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-下载成功后直接[安装到新版本](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md#从工作目录安装到新版本)。要在网页切换四个模型，请选用安装示例中的四模型列表。返回[环境检查](#case8-env)时，将示例路径末尾的 `4eb2012-lab1` 换为 `3a27fb1-study1`。
+本板应校验 12 个文件，四款模型各有 OM、标签和元数据。
 
 ### 下载并校验ONNX（选做）
 
-在板端工作目录执行下列命令。这里通过HF Mirror下载固定版本。标签决定如何解释类别编号，元数据记录输入名称和尺寸，两者都要与ONNX匹配。
+在同一案例目录执行。标签决定如何解释类别编号，元数据记录输入名称和尺寸。
 
 ```bash
-cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1 || exit 1
-(
-set -e
-cd models
-rev=2e8a601c192a800b09fce590d7edfc1281703e8e
-url=https://hf-mirror.com/zhouxzh/Ascend310B-Models/resolve/$rev/case8
-m=YOLOv10n_gestures
-for path in "onnx/$m.onnx" "labels/${m}_labels.txt" "metadata/${m}_metadata.json"; do
-  file=${path##*/}
-  test ! -e "$file" || continue
-  curl -fsSL -C - --retry 2 --connect-timeout 15 "$url/$path" -o "$file.part"
-  mv -n "$file.part" "$file"
-done
-sha256sum -c - <<'EOF'
-69f2db691a40dd578993d799e3934370f913ddedabeef2f0459d57071a441156  YOLOv10n_gestures_labels.txt
-dffc1f3182648f6b1afaa08a129aecea690cc1afd45cabf57cf57899bf3ff184  YOLOv10n_gestures_metadata.json
-6b20d9077bb22e9e74cd09cfaef47e4a68d860bb3a3a32e8c9b1e36db7aec49c  YOLOv10n_gestures.onnx
-EOF
-)
+python scripts/download_models.py --onnx &&
+python scripts/download_models.py --onnx --check
 ```
-
-确认三个文件都显示 `OK`。下载中断可重跑上面的命令续传。若镜像暂时不可用，将地址中的 `hf-mirror.com` 改成 `huggingface.co`。摘要不符时停止转换，先核对文件版本，在空目录重新下载。使用自己导出的模型时，应按[导出与校验说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/03-model-dataset-and-conversion.md)另行核对摘要。
 
 ### 在目标板上转换（选做）
 
@@ -533,49 +515,35 @@ soc=Ascend310B4
 (
 set -e
 export MAX_COMPILE_CORE_NUMBER=1 MULTI_THREAD_COMPILE=0 TBE_PARALLEL_COMPILER=1
-test ! -e models/YOLOv10n_gestures.om
-SOC_VERSION="$soc" bash scripts/atc_convert.sh models/YOLOv10n_gestures.onnx
-test -s models/YOLOv10n_gestures.om
-python scripts/infer_om_camera.py --model models/YOLOv10n_gestures.om \
+out="models/om/$(cat models/.active-tier)/atc-test"
+mkdir -p "$out"
+SOC_VERSION="$soc" bash scripts/atc_convert.sh models/onnx/YOLOv10n_gestures.onnx "$out/YOLOv10n_gestures"
+python scripts/infer_om_camera.py --model "$out/YOLOv10n_gestures.om" \
   --source inputs/fist.jpg --once --no-window
 )
 ```
 
 检查ATC输出的芯片名和输入形状 `images:1,3,640,640`，确认生成同名OM。两块板用本章的握拳图运行轻量手势模型，均得到类别14（`fist`），置信度约94.34%。若同名OM已存在，请换用新的工作目录，保留原模型。
 
-最后按[安装到新版本的步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md#从工作目录安装到新版本)将程序、OM、标签和元数据放进发行目录，再回到[环境检查](#case8-env)，将示例目录末尾换为 `3a27fb1-study1` 后完成计时和网页实验。
+核对握拳图的类别和检测框，保留实验输出供对比。网页仍使用原先校验过的模型。
 
 ### 下载并校验测试数据（选做） {#case8-data}
 
-只看握拳图或彩条视频时，无需下载数据集。复现图12至图15时，先在独立工作目录下载并校验数据脚本。脚本与数据各自固定版本，下面的命令只需执行一次。确认显示 `fetch8.py: OK` 再继续。
-
-```bash
-(
-  set -e
-  base=${HF_ENDPOINT:-https://hf-mirror.com}/datasets/zhouxzh/Ascend310B-Datasets
-  rev=90037e3b3450963f0608ac5f31d0777b9e0de82c
-  if [ ! -e fetch8.py ]; then
-    curl -fsSL --retry 3 "$base/resolve/$rev/download_case_datasets.py" -o fetch8.py.part
-    echo '84b8aae24f9991814b4c5dca8c2989f4a1caf3e015bd9df8e931b4b75c07734f  fetch8.py.part' | sha256sum -c -
-    mv -n fetch8.py.part fetch8.py
-  fi
-  echo '84b8aae24f9991814b4c5dca8c2989f4a1caf3e015bd9df8e931b4b75c07734f  fetch8.py' | sha256sum -c -
-)
-```
+只看握拳图或彩条视频时无需下载数据集。复现图12至图15时，在 `~/Ascend310B/samples/case8` 运行下面的命令，脚本将数据写入 `datasets/`。
 
 按需选择一组命令。HaGRIDv2 只从 HF 下载索引和标注，再从原作者服务器分段读取 340 张图，约 468 MB。石头剪刀布包直接包含 100 张验证图和 160 个框。两组数据都支持离线复核。
 
 ```bash
 # HaGRIDv2 官方 test 子集
-python fetch8.py --case 8 --output hagrid-v1
-python fetch8.py --case 8 --output hagrid-v1 --check
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
 
 # 石头、剪刀、布
-python fetch8.py --case 8 --subset rps100 --output rps-val
-python fetch8.py --case 8 --subset rps100 --output rps-val --check
+python scripts/download_datasets.py --subset rps100
+python scripts/download_datasets.py --subset rps100 --check
 ```
 
-HaGRID 的图片由原站分段提供。若连接中断，保留 `hagrid-v1` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换 HF 镜像只能改变索引的下载来源。
+HaGRID 的图片由原站分段提供。若连接中断，保留 `datasets/` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换 HF 镜像只能改变索引的下载来源。
 
 ## 实验练习
 

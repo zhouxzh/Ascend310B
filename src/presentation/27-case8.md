@@ -378,7 +378,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 ## 从单图推理到浏览器收帧
 
-<!-- 先看视频链路，再选择已有发行目录或独立部署。 -->
+<!-- 先看视频链路，再选择已安装的服务或自行部署。 -->
 
 ---
 
@@ -416,37 +416,37 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 ## 先确认自己在哪个目录操作
 
 1. 已有服务时，向老师确认网址和模型，直接打开网页。
-2. 已有发行目录时，进入该目录，检查模型、标签和元数据。
-3. 新板先按教材提取程序和下载脚本，再按算力下载模型，安装到新的发行目录。
+2. 在 `~/Ascend310B/samples/case8` 检查模型、标签和元数据。
+3. 新板先按教材克隆仓库，再进入案例目录下载本板模型。
 
 8T 对应 310B4，20T 对应 310B1。两套 OM 分开存放。
 
 <div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-convert">查看对应步骤与说明</a></div>
 
 <!--
-工作目录只用于准备文件。启动服务要进入对应版本的发行目录。模型同名不等于芯片相同。
+下载和启动都在同一案例目录执行。模型同名不等于芯片相同。
 -->
 
 ---
 
 ## 新板可以直接下载原生 OM
 
-在教材指定的工作目录中执行。20T 将第一行改为 `TIER=20T`。
+在板端激活 `ascend` 并加载 CANN，脚本自动识别算力。
 
 ```bash
-TIER=8T
-python download_case_models.py --case 8 --tier "$TIER" --output models
-python download_case_models.py --case 8 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case8
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-应校验 16 个文件。每个模型各有 ONNX、OM、标签和元数据。
+每板校验 12 个文件，四款模型各有 OM、标签和元数据。
 
-安装时选用四模型列表，才能在网页上切换四个模型。
+手动转换时加 `--onnx` 下载源模型。
 
 <div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-download">查看对应步骤与说明</a></div>
 
 <!--
-固定 HF 版本 2e8a601c192a800b09fce590d7edfc1281703e8e。默认使用 HF Mirror。脚本按固定清单检查大小和 SHA-256，--check 可离线使用。
+固定 HF 版本 b1a498e2af91da8e44aec6e7569d3c5ac743190f。默认使用 HF Mirror。脚本按固定清单检查大小和 SHA-256，--check 可离线使用。
 -->
 
 ---
@@ -467,7 +467,7 @@ python download_case_models.py --case 8 --tier "$TIER" --output models --check
 
 ---
 
-## 在发行目录检查 Python、CANN 和模型
+## 在案例目录检查 Python、CANN 和模型
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -476,7 +476,7 @@ export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python -c "import sys, acl, cv2, aiortc, av; print(sys.executable, acl.__file__)"
 npu-smi info
-ls -lh models/YOLOv10n_gestures*
+python scripts/download_models.py --check
 ```
 
 检查 Python 来自 ascend 环境，并找到同名前缀的 OM、标签和元数据。
@@ -583,7 +583,7 @@ python scripts/infer_om_camera.py \
 
 ## 先让浏览器收到一段可重复的视频
 
-在发行目录生成带帧号的彩条视频。已有 `pattern.avi` 时跳过第一条。
+在案例目录生成带帧号的彩条视频。已有 `pattern.avi` 时跳过第一条。
 
 ```bash
 ffmpeg -nostdin -n -loglevel error -f lavfi \

@@ -2,7 +2,7 @@
 
 ## 程序和输入
 
-本次为离线调试（offline-bundle）。程序从 `zhouxzh/Ascend310B` 的 `4eb20121b52baf8b315ec05e2877a9e608d6e7d8:samples/case8` 导出，另加本目录上一级的 `scripts/collect_system_status.sh` 与 `scripts/check_gestures.py`。程序归档为266240字节，SHA256为 `3eee4cfe1ea0df09f358f9e2b5c9ded4924a3c611df60e37b2c160de7fc44639`。使用从HaGRID团队权重导出的模型，四份ONNX都通过静态检查，opset为13，模型内类别与标签、元数据逐项一致。后续按[上游模型列表和权重摘要](../weights/README.md)核实了四个原始文件。[公开版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case8)列出模型归属、上游许可和转换信息。
+本次为离线调试（offline-bundle）。程序从 `zhouxzh/Ascend310B` 的 `4eb20121b52baf8b315ec05e2877a9e608d6e7d8:samples/case8` 导出，另加本目录上一级的 `scripts/collect_system_status.sh` 与 `scripts/check_gestures.py`。程序归档为266240字节，SHA256为 `3eee4cfe1ea0df09f358f9e2b5c9ded4924a3c611df60e37b2c160de7fc44639`。使用从HaGRID团队权重导出的模型，四份ONNX都通过静态检查，opset为13，模型内类别与标签、元数据逐项一致。后续按[上游模型列表和权重摘要](../weights/README.md)核实了四个原始文件。[公开版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)列出模型归属、上游许可和转换信息。
 
 下列清单各列依次为字节数、SHA256和文件名。两板分别校验了全部12个文件。
 

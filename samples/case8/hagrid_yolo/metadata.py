@@ -5,9 +5,17 @@ from pathlib import Path
 DEFAULT_IMAGE_SIZE = 640
 
 
+def _companion(model, folder, suffix):
+    name = model.stem + suffix
+    models = model.parents[2] if model.parent.name in ("8T", "20T") else model.parent.parent
+    if models.name == "models" and (models / "manifest.json").is_file():
+        return models / folder / name
+    return model.with_name(name)
+
+
 def load_labels(model_path, labels_path=None):
     model_path = Path(model_path)
-    labels_path = Path(labels_path) if labels_path else model_path.with_name(f"{model_path.stem}_labels.txt")
+    labels_path = Path(labels_path) if labels_path else _companion(model_path, "labels", "_labels.txt")
     if not labels_path.exists():
         raise FileNotFoundError(f"Labels file not found: {labels_path}")
     return [line.strip() for line in labels_path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -18,7 +26,7 @@ def resolve_imgsz(model_path, imgsz=0, fallback=DEFAULT_IMAGE_SIZE):
         return imgsz
 
     model_path = Path(model_path)
-    metadata_path = model_path.with_name(f"{model_path.stem}_metadata.json")
+    metadata_path = _companion(model_path, "metadata", "_metadata.json")
     if not metadata_path.exists():
         return fallback
 

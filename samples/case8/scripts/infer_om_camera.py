@@ -3,6 +3,9 @@ import argparse
 import sys
 import time
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 
 import cv2
 import numpy as np
@@ -11,7 +14,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-DEFAULT_MODEL = ROOT / "models" / "YOLOv10n_gestures.om"
+DEFAULT_MODEL = om_dir(ROOT) / "YOLOv10n_gestures.om"
 
 from hagrid_yolo.backends.acl_backend import AclModel
 from hagrid_yolo.camera import infer_camera, infer_image

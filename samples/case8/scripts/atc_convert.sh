@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SOC_VERSION="${SOC_VERSION:-Ascend310B4}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMG_SIZE="${IMG_SIZE:-640}"
 
 usage() {
@@ -10,11 +10,11 @@ Usage:
   bash scripts/atc_convert.sh
   bash scripts/atc_convert.sh <model.onnx> [output_prefix]
 
-Without arguments, converts every models/*.onnx file to a same-name .om file.
+Without arguments, converts every models/onnx/*.onnx file to a same-name .om file.
 
 Examples:
   SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
-  SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh models/YOLOv10n_gestures.onnx models/YOLOv10n_gestures
+  SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh models/onnx/YOLOv10n_gestures.onnx
 EOF
 }
 
@@ -47,14 +47,15 @@ PY
 
 convert_one() {
   local onnx_model="$1"
-  local output_prefix="${2:-${onnx_model%.onnx}}"
+  local name="${onnx_model##*/}"
+  local output_prefix="${2:-${out}/${name%.onnx}}"
   output_prefix="${output_prefix%.om}"
   if [[ -e "${output_prefix}.om" || -L "${output_prefix}.om" ]]; then
     echo "[ATC] 已有同名输出，请换用新目录: ${output_prefix}.om" >&2
     return 1
   fi
 
-  local metadata="${METADATA:-${onnx_model%.onnx}_metadata.json}"
+  local metadata="${METADATA:-${ROOT}/models/metadata/${name%.onnx}_metadata.json}"
   local metadata_input_name=""
   local metadata_input_shape=""
   local metadata_output=""
@@ -92,9 +93,20 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
+if [[ -z "${SOC_VERSION:-}" ]]; then
+  tier="$(cd "$ROOT/.." && python -c 'from common.case_assets import detect_tier; print(detect_tier())')"
+  if [[ "$tier" == 8T ]]; then SOC_VERSION=Ascend310B4; else SOC_VERSION=Ascend310B1; fi
+fi
+case "$SOC_VERSION" in
+  Ascend310B4) tier=8T ;;
+  Ascend310B1) tier=20T ;;
+  *) echo "Unknown SoC: $SOC_VERSION" >&2; exit 1 ;;
+esac
+out="$ROOT/models/om/$tier"
+mkdir -p "$out"
 if [[ $# -eq 0 ]]; then
   shopt -s nullglob
-  onnx_models=(models/*.onnx)
+  onnx_models=("$ROOT"/models/onnx/*.onnx)
   shopt -u nullglob
 
   if [[ ${#onnx_models[@]} -eq 0 ]]; then
@@ -103,7 +115,7 @@ if [[ $# -eq 0 ]]; then
   fi
 
   for onnx_model in "${onnx_models[@]}"; do
-    convert_one "${onnx_model}" "${onnx_model%.onnx}"
+    convert_one "${onnx_model}"
   done
   exit 0
 fi
@@ -113,4 +125,4 @@ if [[ $# -gt 2 ]]; then
   exit 1
 fi
 
-convert_one "$1" "${2:-${1%.onnx}}"
+convert_one "$1" "${2:-}"

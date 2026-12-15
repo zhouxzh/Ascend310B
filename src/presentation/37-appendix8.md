@@ -35,12 +35,12 @@ footer: "附录 8：工具箱与 FAQ"
 - 执行性能与质量 Checklist
 - 按 FAQ 与版本路线回落
 
-> 本讲主线：报错 → 模板 → Checklist → FAQ → 版本
+> 本讲步骤：查报错 → 用模板 → 做检查 → 查FAQ → 核对版本
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a></div>
 
 <!--
-先给学生路线图；后续每页都对应这里的一项，最后回到小结。
+
 -->
 ---
 
@@ -56,15 +56,13 @@ footer: "附录 8：工具箱与 FAQ"
 ## 内容概览
 
 - 本附录聚焦“查得快、用得稳”：常见报错速查、转换参数模板、性能/质量 Checklist、术语字典、推荐资源与社区贡献规范。可作为日常开发随手翻阅的工具章节。
-- 本节聚焦：内容概览 的输入、操作与证据边界。
 - 先把输入、版本与命令固定下来，再判断结果是否可复现。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 内容概览</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -74,15 +72,14 @@ footer: "附录 8：工具箱与 FAQ"
 
 - 分类：报错/现象，先判断属于环境、模型还是运行层。
 - ATC：E19001 Op Not Supported，先核对目标 SoC 与算子清单。
-- ATC：Shape 推断失败，核对输入形状、动态维度和模型合同。
+- ATC：Shape 推断失败，核对输入形状、动态维度和模型输入输出规格。
 - 运行：OM 加载失败时先查版本、平台与文件完整性。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 常见报错速查</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -94,12 +91,11 @@ footer: "附录 8：工具箱与 FAQ"
 - 子主题：YOLO 动态分辨率
 - 子主题：INT8 量化（示例）
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 模型转换参数模板合集</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -113,12 +109,11 @@ footer: "附录 8：工具箱与 FAQ"
 - [ ] 性能记录输入尺寸、精度、warmup、loops 与 repeats
 - [ ] 质量验证输出对齐、精度回退与失败边界
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 性能与质量 Checklist（执行勾项）</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -137,12 +132,11 @@ footer: "附录 8：工具箱与 FAQ"
 - ACL：Ascend 计算语言 API 层
 - ATC：模型转换/编译工具
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 术语表（扩展）</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -154,12 +148,11 @@ footer: "附录 8：工具箱与 FAQ"
 - 精度下降如何定位？：离线脚本层级 Dump 比对，逐层二分。
 - 如何减少内存占用？：启用内存池 + 减少中间冗余张量 + 固定 batch。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · FAQ</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -171,12 +164,11 @@ footer: "附录 8：工具箱与 FAQ"
 - 复制分类 ATC 模板并改写为检测模型版本（含动态尺寸）。
 - 在术语表补充 3 个任务相关术语（并验证唯一性）。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 实践任务</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 

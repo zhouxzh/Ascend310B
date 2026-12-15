@@ -15,7 +15,7 @@ footer: "第10章：AI项目交付闭环"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从需求契约到可回滚的交付证据
+## 从需求约定到可回滚的交付证据
 
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter10.html"><code>src/book/chapter10.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD/README.md"><code>samples/chapter4/SSD</code></a></div>
@@ -30,17 +30,17 @@ footer: "第10章：AI项目交付闭环"
 
 ## 本讲目标与路线
 
-- 把需求写成可验收的合同
+- 把需求写成可验收的要求
 - 设计分层指标与可复现评测集
 - 用 baseline 与看板管理迭代
 - 交付可回滚的证据包
 
-> 本讲主线：需求 → 指标 → 交付 → 回归
+> 本讲步骤：写清需求 → 定义指标 → 准备发布 → 做回归测试
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter10.html"><code>src/book/chapter10.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -77,7 +77,7 @@ footer: "第10章：AI项目交付闭环"
 
 <!-- _class: center -->
 
-## 需求 Canvas 把模糊目标变成合同
+## 需求 Canvas 把模糊目标变成要求
 
 | 维度 | 必须回答的问题 | 交付物 |
 |---|---|---|
@@ -182,19 +182,19 @@ Review 不是口头点头，Done 也不是代码合并。性能或精度任务�
 
 <!-- _class: center -->
 
-## 资产沉淀让下一位维护者能接手
+## 保存文档和工件，下一位维护者才能接手
 
 | 资产 | 主要内容 | 更新时机 |
 |---|---|---|
 | README | 启动、依赖与最短排障 | 使用方式变化 |
 | Architecture | 模块边界、数据流与接口 | 结构调整 |
-| Model Card | 来源、许可、契约、局限 | 模型更新 |
+| Model Card | 来源、许可、约定、局限 | 模型更新 |
 | Eval Report | 数据集、方法、结果和失败样本 | 每次评测 |
 | Perf Report | 协议、环境、统计量 | 每次优化 |
 | Changelog | 版本差异与已知问题 | 每次发布 |
 | Risk Log | 风险、概率、缓解和状态 | 持续更新 |
 
-<div class="source">教材：<a href="https://310b.cn/book/chapter10.html#src-book-chapter10-h7"><code>src/book/chapter10.md</code> §10.7「资产沉淀文档体系」</a></div>
+<div class="source">教材：<a href="https://310b.cn/book/chapter10.html#src-book-chapter10-h7"><code>src/book/chapter10.md</code> §10.7「文档和工件清单」</a></div>
 
 <!--
 文档不是发布后的补作业。Model Card 和评测报告应在发布前生成，并与同一版本、同一提交关联。
@@ -218,7 +218,7 @@ Review 不是口头点头，Done 也不是代码合并。性能或精度任务�
 | 路径 | 应放内容 |
 |---|---|
 | `manifest.json` | 版本、提交、构建时间、哈希和依赖 |
-| `models/` | OM、签名和输入输出契约 |
+| `models/` | OM、签名和输入输出约定 |
 | `configs/` | 默认配置和硬件配置 |
 | `scripts/` | 启动、健康检查、回滚和守护脚本 |
 | `docs/` | 快速启动、Model Card 和已知限制 |
@@ -229,7 +229,7 @@ Review 不是口头点头，Done 也不是代码合并。性能或精度任务�
 <div class="source">教材：<a href="https://310b.cn/book/chapter10.html#src-book-chapter10-h8"><code>src/book/chapter10.md</code> §10.8「交付目录与不可变产物」</a></div>
 
 <!--
-manifest.json 是发布包的身份证。路径存在不等于内容正确，必须用哈希、版本和契约共同绑定。
+manifest.json 是发布包的身份证。路径存在不等于内容正确，必须用哈希、版本和约定共同绑定。
 -->
 
 ---

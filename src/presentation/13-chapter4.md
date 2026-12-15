@@ -15,13 +15,13 @@ footer: "第4章：PyACL应用开发基础"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从设备枚举到可核验的推理流水线
+## 从设备检查到 OM 单次推理
 
 
 <div class="source">依据：<a href="https://310b.cn/book/chapter4.html">src/book/chapter4.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/README.md"><code>samples/chapter4</code></a></div>
 
 <!--
-本章要讲清 PyACL 的生命周期，也要讲清证据边界。设备枚举成功只是第一级证据。
+本章要讲清 PyACL 的生命周期，也要讲清结论范围。设备枚举成功只是第一级证据。
 -->
 
 ---
@@ -32,15 +32,15 @@ footer: "第4章：PyACL应用开发基础"
 
 - 理解 Device、Context 与 Stream 的生命周期
 - 掌握内存搬运与同步机制
-- 走通 OM 加载到推理的标准主线
+- 按顺序完成OM加载、推理和结果取回
 - 区分设备枚举、smoke 与完整推理证据
 
-> 本讲主线：运行时模型 → 推理主线 → 证据等级
+> 本讲步骤：认识运行时 → 加载OM → 执行一次推理 → 判断结果
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter4.html"><code>src/book/chapter4.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -69,7 +69,7 @@ footer: "第4章：PyACL应用开发基础"
 <div class="source">依据：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h4"><code>src/book/chapter4.md</code>「PyACL应用开发环境」</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §2.1</a></div>
 
 <!--
-先建立证据等级。学生最容易把 Found 1 Ascend devices 误写成完整推理通过，后面用原始日志纠正。
+先建立验证层级。学生最容易把 Found 1 Ascend devices 误写成完整推理通过，后面用原始日志纠正。
 -->
 
 ---
@@ -138,7 +138,7 @@ acl.finalize()
 | Device → Host | 取回推理结果 | 未等待计算和拷贝完成 |
 | Device → Device | 设备内重排或拷贝 | 缓冲与对齐错误 |
 
-Host 与 Device 内存相互隔离。输入张量必须按模型合同完成布局、精度和连续内存准备。
+Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规格完成布局、精度和连续内存准备。
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h10"><code>src/book/chapter4.md</code>「异构内存管理」</a></div>
 
@@ -170,13 +170,13 @@ Host 与 Device 内存相互隔离。输入张量必须按模型合同完成布�
 
 # 02
 
-## 从 OM 到可核验推理
+## OM 单次推理的完整步骤
 
 ---
 
 <!-- _class: center -->
 
-## 一次推理的标准主线
+## 一次推理的标准流程
 
 ![PyACL 模型推理应用开发与运行全流程](../book/img4/inference.png)
 
@@ -194,7 +194,7 @@ Host 与 Device 内存相互隔离。输入张量必须按模型合同完成布�
 
 - 使用 `acl.mdl.load_from_file` 加载与目标 SoC 匹配的 OM。
 - 创建模型描述并查询每个输入、输出的字节数。
-- 按模型合同准备 Host 数据，申请 Device 输入与输出缓冲。
+- 按模型输入输出规格准备 Host 数据，申请 Device 输入与输出缓冲。
 - 将缓冲封装成 Dataset，调用模型执行接口。
 - 取回结果后销毁描述、卸载模型并释放资源。
 
@@ -223,14 +223,14 @@ Host 与 Device 内存相互隔离。输入张量必须按模型合同完成布�
 <div class="source">教材：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h24"><code>src/book/chapter4.md</code>「实例分析（ResNet-18）」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/resnet18/inference_npu.py"><code>samples/chapter4/resnet18</code></a></div>
 
 <!--
-ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执行它。课件只能展示代码路径和模型合同，不能写成已在两板通过。
+ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执行它。课件只能展示代码路径和模型输入输出规格，不能写成已在两板通过。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## SSD 与 SSDLite：输出合同更复杂
+## SSD 与 SSDLite：输出规格更复杂
 
 | 模型 | 输入与输出 | 后处理 |
 |---|---|---|
@@ -260,7 +260,7 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 | CANN 与驱动 | 8.0.0，25.2.0 | 8.0.0，25.2.0 |
 | Python | 3.9.2 | 3.9.2 |
 
-两块板的环境字段相同，仍是两个独立证据集；后续模型和性能结果不能合并排名。
+两块板的环境字段相同，仍是两个独立独立记录；后续模型和性能结果不能合并排名。
 
 <div class="source">环境：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2.2</a>；原始快照：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>8T</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>20T</code></a></div>
 
@@ -284,7 +284,7 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 <div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §2.1、§4 chapter4</a>；原始输出：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>8T log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>20T log</code></a></div>
 
 <!--
-这张表是本章的证据锚点。两行 Found 1 只能支持枚举结论。没有 OM、没有输入、没有 execute、没有输出，就不能写推理通过。
+这张表是本章的关键记录。两行 Found 1 只能支持枚举结论。没有 OM、没有输入、没有 execute、没有输出，就不能写推理通过。
 -->
 
 ---
@@ -295,11 +295,11 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 
 - 它说明 ACL 初始化和设备计数接口返回成功。
 - 它不证明设备能加载指定 OM。
-- 它不证明模型输入输出合同正确。
+- 它不证明模型输入输出规格正确。
 - 它不证明模型执行产生有效结果。
 - 它不证明业务精度、吞吐或长期稳定性。
 
-<div class="source">证据边界：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter4、§5</a>；教材：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h7"><code>src/book/chapter4.md</code>「环境验证」</a></div>
+<div class="source">结论范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter4、§5</a>；教材：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h7"><code>src/book/chapter4.md</code>「环境验证」</a></div>
 
 <!--
 逐条让学生说明缺失了哪一级证据。特别禁止把设备检查、CPU ONNX 推理或 API 健康响应写成 NPU 完整推理。
@@ -324,7 +324,7 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 <div class="source">教材：<a href="https://310b.cn/book/chapter4.html#src-book-chapter4-h21"><code>src/book/chapter4.md</code>「模型推理开发流程解析」</a></div>
 
 <!--
-排障顺序对应证据等级。当前双板记录停在设备枚举，所以不能出现“模型加载失败”或“精度差异”的结论。
+排障顺序对应验证层级。当前双板记录停在设备枚举，所以不能出现“模型加载失败”或“精度差异”的结论。
 -->
 
 ---
@@ -353,13 +353,13 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 
 <!-- _class: center -->
 
-## 课堂交付：一张四级证据卡
+## 课堂交付：一张四级验证记录表
 
 | 证据 | 必须提交 |
 |---|---|
 | 枚举 | 命令、设备数输出、板卡档位 |
 | 工件 | OM 路径、大小、哈希、目标 SoC |
-| 单次推理 | 输入合同、execute、输出形状与数值 |
+| 单次推理 | 输入输出规格、execute、输出形状与数值 |
 | 应用 | 后处理结果、资源释放和失败日志 |
 
 在现有双板记录上只能勾选“枚举”。其余三级必须补做后才能称为完整推理通过。

@@ -32,15 +32,15 @@ footer: "第7章：算子开发实战"
 
 - 判断什么时候需要自定义算子
 - 理解 TBE DSL 与 Ascend C 的分工
-- 写出算子接口合同与最小验证骨架
+- 写出算子接口说明与最小验证骨架
 - 区分编译、运行与硬件执行证据
 
-> 本讲主线：算子合同 → TBE 原型 → Ascend C 证据
+> 本讲步骤：写接口说明 → 做TBE原型 → 检查AscendC运行
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter7.html"><code>src/book/chapter7.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -49,7 +49,7 @@ footer: "第7章：算子开发实战"
 
 # 01
 
-## 算子合同与 TBE DSL
+## 算子要求与 TBE DSL
 
 ---
 
@@ -128,9 +128,9 @@ footer: "第7章：算子开发实战"
 
 <!-- _class: center -->
 
-## 算子首先是一份接口合同
+## 算子首先要有清晰的接口说明
 
-| 合同项 | 需要定义 |
+| 接口项 | 需要定义 |
 |---|---|
 | OpType | 唯一名称，例如 `Add` |
 | 输入输出 | 数量、shape、format 与 dtype |
@@ -150,7 +150,7 @@ footer: "第7章：算子开发实战"
 
 <!-- _class: center -->
 
-## TBE DSL 的加法主线
+## TBE DSL 加法示例步骤
 
 1. 用 `placeholder` 描述输入张量与 dtype。
 2. 用 `broadcast` 对齐输入 shape。
@@ -333,10 +333,10 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 4. 在真实板卡用 AscendCL 加载和执行，保存退出码与原始日志。
 5. 对同一输入比较 CPU 参考值、NPU 输出与边界 shape。
 
-<div class="source">教材：<a href="https://310b.cn/book/chapter7.html#src-book-chapter7-h50"><code>src/book/chapter7.md</code>「编译与运行」</a>；证据边界：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter7</a></div>
+<div class="source">教材：<a href="https://310b.cn/book/chapter7.html#src-book-chapter7-h50"><code>src/book/chapter7.md</code>「编译与运行」</a>；结论范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter7</a></div>
 
 <!--
-给出可执行的闭环。每步都要产物和日志；仅生成 C++ 源码、打印 PASSED 或运行 TBE DSL 等价脚本都不够。
+给出可执行的五步流程。每步都要有产物和日志；仅生成 C++ 源码、打印 PASSED 或运行 TBE DSL 等价脚本都不够。
 -->
 
 ---

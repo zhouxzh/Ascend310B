@@ -15,13 +15,13 @@ footer: "第2章：CANN软件栈核心组件解析"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 ONNX 到可核验的 OM 推理
+## 从 ONNX 转换到 OM 运行
 
 
 <div class="source">依据：<a href="https://310b.cn/book/chapter2.html">src/book/chapter2.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/sample_resnet_quick_start/README.md"><code>samples/chapter2/sample_resnet_quick_start</code></a></div>
 
 <!--
-本章不只讲“把模型转过去”，而是讲模型如何经过 CANN、ATC、OM 和 msame 形成可复核的证据链。
+本章不只讲“把模型转过去”，而是讲模型如何经过 CANN、ATC、OM 和 msame 形成可以回查的验证记录。
 -->
 
 ---
@@ -31,16 +31,16 @@ footer: "第2章：CANN软件栈核心组件解析"
 ## 本讲目标与路线
 
 - 分清 CANN 五层架构与 ONNX、ATC、OM、msame 三种证据
-- 读懂 ATC 的输入契约与版本门
+- 读懂 ATC 的输入约定并完成版本检查
 - 用 msame 把 OM 变成可观察的运行结果
 - 保留 8T 与 20T 各自的单次记录
 
-> 本讲主线：模型契约 → ATC 工件 → 运行证据
+> 本讲步骤：核对模型输入 → 转换OM → 运行并取回输出
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter2.html"><code>src/book/chapter2.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -49,7 +49,7 @@ footer: "第2章：CANN软件栈核心组件解析"
 
 # 01
 
-## CANN 软件栈与模型契约
+## CANN 软件栈与模型约定
 
 ---
 
@@ -59,12 +59,12 @@ footer: "第2章：CANN软件栈核心组件解析"
 
 | 阶段 | 关键输入 | 核心动作 | 产物 | 首先证明什么 |
 |---|---|---|---|---|
-| 模型交换 | 训练框架导出 ONNX | 固定图、算子与张量契约 | `.onnx` | 输入语义是否明确 |
+| 模型交换 | 训练框架导出 ONNX | 固定图、算子与张量约定 | `.onnx` | 输入语义是否明确 |
 | 离线编译 | ONNX、目标 SoC、输入形状 | 图优化、算子选择、内存规划 | `.om` 与编译日志 | 编译器是否完成 |
 | 工件检查 | OM 路径与目标平台 | 大小、哈希、文件名、版本核验 | 可追踪工件记录 | 文件身份是否可信 |
 | 运行验证 | OM 与匹配的输入 | ACL 加载、执行、输出、释放 | `msame` 日志与结果 | 该组合能否实际执行 |
 
-ATC 成功、OM 存在、推理成功是三道独立的门。任何一道没有证据，都不能用下一道的结果替代。
+ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有记录，都不能用下一项的结果替代。
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter2.html#src-book-chapter2-h1"><code>src/book/chapter2.md</code> §CANN异构计算架构、ATC模型转换详解</a></div>
 
@@ -98,7 +98,7 @@ ATC 成功、OM 存在、推理成功是三道独立的门。任何一道没有�
 | 计算服务层 | 算子库、图调优、梯度优化与模型压缩 | 谁来复用和优化计算 |
 | 计算编译层 | ATC、图编译与 TBE 算子开发 | 前端图如何变成设备可执行体 |
 | 计算执行层 | Runtime、图执行、AIPP 与 DVPP | 任务怎样被调度和搬运 |
-| 计算基础层 | 共享虚拟内存、虚拟化和主机设备通信 | 资源底座由谁管理 |
+| 计算基础层 | 共享虚拟内存、虚拟化和主机设备通信 | 谁负责管理这些资源 |
 
 CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪一层。
 
@@ -118,8 +118,8 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 |---|---|---|
 | 硬件绑定 | 昇腾达芬奇架构 | NVIDIA GPU |
 | 主要优化对象 | 模型图、算子融合与设备执行 | 通用并行核函数与线程组织 |
-| 预处理协同 | AIPP、DVPP 进入设备侧链路 | 通常由框架与推理引擎组合实现 |
-| 可观测手段 | 日志、精度 Dump、Profiling | 日志、Profiler 与调试工具 |
+| 预处理配合 | AIPP、DVPP 进入设备侧链路 | 通常由框架与推理引擎组合实现 |
+| 观察手段 | 日志、精度 Dump、Profiling | 日志、Profiler 与调试工具 |
 
 共同点是都需要把模型或程序转换成设备指令。差异在抽象层次、硬件耦合和软件生态。
 
@@ -133,7 +133,7 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 <!-- _class: center -->
 
-## ONNX 不是“万能模型文件”，而是一份契约
+## ONNX 不是“万能模型文件”，而是一份约定
 
 - **Model Proto** 保存版本、生产者和图入口等元数据。
 - **Graph Proto** 描述节点、输入、输出与初始化器。
@@ -144,7 +144,7 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 <div class="source">教材：<a href="https://310b.cn/book/chapter2.html#src-book-chapter2-h10"><code>src/book/chapter2.md</code>「ONNX格式介绍」</a></div>
 
 <!--
-让学生区分“ONNX 文件能打开”和“ONNX 合同能被目标 CANN/ATC 接受”。动态控制流、自定义算子和极端 Shape 都要单独核对。
+让学生区分“ONNX 文件能打开”和“ONNX 要求能被目标 CANN/ATC 接受”。动态控制流、自定义算子和极端 Shape 都要单独核对。
 -->
 
 ---
@@ -183,14 +183,14 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 <!-- _class: center -->
 
-## 版本门：ATC 之前先固定四个对象
+## 版本检查：ATC 之前先固定四个对象
 
 | 检查对象 | 8T 板 | 20T 板 | 通过标准 |
 |---|---|---|---|
 | SoC 与档位 | `Ascend310B4`，8T | `Ascend310B1`，20T | `npu-smi` 实际显示一致 |
 | CANN 环境 | 同一 shell 加载 8.0.0 | 同一 shell 加载 8.0.0 | `set_env.sh` 生效 |
 | Toolkit 与 Kernels | 同一发布号 | 同一发布号 | 版本不混装 |
-| 模型合同 | `1×3×224×224` | `1×3×224×224` | 名称、布局和精度一致 |
+| 模型输入输出规格 | `1×3×224×224` | `1×3×224×224` | 名称、布局和精度一致 |
 
 `Name` 为 `310B4` 或 `310B1` 时，目标参数分别追加 `Ascend` 前缀。健康状态单独记录，不能替代版本检查。
 
@@ -283,7 +283,7 @@ sha256sum model/resnet50.om
 
 - 初始化 ACL，打开设备并创建上下文与流。
 - 加载 OM，读取模型输入输出描述。
-- 把与模型合同匹配的二进制输入送入设备。
+- 把与模型输入输出规格匹配的二进制输入送入设备。
 - 执行推理，把结果写到指定目录。
 - 卸载模型，并按顺序释放流、上下文和设备。
 
@@ -302,7 +302,7 @@ sha256sum model/resnet50.om
 <div class="source">图片与流程：<a href="https://310b.cn/book/chapter2.html#src-book-chapter2-h16"><code>src/book/chapter2.md</code>「图片预处理」</a>；<code>src/book/img2/dog1_1024_683.jpg</code></div>
 
 <!--
-预处理必须与训练和 ATC 的输入合同一致。顺序、均值、方差、颜色通道或布局任一改变，都可能让 msame 正常执行但输出异常。
+预处理必须与训练和 ATC 的输入规格一致。顺序、均值、方差、颜色通道或布局任一改变，都可能让 msame 正常执行但输出异常。
 -->
 
 ---
@@ -329,7 +329,7 @@ sha256sum model/resnet50.om
 [INFO] end to finalize acl
 ```
 
-关键不是某一行单独出现，而是加载、执行、输出和释放形成连续闭环。
+关键不是某一行单独出现，而是加载、执行、输出和释放按顺序完成。
 
 <div class="source">双板结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>tool-matrix.json</code></a></div>
 
@@ -343,7 +343,7 @@ sha256sum model/resnet50.om
 
 <!-- _class: center -->
 
-## 双板运行环境：同版本，不同证据集
+## 双板运行环境：同版本，不同独立记录
 
 | 项目 | 8T 板 | 20T 板 |
 |---|---|---|
@@ -390,7 +390,7 @@ sha256sum model/resnet50.om
 
 ## 从日志到结论：先核证据，再下判断
 
-| 证据门 | 必须看到什么 | 本轮已有记录 |
+| 检查项 | 必须看到什么 | 本轮已有记录 |
 |---|---|---|
 | ATC | 退出码、目标 SoC、成功行 | 两板均为 0，并打印成功 |
 | OM 工件 | 路径、大小、SHA-256、目标平台 | 路径被加载；大小与哈希未记录 |
@@ -402,5 +402,5 @@ sha256sum model/resnet50.om
 <div class="source">失败与修正：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>8T raw log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>20T raw log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>记录说明</code></a></div>
 
 <!--
-收束成四道门。强调缺失的 OM size/hash 必须保持“未记录”，不能为了让课件看起来完整而编数字。课堂作业要求学生补齐每道门的证据。
+最后归纳四项检查。缺失的 OM size/hash 必须保持“未记录”，不能为了让课件看起来完整而编数字。课堂作业要求学生逐项补齐记录。
 -->

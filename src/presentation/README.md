@@ -80,7 +80,7 @@ src/presentation/
 ├─ 30-appendix1.md ... 39-appendix10.md 附录课件
 └─ screenshots/
    ├─ capture-plan.json               截图任务
-   └─ capture-manifest.json           截图文件、哈希与证据边界
+   └─ capture-manifest.json           截图文件、哈希与结论范围
 ```
 
 ## 制作与检查
@@ -127,12 +127,12 @@ pnpm run docs:dev
 
 ## 前端截图
 
-截图任务使用两块开发板的独立证据集：
+截图任务使用两块开发板的独立记录：
 
 - `board-8t`：Ascend 310B4 / 8T
 - `board-20t`：Ascend 310B1 / 20T
 
-采集前把页面、操作步骤、视口、隐私场景和证据边界写入 `screenshots/capture-plan.json`。URL 通过 `BOARD_8T_ORIGIN` 和 `BOARD_20T_ORIGIN` 注入，不把板卡地址和凭据写进课件。
+采集前把页面、操作步骤、视口、隐私场景和结论范围写入 `screenshots/capture-plan.json`。URL 通过 `BOARD_8T_ORIGIN` 和 `BOARD_20T_ORIGIN` 注入，不把板卡地址和凭据写进课件。
 
 先预览任务，再执行写入：
 
@@ -156,7 +156,7 @@ node scripts/register_presentation_screenshot.mjs \
 
 - 每页正文汉字不超过 320 字，代码不超过 22 行，表格不超过 6 列 × 10 行，列表不超过 8 条。
 - 正文与代码字号不低于主题规定值，不用缩小字号解决溢出，改用分页。
-- 每个代码页标明 `samples/` 来源，每张图给出原图路径，每个结论说明证据边界。
+- 每个代码页标明 `samples/` 来源，每张图给出原图路径，每个结论说明结论范围。
 - 每页使用 Marp 演讲者备注说明授课重点、误区和提问点。
 - 理论课件按章节推进，案例课件必须包含真实前端截图或明确的待采集说明。
 

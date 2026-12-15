@@ -33,14 +33,14 @@ footer: "第9章：模型量化案例教学"
 - 判断瓶颈是否在模型执行
 - 建立 FP32/FP16 可比基线
 - 理解 AMCT 校准与 INT8 四阶段
-- 保持可回退的量化证据链
+- 保留可回退的量化验证记录
 
-> 本讲主线：基线 → FP16 → INT8 → 回退
+> 本讲步骤：建立基线 → 检查FP16 → 做INT8校准 → 必要时回退
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter9.html"><code>src/book/chapter9.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -137,7 +137,7 @@ atc --model=model/resnet18_tiny_imagenet.onnx --framework=5 \
 # 20T 必须改为 Ascend310B1，并单独保存 OM
 ```
 
-FP16 使用同一输入合同，把 `--precision_mode` 改为 `allow_fp32_to_fp16`；`--output` 必须另取文件名。
+FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp16`；`--output` 必须另取文件名。
 
 <div class="source">B4 命令：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9/README.md</code> 第2节</a>；教材：<a href="https://310b.cn/book/chapter9.html#src-book-chapter9-h6"><code>src/book/chapter9.md</code> §9.6</a></div>
 
@@ -338,7 +338,7 @@ atc --model=model/resnet18_tiny_imagenet_int8_deploy.onnx \
 
 | 现象 | 优先检查 | 回退动作 |
 |---|---|---|
-| FP16 输出漂移 | 输入合同、layout、预处理 | 回到 FP32 基准定位 |
+| FP16 输出漂移 | 输入格式、layout、预处理 | 回到 FP32 基准定位 |
 | INT8 精度下降 | 校准集代表性、量化层 | 重校准或排除敏感层 |
 | INT8 性能无收益 | ATC、Profiling、回退算子 | 保留已验证的 FP16 |
 | 小样本正常、全量异常 | 验证集与统计口径 | 重新跑同口径完整验证 |
@@ -356,11 +356,11 @@ atc --model=model/resnet18_tiny_imagenet_int8_deploy.onnx \
 
 <!-- _class: center -->
 
-## 课堂任务：提交一张量化证据卡
+## 课堂任务：提交一张量化记录表
 
 | 项目 | 必填内容 |
 |---|---|
-| 基准 | FP32 OM、路径、哈希、输入合同 |
+| 基准 | FP32 OM、路径、哈希、输入格式 |
 | 快速对齐 | 400张样本、Top1/Top5 overlap、最大误差 |
 | 性能 | 10次 Execute mean，各自板卡单列 |
 | INT8 | 校准、OM、对齐、性能、全量验证状态 |
@@ -371,5 +371,5 @@ atc --model=model/resnet18_tiny_imagenet_int8_deploy.onnx \
 <div class="source">作业：<a href="https://310b.cn/book/chapter9.html#src-book-chapter9-h1"><code>src/book/chapter9.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9/README.md</code></a></div>
 
 <!--
-最后逐项检查样本数和证据层级。没有INT8原始日志、工件和输出，就不能把流程页当成结果页。
+最后逐项检查样本数和验证层级。没有INT8原始日志、工件和输出，就不能把流程页当成结果页。
 -->

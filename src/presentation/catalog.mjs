@@ -346,11 +346,12 @@ export const presentationCatalog = Object.freeze([
     status: "ready",
     build: true,
     lessonPlan: [
-      "相册数据、索引和搜索架构",
-      "MobileCLIP、Chinese-CLIP与ResNet50",
-      "触摸屏交互与电子墨水输出",
-      "ESP32与局域网设备管理",
-      "模型准入、性能与隐私",
+      "照片检索与 ResNet50、CLIP、MobileCLIP-S0、Chinese-CLIP RN50",
+      "图库命中率、双板原生模型实测与转换精度",
+      "照片入库、索引、模型切换和智能轮播",
+      "用 ChatGPT 或 DSH 核对服务并完成三图检索",
+      "电子纸相框配对与显示",
+      "双板搜索接口耗时与课堂练习",
     ],
   },
   {

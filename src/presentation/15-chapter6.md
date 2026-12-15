@@ -15,13 +15,13 @@ footer: "第6章：DVPP视频处理基础"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 NV12 数据流到可核验的媒体链路
+## 从 NV12 数据到 DVPP 媒体处理
 
 
 <div class="source">依据：<a href="https://310b.cn/book/chapter6.html"><code>src/book/chapter6.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/README.md"><code>samples/chapter6</code></a></div>
 
 <!--
-本讲的主线是媒体数据如何经过 DVPP 通道、内存约束和异步回调，而不是背一组 API 名称。
+本讲的流程是媒体数据如何经过 DVPP 通道、内存约束和异步回调，而不是背一组 API 名称。
 -->
 
 ---
@@ -33,14 +33,14 @@ footer: "第6章：DVPP视频处理基础"
 - 理解 DVPP 通道与异步回调
 - 掌握 NV12、stride 与缓冲区约束
 - 对照 VENC、VDEC、VPC 与 JPEG 的能力
-- 用分层证据排查媒体链
+- 用分层验证排查媒体链
 
-> 本讲主线：数据格式 → 硬件通道 → 证据链
+> 本讲步骤：看数据格式 → 建硬件通道 → 记录处理结果
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter6.html"><code>src/book/chapter6.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -228,18 +228,18 @@ VPC 通过只能证明这两条图像处理路径。教材记录的 CANN 8.3.RC1
 
 <!-- _class: center -->
 
-## JPEG 编解码是 NV12 与压缩帧的闭环
+## JPEG 编解码让 NV12 与压缩帧往返转换
 
 1. JPEGE 读取 NV12，预测输出缓冲，提交异步编码。
 2. 同步或回调完成后，读取实际 JPEG 大小。
 3. JPEGD 读取 JPEG 头，获得宽高与格式。
 4. 预测解码大小，输出 NV12。
-5. 核对闭环尺寸、内容与资源释放；JPEG 结果不能替代 VENC 证据。
+5. 核对编码和解码的尺寸、内容与资源释放；JPEG 结果不能替代 VENC 记录。
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter6.html#jpeg"><code>src/book/chapter6.md</code>「JPEG—硬件编解码」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/jpeg/jpeg_minimal.py"><code>samples/chapter6/jpeg/jpeg_minimal.py</code></a></div>
 
 <!--
-JPEGE 的输出是 JPEG 字节，不是 stream_desc；JPEGD 则从 JPEG 信息推导输出 NV12 大小。两者共用 NV12，但 API 合同不同，也没有 VENC 视频编码的语义。
+JPEGE 的输出是 JPEG 字节，不是 stream_desc；JPEGD 则从 JPEG 信息推导输出 NV12 大小。两者共用 NV12，但 API 要求不同，也没有 VENC 视频编码的语义。
 -->
 
 ---
@@ -272,7 +272,7 @@ JPEGE 的输出是 JPEG 字节，不是 stream_desc；JPEGD 则从 JPEG 信息�
 
 <img src="screenshots/book/chapter6-webrtc-demo-1920x1080.png" alt="8T 开发板 HTTP 服务加载的 WebRTC 接收页，状态显示 HTTP 服务不可用、PeerConnection 未建立" style="max-height:365px">
 
-**证据边界：仅证明板载前端布局，不证明信令/媒体/VENC。**
+**结论范围：仅证明板载前端布局，不证明信令/媒体/VENC。**
 
 <div class="source">manifest id：<code>chapter6-webrtc-demo</code>；8T / <code>Ascend310B4</code>；1920×1080；SHA-256：<code>7e0002ba5f7f73d9191e7b6fd044ef71ff1b62698f0186fbd3eee1f60392a69a</code></div>
 
@@ -284,7 +284,7 @@ JPEGE 的输出是 JPEG 字节，不是 stream_desc；JPEGD 则从 JPEG 信息�
 
 <!-- _class: center -->
 
-## 截图清单把图片绑定到证据边界
+## 截图清单把图片绑定到结论范围
 
 | 字段 | 本次记录 |
 |---|---|
@@ -293,7 +293,7 @@ JPEGE 的输出是 JPEG 字节，不是 stream_desc；JPEGD 则从 JPEG 信息�
 | 板卡与视口 | 8T / `Ascend310B4`；1920×1080 |
 | 字节数 | 231915 |
 | SHA-256 | `7e0002ba5f7f73d9191e7b6fd044ef71ff1b62698f0186fbd3eee1f60392a69a` |
-| 证据边界 | 仅证明板载前端布局，不证明信令/媒体/VENC |
+| 结论范围 | 仅证明板载前端布局，不证明信令/媒体/VENC |
 
 <div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>src/presentation/screenshots/capture-manifest.json</code></a>；截图只使用 demo 数据，不含个人图像。</div>
 
@@ -364,7 +364,7 @@ python samples/chapter6/jpeg/jpeg_minimal.py
 
 <!-- _class: center -->
 
-## 课堂交付：一条分层证据链
+## 课堂交付：一份分层验证记录
 
 | 交付项 | 必须提交 |
 |---|---|

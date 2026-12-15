@@ -35,12 +35,12 @@ footer: "附录 1：开发板环境"
 - 配置网络与 SSH 远程连接
 - 用最小命令验证开发环境
 
-> 本讲主线：硬件 → 系统 → 网络 → 远程 → 验证
+> 本讲步骤：认识硬件 → 配置系统 → 检查网络 → 远程连接 → 验证环境
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
-先给学生路线图；后续每页都对应这里的一项，最后回到小结。
+
 -->
 ---
 
@@ -57,14 +57,12 @@ footer: "附录 1：开发板环境"
 
 - 子主题：开发板详细视图
 - 子主题：开发板硬件规格
-- 本节聚焦：昇腾310B开发板介绍 的输入、操作与证据边界。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 昇腾310B开发板介绍</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -76,12 +74,11 @@ footer: "附录 1：开发板环境"
 - 建议使用容量64GB及以上、速率为Class10级以上的闪迪（SanDisk）品牌TF卡。虽然最小支持32GB，但为了避免开发过程中出现磁盘空间不足的问题，推荐使用更大容量。
 - 用于在电脑上读写TF卡以刷写系统镜像。建议选择USB 3.0速率的读卡器，以减少系统刷写的等待时间。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 配件准备</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -93,12 +90,11 @@ footer: "附录 1：开发板环境"
 - 在页面下方找到“官方镜像”区域。官方提供了预装昇腾NPU应用环境及软件的Ubuntu和openEuler镜像，极大地方便了开发者快速上手。
 - #### Ubuntu
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 操作系统安装</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -110,12 +106,11 @@ footer: "附录 1：开发板环境"
 - 确认拨码开关均拨至右侧（TF卡启动模式）。
 - 将HDMI线连接至HDMI0接口（靠近USB 3.0接口的那个）。
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 启动开发板</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -134,12 +129,11 @@ footer: "附录 1：开发板环境"
 - 将替换为你的WiFi名称，替换为密码。
 - 如果不熟悉命令参数，也可以使用nmtui提供的终端图形界面连接WiFi：
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 网络连接</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -151,12 +145,11 @@ footer: "附录 1：开发板环境"
 - 使用上述ip addr命令获取开发板的IP地址（通常在wlan0或eth0接口下）。
 - 使用SSH客户端连接
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 远程连接 (SSH)</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 
@@ -168,12 +161,11 @@ footer: "附录 1：开发板环境"
 - 使用npu-smi工具查看NPU的详细信息，包括温度、功耗、算力利用率等。
 - 如果能看到类似以下的输出，说明NPU工作正常：
 
-> 本页结论要能回到教材原文、命令输出或板端记录。
 
 <div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 验证开发环境</div>
 
 <!--
-授课提示：按本页要点带读；关键数字和通过结论以教材正文与板端记录为准。
+
 -->
 ---
 

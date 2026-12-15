@@ -33,14 +33,14 @@ footer: "第5章：MindSpore开发基础"
 - 区分 MindSpore、MindSpore Lite、MindNLP 与 CANN
 - 用 Tensor、Cell 与 ops 建最小网络
 - 完成训练、CKPT 与 MindIR 保存
-- 说明 Lite 与双板结果的证据边界
+- 说明 Lite 与双板结果的结论范围
 
-> 本讲主线：运行时 → 训练闭环 → 交付边界
+> 本讲步骤：认识运行时 → 训练 → 保存模型 → 检查端侧加载
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter5.html"><code>src/book/chapter5.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -90,7 +90,7 @@ footer: "第5章：MindSpore开发基础"
 
 <!-- _class: center -->
 
-## 8T 基础闭环先固定版本与导入路径
+## 8T 基础环境先固定版本与导入路径
 
 | 项目 | 实测值 |
 |---|---|
@@ -114,9 +114,9 @@ Alarm 不单独构成失败。版本与导入路径决定实际加载的是哪�
 
 ## 三组证据必须分栏保存
 
-| 证据组 | 板卡与软件 | 允许的结论 |
+| 记录组 | 板卡与软件 | 允许的结论 |
 |---|---|---|
-| 8T 基础闭环 | 310B4/8T，MindSpore 2.4.10，Lite 2.2.11 | Tensor、训练、导出、Lite 阻断 |
+| 8T 基础环境组 | 310B4/8T，MindSpore 2.4.10，Lite 2.2.11 | Tensor、训练、导出、Lite 阻断 |
 | 双板基础子集 | 8T 与 20T，同源 MindSpore 样例 | 只比较本次基础子集 |
 | 20T 大模型 | 310B1/20T，MindNLP 0.4.1 | 只描述该板该环境的模型状态 |
 
@@ -125,7 +125,7 @@ Alarm 不单独构成失败。版本与导入路径决定实际加载的是哪�
 <div class="source">教材：<a href="https://310b.cn/book/chapter5.html#src-book-chapter5-h2"><code>src/book/chapter5.md</code> §两套板端证据</a>；双板记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2</a></div>
 
 <!--
-这是全章的证据分栏规则。后续每张表都要注明来自哪一组，不能把 Qwen 模型状态和 Lite 错误混在一条结论里。
+这是全章的记录分栏规则。后续每张表都要注明来自哪一组，不能把 Qwen 模型状态和 Lite 错误混在一条结论里。
 -->
 
 ---
@@ -352,7 +352,7 @@ CPU 后端先失败说明问题在格式版本检查，不能拿它证明 Ascend
 
 <!-- _class: center -->
 
-## 8T Qwen3 loader 检查是另一证据组
+## 8T Qwen3 loader 检查是另一记录组
 
 | 检查项 | 8T 观测 |
 |---|---|
@@ -403,10 +403,10 @@ Qwen3 检查发生在 8T，不属于上一页的 20T 模型表。它没有下载
 2. 用取回数值的最小张量确认设备执行。
 3. 再验证数据管道、网络、图模式和梯度。
 4. 导出 CKPT/MindIR，记录哈希；Lite 先过格式检查。
-5. MindNLP 按模型、loader、工件与 8T/20T 证据组记录。
+5. MindNLP 按模型、loader、工件与 8T/20T 记录组记录。
 
 <div class="source">任务：<a href="https://310b.cn/book/chapter5.html#src-book-chapter5-h36"><code>src/book/chapter5.md</code> §5.15</a>；记录规范：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/README.md"><code>samples/chapter5/README.md</code></a></div>
 
 <!--
-最后检查证据组标签。8T基础、双板基础子集、20T MindNLP三者不能共用性能数字，也不能互相替代通过结论。
+最后检查记录组标签。8T基础、双板基础子集、20T MindNLP三者不能共用性能数字，也不能互相替代通过结论。
 -->

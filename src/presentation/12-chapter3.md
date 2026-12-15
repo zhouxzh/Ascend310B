@@ -21,7 +21,7 @@ footer: "第3章：昇腾PyTorch扩展迁移基础"
 <div class="source">依据：<a href="https://310b.cn/book/chapter3.html">src/book/chapter3.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/README.md"><code>samples/chapter3</code></a></div>
 
 <!--
-本章主线不是背 API，而是让已有 PyTorch 代码在明确版本、设备和证据边界下迁移到 NPU。
+本章不要求背 API，而是让已有 PyTorch 代码在明确版本、设备和结论范围下迁移到NPU。
 -->
 
 ---
@@ -35,12 +35,12 @@ footer: "第3章：昇腾PyTorch扩展迁移基础"
 - 完成线性回归、MLP、LeNet、AlexNet 迁移
 - 按同一协议记录双板训练结果
 
-> 本讲主线：环境 → 烟测 → 迁移 → 证据
+> 本讲步骤：查环境 → 做烟测 → 改代码 → 记录结果
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter3.html"><code>src/book/chapter3.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -93,7 +93,7 @@ footer: "第3章：昇腾PyTorch扩展迁移基础"
 
 <!-- _class: center -->
 
-## 安装前先过版本门
+## 安装前先做版本检查
 
 | 检查项 | 要确认的内容 | 记录方式 |
 |---|---|---|
@@ -182,7 +182,7 @@ print(a + a)
 
 <!-- _class: visual -->
 
-## 第一个闭环：线性回归损失下降
+## 第一个训练实验：线性回归损失下降
 
 ![线性回归训练损失曲线](../book/img3/linear_regression_training_loss.png)
 
@@ -355,7 +355,7 @@ CPU 路径可以用于语义参考，但任何 NPU 结论都必须来自 NPU 设
 
 <!-- _class: center -->
 
-## 课堂交付：一页迁移证据卡
+## 课堂交付：一页迁移记录表
 
 | 交付项 | 必须包含 |
 |---|---|

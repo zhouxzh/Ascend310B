@@ -33,16 +33,16 @@ footer: "第8章：性能分析与优化"
 - 把一帧推理拆成可测阶段
 - 固定基线变量与计时样本
 - 用 msprof 定位时间去向
-- 把优化动作绑定到可观测症状
+- 把优化动作绑定到可测量现象
 
 - 区分实验记录、优化结论与尚未验证的边界
 
-> 本讲主线：基线 → 测量 → 假设 → 验证
+> 本讲步骤：固定基线 → 测量瓶颈 → 提出改法 → 重复验证
 
 <div class="source">教材：<a href="https://310b.cn/book/chapter8.html"><code>src/book/chapter8.md</code></a></div>
 
 <!--
-先给出本讲路线图；后续每一段都对应这里的一行，最后回到路线收束。
+
 -->
 ---
 
@@ -201,7 +201,7 @@ acl.rt.memcpy(host_out, output_size, output_ptr,
 - 只覆盖一个模型、一个输入尺寸和一套同步实现。
 - 板端后台负载、温度和进程状态会改变结果。
 - `Execute` 与端到端包含不同的计时代码边界。
-- 8T与20T是两个独立证据集，不能合并成一张排名表。
+- 8T与20T是两个独立独立记录，不能合并成一张排名表。
 
 <div class="source">范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3、§5</a>；教材：<a href="https://310b.cn/book/chapter8.html#src-book-chapter8-h15"><code>src/book/chapter8.md</code> §8.10</a></div>
 
@@ -272,7 +272,7 @@ Buffer 复用是确定内存生命周期，不是单纯追求一个加速比。�
 
 <!-- _class: center -->
 
-## AIPP：改变输入合同，才可能减少 Host 工作
+## AIPP：改变输入格式，才可能减少 Host 工作
 
 | 路径 | 输入给模型前 | 设备侧动作 |
 |---|---|---|
@@ -284,7 +284,7 @@ AIPP 改变了模型输入格式，必须使用对应 AIPP OM 和配置，不能
 <div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/06_aipp_preprocess_compare.py"><code>samples/chapter8/06_aipp_preprocess_compare.py</code></a>；配置：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/model/resnet18_rgb_static_aipp.cfg"><code>resnet18_rgb_static_aipp.cfg</code></a></div>
 
 <!--
-AIPP 的比较对象是两条不同输入合同。先校验预处理后的数值与输出一致性，再看耗时，不能只换 OM 文件。
+AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值与输出一致性，再看耗时，不能只换 OM 文件。
 -->
 
 ---
@@ -313,7 +313,7 @@ AIPP 的比较对象是两条不同输入合同。先校验预处理后的数值
 
 <!-- _class: center -->
 
-## 优化动作要对应可观测症状
+## 优化动作要对应可测量现象
 
 | 症状 | 优先工具 | 候选动作 |
 |---|---|---|
@@ -353,7 +353,7 @@ AIPP 的比较对象是两条不同输入合同。先校验预处理后的数值
 
 <!-- _class: center -->
 
-## 课堂任务：做一张优化证据卡
+## 课堂任务：填写一张优化记录表
 
 | 字段 | 必须填写 |
 |---|---|
@@ -368,5 +368,5 @@ AIPP 的比较对象是两条不同输入合同。先校验预处理后的数值
 <div class="source">作业：<a href="https://310b.cn/book/chapter8.html#src-book-chapter8-h17"><code>src/book/chapter8.md</code> §8.12</a>；工程记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>samples/chapter8/docs</code></a></div>
 
 <!--
-最后检查学生有没有把不同实验混成一张性能表。正确的结论必须带样本数、阶段边界和证据组。
+最后检查学生有没有把不同实验混成一张性能表。正确的结论必须带样本数、阶段边界和记录组。
 -->

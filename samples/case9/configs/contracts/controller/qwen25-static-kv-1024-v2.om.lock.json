@@ -1,0 +1,30 @@
+{
+    "atc_command":  "atc --framework=5 --model=/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.onnx --output=/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2 --input_format=ND --input_shape=\"input_ids:1,1;attention_mask:1,1024;position_ids:1,1;past_key_values.0.key:1,2,1024,64;past_key_values.0.value:1,2,1024,64;past_key_values.1.key:1,2,1024,64;past_key_values.1.value:1,2,1024,64;past_key_values.2.key:1,2,1024,64;past_key_values.2.value:1,2,1024,64;past_key_values.3.key:1,2,1024,64;past_key_values.3.value:1,2,1024,64;past_key_values.4.key:1,2,1024,64;past_key_values.4.value:1,2,1024,64;past_key_values.5.key:1,2,1024,64;past_key_values.5.value:1,2,1024,64;past_key_values.6.key:1,2,1024,64;past_key_values.6.value:1,2,1024,64;past_key_values.7.key:1,2,1024,64;past_key_values.7.value:1,2,1024,64;past_key_values.8.key:1,2,1024,64;past_key_values.8.value:1,2,1024,64;past_key_values.9.key:1,2,1024,64;past_key_values.9.value:1,2,1024,64;past_key_values.10.key:1,2,1024,64;past_key_values.10.value:1,2,1024,64;past_key_values.11.key:1,2,1024,64;past_key_values.11.value:1,2,1024,64;past_key_values.12.key:1,2,1024,64;past_key_values.12.value:1,2,1024,64;past_key_values.13.key:1,2,1024,64;past_key_values.13.value:1,2,1024,64;past_key_values.14.key:1,2,1024,64;past_key_values.14.value:1,2,1024,64;past_key_values.15.key:1,2,1024,64;past_key_values.15.value:1,2,1024,64;past_key_values.16.key:1,2,1024,64;past_key_values.16.value:1,2,1024,64;past_key_values.17.key:1,2,1024,64;past_key_values.17.value:1,2,1024,64;past_key_values.18.key:1,2,1024,64;past_key_values.18.value:1,2,1024,64;past_key_values.19.key:1,2,1024,64;past_key_values.19.value:1,2,1024,64;past_key_values.20.key:1,2,1024,64;past_key_values.20.value:1,2,1024,64;past_key_values.21.key:1,2,1024,64;past_key_values.21.value:1,2,1024,64;past_key_values.22.key:1,2,1024,64;past_key_values.22.value:1,2,1024,64;past_key_values.23.key:1,2,1024,64;past_key_values.23.value:1,2,1024,64\" --soc_version=Ascend310B4 --precision_mode=must_keep_origin_dtype",
+    "atc_dependency":  {
+                           "mode":  "isolated-symlink-for-atc-only",
+                           "path":  "/usr/local/miniconda3/lib/python3.9/site-packages/decorator.py",
+                           "sha256":  "7a5e5c0048284c4a5140deb9b4ec4684496e7be09c70cbf4c6897e27633039cd"
+                       },
+    "atc_log":  "/home/HwHiAiUser/case9-qwen25-kv1024/logs/atc-retry1-20260823T110028Z.log",
+    "bytes":  1266010586,
+    "contract_path":  "/home/HwHiAiUser/case9-qwen25-kv1024/contracts/qwen25-static-kv-1024-v2-controller-contract.json",
+    "contract_sha256":  "fcc423f24fdf36c5d364ad7bd535943fb0c8545ab546a5724ab0261330639498",
+    "runtime_contract_path":  "/home/HwHiAiUser/case9-qwen25-kv1024/contracts/qwen25-static-kv-1024-v2-om-contract.json",
+    "model_id":  "qwen2.5-0.5b-instruct-static-kv-1024-fp32-acl-om",
+    "om_path":  "/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.om",
+    "recorded_at_utc":  "2026-08-23T11:14:15.052367+00:00",
+    "schema_version":  2,
+    "soc_version":  "Ascend310B4",
+    "chip_tier":  "8T",
+    "controller_contract_path":  "/home/HwHiAiUser/case9-qwen25-kv1024/contracts/qwen25-static-kv-1024-v2-controller-contract.json",
+    "controller_contract_sha256":  "fcc423f24fdf36c5d364ad7bd535943fb0c8545ab546a5724ab0261330639498",
+    "runtime_contract_sha256":  "923255c717165a2529e15563f2acd5cb1e31b67769e2a4afa4d3233053e310b6",
+    "atc_environment":  {"MAX_COMPILE_CORE_NUMBER": 1},
+    "sha256":  "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8",
+    "source_onnx":  {
+                        "bytes":  1261082122,
+                        "path":  "/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.onnx",
+                        "sha256":  "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e"
+                    },
+    "atc_input_shape":  "input_ids:1,1;attention_mask:1,1024;position_ids:1,1;past_key_values.0.key:1,2,1024,64;past_key_values.0.value:1,2,1024,64;past_key_values.1.key:1,2,1024,64;past_key_values.1.value:1,2,1024,64;past_key_values.2.key:1,2,1024,64;past_key_values.2.value:1,2,1024,64;past_key_values.3.key:1,2,1024,64;past_key_values.3.value:1,2,1024,64;past_key_values.4.key:1,2,1024,64;past_key_values.4.value:1,2,1024,64;past_key_values.5.key:1,2,1024,64;past_key_values.5.value:1,2,1024,64;past_key_values.6.key:1,2,1024,64;past_key_values.6.value:1,2,1024,64;past_key_values.7.key:1,2,1024,64;past_key_values.7.value:1,2,1024,64;past_key_values.8.key:1,2,1024,64;past_key_values.8.value:1,2,1024,64;past_key_values.9.key:1,2,1024,64;past_key_values.9.value:1,2,1024,64;past_key_values.10.key:1,2,1024,64;past_key_values.10.value:1,2,1024,64;past_key_values.11.key:1,2,1024,64;past_key_values.11.value:1,2,1024,64;past_key_values.12.key:1,2,1024,64;past_key_values.12.value:1,2,1024,64;past_key_values.13.key:1,2,1024,64;past_key_values.13.value:1,2,1024,64;past_key_values.14.key:1,2,1024,64;past_key_values.14.value:1,2,1024,64;past_key_values.15.key:1,2,1024,64;past_key_values.15.value:1,2,1024,64;past_key_values.16.key:1,2,1024,64;past_key_values.16.value:1,2,1024,64;past_key_values.17.key:1,2,1024,64;past_key_values.17.value:1,2,1024,64;past_key_values.18.key:1,2,1024,64;past_key_values.18.value:1,2,1024,64;past_key_values.19.key:1,2,1024,64;past_key_values.19.value:1,2,1024,64;past_key_values.20.key:1,2,1024,64;past_key_values.20.value:1,2,1024,64;past_key_values.21.key:1,2,1024,64;past_key_values.21.value:1,2,1024,64;past_key_values.22.key:1,2,1024,64;past_key_values.22.value:1,2,1024,64;past_key_values.23.key:1,2,1024,64;past_key_values.23.value:1,2,1024,64"
+}

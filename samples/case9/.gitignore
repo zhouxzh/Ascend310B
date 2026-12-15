@@ -6,7 +6,7 @@
 /artifacts/
 /contracts/
 /reports/
-/models/
+/models/*
 /repro/
 *.om
 *.onnx
@@ -17,3 +17,4 @@
 /run/
 __pycache__/
 *.py[cod]
+!/models/manifest.json

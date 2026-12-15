@@ -21,7 +21,21 @@ flowchart LR
 
 ## 教材模型下载来源
 
-[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。MindSpore 从 `case9/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+
+```bash
+cd ~/Ascend310B/samples/case9 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
+```
+
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
 ## 支持范围
 
@@ -39,22 +53,17 @@ flowchart LR
 
 ## 可选PyACL静态KV后端
 
-MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/Ascend310B-Models`的固定revision`2e8a601c192a800b09fce590d7edfc1281703e8e`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
+MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/Ascend310B-Models`的固定revision`b1a498e2af91da8e44aec6e7569d3c5ac743190f`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
 
 共享8T启动路径与20T使用同一个固定MindSpore模型和启动器：
 
 ```bash
-export TIER=8t
-export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
-[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
-cd "$RELEASE_ROOT/samples/case9"
+cd ~/Ascend310B/samples/case9 || exit 1
 export ASCEND_EDGE_CHAT_CONDA_ENV=ascend
-export ASCEND_EDGE_CHAT_DATA_DIR="/home/HwHiAiUser/Documents/Ascend310/assets/case9/models/$TIER/2e8a601c"
-cp configs/release-8t.env.example .env
-# 替换网关token；保留B4目录和8T HBM阈值。
+export ASCEND_EDGE_CHAT_DATA_DIR="$PWD"
+# 按教材配置 .env，确认数据根目录和网关密钥。
 export ASCEND_EDGE_CHAT_ENV_FILE="$PWD/.env"
-bash scripts/import/download-model.sh
+python scripts/download_models.py --check || exit 1
 bash scripts/run/run-chat.sh
 ```
 
@@ -94,25 +103,20 @@ browser :7865 -> UI -> supervisor :7863 -> MindSpore worker :8090 + gateway :786
 
 ```bash
 export TIER=8t  # 20T 改为 20t
-export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
-[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
-export ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case9"
-git clone https://github.com/zhouxzh/Ascend310B.git "$RELEASE_ROOT"
-git -C "$RELEASE_ROOT" checkout --detach "$RELEASE_ID"
-cd "$RELEASE_ROOT/samples/case9"
+cd ~/Ascend310B/samples/case9 || exit 1
 export ASCEND_EDGE_CHAT_CONDA_ENV='ascend'
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/2e8a601c"
+export ASCEND_EDGE_CHAT_DATA_DIR="$PWD"
 if [[ "$TIER" == 8t ]]; then
-  cp configs/release-8t.env.example .env
+  cp -n configs/release-8t.env.example .env
 else
-  cp configs/release.env.example .env
+  cp -n configs/release.env.example .env
 fi
-# 编辑.env并替换ASCEND_EDGE_CHAT_GATEWAY_API_KEY。
+# 编辑 .env，替换网关密钥。两个 DATA_DIR 均填写当前案例的绝对路径。
+# 将 /opt/ascend-edge-chat/configs 改为当前案例下 configs 的绝对路径。
 # 验收报告必须说明锁定模型的获取方式。
 export ASCEND_EDGE_CHAT_MODEL_SOURCE=hf
 
@@ -122,7 +126,7 @@ bash scripts/verify/install-service-dependencies.sh
 
 # 下载器使用锁定的Hugging Face仓库/revision，并默认使用
 # https://hf-mirror.com；无需复制本地模型。
-bash scripts/import/download-model.sh
+python scripts/download_models.py
 bash scripts/verify/release-preflight.sh
 ```
 

@@ -358,28 +358,21 @@ Python应来自 `ascend` 环境。用教材的版本检查核对Python 3.9.25、
 
 ---
 
-## 首次安装，按板型和版本分目录
+## 在开发板安装聊天程序
 
 ```bash
+cd ~/Ascend310B/samples/case9 || exit 1
+git rev-parse HEAD
 TIER=8t
-REV=f12f8901f8ed4d845cde62c17dcbe86ca9ad448f
-ROOT=/home/HwHiAiUser/Documents/Ascend310
-RELEASE="$ROOT/deployments/case9/$TIER/$REV"
-git clone --filter=blob:none --sparse \
-  https://github.com/zhouxzh/Ascend310B.git "$RELEASE" &&
-git -C "$RELEASE" sparse-checkout set samples/case9 &&
-git -C "$RELEASE" checkout --detach "$REV"
-cd "$RELEASE/samples/case9" &&
-test "$(git rev-parse HEAD)" = "$REV" &&
 python -m pip install --no-deps .
 ```
 
-20T将第一行改为 `TIER=20t`。已有同版目录时跳过克隆和检出，仍要进入程序目录并核对提交号。
+20T 改用 `TIER=20t`。与课程指定的提交号核对后，在同一终端配置服务。
 
 <div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case9.html#取出本例程序">教材 · 首次安装，按板型和版本分目录</a></div>
 
 <!--
-按顺序解释sparse-checkout、分离检出和test。双与号只在上一条成功后继续。安装时使用 --no-deps保留板端已验证的依赖。
+首次使用先克隆完整仓库。安装时用 --no-deps 保留板端依赖。
 -->
 
 ---
@@ -391,18 +384,18 @@ case "$TIER" in
   8t)  TEMPLATE=configs/release-8t.env.example ;;
   20t) TEMPLATE=configs/release.env.example ;;
 esac
-MODELS="$ROOT/assets/case9/models/$TIER"
+MODELS="$PWD"
 printf '%s\n' "$TEMPLATE" "$MODELS"
 ```
 
-在 `samples/case9` 中执行。检查打印的模板名和路径末尾的板型。
+确认打印的模板与板型相符，数据根目录应以 `samples/case9` 结尾。
 
 首次部署时，打开下方教材链接，运行其中完整的Python代码创建 `.env`。已有配置的同学直接核对，不要覆盖。
 
 <div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case9.html#给程序指定模型目录和网关密钥">教材 · 怎样选对配置模板和模型目录？</a></div>
 
 <!--
-在同一终端运行，保留TIER、ROOT和MODELS。20T模板里也有语音设置，生成密钥不会打开麦克风。
+在同一终端运行，保留TIER 和 MODELS。20T模板里也有语音设置，生成密钥不会打开麦克风。
 -->
 
 ---
@@ -429,7 +422,7 @@ grep '^ASCEND_EDGE_CHAT_PROFILE=' .env
 <div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case9.html#给程序指定模型目录和网关密钥">教材 · 配置文件里写了什么？</a></div>
 
 <!--
-这里只读代码，不能用节选代替完整程序。模型目录以2e8a601c结尾。不要投影密钥或整个配置文件。
+按教程完整代码生成配置，使用案例目录作为数据根目录。不要投影密钥或整个配置文件。
 -->
 
 ---
@@ -456,7 +449,8 @@ grep '^ASCEND_EDGE_CHAT_PROFILE=' .env
 set -a
 source ./.env
 set +a
-bash scripts/import/download-model.sh &&
+python scripts/download_models.py &&
+python scripts/download_models.py --check &&
 python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 ```
 
@@ -559,10 +553,7 @@ default_model=qwen1.5-0.5b-chat
 ## 另开一个板端终端，检查网关
 
 ```bash
-TIER=8t
-REV=f12f8901f8ed4d845cde62c17dcbe86ca9ad448f
-ROOT=/home/HwHiAiUser/Documents/Ascend310
-cd "$ROOT/deployments/case9/$TIER/$REV/samples/case9" &&
+cd ~/Ascend310B/samples/case9 &&
 set -a && source ./.env && set +a
 curl http://127.0.0.1:7861/v1/models \
   -H "Authorization: Bearer $ASCEND_EDGE_CHAT_GATEWAY_API_KEY"

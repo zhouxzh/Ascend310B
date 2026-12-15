@@ -57,6 +57,7 @@ class ReleaseCliAndSurfaceTests(unittest.TestCase):
             if path == root / "README.md":
                 content = content.replace("/case9)", ")")
                 # 教材规定的板端目录包含案例编号，不属于旧版服务名称。
+                content = content.replace("~/ascend310b/samples/case9", "")
                 content = content.replace("$release_root/samples/case9", "")
                 for folder in ("assets", "deployments"):
                     content = content.replace("/documents/ascend310/" + folder + "/case9", "")

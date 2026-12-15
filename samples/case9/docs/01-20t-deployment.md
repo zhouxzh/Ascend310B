@@ -6,22 +6,21 @@
 
 ```bash
 export TIER=20t
-export RELEASE_ID='<包含统一模型配置的完整源码提交号>'
-[[ "$RELEASE_ID" =~ ^[0-9a-f]{40}$ ]] || exit 1
-export RELEASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$RELEASE_ID"
-export ASSET_ROOT="/home/HwHiAiUser/Documents/Ascend310/assets/case9"
-cd "$RELEASE_ROOT/samples/case9"
+cd ~/Ascend310B/samples/case9 || exit 1
 export ASCEND_EDGE_CHAT_CONDA_ENV='ascend'
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR="$ASSET_ROOT/models/$TIER/2e8a601c"
-cp configs/release.env.example .env
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+export ASCEND_EDGE_CHAT_DATA_DIR="$PWD"
+cp -n configs/release.env.example .env
 chmod 600 .env
 ```
 
 编辑`.env`，并将`ASCEND_EDGE_CHAT_GATEWAY_API_KEY`替换为一个至少24个字符的随机ASCII令牌。不要将令牌放入浏览器、客户端脚本、提交或shell历史记录捕获中。
+
+将 `ASCEND_EDGE_CHAT_DATA_DIR` 和 `ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR` 设为案例目录的绝对路径，把模板中的 `/opt/ascend-edge-chat/configs` 改为该目录下的 `configs` 绝对路径。
 
 网关、工作进程和UI启动脚本在`./.env`可读时会自动加载该文件。设置`ASCEND_EDGE_CHAT_ENV_FILE`可使用其他私有环境文件。该文件在激活conda/CANN之前加载，并且必须保持`0600`权限模式；文件中的显式赋值优先于同名shell变量，因此启动服务前请先审查该文件。浏览器UI没有身份认证：可达的局域网客户端可以提交聊天，并且在启用语音模式时可读取经过脱敏的语音状态或请求允许列表内的板端音频控制。请将端口`7865`保持在可信局域网内。
 
@@ -49,7 +48,7 @@ bash scripts/verify/release-preflight.sh
 通过已配置的Hugging Face镜像在线获取：
 
 ```bash
-bash scripts/import/download-model.sh
+python scripts/download_models.py
 export ASCEND_EDGE_CHAT_MODEL_SOURCE=hf
 ```
 

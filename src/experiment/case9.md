@@ -186,47 +186,31 @@ PY
 
 ### 取出本例程序
 
-以下以 8T 为例。20T 只需将第一行改为 `TIER=20t`。请在同一个终端继续操作，后面还会用到这里定义的变量。
+首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库时直接进入案例目录，核对课程指定的提交。以下命令在已激活 `ascend` 的终端执行。
 
 ```bash
-TIER=8t
-REV=f12f8901f8ed4d845cde62c17dcbe86ca9ad448f
-ROOT=/home/HwHiAiUser/Documents/Ascend310
-RELEASE="$ROOT/deployments/case9/$TIER/$REV"
-```
-
-`TIER` 区分两种算力，`REV` 指定[程序版本](https://github.com/zhouxzh/Ascend310B/tree/f12f8901f8ed4d845cde62c17dcbe86ca9ad448f/samples/case9)。两者共同决定程序放在哪个目录。首次安装时执行下面三行。目录中已有同一版本时，跳过这三行。
-
-```bash
-git clone --filter=blob:none --sparse https://github.com/zhouxzh/Ascend310B.git "$RELEASE" &&
-git -C "$RELEASE" sparse-checkout set samples/case9 &&
-git -C "$RELEASE" checkout --detach "$REV"
-```
-
-`--sparse` 配合 `sparse-checkout set` 只展开本例需要的子目录。`checkout --detach` 让程序停在指定提交。行尾的 `&&` 表示上一条成功后才继续。如果中途报错，先解决下载或目录问题。
-
-```bash
-cd "$RELEASE/samples/case9" &&
-test "$(git rev-parse HEAD)" = "$REV" &&
+cd ~/Ascend310B/samples/case9 || exit 1
+git rev-parse HEAD
 python -m pip install --no-deps .
 ```
 
-`test` 会比较当前提交号和 `REV`，两者相同才安装。末尾的点代表当前目录，`--no-deps` 让 pip 使用环境中已经装好的依赖，避免安装本例时更换板上的框架版本。
+末尾的点代表当前目录，`--no-deps` 让 pip 使用已装好的依赖，避免更换板上的框架版本。
 
 ### 给程序指定模型目录和网关密钥
 
-程序启动时会重新读取当前目录的 `.env`。这个文件要回答三个问题：从哪里读取模型、允许选择哪些后端、网页服务用什么密钥访问网关。先选择配置模板，给默认模型和选做实验的 OM 各留一个目录。
+程序启动时读取 `.env`。先用 `npu-smi info` 确认板型。8T 用 `TIER=8t`，20T 改为 `TIER=20t`。
 
 ```bash
+TIER=8t
 case "$TIER" in
   8t)  TEMPLATE=configs/release-8t.env.example ;;
   20t) TEMPLATE=configs/release.env.example ;;
 esac
-MODELS="$ROOT/assets/case9/models/$TIER"
+MODELS="$PWD"
 printf '%s\n' "$TEMPLATE" "$MODELS"
 ```
 
-`case` 根据 `TIER` 选择模板。8T 的模型目录应以 `/models/8t` 结尾，20T 应以 `/models/20t` 结尾。检查无误后，首次部署执行下面的代码。已有 `.env` 时直接转到下一段核对配置。
+`case` 根据板型选择模板。确认打印的路径末尾是 `samples/case9`。首次部署执行下面的代码，已有 `.env` 时先核对配置，保留原密钥。
 
 ```bash
 python - "$TEMPLATE" "$MODELS" <<'PY'
@@ -240,8 +224,8 @@ text = text.replace("replace-with-a-random-long-token", key)
 text = text.replace("replace-with-the-same-random-long-token", key)
 text = text.replace("/opt/ascend-edge-chat/configs", str(Path.cwd() / "configs"))
 
-folders = {"ASCEND_EDGE_CHAT_DATA_DIR": models / "2e8a601c",
-           "ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR": models / "acl"}
+folders = {"ASCEND_EDGE_CHAT_DATA_DIR": models,
+           "ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR": models}
 with Path(".env").open("x", encoding="utf-8") as out:
     Path(".env").chmod(0o600)
     for line in text.splitlines():
@@ -252,7 +236,7 @@ PY
 
 - `sys.argv[1:]` 读取命令行传入的模板文件名和模型目录。`Path.cwd()` 是当前的 `samples/case9`，用它替换模板中示例安装位置，保留两份清单各自的文件名。
 - `secrets.token_hex(32)` 生成随机密钥。20T 模板还为语音服务预留了同一密钥，替换它不会开启录音。密钥只写入板上的文件。
-- `partition("=")[0]` 取等号左边的变量名。只有 `folders` 中的两行会改用新的模型目录。`2e8a601c` 是下文模型版本的前八位，`acl` 留给可选的 OM。
+- `partition("=")[0]` 取等号左边的变量名。两个数据根目录都指向案例目录，程序在 `models/checkpoints/mindspore/` 查找权重。
 - `"x"` 只允许新建文件，已有文件时会报 `FileExistsError` 并保留原内容。`0o600` 限制为只有当前用户可读写。
 
 下面只查看目录和模型名称，避免在屏幕上显示密钥。
@@ -266,7 +250,7 @@ grep -E '^ASCEND_EDGE_CHAT_(PROFILE|DATA_DIR|MODEL_CATALOG|ACL_CANDIDATE_CATALOG
 
 ### 下载模型并核对文件 {#启动服务}
 
-两块板使用[同一版 Qwen1.5 模型](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9/mindspore/qwen1.5-0.5b-chat)。`model.safetensors` 保存权重，`config.json` 描述网络，`generation_config.json` 记录生成参数。分词器还需要 `tokenizer.json`、`tokenizer_config.json`、`vocab.json` 和 `merges.txt`。只找到权重文件还不能开始对话。
+两块板使用[同一版 Qwen1.5 权重](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)。下载脚本按算力选择其他配套文件。
 
 ![模型文件写入临时文件后校验，通过则原子改名，失败则清理并中止](img9/case9_artifact_verification.png){#fig:case9_artifact_verification width=540px .center}
 
@@ -283,13 +267,12 @@ set +a
 这里为什么要写 `set -a`？直接加载配置时，变量只在当前 Shell 里可用。打开这个选项后，新定义的变量会传给下载脚本和 Python 子进程。`set +a` 关闭自动导出，已导出的变量仍然有效。
 
 ```bash
-bash scripts/import/download-model.sh &&
+python scripts/download_models.py &&
+python scripts/download_models.py --check &&
 python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 ```
 
-第一行默认从 HF Mirror 取得 `configs/release-model.json` 指定的版本。第二行重新读取本地文件，不重复下载。请在输出中找出 `profile` 和 `artifacts`。前者应为 `qwen1.5-0.5b-chat`，后者应列出七个文件。以权重为例，`path` 是保存位置，`bytes` 是文件大小，`sha256` 是核对文件内容用的摘要。
-
-如果某个文件校验失败，先检查版本、剩余空间和网络连接。程序只把校验通过的临时文件改为正式文件名。已有离线模型包时，可将下载命令换成 `bash scripts/import/import-model.sh /mnt/offline/qwen1.5-0.5b`。把示例目录换成实际位置，包中要有记录来源、版本、许可、大小和摘要的 `offline-bundle.manifest.json`。
+前两行按 `models/manifest.json` 下载并离线校验。最后一行核对默认模型的 `profile` 和 `artifacts`。校验失败时，先检查文件路径、剩余空间和网络连接。课堂测试题可用 `python scripts/download_datasets.py` 下载，运行 `python scripts/download_datasets.py --check` 复核。
 
 ### 启动服务并确认后端
 
@@ -342,12 +325,10 @@ default_model=qwen1.5-0.5b-chat
 
 ### 对照一次返回和逐段返回 {#调用-openai-兼容接口}
 
-保持聊天服务运行，再开一个 SSH 终端登录同一块板。新终端没有上一个终端的变量，先回到同一版本的目录，读取网关密钥。20T 将第一行改为 `TIER=20t`。
+保持聊天服务运行，另开一个板端终端，回到同一案例目录并读取网关密钥。
 
 ```bash
-TIER=8t
-REV=f12f8901f8ed4d845cde62c17dcbe86ca9ad448f
-cd "/home/HwHiAiUser/Documents/Ascend310/deployments/case9/$TIER/$REV/samples/case9" &&
+cd ~/Ascend310B/samples/case9 &&
 set -a && source ./.env && set +a
 ```
 

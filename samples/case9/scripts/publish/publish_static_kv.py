@@ -43,14 +43,15 @@ def inventory(tier, input_dir):
         if not relative or remote != PREFIX + relative:
             raise PublishError(f"不允许的上传目标 {remote}")
         if input_dir is None:
-            # 兼容原始转换目录，只读取五个已经过审核的文件。
-            original = ROOT / "repro/qwen25-kv1024-dual-board-20260827"
+            original = ROOT / "models"
             if name == "license":
-                local = original / "source-model/LICENSE"
+                local = original / "licenses/licenses/qwen/LICENSE"
             elif name.endswith("-om"):
-                local = original / "artifacts/om" / SOC[tier] / Path(relative).name
+                local = original / "om" / tier / "qwen25-kv1024" / Path(relative).name
+            elif name == "onnx":
+                local = original / "onnx" / "qwen25-kv1024" / Path(relative).name
             else:
-                local = original / "artifacts/common" / Path(relative).name
+                local = original / "tokenizer" / "qwen25-kv1024" / Path(relative).name
         else:
             local = input_dir.resolve() / relative
         check_local(local, item)

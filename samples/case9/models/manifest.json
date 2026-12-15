@@ -1,0 +1,585 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "licenses/LICENSE",
+      "remote": "licenses/LICENSE",
+      "bytes": 681,
+      "sha256": "807c6865336858bb271b492932fa47c42d1749d09af4ab05873be0a0ecee7216",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/licenses/qwen/LICENSE",
+      "remote": "licenses/licenses/qwen/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/source/qwen2.5-0.5b-instruct/LICENSE",
+      "remote": "licenses/source/qwen2.5-0.5b-instruct/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/LICENSE",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/LICENSE",
+      "bytes": 1064,
+      "sha256": "1c8f573e830ca9b3ebfeb7ace1823146e22b66f99ee223840e7637c9e745e1c7",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/config.json",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/config.json",
+      "bytes": 751,
+      "sha256": "5144478ee3982b0698022588e965afd9f437ab6e418895ed156bc16972b8a86c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/generation_config.json",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/generation_config.json",
+      "bytes": 145,
+      "sha256": "71b075a544000dc786ccc30106a03fe7eab40fc510842ee7b3475ccdfcd3d794",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/model.safetensors",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/model.safetensors",
+      "bytes": 3554214416,
+      "sha256": "706e1bfd7cb0680fbf73df6a2506766e447246e4291d7054c8b395dc3583419c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer.json",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer.json",
+      "bytes": 7031660,
+      "sha256": "88145e3c3249adc2546ede277e9819d6e405e19072456e4b521cbc724bd60773",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer_config.json",
+      "remote": "mindspore/deepseek-r1-qwen-1.5b-mindspore/tokenizer_config.json",
+      "bytes": 3071,
+      "sha256": "8ac8c85fb242563c2260baec0909debd69d718af6a0b3d90e6cab62b4d341cd5",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/LICENSE",
+      "remote": "mindspore/qwen1.5-0.5b-chat/LICENSE",
+      "bytes": 7281,
+      "sha256": "41c2cf8c272f6fb0080a97cd9d9bd7d4604072b80a0b10e7d65ca26ef5000c0c",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/Notice.txt",
+      "remote": "mindspore/qwen1.5-0.5b-chat/Notice.txt",
+      "bytes": 131,
+      "sha256": "0ce6e1d4b21d8ef80964ed74771bf9d5895d7e0d51ec6744657ffa1bea91e207",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/config.json",
+      "remote": "mindspore/qwen1.5-0.5b-chat/config.json",
+      "bytes": 661,
+      "sha256": "adac3bb8bf1b15c74312a2835e3796f6b352d817ff726960e1d5c2cd171da951",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/generation_config.json",
+      "remote": "mindspore/qwen1.5-0.5b-chat/generation_config.json",
+      "bytes": 206,
+      "sha256": "5cf6fb81bd473eeb55678afbaee79e8d5f8b6e9bc2f942c30ee94721a0a91945",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/merges.txt",
+      "remote": "mindspore/qwen1.5-0.5b-chat/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/model.safetensors",
+      "remote": "mindspore/qwen1.5-0.5b-chat/model.safetensors",
+      "bytes": 1239173352,
+      "sha256": "72453a8ccb338811935ab95a3a6ffa86b586807bf5b3dc327f28b5389b5636e6",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/tokenizer.json",
+      "remote": "mindspore/qwen1.5-0.5b-chat/tokenizer.json",
+      "bytes": 7028015,
+      "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/tokenizer_config.json",
+      "remote": "mindspore/qwen1.5-0.5b-chat/tokenizer_config.json",
+      "bytes": 1287,
+      "sha256": "482bd979881423375ca5414e4e0d94cd7c5349dbb17fffd46b4d36d71e62a1bc",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-0.5b-chat/vocab.json",
+      "remote": "mindspore/qwen1.5-0.5b-chat/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/LICENSE",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/LICENSE",
+      "bytes": 7281,
+      "sha256": "41c2cf8c272f6fb0080a97cd9d9bd7d4604072b80a0b10e7d65ca26ef5000c0c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/Notice.txt",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/Notice.txt",
+      "bytes": 131,
+      "sha256": "0ce6e1d4b21d8ef80964ed74771bf9d5895d7e0d51ec6744657ffa1bea91e207",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/config.json",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/config.json",
+      "bytes": 662,
+      "sha256": "94945a8fd612236cdcb752ccf024ee12c2486a50f4395e702075eb2d95086e9f",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/generation_config.json",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/generation_config.json",
+      "bytes": 206,
+      "sha256": "5cf6fb81bd473eeb55678afbaee79e8d5f8b6e9bc2f942c30ee94721a0a91945",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/merges.txt",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/model.safetensors",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/model.safetensors",
+      "bytes": 3673690696,
+      "sha256": "a38426c7c167d39c4a9fc2e1d71d4bb03b8fdd5f83c80dcbc3b5ceaaf327ef00",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/tokenizer.json",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/tokenizer.json",
+      "bytes": 7028015,
+      "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/tokenizer_config.json",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/tokenizer_config.json",
+      "bytes": 1287,
+      "sha256": "482bd979881423375ca5414e4e0d94cd7c5349dbb17fffd46b4d36d71e62a1bc",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen1.5-1.8b-mindspore/vocab.json",
+      "remote": "mindspore/qwen1.5-1.8b-mindspore/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-0.5b-instruct-mindspore/LICENSE",
+      "remote": "mindspore/qwen2-0.5b-instruct-mindspore/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-0.5b-instruct-mindspore/config.json",
+      "remote": "mindspore/qwen2-0.5b-instruct-mindspore/config.json",
+      "bytes": 659,
+      "sha256": "b8271b908470964d4b2ad6810388389f47c3f6b29521fee4811c44ea35b43855",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-0.5b-instruct-mindspore/model.safetensors",
+      "remote": "mindspore/qwen2-0.5b-instruct-mindspore/model.safetensors",
+      "bytes": 988097824,
+      "sha256": "130282af0dfa9fe5840737cc49a0d339d06075f83c5a315c3372c9a0740d0b96",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-0.5b-instruct-mindspore/tokenizer.json",
+      "remote": "mindspore/qwen2-0.5b-instruct-mindspore/tokenizer.json",
+      "bytes": 7028015,
+      "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-1.5b-instruct-mindspore/LICENSE",
+      "remote": "mindspore/qwen2-1.5b-instruct-mindspore/LICENSE",
+      "bytes": 11344,
+      "sha256": "c156170b718ec29139d3653d40ed1986fd92fb7e0959b5c71f3c48f62e6636f4",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-1.5b-instruct-mindspore/config.json",
+      "remote": "mindspore/qwen2-1.5b-instruct-mindspore/config.json",
+      "bytes": 660,
+      "sha256": "c7c639130f24ad16c233dd74a6febd558a028c43dc78027be587c193a9a2a7a0",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-1.5b-instruct-mindspore/model.safetensors",
+      "remote": "mindspore/qwen2-1.5b-instruct-mindspore/model.safetensors",
+      "bytes": 3087467144,
+      "sha256": "302e327795994403cb1e3cb6a3345c76b246b894d14078c936b570c83a4e9057",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2-1.5b-instruct-mindspore/tokenizer.json",
+      "remote": "mindspore/qwen2-1.5b-instruct-mindspore/tokenizer.json",
+      "bytes": 7028015,
+      "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/LICENSE",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/config.json",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/config.json",
+      "bytes": 659,
+      "sha256": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/generation_config.json",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/generation_config.json",
+      "bytes": 242,
+      "sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/merges.txt",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/model.safetensors",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/model.safetensors",
+      "bytes": 988097824,
+      "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/tokenizer.json",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/tokenizer.json",
+      "bytes": 7031645,
+      "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-0.5b-mindspore/tokenizer_config.json",
+      "remote": "mindspore/qwen2.5-0.5b-mindspore/tokenizer_config.json",
+      "bytes": 7305,
+      "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/LICENSE",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/config.json",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/config.json",
+      "bytes": 660,
+      "sha256": "98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/generation_config.json",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/generation_config.json",
+      "bytes": 242,
+      "sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/merges.txt",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/model.safetensors",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/model.safetensors",
+      "bytes": 3087467144,
+      "sha256": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/tokenizer.json",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/tokenizer.json",
+      "bytes": 7031645,
+      "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/tokenizer_config.json",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/tokenizer_config.json",
+      "bytes": 7305,
+      "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/qwen2.5-1.5b-mindspore/vocab.json",
+      "remote": "mindspore/qwen2.5-1.5b-mindspore/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/LICENSE",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/config.json",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/config.json",
+      "bytes": 608,
+      "sha256": "486bedda3a6988332e60d9638a09ca4b260d34ebcf1b19e22cf3b140b63d8fe9",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/generation_config.json",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/generation_config.json",
+      "bytes": 124,
+      "sha256": "18046d04f5bd8b4998095ecabdd17a1bf0053d9acdccead4a05be4a3575f3c5c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/model.safetensors",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/model.safetensors",
+      "bytes": 2200119864,
+      "sha256": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/special_tokens_map.json",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/special_tokens_map.json",
+      "bytes": 551,
+      "sha256": "82d96d7a9e6ced037f12394b7ea6a5b02e6ca87e0d11edaa8d60d9be857ce7db",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/tokenizer.json",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/tokenizer.json",
+      "bytes": 1842767,
+      "sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/tokenizer.model",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/tokenizer.model",
+      "bytes": 499723,
+      "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/mindspore/tinyllama-1.1b-mindspore/tokenizer_config.json",
+      "remote": "mindspore/tinyllama-1.1b-mindspore/tokenizer_config.json",
+      "bytes": 1289,
+      "sha256": "7b41ba7d0eb91e77914ca3dafde559ea3e19878769b7e68409e89bed5222e77a",
+      "role": "optional"
+    },
+    {
+      "path": "om/20T/qwen25-kv1024/qwen25-static-kv-1024-b1.om",
+      "remote": "om/20T/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-b1.om",
+      "bytes": 1266009438,
+      "sha256": "6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/qwen25-kv1024/qwen25-static-kv-1024-v2.om",
+      "remote": "om/8T/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.om",
+      "bytes": 1266010586,
+      "sha256": "f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/tinyllama-1.1b-chat/tiny-llama.om",
+      "remote": "om/8T/tinyllama-1.1b-chat/tiny-llama.om",
+      "bytes": 1493077371,
+      "sha256": "604e47c5b6e1239abcc012d7e8d4be8398465657a142ad59280d2c1917eda967",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/qwen25-kv1024/qwen25-static-kv-1024-v2.onnx",
+      "remote": "onnx/qwen2.5-0.5b-instruct-static-kv-1024/qwen25-static-kv-1024-v2.onnx",
+      "bytes": 1261082122,
+      "sha256": "b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e",
+      "role": "onnx"
+    },
+    {
+      "path": "tokenizer/qwen25-kv1024/tokenizer.json",
+      "remote": "tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer.json",
+      "bytes": 7031645,
+      "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/qwen25-kv1024/tokenizer_config.json",
+      "remote": "tokenizers/qwen2.5-0.5b-instruct-static-kv-1024/tokenizer_config.json",
+      "bytes": 7305,
+      "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/tinyllama-1.1b-chat/special_tokens_map.json",
+      "remote": "tokenizers/tinyllama-1.1b-chat/special_tokens_map.json",
+      "bytes": 414,
+      "sha256": "6fa06efa2785e450051989a6f8fb4416b10149ded485ddd3f127a40734f5cfd0",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/tinyllama-1.1b-chat/tokenizer.json",
+      "remote": "tokenizers/tinyllama-1.1b-chat/tokenizer.json",
+      "bytes": 1842767,
+      "sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/tinyllama-1.1b-chat/tokenizer.model",
+      "remote": "tokenizers/tinyllama-1.1b-chat/tokenizer.model",
+      "bytes": 499723,
+      "sha256": "9e556afd44213b6bd1be2b850ebbbd98f5481437a8021afaf58ee7fb1818d347",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/tinyllama-1.1b-chat/tokenizer.zip",
+      "remote": "tokenizers/tinyllama-1.1b-chat/tokenizer.zip",
+      "bytes": 709459,
+      "sha256": "d785e2532e65d83fd34870e762cc3c65326991ddcc97179796860ab9893f6917",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/tinyllama-1.1b-chat/tokenizer_config.json",
+      "remote": "tokenizers/tinyllama-1.1b-chat/tokenizer_config.json",
+      "bytes": 932,
+      "sha256": "bcdc6f267b05e1afd27fa622a62fea649bcb941e6dc705d2835883a0746192da",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/tinyllama-1.1b-chat/tiny-20t.om",
+      "remote": "experiments/om/20T/1cb986c257dc/tiny-20t.om",
+      "bytes": 1493236664,
+      "sha256": "1cb986c257dc26724be833602b427132601b6fb51e7e6842a6ffa858fef99d0a",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/qwen25-full2048/qwen25-static-2048-b1.om",
+      "remote": "experiments/om/20T/530906aea22d/qwen25-static-2048-b1.om",
+      "bytes": 1406879335,
+      "sha256": "530906aea22d8a4145489aee8e060593acd294f29def87112022408c61d5fe14",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "onnx/qwen25-full2048/qwen25-static-2048-last.onnx",
+      "remote": "experiments/onnx/00bc256de3ee/qwen25-static-2048-last.onnx",
+      "bytes": 1269331189,
+      "sha256": "00bc256de3ee22daf86048134d46ff101fca002697e14026b1592d303ad6cce8",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/qwen25-full2048/qwen25-static-2048.onnx",
+      "remote": "experiments/onnx/ed6e7ef5bcc6/qwen25-static-2048.onnx",
+      "bytes": 1269330318,
+      "sha256": "ed6e7ef5bcc6124e95be317f20b04e813d16dd797453f0217dbfe78ad11eb939",
+      "role": "optional"
+    },
+    {
+      "path": "configs/qwen25-full2048/LICENSE",
+      "remote": "experiments/qwen25-full2048/LICENSE",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "optional"
+    },
+    {
+      "path": "configs/qwen25-full2048/config.json",
+      "remote": "experiments/qwen25-full2048/config.json",
+      "bytes": 659,
+      "sha256": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+      "role": "optional"
+    },
+    {
+      "path": "configs/qwen25-full2048/contracts/qwen25-static-2048-contract.json",
+      "remote": "experiments/qwen25-full2048/contracts/qwen25-static-2048-contract.json",
+      "bytes": 2796,
+      "sha256": "abfb701df72cf41bd434beca09997ac59ddcd658b77e3919b374e0c6c73537d5",
+      "role": "optional"
+    },
+    {
+      "path": "configs/qwen25-full2048/contracts/qwen25-static-2048-last-contract.json",
+      "remote": "experiments/qwen25-full2048/contracts/qwen25-static-2048-last-contract.json",
+      "bytes": 2791,
+      "sha256": "a59db62039badcc49096f33d626db340fe77064ff740feb7fa1308f058d65cf6",
+      "role": "optional"
+    },
+    {
+      "path": "configs/qwen25-full2048/generation_config.json",
+      "remote": "experiments/qwen25-full2048/generation_config.json",
+      "bytes": 242,
+      "sha256": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+      "role": "optional"
+    },
+    {
+      "path": "tokenizer/qwen25-full2048/merges.txt",
+      "remote": "experiments/qwen25-full2048/tokenizer/merges.txt",
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "role": "optional"
+    },
+    {
+      "path": "tokenizer/qwen25-full2048/tokenizer.json",
+      "remote": "experiments/qwen25-full2048/tokenizer/tokenizer.json",
+      "bytes": 7031645,
+      "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "role": "optional"
+    },
+    {
+      "path": "tokenizer/qwen25-full2048/tokenizer_config.json",
+      "remote": "experiments/qwen25-full2048/tokenizer/tokenizer_config.json",
+      "bytes": 7305,
+      "sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+      "role": "optional"
+    },
+    {
+      "path": "tokenizer/qwen25-full2048/vocab.json",
+      "remote": "experiments/qwen25-full2048/tokenizer/vocab.json",
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "role": "optional"
+    }
+  ]
+}

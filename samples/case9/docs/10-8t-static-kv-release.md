@@ -4,7 +4,7 @@
 
 ## 教材模型下载来源
 
-[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。MindSpore 从 `case9/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
+[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)固定到 `b1a498e2af91da8e44aec6e7569d3c5ac743190f`。MindSpore 从 `case9/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
 
 ## 发布标识
 
@@ -15,7 +15,7 @@
 | Python | `3.9.25`、`cpython-39-aarch64-linux-gnu` |
 | 运行时 | 原生PyACL，无CPU或云端回退 |
 | 公共模型制品仓库 | `zhouxzh/Ascend310B-Models` |
-| 制品修订 | `2e8a601c192a800b09fce590d7edfc1281703e8e` |
+| 制品修订 | `b1a498e2af91da8e44aec6e7569d3c5ac743190f` |
 | 基础模型 | `Qwen/Qwen2.5-0.5B-Instruct` |
 | 基础模型修订 | `7ae557604adf67be50417f59c2c2f167def9a775` |
 | 许可证 | Apache-2.0 |
@@ -63,7 +63,7 @@ bash scripts/verify/install-service-dependencies.sh
 ## 配置
 
 ```bash
-cp configs/release-8t.env.example .env
+cp -n configs/release-8t.env.example .env
 chmod 600 .env
 ```
 

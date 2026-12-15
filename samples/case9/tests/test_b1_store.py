@@ -9,7 +9,7 @@ from ascend_edge_chat.static_kv.b1_store import B1DownloadError, load_b1_downloa
 
 
 class B1StoreTests(unittest.TestCase):
-    def _document(self, *, revision: str = "2e8a601c192a800b09fce590d7edfc1281703e8e") -> dict[str, object]:
+    def _document(self, *, revision: str = "b1a498e2af91da8e44aec6e7569d3c5ac743190f") -> dict[str, object]:
         entries = []
         names = (
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",
@@ -54,7 +54,7 @@ class B1StoreTests(unittest.TestCase):
             path = Path(directory) / "b1.json"
             path.write_text(json.dumps(self._document()), encoding="utf-8")
             lock = load_b1_download_lock(path)
-        self.assertEqual(lock.revision, "2e8a601c192a800b09fce590d7edfc1281703e8e")
+        self.assertEqual(lock.revision, "b1a498e2af91da8e44aec6e7569d3c5ac743190f")
         self.assertEqual(len(lock.artifacts), 9)
         self.assertEqual({artifact.name for artifact in lock.artifacts}, {
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",

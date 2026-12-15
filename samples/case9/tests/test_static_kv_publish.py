@@ -7,6 +7,18 @@ from scripts.publish import publish_static_kv as tool
 
 
 class StaticKVPublishTests(unittest.TestCase):
+    def test_local_model_layout(self):
+        base = tool.ROOT / "models"
+        for tier in ("8T", "20T"):
+            with self.subTest(tier=tier), patch.object(tool, "check_local"):
+                rows = tool.inventory(tier, None)
+                paths = {item["name"]: item["local"] for item in rows}
+                self.assertEqual(paths["onnx"].parent, base / "onnx" / "qwen25-kv1024")
+                self.assertEqual(paths["tokenizer"].parent, base / "tokenizer" / "qwen25-kv1024")
+                self.assertEqual(paths["license"], base / "licenses/licenses/qwen/LICENSE")
+                self.assertEqual([p.parent for p in paths.values() if p.suffix == ".om"],
+                                 [base / "om" / tier / "qwen25-kv1024"])
+
     def test_only_selected_tier_and_shared_files(self):
         for tier in ("8T", "20T"):
             with self.subTest(tier=tier), patch.object(tool, "check_local") as verify:

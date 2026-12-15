@@ -364,7 +364,8 @@ def _cache_directory(profile: Any) -> Optional[Path]:
     if relative.is_absolute() or any(part in {".", ".."} for part in relative.parts):
         raise ProviderUnavailable("profile cache_dir must be a safe relative path")
     root = _model_root()
-    candidate = (root / relative).resolve()
+    from .model_profiles import case_cache_path
+    candidate = (root / case_cache_path(root, relative)).resolve()
     try:
         candidate.relative_to(root)
     except ValueError as exc:

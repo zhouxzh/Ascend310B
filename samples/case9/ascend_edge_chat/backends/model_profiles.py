@@ -163,6 +163,24 @@ def _reject_symlink_components(path: Path) -> None:
             raise ProfileError("symlink path component is not allowed: %s" % current)
 
 
+def case_cache_path(root: Path, relative: Path) -> Path:
+    """在案例目录内使用统一权重目录，独立安装仍使用配置指定的缓存。"""
+    if not (root / "models/manifest.json").is_file() or len(relative.parts) < 2 or relative.parts[0] != "models":
+        return relative
+    profiles = {
+        "qwen1.5-0.5b-chat": "qwen1.5-0.5b-chat",
+        "qwen1.5-1.8b-chat": "qwen1.5-1.8b-mindspore",
+        "qwen2-0.5b-instruct": "qwen2-0.5b-instruct-mindspore",
+        "qwen2-1.5b-instruct": "qwen2-1.5b-instruct-mindspore",
+        "qwen2.5-0.5b-instruct": "qwen2.5-0.5b-mindspore",
+        "qwen2.5-1.5b-instruct": "qwen2.5-1.5b-mindspore",
+        "tinyllama-1.1b-mindspore": "tinyllama-1.1b-mindspore",
+        "deepseek-r1-distill-qwen-1.5b": "deepseek-r1-qwen-1.5b-mindspore",
+    }
+    profile = profiles.get(relative.parts[1])
+    return Path("models/checkpoints/mindspore", profile, *relative.parts[2:]) if profile else relative
+
+
 def resolve_safe_path(
     value: Union[str, Path],
     root: Union[str, Path] = BASE_DIR,
@@ -183,7 +201,7 @@ def resolve_safe_path(
     if candidate_input.is_absolute():
         lexical_candidate = candidate_input
     else:
-        lexical_candidate = root_path / safe_relative_path(candidate_input)
+        lexical_candidate = root_path / case_cache_path(root_path, Path(safe_relative_path(candidate_input)))
     _reject_symlink_components(lexical_candidate)
     candidate = lexical_candidate.resolve(strict=False)
     try:

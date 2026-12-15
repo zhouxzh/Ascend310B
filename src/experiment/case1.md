@@ -84,7 +84,7 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 ### 两个模型文件各做什么 {#文件角色}
 
-人脸检测模型由`models/det_500m.onnx`转换为`models/face_detection.om`，为主机提供解码候选框所需的分数和距离。特征提取模型由`models/w600k_mbf.onnx`转换为`models/face_recognition.om`，输出用于匹配的512维人脸特征向量。
+人脸检测模型由`models/onnx/det_500m.onnx`转换为`models/om/<算力>/face_detection.om`，为主机提供解码候选框所需的分数和距离。特征提取模型由`models/onnx/w600k_mbf.onnx`转换为`models/om/<算力>/face_recognition.om`，输出用于匹配的512维人脸特征向量。
 
 检测模型的ONNX文件有九个输出。步幅8、16、32各有一个分数张量、一个边界框距离张量和一个五点坐标张量。当前`decode_bbox`只读取前六个输出，即三组分数和三组框距离。如果换用另一个导出的ONNX文件，先使用`check_onnx.py`和`check_onnx_out.py`核对输出张量的数量、形状和顺序，再用板端样本验证解码结果。
 
@@ -106,7 +106,7 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 ONNX是用于交换模型的文件格式，OM是昇腾运行时加载的离线模型文件。先[下载并校验固定版本的两个ONNX](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md#从-hugging-face-下载-onnx)，再按[板型选择ATC命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/08-onnx-to-om.md#在开发板转换)。检测模型固定输入为`input.1:1,3,640,640`，特征模型固定为`input.1:1,3,112,112`。转换和PyACL推理都在目标板的CANN环境中执行。模型文件、照片、数据库和板端报告保存在实验设备上。
 
-归档OM时，在文件名中写明板型、算力和CANN版本，例如`face_detection_ascend310b4-8t-cann7.0.om`。安装到样例时，程序统一读取`models/face_detection.om`和`models/face_recognition.om`。
+归档OM时，在文件名中写明板型、算力和CANN版本，例如`face_detection_ascend310b4-8t-cann7.0.om`。安装到样例时，程序统一读取`models/om/<算力>/face_detection.om`和`models/om/<算力>/face_recognition.om`。
 
 本案例使用InsightFace的预训练权重，仅用于非商业研究。公开教程提供ONNX获取与板端转换步骤。[InsightFace模型许可](https://github.com/deepinsight/insightface#license)
 
@@ -205,59 +205,52 @@ SQLite保存用户名、人脸特征、头像文件名和考勤事件。BLOB只�
 
 ## 怎样检查考勤机能否运行 {#实验步骤与证据记录}
 
+在独立的教学实例里，用[合成人脸练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case1)中的 `enroll.png` 和虚构姓名登记，再用 `query.png` 手动打卡。比较两次检测框和匹配结果。两张图来自同一虚构人物，不能用这组结果估计真实考勤准确率。
+
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+
+```bash
+cd ~/Ascend310B/samples/case1 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
+```
+
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case1)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+
+自行转换时先执行 `python scripts/download_models.py --onnx`。InsightFace 预训练模型仅供非商业研究。
+
 ### 获取源码、构建界面并启动
 
 在开发机的工作目录中获取固定版本，并构建网页。
 
 ```bash
-git clone https://github.com/zhouxzh/Ascend310B.git ascend-attendance
-cd ascend-attendance
-git rev-parse HEAD  # 记录包含 samples/download_case_models.py 的完整提交号
-cd samples/case1/frontend
+cd ~/Ascend310B/samples/case1/frontend || exit 1
+git rev-parse HEAD
 npm ci
 npm test
 npm run build
 ```
 
-在开发板上，从GitHub下载同一提交的源码归档，解压样例到独立的版本化部署目录。下面以20T板为例，8T板将`tier`设为`8t`。
-
-```bash
-tier=20t
-revision='<开发机记录的完整提交号>'
-[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
-release=/home/HwHiAiUser/Documents/Ascend310/deployments/case1/$tier/$revision
-set -o pipefail
-test "$(realpath -m "$release")" = "$release" &&
-  test ! -e "$release" &&
-  mkdir -p "$release" &&
-  curl -fsSL "https://codeload.github.com/zhouxzh/Ascend310B/tar.gz/$revision" |
-  tar -xz -C "$release" --strip-components=1 "Ascend310B-$revision/samples/case1" "Ascend310B-$revision/samples/download_case_models.py"
-```
-
-将开发机生成的`frontend/dist`复制到板端的`$release/samples/case1/frontend/dist`。进入板端的`samples/case1`，使用与设备匹配的CANN和`ascend`环境。
+核对开发机和板端的 `git rev-parse HEAD` 输出，确保两端提交一致。将构建好的 `frontend/dist` 同步到板端 `~/Ascend310B/samples/case1/frontend/dist`，再检查运行环境。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd "$release/samples/case1"
-python -m pip install -r requirements.txt
-```
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case1`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case1)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
-
-```bash
-TIER="${tier^^}"  # 沿用上面选择的算力
-python ../download_case_models.py --case 1 --tier "$TIER" --output models
-python ../download_case_models.py --case 1 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case1 || exit 1
+python -c 'import acl, cv2, numpy, fastapi, uvicorn, multipart; print(cv2.__version__)'
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+已有可用的`opencv-python-headless`时，保留这套OpenCV。两个OpenCV发行包都提供`cv2`，在同一环境中安装另一个包会覆盖共用文件。本次20T实测中，安装失败后按原有包的文件摘要恢复了OpenCV 4.10.0，再核对导入、模型推理和实际视频帧。[依赖检查与恢复步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/04-troubleshooting.md#opencv安装冲突)
 
-两份 ONNX 和对应的检测、识别 OM 都放在 `models/`。InsightFace 预训练模型仅供非商业研究。
-
-
-两份 OM 安装到 `models/` 后，执行 `python app.py --host 127.0.0.1 --port 5000`，再从板端访问 `http://127.0.0.1:5000/`。完整操作见[样例运行指南](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case1)。
+模型校验通过后执行 `python app.py --host 127.0.0.1 --port 5000`，从板端打开 `http://127.0.0.1:5000/`。
 
 ### 开发机上的纯 Python 检查
 
@@ -330,6 +323,8 @@ curl -F 'image=@synthetic-face.jpg' \
 | Ascend 310B1 / 20T | 8.0.0 / 25.2.0 | 2.78 | 8.36 | 通过 |
 
 同一只USB摄像头逐块接入测试。8T/CANN 7.0与20T/CANN 8.0使用`/dev/video0`，8T/CANN 8.0使用`/dev/video2`。三套环境均读取到视频帧，健康接口显示模型和摄像头就绪，MJPEG收到实际画面。设备索引取决于板端枚举顺序，每次接入后可通过`v4l2-ctl --list-devices`确认。
+
+随后在20T/CANN 8.0板上用GitHub固定提交重新部署。两份ONNX从固定版本下载并校验，在目标板重新转换为OM。设备0运行检测和特征提取，分别返回0个人脸框和512维有限数值向量。健康接口报告模型和摄像头就绪，首页、前端资源与用户接口均返回HTTP 200。应用从`/dev/video0`的MJPEG流连续解码了3帧640×480图像。[20T公开源码部署与验收](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/10-20t-github-deployment.md)
 
 ### 人脸检测模型的推理耗时 {#src-experiment-case1-detection-timing}
 

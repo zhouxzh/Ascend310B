@@ -35,7 +35,7 @@ def measure(call, warmup, samples, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model-dir", type=Path, default=CASE_ROOT / "models")
+    parser.add_argument("--model-dir", type=Path, default=inference.MODEL_DIR)
     parser.add_argument("--warmup", type=int, default=30)
     parser.add_argument("--samples", type=int, default=100)
     parser.add_argument("--repeats", type=int, default=3)

@@ -1,0 +1,105 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "om/20T/face_detection.om",
+      "remote": "om/20T/face_detection.om",
+      "bytes": 2781673,
+      "sha256": "eb57a59cdf1244fe3144c25f04fea097add32971fd4ac02a362e2e1872484fbc",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/face_recognition.om",
+      "remote": "om/20T/face_recognition.om",
+      "bytes": 8357025,
+      "sha256": "ee017ef73a6fab87fd6a6bc66308c1211f68084e372e189d21fddbcfe2e98b21",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/face_detection.om",
+      "remote": "om/8T/face_detection.om",
+      "bytes": 2781674,
+      "sha256": "735c629cfba911b748c84cd2e705b925442e073cd74ded3f1095a8978422e67c",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/face_recognition.om",
+      "remote": "om/8T/face_recognition.om",
+      "bytes": 8356953,
+      "sha256": "fdc70468b4d46951f162f1b87840f0a16b1ed10a4d1e5803f28315b874a18ba4",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/det_500m.onnx",
+      "remote": "onnx/det_500m.onnx",
+      "bytes": 2524817,
+      "sha256": "5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/w600k_mbf.onnx",
+      "remote": "onnx/w600k_mbf.onnx",
+      "bytes": 13616099,
+      "sha256": "9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f",
+      "role": "onnx"
+    },
+    {
+      "path": "om/8T/1485510c1ca2/face_detection_ascend310b4-8t-cann7.0.om",
+      "remote": "experiments/om/8T/1485510c1ca2/face_detection_ascend310b4-8t-cann7.0.om",
+      "bytes": 2825331,
+      "sha256": "1485510c1ca28c8b4c7ceaa8815e6d159b4a91c446bf4a7b0a0d4d4cd7ac5194",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/2add903c20e3/face_recognition_ascend310b4-8t-cann7.0.om",
+      "remote": "experiments/om/8T/2add903c20e3/face_recognition_ascend310b4-8t-cann7.0.om",
+      "bytes": 8349058,
+      "sha256": "2add903c20e348e0628666f0cfc986af377a261a07ab47d1a6c9cc7d1bc6b5d6",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/8f68633e0695/face_recognition.om",
+      "remote": "experiments/om/8T/8f68633e0695/face_recognition.om",
+      "bytes": 8369832,
+      "sha256": "8f68633e0695e2fe45481d0c829363714baa46270ebddb40b082f56b9cb7ffbc",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/f439443d3a39/face_detection.om",
+      "remote": "experiments/om/8T/f439443d3a39/face_detection.om",
+      "bytes": 2806388,
+      "sha256": "f439443d3a391de5fd302fb3a401a32606254d6edcc157c1cc06885e179ebda7",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/4fde69b1c810/genderage.onnx",
+      "remote": "experiments/onnx/4fde69b1c810/genderage.onnx",
+      "bytes": 1322532,
+      "sha256": "4fde69b1c810857b88c64a335084f1c3fe8f01246c9a191b48c7bb756d6652fb",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/df5c06b8a0c1/1k3d68.onnx",
+      "remote": "experiments/onnx/df5c06b8a0c1/1k3d68.onnx",
+      "bytes": 143607619,
+      "sha256": "df5c06b8a0c12e422b2ed8947b8869faa4105387f199c477af038aa01f9a45cc",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/f001b856447c/2d106det.onnx",
+      "remote": "experiments/onnx/f001b856447c/2d106det.onnx",
+      "bytes": 5030888,
+      "sha256": "f001b856447c413801ef5c42091ed0cd516fcd21f2d6b79635b1e733a7109dbf",
+      "role": "optional"
+    }
+  ]
+}

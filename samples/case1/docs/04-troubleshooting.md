@@ -23,7 +23,8 @@
 | `CASE1-ISS-20261022-01` | `unverified` | `major` | 原日期未记录 | 摄像头设备可打开但没有首帧，服务进入 degraded | 503 合同通过；真实视频闭环未验证 |
 | `CASE1-ISS-20261209-01` | `mitigated` | `major` | 2026-12-09（控制端日期） | 从控制机复制的检测 OM 无法通过板端 ACL 加载 | 板端重转后，两份 OM 加载和执行通过 |
 | `CASE1-ISS-20261210-01` | `blocked` | `major` | 2026-12-10 | 8T / CANN 7.0 板未枚举视频设备 | 待接摄像头复测 |
-| `CASE1-ISS-20261210-02` | `blocked` | `major` | 2026-12-10 | 20T / CANN 8.0 板未枚举视频设备 | 待接摄像头复测 |
+| `CASE1-ISS-20261210-02` | `mitigated` | `major` | 2026-12-10 | 20T / CANN 8.0 板未枚举视频设备 | 接入USB摄像头后，应用连续解码3帧640×480画面 |
+| [`CASE1-ISS-20261210-03`](#opencv安装冲突) | `mitigated` | `major` | 2026-12-10 | 安装另一OpenCV发行包导致`cv2`无法导入 | 恢复原版本后通过推理和视频流验收 |
 
 ## CASE1-ISS-20261022-01：摄像头设备可打开但没有首帧
 
@@ -107,3 +108,27 @@
 - `CASE1-ISS-20261210-02` 对应 310B1 / 20T、CANN 8.0.0、驱动 25.2.0。
 
 两套环境的模型版本、运行命令和板端日志路径见[模型下载与转换指南](08-onnx-to-om.md)。接入摄像头后重新枚举设备，按实际索引启动并通过视频流首帧复测。两块板的摄像头复测均未执行。
+## OpenCV安装冲突
+
+问题编号为`CASE1-ISS-20261210-03`。2026年12月10日，在310B1 / 20T、CANN 8.0.0、驱动25.2.0、Python 3.9.25上部署固定提交`d081bef5bd2c2f83c9001743bebdada7483f6247`时发现。
+
+在`ascend`环境中运行`python -m pip install -r requirements.txt`前，`cv2`能够导入，已安装的发行包为`opencv-python-headless==4.10.0.84`。依赖文件又要求`opencv-python`。安装过程覆盖了部分`cv2`文件，随后在指向系统字体目录的符号链接处因权限不足退出。再次导入时，新的二进制报告缺少`libpng16-0090a4c3.so.16.44.0`。根因已确认属于Python依赖层。
+
+复部署前先检查当前环境。已有可用的无界面版本时，仅按原约束安装其余依赖。
+
+```bash
+python -m pip show opencv-python-headless
+python -c 'import cv2; print(cv2.__version__)'
+grep -v '^opencv-python>=' requirements.txt | python -m pip install -r /dev/stdin
+```
+
+若已发生部分覆盖，先把同版本wheel解包到已核验的独立任务目录。本次使用以下命令，`$task`为部署记录中的任务绝对路径。
+
+```bash
+python -m pip install --no-deps --only-binary=:all: \
+  --target "$task/opencv-repair" opencv-python-headless==4.10.0.84
+```
+
+以原包的`opencv_python_headless-4.10.0.84.dist-info/RECORD`为准，比对`cv2/`和`opencv_python_headless.libs/`中的文件。先确认候选文件与原摘要一致、目标解析后仍在`ascend`的`site-packages`中，再逐个原子替换失配文件。此次恢复了9个文件，系统字体目录及链接无需修改。
+
+恢复后，OpenCV 4.10.0、NumPy 1.26.4与PyACL通过导入检查，两份OM通过实际NPU推理，应用连续解码出3帧640×480的MJPEG图像。原始日志为任务目录中的`dependencies.log`、`opencv-repair.log`、`runtime-imports.log`与`service-smoke.log`。[20T部署与验收](10-20t-github-deployment.md)

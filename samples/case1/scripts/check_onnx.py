@@ -17,8 +17,8 @@ if __name__ == "__main__":
     parser.add_argument("models", nargs="*", type=Path)
     args = parser.parse_args()
     paths = args.models or [
-        CASE_ROOT / "models" / "det_500m.onnx",
-        CASE_ROOT / "models" / "w600k_mbf.onnx",
+        CASE_ROOT / "models" / "onnx" / "det_500m.onnx",
+        CASE_ROOT / "models" / "onnx" / "w600k_mbf.onnx",
     ]
     for model_path in paths:
         check_onnx_input(model_path)

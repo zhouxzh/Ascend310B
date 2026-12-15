@@ -1,10 +1,11 @@
 ---
 name: ascend310b-writing-case
 description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾310B任务时使用。实践案例教材写作。用于案例1至案例9的 src/experiment 正文、样例入口和教学验收；sidebar 由 ascend310b-writing-vuepress 维护；要求面向初学者按技术背景、神经网络结构与原理、模型实测结果、程序架构、程序使用、程序测试递进，Vibe Coding 同时支持 ChatGPT 和 DSH，使用灵活语义标题，不把部署手册、发布报告或板端日志直接当成教材；案例发布仍必须从 GitHub 固定 commit 获取程序、从 Hugging Face 固定 revision 下载模型。
-compatibility: 固定来源与板端复现依赖 ascend310b-case-testing 和 Ascend 板端工具；依赖缺失时经验性结果保持 untested。
 ---
 
 # 昇腾310B实践案例教材写作
+
+固定来源与板端复现依赖 ascend310b-case-testing 和 Ascend 板端工具；依赖缺失时经验性结果保持 untested。
 
 本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
@@ -20,6 +21,25 @@ compatibility: 固定来源与板端复现依赖 ascend310b-case-testing 和 Asc
 ```
 
 命令、API、路径、模型名、版本号和日志原文保留英文；标题、解释、步骤、判断、练习和结论必须是中文。英文术语首次出现时给中文解释。成段英文或英文教学标题不能通过`prose-language`。
+
+## 案例目录和下载入口
+
+ChatGPT 与 DSH 使用相同的案例目录。开发板保留 GitHub 仓库结构，首次用 `git clone <教材公开仓库地址> ~/Ascend310B` 获取源码。已有仓库先检查远端、工作树和运行中的服务，日常更新用 `git pull --ff-only`。发布复现核对公开的完整提交。无需另外建发布目录、复制源码或设置 `RELEASE_ROOT`。
+
+操作从进入案例开始。先激活 `ascend`，设置 `PYTHONNOUSERSITE=1` 并加载 CANN。以下以 Case1 为例，先核对当前提交中的脚本及其 `--help`。缺少入口或参数时标明差异，开发任务中补齐入口，教程和验收只使用已实现的命令。按需下载数据集。
+
+```bash
+cd ~/Ascend310B/samples/case1
+python scripts/download_models.py
+python scripts/download_models.py --check
+python scripts/download_datasets.py
+```
+
+- Case1 至 Case9 各自在 `scripts/` 提供入口。脚本按自身位置确定案例根目录，不要求读者传 `--case`、`--output` 或调用上级脚本。公共下载、校验和设备识别逻辑可复用 `samples/common/`。程序从同一目录读取资源。
+- 模型下载器无参数时识别板端算力，仅下载运行必需文件。识别失败时明确指定 `--tier 8T` 或 `--tier 20T`，禁止猜测。开发电脑用 `--all` 获取本案例全部可用模型。统一参数包括 `--onnx`、`--list`、`--missing-only` 和离线 `--check`。
+- ONNX 放入 `models/onnx/`，OM 放入 `models/om/8T/` 和 `models/om/20T/`。原始权重、分词器和配置按需放入 `models/checkpoints/`、`models/tokenizer/`、`models/configs/`。多组件模型在格式或算力目录下按系列分组。导出与转换沿用相同路径。
+- 测试数据放入当前案例的 `datasets/`，报告放入 `reports/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
+- 优先通过 HF Mirror 下载清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的固定版本。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
 
 ## 范围与冻结规则
 

@@ -19,7 +19,7 @@ description: 昇腾310B专用。先确认设备和环境，再定位转换、加
 2. **证据分层标注。** 只能用 `documented`、`inferred`、`observed-pass`、`observed-fail`、`untested`。文档没写某个型号，是 `unknown`/`untested`，不是 `unsupported`。
 3. **先只读，后显式执行。** `ascend_board_exec` 只执行白名单内的只读命令；下载、ATC、Python、pytest、msame 和教程脚本使用 `ascend_board_run`，并显式设置 `allowStateChange: true`。硬件复位、`npu-smi set/upgrade`、关机和破坏性操作仍由用户手工执行。
 4. **离线目标要独立标记。** 已配置但未开机、未接入当前网段或主机名失效的板，返回 `offline/unreachable`；这说明网络/电源状态，不是 310B `unsupported`，也不能拿另一块在线板的结果替代。
-5. **任务路径必须固定。** target 配置必须把 `workdir` 设为 `/home/HwHiAiUser/Documents/Ascend310/workspaces`，缺失时 `ascend_board_run` 和 `ascend_model_download` 必须停止。任务 `cwd` 只可在该工作区、`/home/HwHiAiUser/Documents/Ascend310/deployments/` 或 `/tmp/ascend310b-debug/`；下载仅可写入工作区、`/home/HwHiAiUser/Documents/Ascend310/assets/` 或固定临时目录。不得使用 home、广义 `Documents`、`archives` 或普通 `/tmp`。
+5. target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
 ## 标准顺序
 

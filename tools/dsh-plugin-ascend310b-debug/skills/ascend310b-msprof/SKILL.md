@@ -13,7 +13,7 @@ description: 昇腾310B专用。解读已有 msprof 记录，定位数据复制�
 
 ## 启动短时采集
 
-优先使用只执行一个模型的可重复脚本，输入用固定合成数据。先在未开启采集时跑一次推理，验证实际输出。选择一个明确的任务目录，原始证据留在板端 `/home/HwHiAiUser/Documents/Ascend310/workspaces/<案例>/<任务>/`。使用 `ascend_board_run` 时先用 `dryRun: true` 检查绝对 cwd 和命令，再按已授权任务设置 `allowStateChange: true`。工具的默认 `environment: ascend` 会激活环境。
+优先使用只执行一个模型的可重复脚本，输入用固定合成数据。先在未开启采集时跑一次推理，验证实际输出。选择一个明确的任务目录，原始证据留在板端 `/home/HwHiAiUser/Ascend310B/samples/caseN/reports/<任务>/`。使用 `ascend_board_run` 时先用 `dryRun: true` 检查绝对 cwd 和命令，再按已授权任务设置 `allowStateChange: true`。工具的默认 `environment: ascend` 会激活环境。
 
 下例适用于本机帮助确认支持这些参数的 CANN 8.0。以样例要求的目录为 cwd，将 `task` 和 `entry` 换成已经核实的板端绝对路径。`msprof` 启动的是待测应用。给采集设置超时，初次采集使用约20次推理。
 
@@ -23,8 +23,8 @@ test -n "$CONDA_PREFIX"
 test "${CONDA_DEFAULT_ENV:-}" = ascend
 export PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-task=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/msprof-smoke
-entry="$task/profile_detection.py"
+task=/home/HwHiAiUser/Ascend310B/samples/case1/reports/msprof-smoke
+entry="/home/HwHiAiUser/Ascend310B/samples/case1/scripts/profile_detection.py"
 test -d "$task" && test "$(realpath -e "$task")" = "$task" || exit 1
 test -r "$entry" || exit 1
 npu-smi info > "$task/system-status.txt"

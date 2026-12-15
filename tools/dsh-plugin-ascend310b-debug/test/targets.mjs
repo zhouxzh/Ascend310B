@@ -319,7 +319,7 @@ try {
 	if (endpointAnnotated.targets[2]?.duplicateOf !== undefined) {
 		failures.push('different SSH endpoints must remain independently online');
 	}
-	const retentionNow = Date.parse('2026-11-16T00:00:00.000Z');
+	const retentionNow = Date.now();
 	const retentionOld = new Date(retentionNow - 31 * 24 * 60 * 60 * 1000).toISOString();
 	const retentionNew = new Date(retentionNow - 24 * 60 * 60 * 1000).toISOString();
 	const retentionInventory = {

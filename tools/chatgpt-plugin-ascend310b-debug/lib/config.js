@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Documents/Ascend310/workspaces';
+export const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Ascend310B';
 
 const SAFE_TARGET_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/iu;
 const SAFE_HOST = /^[A-Za-z0-9._-]{1,253}$/u;

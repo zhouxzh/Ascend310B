@@ -15,10 +15,10 @@ for (const symptom of ['No module named aclruntime', 'import aclruntime', "No mo
 const config = normalizeConfig({
 	repoRoot: 'D:/Github/Ascend310',
 	defaultTarget: 'board-8t',
-	targets: [{ id: 'board-8t', host: 'board.local', user: 'HwHiAiUser', workdir: '/home/HwHiAiUser/Documents/Ascend310/workspaces' }]
+	targets: [{ id: 'board-8t', host: 'board.local', user: 'HwHiAiUser', workdir: '/home/HwHiAiUser/Ascend310B' }]
 });
 assert.equal(resolveTarget(config).id, 'board-8t');
-assert.throws(() => normalizeConfig({ targets: [{ id: 'bad id', host: 'board.local', user: 'HwHiAiUser', workdir: '/home/HwHiAiUser/Documents/Ascend310/workspaces' }] }));
+assert.throws(() => normalizeConfig({ targets: [{ id: 'bad id', host: 'board.local', user: 'HwHiAiUser', workdir: '/home/HwHiAiUser/Ascend310B' }] }));
 
 const probe = parseProbe(`===ASCEND310B_BEGIN:npu_smi===\n| 0  310B4 | Health: Alarm | Driver Version: 24.1 |\n===ASCEND310B_END:npu_smi===\n===ASCEND310B_BEGIN:cann_version===\nVersion=8.0.RC3\n===ASCEND310B_END:cann_version===\n===ASCEND310B_BEGIN:python_acl===\n/usr/bin/python\n/usr/lib/python3.9/site-packages/acl/__init__.py\n===ASCEND310B_END:python_acl===`);
 assert.equal(probe.board.soc, 'Ascend310B4');

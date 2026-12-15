@@ -12,7 +12,7 @@
       "host": "orangepiaipro.local",
       "port": 22,
       "user": "HwHiAiUser",
-      "workdir": "/home/HwHiAiUser/Documents/Ascend310/workspaces"
+      "workdir": "/home/HwHiAiUser/Ascend310B"
     }
   ]
 }

@@ -51,7 +51,7 @@ export const EXECUTABLE_TARGET_MAX_AGE_MS = 15 * 60 * 1000;
 export const INVENTORY_HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Fixed workspace inherited by discovered SSH targets for controlled operations. */
-export const DISCOVERED_TARGET_WORKDIR = '/home/HwHiAiUser/Documents/Ascend310/workspaces';
+export const DISCOVERED_TARGET_WORKDIR = '/home/HwHiAiUser/Ascend310B';
 
 /** A synchronous inventory transaction cannot legitimately hold the lock this long. */
 const STALE_LOCK_MS = 30 * 1000;

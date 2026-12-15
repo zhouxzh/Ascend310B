@@ -64,7 +64,7 @@ dmesg 中相关设备错误（按权限）
 /var/log 下相关 CANN 日志（按权限）
 ```
 
-通过 `ascend_board_run` 运行最小复现程序，必须显式 `allowStateChange: true`。target 的 `workdir` 必须为 `/home/HwHiAiUser/Documents/Ascend310/workspaces`；`cwd` 只限该工作区、受控的 `deployments/` 发布树或 `/tmp/ascend310b-debug/`，不得使用任意 home、`Documents` 或普通 `/tmp`。
+通过 `ascend_board_run` 运行最小复现程序，必须显式 `allowStateChange: true`。target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
 ## 停止条件
 

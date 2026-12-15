@@ -9,7 +9,7 @@ description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检
 
 只适用于 Ascend 310B1 / 310B4。探测到其他 SoC 时停止，不要套用 310B 的结论。
 
-## 1. 两类资产合同
+## 源码和模型来源
 
 | 资产 | 发布测试允许的来源 | 发布测试禁止的做法 |
 | --- | --- | --- |
@@ -27,62 +27,34 @@ model_repo    = <owner>/<model>
 model_revision= <commit SHA，不是可变的 main>
 ```
 
-## 2. 板端前置门
+## 板端准备
 
 先运行 `ascend_probe`，记录 SoC、档位、CANN、驱动、Python、统一 `ascend` 环境、`acl`、`atc` 和存储空间。然后确认：
 
 - 板端能访问 GitHub；不能访问时，明确把测试标为 `blocked`，不能改用本地副本冒充公开下载。
 - 板端能访问 `https://hf-mirror.com`；不能访问时，记录网络失败，不要悄悄切到作者私有缓存。
-- target 必须配置 `workdir: /home/HwHiAiUser/Documents/Ascend310/workspaces`；不得回退到 `$HOME`。
-- 源码、转换和测试输出放在 `/home/HwHiAiUser/Documents/Ascend310/workspaces/<case>/<task-id>/`；模型只放在 `/home/HwHiAiUser/Documents/Ascend310/assets/<case>/models/`。服务发布目录仅使用 `/home/HwHiAiUser/Documents/Ascend310/deployments/<case>/<tier>/<release-id>/`。
-- 不得把模型写进仓库的 `src/`、`samples/` 跟踪文件或 Git 索引，也不得使用任意 home、广义 `Documents`、`archives` 或普通 `/tmp`。
-- 代码和模型的目标路径分开，例如：
+- target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
-```text
-/home/HwHiAiUser/Documents/Ascend310/workspaces/caseN/<task-id>/src/
-/home/HwHiAiUser/Documents/Ascend310/assets/caseN/models/<model-id>/
-/home/HwHiAiUser/Documents/Ascend310/workspaces/caseN/<task-id>/reports/
-```
+## 案例目录和下载入口
 
-## 3. 从 GitHub 获取程序
+ChatGPT 与 DSH 使用相同的案例目录。开发板保留 GitHub 仓库结构，首次用 `git clone <教材公开仓库地址> ~/Ascend310B` 获取源码。已有仓库先检查远端、工作树和运行中的服务，日常更新用 `git pull --ff-only`。发布复现核对公开的完整提交。无需另外建发布目录、复制源码或设置 `RELEASE_ROOT`。
 
-在板端执行，不要求本地控制器先有源码：
+操作从进入案例开始。先激活 `ascend`，设置 `PYTHONNOUSERSITE=1` 并加载 CANN。以下以 Case1 为例，先核对当前提交中的脚本及其 `--help`。缺少入口或参数时标明差异，开发任务中补齐入口，教程和验收只使用已实现的命令。按需下载数据集。
 
 ```bash
-export CASE_REPO='https://github.com/<owner>/Ascend310.git'
-export CASE_COMMIT='<完整 commit SHA>'
-export CASE_ROOT="/home/HwHiAiUser/Documents/Ascend310/workspaces/caseN/<task-id>"
-mkdir -p "$CASE_ROOT"
-if [ ! -d "$CASE_ROOT/src/.git" ]; then
-  git clone "$CASE_REPO" "$CASE_ROOT/src"
-fi
-git -C "$CASE_ROOT/src" fetch --all --prune
-git -C "$CASE_ROOT/src" checkout --detach "$CASE_COMMIT"
-test "$(git -C "$CASE_ROOT/src" rev-parse HEAD)" = "$CASE_COMMIT"
-git -C "$CASE_ROOT/src" status --short
+cd ~/Ascend310B/samples/case1
+python scripts/download_models.py
+python scripts/download_models.py --check
+python scripts/download_datasets.py
 ```
 
-要求：
+- Case1 至 Case9 各自在 `scripts/` 提供入口。脚本按自身位置确定案例根目录，不要求读者传 `--case`、`--output` 或调用上级脚本。公共下载、校验和设备识别逻辑可复用 `samples/common/`。程序从同一目录读取资源。
+- 模型下载器无参数时识别板端算力，仅下载运行必需文件。识别失败时明确指定 `--tier 8T` 或 `--tier 20T`，禁止猜测。开发电脑用 `--all` 获取本案例全部可用模型。统一参数包括 `--onnx`、`--list`、`--missing-only` 和离线 `--check`。
+- ONNX 放入 `models/onnx/`，OM 放入 `models/om/8T/` 和 `models/om/20T/`。原始权重、分词器和配置按需放入 `models/checkpoints/`、`models/tokenizer/`、`models/configs/`。多组件模型在格式或算力目录下按系列分组。导出与转换沿用相同路径。
+- 测试数据放入当前案例的 `datasets/`，报告放入 `reports/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
+- 优先通过 HF Mirror 下载清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的固定版本。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
 
-- 记录 clone URL、完整 commit、分支/标签来源和 `git status --short`。
-- 发布验证使用 `--detach` 的固定 commit；不要用“作者电脑上当前目录”作为源码证据。
-- 需要 GitHub token 时使用 SSH key 或凭据助手，不要把 token 拼进 URL 或日志；私有仓库不能作为公开复现来源。
-- 源码测试命令在该固定 checkout 内执行。任何本地补丁必须先提交到公开仓库，不能只在控制器工作区存在。
-
-## 4. 从 Hugging Face 获取模型
-
-优先使用板端 Hugging Face 客户端和镜像：
-
-```bash
-export HF_ENDPOINT='https://hf-mirror.com'
-export MODEL_REPO='<owner>/<model>'
-export MODEL_REVISION='<完整 revision SHA>'
-export MODEL_DIR="/home/HwHiAiUser/Documents/Ascend310/assets/caseN/models/<model-id>"
-mkdir -p "$MODEL_DIR"
-hf download "$MODEL_REPO" \
-  --revision "$MODEL_REVISION" \
-  --local-dir "$MODEL_DIR"
-```
+发布验收先用 `git rev-parse HEAD` 和 `git status --short` 核对完整 commit 与工作树，记录远端和固定 revision。禁止在有未保存修改或服务正在使用时切换提交。先激活 conda 环境 `ascend`、设置 `PYTHONNOUSERSITE=1` 并加载 CANN。
 
 如果案例使用单个文件，也可以用插件的板端下载工具：先 `ascend_model_download` 的 `dryRun: true`，再以 `source: "hf"`、固定 `repoId`、`filename`、`revision` 和预期 `sha256` 执行。核对来源记录的字节数和 SHA-256。工具输出中的 `integrity` 必须为 `verified`，否则不能进入 ATC/ACL。
 
@@ -101,7 +73,7 @@ rsync -a ./models/ HwHiAiUser@board:...
 # 从作者本地缓存复制模型后直接运行
 ```
 
-## 5. 测试和证据顺序
+## 测试和证据顺序
 
 按以下顺序执行，前一层失败不要用后一层结果覆盖：
 
@@ -130,7 +102,7 @@ raw_report:
 
 可复制模板见 [references/case-release-manifest.json](references/case-release-manifest.json)；发布前把模板中的 commit、revision、文件大小、哈希和许可证替换为本次实测值。
 
-## 6. 离线例外
+## 离线例外
 
 只有在用户明确要求离线包、且网络不可用时，才允许使用离线资产；必须满足：
 
@@ -139,7 +111,7 @@ raw_report:
 - 报告标记 `offline-bundle`，不能声称“从公开 HF 下载成功”；
 - 不能把离线包当成发布后的默认安装路径，也不能把本地模型清单写成公开可复现证据。
 
-## 7. 停止条件
+## 停止条件
 
 出现以下任一情况，停止测试并把结果标为 `blocked` 或 `untested`：
 
@@ -147,11 +119,11 @@ raw_report:
 - 模型 revision 是 `main` 或未记录；
 - 命令依赖作者电脑上的模型路径、私有缓存或未提交补丁；
 - 板端下载失败后用本地复制绕过，却没有改变证据标签；
-- 模型文件进入 Git、源码工作树不干净，或测试命令引用了 `../../models` 之外的本地绝对路径；
+- 模型文件进入 Git、源码工作树不干净，或测试命令引用了 当前案例 `models/` 之外的本地绝对路径；
 - 没有重新校验模型哈希就进入 ATC/ACL；
 - 只验证 HTTP 200，没有真实模型加载或任务证据。
 
-## 8. 汇报模板
+## 汇报模板
 
 ```text
 已从 <GitHub URL> 的 commit <SHA> 在板端重建源码。

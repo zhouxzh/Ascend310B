@@ -1057,9 +1057,7 @@ function sampleIndexFor(config, argument) {
 	}
 }
 
-const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Documents/Ascend310/workspaces';
-const REMOTE_DEPLOYMENT_ROOT = '/home/HwHiAiUser/Documents/Ascend310/deployments';
-const REMOTE_ASSET_ROOT = '/home/HwHiAiUser/Documents/Ascend310/assets';
+const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Ascend310B';
 const REMOTE_DEBUG_TMP_ROOT = '/tmp/ascend310b-debug';
 
 /** Check whether a POSIX path is inside an allowed remote root. */
@@ -1081,7 +1079,7 @@ function configuredWorkspace(target) {
 	return workdir;
 }
 
-/** Resolve a task cwd to the configured workspace, a release, or fixed debug temporary root. */
+/** Resolve a task cwd to the configured repository or fixed debug temporary root. */
 function resolveTaskCwd(target, requested, { requireWorkspace = true } = {}) {
 	if (target?.transport === 'local') throw new Error('板端任务不允许 local target。');
 	const configured = typeof target?.workdir === 'string' ? target.workdir.trim().replace(/\/+$/u, '') : '';
@@ -1097,9 +1095,9 @@ function resolveTaskCwd(target, requested, { requireWorkspace = true } = {}) {
 	if (!candidate.startsWith('/') || candidate.split('/').includes('..')) {
 		throw new Error('任务 cwd 必须是开发板上的绝对 POSIX 路径，且不能包含 ..。');
 	}
-	const allowedRoots = [workspace, REMOTE_DEPLOYMENT_ROOT, REMOTE_DEBUG_TMP_ROOT].filter(Boolean);
+	const allowedRoots = [workspace, REMOTE_DEBUG_TMP_ROOT].filter(Boolean);
 	if (!allowedRoots.some((root) => isRemotePathInside(root, candidate))) {
-		throw new Error(`任务 cwd 必须位于 ${workspace ?? REMOTE_DEBUG_TMP_ROOT}、${REMOTE_DEPLOYMENT_ROOT} 或 ${REMOTE_DEBUG_TMP_ROOT} 下。`);
+		throw new Error(`任务 cwd 必须位于 ${workspace ?? REMOTE_DEBUG_TMP_ROOT} 或 ${REMOTE_DEBUG_TMP_ROOT} 下。`);
 	}
 	return candidate;
 }
@@ -1112,13 +1110,17 @@ function remotePath(cwd, value) {
 	return candidate.startsWith('/') ? candidate : `${cwd.replace(/\/+$/, '')}/${candidate}`;
 }
 
-/** Restrict downloads to the workspace, controlled assets, or plugin temporary evidence. */
+/** Download only into the selected sample's resource directories. */
 function resolveDownloadDestination(target, cwd, value) {
 	const workspace = configuredWorkspace(target);
-	const destination = remotePath(cwd, value).replace(/\/+$/, '');
-	const allowedRoots = [workspace, REMOTE_ASSET_ROOT, REMOTE_DEBUG_TMP_ROOT];
-	if (!allowedRoots.some((root) => isRemotePathInside(root, destination))) {
-		throw new Error(`下载目标必须位于 ${workspace}、${REMOTE_ASSET_ROOT} 或 ${REMOTE_DEBUG_TMP_ROOT} 下。`);
+	const destination = remotePath(cwd, value);
+	const samples = workspace + '/samples/';
+	const [sample, folder, ...file] = destination.slice(samples.length).split('/');
+	const current = cwd.startsWith(samples) ? cwd.slice(samples.length).split('/')[0] : null;
+	if (!destination.startsWith(samples) || !/^(?:case[1-9]|chapter[1-9][0-9]*)$/u.test(sample) ||
+		(current && current !== sample) || !['models', 'datasets'].includes(folder) ||
+		!file.length || file.some(part => !part || part === '.' || /[\\\x00-\x1f]/u.test(part))) {
+		throw new Error('下载目标必须是当前样例下 models/ 或 datasets/ 内的文件。');
 	}
 	return destination;
 }
@@ -1224,6 +1226,7 @@ function downloadCommand(url, destination, expectedSha256 = null) {
 	const quotedDestination = shellQuote(destination);
 	const quotedUrl = shellQuote(url);
 	const lines = [
+		`test "$(realpath -m -- ${quotedDestination})" = ${quotedDestination}`,
 		`mkdir -p ${quotedDirectory}`,
 		`ASC_DOWNLOAD_PART=${quotedDestination}.part.$$`,
 		`trap 'rm -f "$ASC_DOWNLOAD_PART"' EXIT`,
@@ -1235,7 +1238,7 @@ function downloadCommand(url, destination, expectedSha256 = null) {
 			`[ "$ASC_DOWNLOAD_HASH" = ${shellQuote(expectedSha256.toLowerCase())} ]`
 		);
 	}
-	lines.push(`mv -f "$ASC_DOWNLOAD_PART" ${quotedDestination}`, 'trap - EXIT');
+	lines.push(`mv -fT "$ASC_DOWNLOAD_PART" ${quotedDestination}`, 'trap - EXIT');
 	return lines.join(' && ');
 }
 
@@ -1271,8 +1274,6 @@ function prepareTaskCommand(command, environment) {
 function prepareSandboxedCommand(command, cwd) {
 	const roots = [
 		REMOTE_WORKSPACE_ROOT,
-		REMOTE_DEPLOYMENT_ROOT,
-		REMOTE_ASSET_ROOT,
 		REMOTE_DEBUG_TMP_ROOT
 	];
 	const rootSetup = roots.map((root) => `mkdir -p ${shellQuote(root)}`).join('; ');
@@ -3048,13 +3049,13 @@ export function apply(ctx, config) {
 				'`ascend_board_exec`, this tool changes files and may execute build/test code. It requires ' +
 				'`allowStateChange:true`; `sudo`, recursive deletion and board reset/upgrade commands require separate ' +
 				'explicit switches. Use `dryRun:true` first. Unprivileged commands run in a bubblewrap sandbox with a ' +
-				'read-only root and only controlled workspace/deployment/asset/debug roots writable. allowPrivileged=true ' +
+				'read-only root and only controlled repository and debug roots writable. allowPrivileged=true ' +
 				'or allowUnsandboxed=true explicitly leaves the sandbox for system administration or NPU tasks incompatible ' +
 				'with user namespaces. The tool returns exit code, duration, stdout and stderr.',
 			parameters: {
 				target: { type: 'string', description: 'Configured SSH target id or `user@host`; `local` is refused.' },
 				command: { type: 'string', required: true, description: 'Shell command to run, for example `python sample.py` or `bash run.sh`.' },
-				cwd: { type: 'string', description: 'Absolute board working directory. Defaults to configured workdir; only its workspace subtree, controlled deployments, and /tmp/ascend310b-debug are accepted.' },
+				cwd: { type: 'string', description: 'Absolute board working directory. Defaults to configured workdir; only the repository and /tmp/ascend310b-debug are accepted.' },
 				timeoutMs: { type: 'integer', description: 'Execution timeout in milliseconds. Defaults to 120000.' },
 				allowStateChange: {
 					type: 'boolean',
@@ -3230,7 +3231,7 @@ export function apply(ctx, config) {
 				'Hugging Face downloads use `https://hf-mirror.com` instead of huggingface.co. GitHub URLs are rewritten ' +
 				'through a web proxy (default `https://gh-proxy.com/`). Set `allowStateChange:true`; use `dryRun:true` to ' +
 				'inspect the resolved URL and command without writing. The destination must be a file path under the configured ' +
-				'workspace, controlled assets directory, or /tmp/ascend310b-debug.',
+				'repository at samples/caseN/models/ or samples/caseN/datasets/.',
 			parameters: {
 				target: { type: 'string', description: 'Configured SSH target id or `user@host`; `local` is refused.' },
 				source: {
@@ -4325,8 +4326,6 @@ export const internals = {
 	resolveTaskCwd,
 	resolveDownloadDestination,
 	REMOTE_WORKSPACE_ROOT,
-	REMOTE_DEPLOYMENT_ROOT,
-	REMOTE_ASSET_ROOT,
 	REMOTE_DEBUG_TMP_ROOT,
 	require
 };

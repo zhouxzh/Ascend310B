@@ -46,7 +46,7 @@ Hugging Face 原始站不直接作为默认下载入口；GitHub 原始站不直
 - 文件准备：`mkdir`、`cp`、`mv`、`chmod`、`tar`、`unzip`；
 - 性能：`msprof`、案例自带 benchmark 脚本。
 
-这些命令可以在 `cwd` 指定的受控目录运行，并返回退出码、耗时、stdout、stderr。每个 target 必须配置 `workdir: /home/HwHiAiUser/Documents/Ascend310/workspaces`，运行前应先用 `dryRun:true` 检查命令。
+这些命令可以在 `cwd` 指定的受控目录运行，并返回退出码、耗时、stdout、stderr。每个 target 必须配置 `workdir: /home/HwHiAiUser/Ascend310B`，运行前应先用 `dryRun:true` 检查命令。
 
 `ascend_board_run` 默认激活统一案例环境 `ascend`，并设置
 `PYTHONNOUSERSITE=1`；环境不存在时任务直接失败，不静默回退 `base`。
@@ -93,8 +93,8 @@ apt-get install -y --no-install-recommends <validated-packages>
 
 ## 7. 证据与安全
 
-- 下载目标必须是工作区文件、`/home/HwHiAiUser/Documents/Ascend310/assets/` 文件或 `/tmp/ascend310b-debug/` 文件，不能通过 `..` 跳出受控根目录。
-- 执行 cwd 必须在目标板工作区、`/home/HwHiAiUser/Documents/Ascend310/deployments/` 发布树或 `/tmp/ascend310b-debug/` 下；任意 home、广义 `Documents` 与普通 `/tmp` 一律拒绝。
+- 下载目标限当前样例的 `models/` 和 `datasets/` 下的文件。
+- target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
 - 每次任务记录目标、cwd、命令、退出码、耗时和输出。
 - 截图记录 URL、viewport、字节数、耗时和浏览器。
 - 任务失败不能用只读探测结果替代；只读检查通过也不能证明任务执行成功。

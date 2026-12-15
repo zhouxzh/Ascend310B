@@ -45,8 +45,8 @@ try {
 		assert.equal(internals.resolveTaskCwd(target), internals.REMOTE_WORKSPACE_ROOT);
 	});
 	for (const allowed of [
-		'/home/HwHiAiUser/Documents/Ascend310/workspaces/case4/debug-1',
-		'/home/HwHiAiUser/Documents/Ascend310/deployments/case4/8t/release-a',
+		'/home/HwHiAiUser/Ascend310B/samples/case4/reports/debug-1',
+		'/home/HwHiAiUser/Ascend310B/samples/case4',
 		'/tmp/ascend310b-debug/peripherals'
 	]) {
 		check(`allows task cwd ${allowed}`, () => assert.equal(internals.resolveTaskCwd(target, allowed), allowed));
@@ -80,8 +80,6 @@ try {
 	});
 	for (const root of [
 		internals.REMOTE_WORKSPACE_ROOT,
-		internals.REMOTE_DEPLOYMENT_ROOT,
-		internals.REMOTE_ASSET_ROOT,
 		internals.REMOTE_DEBUG_TMP_ROOT
 	]) {
 		check(`sandbox exposes controlled root ${root}`, () => assert.ok(sandbox.includes(root)));
@@ -114,9 +112,9 @@ try {
 	}
 
 	for (const allowed of [
-		'/home/HwHiAiUser/Documents/Ascend310/workspaces/case4/run/model.onnx',
-		'/home/HwHiAiUser/Documents/Ascend310/assets/case4/models/model.onnx',
-		'/tmp/ascend310b-debug/downloads/model.onnx'
+		'/home/HwHiAiUser/Ascend310B/samples/case4/models/onnx/model.onnx',
+		'/home/HwHiAiUser/Ascend310B/samples/case4/models/om/8T/model.om',
+		'/home/HwHiAiUser/Ascend310B/samples/case4/datasets/images.txt'
 	]) {
 		check(`allows download destination ${allowed}`, () => {
 			assert.equal(internals.resolveDownloadDestination(target, internals.REMOTE_WORKSPACE_ROOT, allowed), allowed);
@@ -124,11 +122,19 @@ try {
 	}
 	check('resolves a relative download beneath the configured workspace', () => {
 		assert.equal(
-			internals.resolveDownloadDestination(target, internals.REMOTE_WORKSPACE_ROOT, 'case4/run/model.onnx'),
-			'/home/HwHiAiUser/Documents/Ascend310/workspaces/case4/run/model.onnx'
+			internals.resolveDownloadDestination(target, internals.REMOTE_WORKSPACE_ROOT, 'samples/case4/models/onnx/model.onnx'),
+			'/home/HwHiAiUser/Ascend310B/samples/case4/models/onnx/model.onnx'
 		);
 	});
+	const caseRoot = internals.REMOTE_WORKSPACE_ROOT + '/samples/case1';
+	check('case-local model', () => assert.equal(internals.resolveDownloadDestination(target, caseRoot, 'models/onnx/a.onnx'), caseRoot + '/models/onnx/a.onnx'));
+	mustReject('cross-case write', () => internals.resolveDownloadDestination(target, caseRoot, '/home/HwHiAiUser/Ascend310B/samples/case2/models/a.om'));
 	for (const blocked of [
+		'/home/HwHiAiUser/Ascend310B/samples/case1/scripts/a.om',
+		'/home/HwHiAiUser/Ascend310B/samples/case1/models/../scripts/a.om',
+		'/home/HwHiAiUser/Ascend310B/samples/case1/models/',
+		'/home/HwHiAiUser/Ascend310B/model.onnx',
+		'/tmp/ascend310b-debug/downloads/model.onnx',
 		'/home/HwHiAiUser/.ssh/authorized_keys',
 		'/home/HwHiAiUser/Documents/model.onnx',
 		'/home/HwHiAiUser/Documents/Ascend310/deployments/case4/model.onnx',
@@ -149,5 +155,5 @@ if (failures.length > 0) {
 	process.exit(1);
 }
 console.log('task-path tests passed');
-console.log('  workdir : required /home/HwHiAiUser/Documents/Ascend310/workspaces');
-console.log('  roots   : workspace, deployments for task cwd, assets for downloads, fixed debug tmp');
+console.log('  workdir : required /home/HwHiAiUser/Ascend310B');
+console.log('  roots   : repository, sample resources, fixed debug tmp');

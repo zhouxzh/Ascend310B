@@ -9,6 +9,8 @@ description: 昇腾310B专用。对 310B1/310B4 进行只读环境探测、离�
 
 这个工作流仅覆盖 **Ascend 310B1 / Ascend 310B4**，并且只从目标开发板实际读取的事实中得出结论。
 
+target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
+
 ## 调用顺序
 
 `ascend_check` 省略 `case` 检查核心依赖，指定 `case1` 至 `case9` 检查对应案例，`all` 检查全部登记包。离线记录不足时标为 `incomplete`，禁止为补证自动连接开发板。

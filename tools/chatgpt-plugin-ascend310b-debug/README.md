@@ -35,7 +35,7 @@
 复制 [config.example.json](config.example.json) 到 `C:\Users\\<用户名>\\.ascend310b-debug\\config.json`，填写真实主机名和 SSH key 对应的 target。配置文件不能提交，也不能写入密码、token 或私钥。插件只接受 `HwHiAiUser`，且 target 的 `workdir` 必须严格是：
 
 ```text
-/home/HwHiAiUser/Documents/Ascend310/workspaces
+/home/HwHiAiUser/Ascend310B
 ```
 
 Windows PowerShell 示例：

@@ -414,51 +414,28 @@ python palmprint_benchmark.py evaluate --model compnet_tongji_600 \
 Run each eligible CompNet variant independently. Keep the resulting
 `reports/runs/` files on the board as evidence; they remain ignored by Git.
 
-## Board workspace and deployment layout
+## Board repository and case layout
 
-Every Ascend 310B board uses one project root under the logged-in user's
-`Documents` directory. Do not create case, model, report, debug, download, or
-service directories directly below `/home/HwHiAiUser`.
-
-```text
-/home/HwHiAiUser/Documents/Ascend310/
-├── deployments/
-│   └── caseN/<tier>/<release-id>/
-├── workspaces/
-│   └── caseN/<task-id>/
-├── assets/
-│   └── caseN/{models,datasets}/
-└── archives/
-    └── caseN/<release-id-or-date>/
-```
-
-- `deployments/` contains only startable, versioned service releases. Start a
-  service from its exact `<release-id>` directory, not from a workspace or the
-  user's home directory.
-- `workspaces/` is the only persistent location for DSH task output, temporary
-  conversion work, test checkouts, and short-lived diagnostics. Use a
-  case/task-specific child directory; do not put loose output at its root.
-- `assets/` contains externally obtained, hash-verified models and datasets.
-  Do not mix it with source, templates, captures, or reports.
-- `archives/` is an operator-managed rollback area. Move a verified legacy
-  directory here before deletion; never delete a legacy case directory until
-  its service, assets, and retention need have been reviewed.
-- `/tmp/ascend310b-debug/` is reserved for plugin peripheral evidence. It is
-  not a deployment, model, template, report, or durable asset directory.
-- `8t`, `20t`, and any other observed tier each have separate deployment,
-  asset, template, calibration, report, performance, and task-quality evidence
-  sets. A visible-light camera and an infrared camera are separate input
-  contracts even when their nodes have the same `/dev/videoN` name.
-- Before creating a directory, downloading an asset, synchronizing a release,
-  or running a write-capable board task, resolve its absolute path and confirm
-  that it is below one of the roots above. Never use `$HOME`, `~`, a broad
-  `Documents` path, globbed paths, or an unverified computed path as a write or
-  delete target.
-- DSH target configuration must set `workdir` to
-  `/home/HwHiAiUser/Documents/Ascend310/workspaces`. The debug plugin must
-  reject task paths outside this workspace, the controlled deployment/assets
-  roots, or its fixed `/tmp` evidence root; it must not silently fall back to
-  the board home directory.
+- Clone the GitHub repository directly into `~/Ascend310B`. Keep the same
+  tree locally and on both boards. Configure plugin workdir as
+  `/home/HwHiAiUser/Ascend310B`. Resolve paths before writing. Only the
+  repository and the fixed peripheral evidence path `/tmp/ascend310b-debug/`
+  are allowed task roots. Never fall back to the home directory.
+- Start in `~/Ascend310B/samples/caseN/`. Each case exposes
+  `python scripts/download_models.py` and, for datasets,
+  `python scripts/download_datasets.py`. Locate the case from the script file.
+  Require neither --case nor --output. Share helpers under samples/common/.
+  Verify existing entry points and flags before documenting or running them.
+- Detect the board tier for runtime downloads. Support --tier 8T/20T,
+  --onnx, --all, --list, --missing-only and offline --check. On the controller
+  use --all for the complete case. Pin HF revisions and verify size and SHA-256.
+- Download, export, convert and load within the same case. Use models/onnx/,
+  models/om/8T/, models/om/20T/, models/checkpoints/, models/tokenizer/,
+  models/configs/ and models/manifest.json. Use datasets/, reports/ and outputs/
+  for their respective purposes. Track manifests and ignore binary assets.
+  Keep tiers, sensor types and test runs distinct in the evidence.
+- Inspect services and preserve previous assets and reports before migration.
+  Never remove a legacy deployment automatically.
 
 ## Unified Python environment
 
@@ -501,10 +478,9 @@ ABI: cpython-39-aarch64-linux-gnu
 - Classify results by NPU model and compute tier, not by board name or IP.
   `Ascend310B4 / 8T`, `Ascend310B1 / 20T`, and every other observed 310B
   combination are separate evidence sets and must never be merged or ranked.
-- Deploy only to `/home/HwHiAiUser/Documents/Ascend310/deployments/caseN/<tier>/<release-id>/`.
-  Inspect an existing deployment, its listening service PID, its model/assets,
-  and its rollback directory before synchronizing. Do not move a running
-  service or broad-copy a home directory.
+- Run services directly from the case directory. Before updating a checkout,
+  inspect the origin, worktree, service PID and assets. Use fast-forward only
+  for routine updates and never switch a live checkout underneath a service.
 - A reproducible deployment obtains source from a public GitHub fixed commit
   and models from a fixed Hugging Face revision. A local uncommitted checkout
   may be used only as an explicitly labelled offline/debug bundle; it is not
@@ -517,26 +493,18 @@ ABI: cpython-39-aarch64-linux-gnu
   npm test
   npm run build
   cd ..
-  bash scripts/deploy_ascend8t.sh --dry-run
-  bash scripts/deploy_ascend8t.sh --apply
   ```
 
-- The deploy script uses `rsync` without `--delete`. It preserves model,
-  dataset, template, and run-report assets unless an explicit inclusion option
-  is supplied. Never use a broad remote path, recursive delete, or a computed
-  deletion target without verifying its absolute path first.
 - On the board, activate CANN and conda in the same shell that launches a
-  release. Use the exact tier and release directory; do not substitute a home
-  directory, a workspace, or a legacy case path:
+  service. Verify the current case directory and tier.
 
   ```bash
   source /usr/local/miniconda3/etc/profile.d/conda.sh
   conda activate ascend
   export PYTHONNOUSERSITE=1
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
-  export RELEASE_ROOT=/home/HwHiAiUser/Documents/Ascend310/deployments/case4/<tier>/<release-id>
-  cd "$RELEASE_ROOT"
-  export PALMPRINT_ROOT="$RELEASE_ROOT"
+  cd /home/HwHiAiUser/Ascend310B/samples/case4
+  export PALMPRINT_ROOT="$PWD"
   python -c "import cv2, acl; print(cv2.__version__); print(acl.__file__)"
   python -m palmprint_workbench.tools.verify_assets --strict
   python -m palmprint_workbench.api --host 0.0.0.0 --port 7860

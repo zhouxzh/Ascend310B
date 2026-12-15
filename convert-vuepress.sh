@@ -66,8 +66,8 @@ convert_markdown() {
         -f "$PANDOC_FROM" \
         "$input" \
         --top-level-division=chapter \
-        --lua-filter=local-md-links.lua \
         --lua-filter=textbook-captions.lua \
+        --lua-filter=local-md-links.lua \
         "${filter_args[@]}" \
         --syntax-highlighting=idiomatic \
         -t latex \

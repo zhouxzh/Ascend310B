@@ -15,8 +15,8 @@ Gradio 页面：标注图 + 分类结果 + 后端状态
 | 组件 | 文件 | 职责 |
 | --- | --- | --- |
 | Web 入口 | `app.py` | 接收图像、调用感知、渲染结果 |
-| 车道线检测 | `lane_detector.py` | 灰度、模糊、Canny、ROI、Hough、拟合和叠加 |
-| 场景分类 | `scene_classifier.py` | ResNet18 预处理、NPU/CPU 推理和 Softmax |
+| 车道线检测 | `vision/lane_detector.py` | 灰度、模糊、Canny、ROI、Hough、拟合和叠加 |
+| 场景分类 | `vision/scene_classifier.py` | ResNet18 预处理、NPU/CPU 推理和 Softmax |
 | 配置 | `config.py` | 模型、数据、类别、阈值和 NPU device id |
 | 模型准备 | `prepare_models.py` | 保存 PTH、导出 ONNX、调用 ATC |
 | 安装 | `setup.sh` | 安装系统/Python 依赖并准备模型 |

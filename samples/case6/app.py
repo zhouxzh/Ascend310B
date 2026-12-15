@@ -23,8 +23,8 @@ from config import (
     PTH_MODEL_PATH,
     SCENE_CLASSES,
 )
-from lane_detector import LaneDetector
-from scene_classifier import SceneClassifier
+from vision.lane_detector import LaneDetector
+from vision.scene_classifier import SceneClassifier
 
 # ---------------------------------------------------------------------------
 # Lazy-initialized globals

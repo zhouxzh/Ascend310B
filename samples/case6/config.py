@@ -4,6 +4,12 @@ Case 6: Smart Car Perception — configuration constants.
 
 import os
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.case_assets import om_dir
+
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -20,9 +26,9 @@ NUM_SCENES = len(SCENE_CLASSES)
 
 # ResNet18 scene classifier
 IMAGE_SIZE = 224
-ONNX_MODEL_PATH = os.path.join(MODEL_DIR, "resnet18_scene.onnx")
-OM_MODEL_PATH = os.path.join(MODEL_DIR, "resnet18_scene.om")
-PTH_MODEL_PATH = os.path.join(MODEL_DIR, "resnet18_scene.pth")
+ONNX_MODEL_PATH = os.path.join(MODEL_DIR, "onnx", "resnet18_scene.onnx")
+OM_MODEL_PATH = os.path.join(om_dir(BASE_DIR), "resnet18_scene.om")
+PTH_MODEL_PATH = os.path.join(MODEL_DIR, "checkpoints", "resnet18_scene.pth")
 
 # ImageNet normalization
 IMAGENET_MEAN = [0.485, 0.456, 0.406]

@@ -34,25 +34,30 @@ ResNet18 将图像特征变为五类场景的分数。类别顺序由代码定�
 
 ## 在开发板上完成第一次道路感知 {#src-experiment-case6-h22}
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case6`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case6)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 6 --tier "$TIER" --output models
-python ../download_case_models.py --case 6 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case6 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case6)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-下载成功后可直接使用 `models/resnet18_scene.om`。手动转换和重新训练时另用目录，避免覆盖已校验的模型。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+
+下载成功后可直接使用 `models/om/<算力>/resnet18_scene.om`。手动转换和重新训练时另用目录，避免覆盖已校验的模型。
 
 ### 准备项目和板端环境 {#src-experiment-case6-h7}
 
-使用课程提供的版本化 Case6 发布目录。以下命令会提示输入实际部署目录。请在同一个板端终端完成准备和启动。开发板需已安装 CANN、具备课程的 `ascend` 环境，并能获取 Python 依赖和 torchvision 的 ImageNet 权重。
+继续使用同一个板端终端，确认以下两个文件存在。
 
 ```bash
-read -r -p '粘贴课程提供的 Case6 发布目录：' CASE6_RELEASE
-cd "$CASE6_RELEASE" &&
+cd ~/Ascend310B/samples/case6 &&
 test -f setup.sh && test -f app.py
 ```
 
@@ -69,7 +74,7 @@ python -c "import acl; print(acl.__file__)"
 npu-smi info
 ```
 
-确认当前处于 `ascend`、课程环境的 Python 为 3.9.25，且 ATC 和 ACL 检查有输出。按课程板卡标签与查看到的 SoC 选择下列一条命令。使用本板的发布目录，避免复用另一档板卡的 OM。
+确认当前处于 `ascend`、课程环境的 Python 为 3.9.25，且 ATC 和 ACL 检查有输出。按课程板卡标签与查看到的 SoC 选择下列一条命令。用 `cat models/.active-tier` 确认下载的算力与本板一致。
 
 ```bash
 # 8T / Ascend310B4
@@ -79,9 +84,11 @@ bash setup.sh --soc-version Ascend310B4
 bash setup.sh --soc-version Ascend310B1
 ```
 
-脚本会安装依赖，并在模型缺失时生成 ONNX 和对应 SoC 的 OM。首次生成时检查 ATC 日志中的目标 SoC 和成功消息。若脚本提示跳过已有 OM，先确认它属于当前发布目录和板卡。转换报错时先解决报错，再执行 `test -s models/resnet18_scene.om` 检查文件。
+脚本会安装依赖，并在模型缺失时生成 ONNX 和对应 SoC 的 OM。首次生成时检查 ATC 日志中的目标 SoC 和成功消息。若脚本提示跳过已有 OM，先确认它属于当前板卡。转换报错时先解决报错，再执行 `test -s "models/om/$(cat models/.active-tier)/resnet18_scene.om"` 检查文件。
 
 ### 启动并上传测试图 {#src-experiment-case6-h24}
+
+如果已经下载[智能小车练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case6)，直接选用其中的 `case6-lane-demo-input.png`，与下方链接是同一张合成道路图。
 
 1. 在同一终端运行 `python app.py`。从开发电脑打开 `http://<开发板IP>:7860`。在开发板本机浏览器查看时可用 `http://127.0.0.1:7860`。
 2. 在「道路感知」页签的「输入道路图像」上传[课堂测试图](./img6/case6-lane-demo-input.png)。这是一张只有两条清晰标线的合成图，用于检查处理流程。
@@ -130,7 +137,7 @@ python prepare_models.py --onnx-only
 python prepare_models.py --soc-version Ascend310B1
 ```
 
-导出的输入名为 `input`，形状为 `1,3,224,224`。转换完成后确认输出文件 `models/resnet18_scene.om`，再用前面的上传步骤确认真实后端。模型文件已经存在时，命令默认复用；需要重新生成时使用下面的操作。
+导出的输入名为 `input`，形状为 `1,3,224,224`。转换完成后确认输出文件 `models/om/<算力>/resnet18_scene.om`，再用前面的上传步骤确认真实后端。模型文件已经存在时，命令默认复用；需要重新生成时使用下面的操作。
 
 ### 用训练权重重建模型 {#src-experiment-case6-h27}
 

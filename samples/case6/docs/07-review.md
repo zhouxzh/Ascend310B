@@ -3,7 +3,7 @@
 ## 审查范围与方法
 
 本报告审查 `src/experiment/case6.md`、`samples/case6/README.md`、`app.py`、
-`lane_detector.py`、`scene_classifier.py`、`prepare_models.py`、`setup.sh` 和
+`vision/lane_detector.py`、`vision/scene_classifier.py`、`prepare_models.py`、`setup.sh` 和
 当前生成的 `latex/cases/case6.tex`。审查采用正文—代码—部署脚本—生成产物的
 静态交叉核对；没有在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU 测试。
 
@@ -29,8 +29,8 @@
 ### P1-1 输入颜色合同存在 RGB/BGR 双重转换风险
 
 **证据。** `samples/case6/app.py:55-74,184-186` 使用 `gr.Image(type="numpy")`，
-Gradio 默认提供 RGB 数组；`lane_detector.py` 按 BGR 解释输入，而
-`scene_classifier.py:235-242` 又执行 BGR 到 RGB 的转换。当前代码路径没有用
+Gradio 默认提供 RGB 数组；`vision/lane_detector.py` 按 BGR 解释输入，而
+`vision/scene_classifier.py:235-242` 又执行 BGR 到 RGB 的转换。当前代码路径没有用
 显式的颜色格式字段或测试固定这一约定。
 
 **影响。** 上传图像可能在车道线阈值和分类预处理前发生通道交换，导致颜色敏感
@@ -47,7 +47,7 @@ Gradio 默认提供 RGB 数组；`lane_detector.py` 按 BGR 解释输入，而
 ### P1-2 ROI 文档与实现几何不一致
 
 **证据。** 正文 `src/experiment/case6.md:106-133` 将 ROI 描述为道路梯形并在
-流程图中暗示只保留道路区域；`samples/case6/lane_detector.py:34-36,151-164`
+流程图中暗示只保留道路区域；`samples/case6/vision/lane_detector.py:34-36,151-164`
 实际建立的是从 `ROI_TOP` 到图像底部的全宽矩形蒙版，没有梯形顶点或左右边界。
 
 **影响。** 读者按章节调参时会认为算法利用了车道透视几何，实际却把天空、建筑
@@ -111,7 +111,7 @@ Ascend 310B4/8T 上记录 warmup、循环、重复、P50/P95、输入形状、CA
 
 ### P1-6 ACL 资源和张量合同未闭合
 
-**证据。** `samples/case6/scene_classifier.py:34-63,94-167` 的部分初始化异常
+**证据。** `samples/case6/vision/scene_classifier.py:34-63,94-167` 的部分初始化异常
 路径没有完整资源清理，`add_dataset_buffer` 返回值未检查，数据 buffer 没有明确
 销毁；`execute/classify`（约 `:269-279`）也未严格校验输入字节数、输出 shape、
 dtype，直接按 `float32` 解码。
@@ -141,7 +141,7 @@ dtype，直接按 `float32` 解码。
 
 ### P2-3 车道区域叠加不是半透明
 
-`lane_detector.py:122-145` 在已经混合的图像上直接 `fillPoly`，正文却称填充区域
+`vision/lane_detector.py:122-145` 在已经混合的图像上直接 `fillPoly`，正文却称填充区域
 为半透明。应使用单独 overlay 后 alpha blend，或把文案改为不透明填充。
 
 ### P2-4 PDF 将 Mermaid 当作代码输出

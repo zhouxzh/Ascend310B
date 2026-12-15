@@ -147,7 +147,11 @@ def main():
                         help="Explicit ATC target for the confirmed board")
     args = parser.parse_args()
 
-    os.makedirs(MODEL_DIR, exist_ok=True)
+    for path in (PTH_MODEL_PATH, ONNX_MODEL_PATH):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    soc = args.soc_version or (None if args.onnx_only else get_soc_version())
+    tier = {"Ascend310B4": "8T", "Ascend310B1": "20T"}.get(soc, soc)
+    om_path = os.path.join(MODEL_DIR, "om", tier, "resnet18_scene.om") if tier else OM_MODEL_PATH
 
     print("=" * 50)
     print("Case 6 — Model Preparation")
@@ -156,8 +160,8 @@ def main():
           f"{PTH_MODEL_PATH}")
     print(f"  ONNX : {'✓' if os.path.exists(ONNX_MODEL_PATH) else '✗'} "
           f"{ONNX_MODEL_PATH}")
-    print(f"  OM   : {'✓' if os.path.exists(OM_MODEL_PATH) else '✗'} "
-          f"{OM_MODEL_PATH}")
+    print(f"  OM   : {'✓' if os.path.exists(om_path) else '✗'} "
+          f"{om_path}")
     print("-" * 50)
 
     # --- .pth baseline ---
@@ -182,14 +186,14 @@ def main():
         print("  python3 prepare_models.py")
         return
 
-    if os.path.exists(OM_MODEL_PATH) and not args.force:
+    if os.path.exists(om_path) and not args.force:
         print("[SKIP] OM already exists (use --force to overwrite)")
     else:
-        soc = args.soc_version or get_soc_version()
         if soc is None:
             parser.exit(1, "Unable to identify the SoC. Confirm the board and pass --soc-version.\n")
         try:
-            convert_om(ONNX_MODEL_PATH, OM_MODEL_PATH, soc)
+            os.makedirs(os.path.dirname(om_path), exist_ok=True)
+            convert_om(ONNX_MODEL_PATH, om_path, soc)
         except FileNotFoundError:
             parser.exit(1, "ATC was not found. Load CANN or use --onnx-only.\n")
         except subprocess.CalledProcessError as exc:

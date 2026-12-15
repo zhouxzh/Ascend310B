@@ -1,0 +1,36 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "LICENSE.txt",
+      "remote": "LICENSE.txt",
+      "bytes": 1517,
+      "sha256": "6502f676851cfe25f8af75531dfb32375b7325b73c37e7b43741fa422893e71d",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/resnet18_scene.om",
+      "remote": "om/20T/resnet18_scene.om",
+      "bytes": 22722684,
+      "sha256": "bd41a3834830b37227507b89bf75d6e0ad9a2273aa17462615ccf6171b8a40b7",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/resnet18_scene.om",
+      "remote": "om/8T/resnet18_scene.om",
+      "bytes": 22726502,
+      "sha256": "5b4e080fcc1d294bd894614181aadd8173a06738cd6dbb1f8c76f4d79de5161d",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/resnet18_scene.onnx",
+      "remote": "onnx/resnet18_scene.onnx",
+      "bytes": 44706783,
+      "sha256": "039a81e6a00465cc2c8ddf261bd7fea2be5e307dc2befdb3c6a5f9bdd840f443",
+      "role": "onnx"
+    }
+  ]
+}

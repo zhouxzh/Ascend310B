@@ -1,12 +1,16 @@
 # 验证与限制
 
+## R550 的验证范围
+
+[树莓派 5 调试记录](11-r550-raspberry-pi-5-validation.md)覆盖底盘反馈、建图、Nav2 动作超时与单目标探索取消。香橙派 AIpro 8T 已通过[软件安装、消息收发与 11 包编译检查](12-aipro-8t-ros2-install-and-build.md)。[8T 接车实测](13-r550-aipro-8t-motion-validation.md)确认雷达、实时建图、前进与原地左转。单次直行 50 cm 未通过，定角转向、倒车和实车导航仍待按[迁移计划](10-r550-aipro-8t-migration-plan.md)验收。未解决项见[问题台账](06-troubleshooting.md)。下文视觉模型的板端结果不能代替底盘实测。
+
 ## 本地可执行检查
 
 在开发机上至少执行：
 
 ```bash
 cd samples/case6
-python3 -m py_compile app.py config.py lane_detector.py scene_classifier.py prepare_models.py
+python3 -m py_compile app.py config.py vision/lane_detector.py vision/scene_classifier.py prepare_models.py
 python3 prepare_models.py --onnx-only
 ```
 

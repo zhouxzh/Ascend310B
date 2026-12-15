@@ -3,17 +3,22 @@
 基于昇腾 310B 的智能小车视觉感知系统，结合**经典 CV 车道线检测**与
 **ResNet18 驾驶场景分类**，为自动驾驶提供道路理解能力。
 
+## 接入轮趣 R550 差速底盘
+
+复测前先看[底盘调试计划](docs/17-r550-debug-plan.md)和[单次动作调试与停车复盘](docs/14-r550-debug-workflow.md)。在本目录运行 `python3 -B diagnostics/r550_trace.py --demo` 可离线查看起步、零速和停稳摘要，不连接车辆。
+
+由昇腾 310B 直接连接 STM32 和 M10P 时，按 [R550 的 ROS 2 接入步骤](docs/08-r550-ros2.md)准备轮趣 Atlas 源码。冷启动预检用 `python chassis/r550.py check`，已有建图会话时按[实车复核步骤](docs/13-r550-aipro-8t-motion-validation.md#下次接车如何复核)检查。视觉页面不会向底盘发送速度。
+
 ## 下载并核对板端模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case6`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case6)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case6` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case6)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 6 --tier "$TIER" --output models
-python ../download_case_models.py --case 6 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 ## 项目说明
 
@@ -31,8 +36,18 @@ python ../download_case_models.py --case 6 --tier "$TIER" --output models --chec
 ```text
 case6/
 ├── app.py                 # Gradio Web 界面入口
-├── lane_detector.py        # 经典 CV 车道线检测 (OpenCV)
-├── scene_classifier.py     # NPU/CPU 双后端场景分类 (ResNet18)
+├── vision/                 # 图像处理与推理
+│   ├── lane_detector.py    # OpenCV 车道线检测
+│   └── scene_classifier.py # ResNet18 场景分类
+├── chassis/                # 连接底盘及启动 ROS 2
+│   ├── r550.py             # 源码准备、冷启动预检、建图和导航
+│   └── r550_bench.py       # 单次悬空控制与自动记录，默认伪终端
+├── diagnostics/            # 观测和离线分析，不发运动指令
+│   ├── r550_trace.py       # 话题记录、单段动作和伪终端复盘
+│   ├── r550_pi_read.py     # 蓝牙回读、双通路记录和文件分析
+│   └── r550_pi_replay.py   # 原厂速度环函数离线回放
+├── tests/                  # 无需实车的单元测试
+├── docs/                   # 编号文档、调试计划和实测摘要
 ├── config.py               # 配置常量
 ├── prepare_models.py       # ONNX 导出 & OM 转换
 ├── setup.sh                # 一键环境安装
@@ -41,6 +56,20 @@ case6/
 ├── models/                 # 模型文件目录
 └── README.md
 ```
+
+新增运动控制和串口写入逻辑放入 `chassis/`，不得混入视觉页面或诊断采集器。单元测试集中在 `tests/`。开发机临时文件放仓库根目录 `tmp/` 下的任务子目录。板端原始记录留在对应工作空间的 `reports/`，不放入源码目录。
+
+在本目录执行离线检查，预检模块需要 PyYAML。
+
+```bash
+python3 -B -m unittest discover -s tests
+python3 -B diagnostics/r550_trace.py --demo
+# Linux 或 WSL，默认仅写伪终端
+python3 -B -m chassis.r550_bench right
+python3 -B -m chassis.r550_bench forward --simulate-loss
+```
+
+从案例目录用 `-m` 启动独立控制程序。本地模拟报告写入仓库 `tmp/case6-bench/`。板端运行条件、记录格式和四个方向的实测见[悬空控制与自动记录](docs/18-r550-bench-validation.md)。
 
 ## 快速开始
 

@@ -103,7 +103,7 @@ ROI 是感兴趣区域，默认取画面底部 40% 的全宽矩形。概率 Houg
 
 ## 在同一个板端终端准备并启动
 
-进入课程提供的 Case6 发布目录。
+进入 `~/Ascend310B/samples/case6`。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -126,11 +126,12 @@ python -c "import acl; print(acl.__file__)"
 ## 按板卡型号准备 OM，再启动页面
 
 ```bash
+python scripts/download_models.py
 # 在这两条准备命令中选择一条
 bash setup.sh --soc-version Ascend310B4  # 8T
 bash setup.sh --soc-version Ascend310B1  # 20T
 
-test -s models/resnet18_scene.om && python app.py
+python scripts/download_models.py --check && python app.py
 ```
 
 从开发电脑打开 `http://<开发板IP>:7860`。
@@ -138,7 +139,7 @@ test -s models/resnet18_scene.om && python app.py
 <div class="source"><a href="https://310b.cn/experiment/case6.html#src-experiment-case6-h22">教材中的首次实验</a></div>
 
 <!--
-检查 ATC 输出的目标 SoC。脚本如果复用已有 OM，先确认它属于本板的发布目录。只有在开发板本机浏览时才使用 127.0.0.1。
+检查 ATC 输出的目标 SoC。脚本如果复用已有 OM，先确认它属于本板的算力目录。只有在开发板本机浏览时才使用 127.0.0.1。
 -->
 
 ---
@@ -247,7 +248,7 @@ python prepare_models.py --onnx-only
 python prepare_models.py --soc-version Ascend310B1
 ```
 
-确认 `models/resnet18_scene.om` 后，再上传测试图并核对后端。
+确认 `models/om/<算力>/resnet18_scene.om` 后，再上传测试图并核对后端。
 
 <div class="source"><a href="https://310b.cn/experiment/case6.html#src-experiment-case6-h17">教材中的手动转换</a></div>
 

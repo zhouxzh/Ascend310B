@@ -1,0 +1,6 @@
+digraph cann_execution {
+  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=200, pad=0.10, ranksep=0.24, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, margin="0.15,0.09"];
+  edge [color="#536c7c", arrowsize=0.65];
+  app [label="AscendCL 应用\n加载 OM / 准备输入",fillcolor="#e8eefb"]; ge [label="图执行\n组织模型任务依赖"]; runtime [label="Runtime\n设备、流与任务管理"]; media [label="媒体处理\nDVPP / AIPP"]; base [label="基础层\n设备资源与通信",fillcolor="#ecedf6"]; device [label="昇腾处理器\n执行计算与处理任务",fillcolor="#e5f4e9"]; app -> {ge runtime media}; ge -> runtime; {runtime media} -> base; base -> device;
+}

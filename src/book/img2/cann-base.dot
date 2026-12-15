@@ -1,0 +1,15 @@
+digraph cann_base {
+  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, margin="0.15,0.09"];
+  edge [color="#536c7c", arrowsize=0.65];
+  upper [label="执行层与运行时",fillcolor="#fbe8e7"];
+  base [label="计算基础层",fillcolor="#ecedf6"];
+  os [label="系统适配\nOS / 驱动"];
+  memory [label="内存管理\n共享虚拟内存等"];
+  comm [label="主机—设备通信\nHDC 等"];
+  virtual [label="设备虚拟化\n视产品支持情况"];
+  hardware [label="主机与昇腾设备",fillcolor="#e8eefb"];
+  upper -> base;
+  base -> {os memory comm virtual};
+  {os memory comm virtual} -> hardware;
+}

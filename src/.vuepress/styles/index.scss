@@ -5,6 +5,24 @@
   margin-right: auto;
 }
 
+figure:has(> .cann-detail) {
+  margin-inline: 0;
+}
+
+img.cann-detail {
+  width: min(100%, 34rem);
+  height: auto;
+  cursor: zoom-in;
+}
+
+img.cann-compilation {
+  width: min(100%, 29rem);
+}
+
+img.cann-execution {
+  width: min(100%, 20rem);
+}
+
 .textbook-table-caption {
   caption-side: top;
   padding-block: 0.35rem 0.6rem;

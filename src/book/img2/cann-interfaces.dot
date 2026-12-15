@@ -1,0 +1,15 @@
+digraph cann_interfaces {
+  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, margin="0.15,0.09"];
+  edge [color="#536c7c", arrowsize=0.65];
+  app [label="推理应用",fillcolor="#e8eefb"];
+  acl [label="AscendCL API",fillcolor="#e5f2fb"];
+  device [label="运行资源管理\n设备 / 上下文 / 流"];
+  memory [label="内存管理\n申请 / 拷贝 / 释放"];
+  model [label="模型与算子\n加载 / 执行 / 卸载"];
+  media [label="媒体处理接口\n解码 / 缩放等"];
+  runtime [label="下层执行能力",fillcolor="#fbe8e7"];
+  app -> acl;
+  acl -> {device memory model media};
+  {device memory model media} -> runtime;
+}

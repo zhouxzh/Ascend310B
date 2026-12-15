@@ -1,0 +1,13 @@
+digraph cann_overview {
+  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=260, pad=0.10, ranksep=0.13, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, width=5.3, height=0.42, margin="0.12,0.06"];
+  edge [color="#536c7c", arrowsize=0.65];
+  app [label="应用与框架 · 推理应用、深度学习框架",fillcolor="#e8eefb"];
+  acl [label="计算语言接口 · AscendCL API",fillcolor="#e5f2fb"];
+  service [label="计算服务层 · 算子库、媒体处理与调优",fillcolor="#e5f4e9"];
+  compile [label="计算编译层 · 图编译与算子编译",fillcolor="#fff1d7"];
+  execution [label="计算执行层 · 图执行与运行时",fillcolor="#fbe8e7"];
+  base [label="计算基础层 · 系统适配、内存与通信",fillcolor="#ecedf6"];
+  chip [label="昇腾处理器及计算资源",fillcolor="#e6eef7"];
+  app -> acl -> service -> compile -> execution -> base -> chip [arrowhead=none];
+}

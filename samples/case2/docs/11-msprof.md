@@ -1,6 +1,6 @@
 # 20 款 SSD 检测模型的推理耗时与算子分布
 
-[文件大小](11-model-sizes.csv)、[逐板测速](11-msprof.csv)、[算子汇总](11-operators.csv)与 [COCO 500 张精度](10-coco500.csv)使用同一批[发布模型](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)。按 `tier` 和 `model` 对应各行，用 `sha256` 核对 OM。模型文件大小以字节记录。图中 1 MB 等于 1,000,000 字节。
+[文件大小](11-model-sizes.csv)、[逐板测速](11-msprof.csv)、[算子汇总](11-operators.csv)与 [COCO 500 张精度](10-coco500.csv)使用同一批[发布模型](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)。按 `tier` 和 `model` 对应各行，用 `sha256` 核对 OM。模型文件大小以字节记录。图中 1 MB 等于 1,000,000 字节。
 
 ## 计时范围
 
@@ -20,15 +20,15 @@
   set -euo pipefail
   export PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
   TIER=8T
-  python scripts/download_models.py --tier "$TIER" --om
-  python scripts/download_models.py --tier "$TIER" --om --check
-  python ../download_case_datasets.py --case 2 --output coco32
-  python ../download_case_datasets.py --case 2 --output coco32 --check
+  python scripts/download_models.py --tier "$TIER"
+  python scripts/download_models.py --tier "$TIER" --check
+  python scripts/download_datasets.py
+  python scripts/download_datasets.py --check
   root=reports/ssd-msprof
   mkdir -p reports
   mkdir "$root"
   npu-smi info > "$root/system.txt"
-  for om in models/ssd*.om; do
+  for om in models/om/$(cat models/.active-tier)/ssd*.om; do
     name=$(basename "$om" .om)
     out="$root/$name"
     mkdir "$out"
@@ -42,7 +42,7 @@
 )
 ```
 
-只测一个模型时，把循环里的 `models/ssd*.om` 换成一个具体文件，并将最后的记录数改为 1。若本板 msprof 的导出目录或字段不同，先核对原始 CSV 的单位和迭代数，再调整解析脚本。
+只测一个模型时，把循环里的 `models/om/$(cat models/.active-tier)/ssd*.om` 换成一个具体文件，并将最后的记录数改为 1。若本板 msprof 的导出目录或字段不同，先核对原始 CSV 的单位和迭代数，再调整解析脚本。
 
 本次测量沿用板端已有后端，原始记录保存在 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case2/ssd20-<tier>-208ac19/reports/msprof1/<model>/<run>/mindstudio_profiler_output/`。目录中档位写作 `8t` 或 `20t`，`run` 取自逐板测速表。两块板的健康快照均记录了 Alarm。此次只核对模型运行与性能，未进行全新安装验收。
 

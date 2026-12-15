@@ -34,17 +34,23 @@
 
 CPU 推理使用 ONNX，NPU 推理使用对应算力的 OM，并需要板端 ACL 环境。默认模型为 `ssd320_mobilenetv3_large_100`。
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)固定到 `1ae05f56502275f161742bc0e9086c85f1e514da`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 2 --tier "$TIER" --output models
-python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case2 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-如需自行转换，给两条命令都加上 `--format onnx`，再在目标板用 `scripts/convert_onnx_to_om.py` 转换。8T 指定 `--soc-version Ascend310B4`，20T 指定 `--soc-version Ascend310B1`。MobileNetV4 的 Conv Medium、Conv Large、Hybrid Medium 和 Hybrid Large 还要加上 `--extra-arg=--disable_reuse_memory=1`，避免同图重复推理时输出变化。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+
+如需自行转换，先执行 `python scripts/download_models.py --onnx`，再用 `python scripts/download_models.py --onnx --check` 复核。转换时按本板选择 8T 对应的 Ascend310B4 或 20T 对应的 Ascend310B1。
 
 ## SSD模型及其输入尺寸 {#src-experiment-case2-h3}
 
@@ -225,6 +231,8 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 ### 在相同图片上比较检测精度
 
+复现图8时，从[目标跟踪检测数据](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case2)选择 `--subset coco500`。默认的 32 张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
+
 从 COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。8T 和 20T 各测了 20 款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50 和 AP75 分别要求预测框与标注框的 IoU 达到 0.50 和 0.75。mAP 则从 0.50 到 0.95 每隔 0.05 取一次 AP 后求平均。
 
 图8中，蓝色表示 mAP，橙色表示 AP50，绿色表示 AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的 AP50 和 AP75 时，请直接看格内的百分数。
@@ -235,7 +243,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 以 MobileNetV4 Hybrid Medium 为例，AP50 为 39.56%，提高框的位置要求后，AP75 降到 24.11%。跟踪时若目标框偏离物体，相邻帧的框就更难匹配。检测 AP 只能说明单帧检测质量，跟踪 ID 能否连续保持还要用视频验证。
 
-本次只评测了固定子集，不能当作完整 COCO 验证集成绩。[查看 20 款模型的精度及校验清单](https://huggingface.co/zhouxzh/Ascend310B-Models/blob/1ae05f56502275f161742bc0e9086c85f1e514da/case2/README.md)。
+本次只评测了固定子集，不能当作完整 COCO 验证集成绩。[查看 20 款模型的精度及校验清单](https://huggingface.co/zhouxzh/Ascend310B-Models/blob/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2/README.md)。
 
 ### 用 msprof 测量设备端推理时间 {#case2-ssd-latency}
 
@@ -1534,7 +1542,7 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 
 ```bash
 python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
-  --model models/ssd320_mobilenetv3_large_100.om --source 0 --camera-mjpeg
+  --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv3_large_100.om" --source 0 --camera-mjpeg
 ```
 
 在同一可信局域网内访问`http://开发板IP:5002/`。页面显示「NPU · 实时」后，即可查看检测框和跟踪ID。「暂停预览」会暂停当前浏览器取帧。实验结束后，在启动服务的终端按`Ctrl+C`释放摄像头。

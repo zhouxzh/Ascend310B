@@ -4,36 +4,13 @@
 
 ## 获取固定版本源码
 
-在开发机从公开仓库检出计划部署的完整提交。网页部署应选包含`scripts/tracking_web.py`和`web/index.html`的提交。在Git检出目录执行下列命令，将结果传给板端。其中`revision`为选定的完整提交。
-
-```bash
-git -c core.quotepath=false ls-tree -r "$revision" samples/download_case_models.py samples/case2 > github-tree.txt
-```
-
-在板端创建新的`deployments/case2/<tier>/<release-id>`，将清单放在`workspaces/case2/`下的独立任务目录。进入版本化发布目录后执行以下命令。传入清单绝对路径和相同的`revision`。GitHub代理返回的内容须通过原提交中的Git blob摘要校验。
-
-```bash
-set -o pipefail
-git_proxy=https://gh-proxy.com
-while IFS=$'\t' read -r entry path; do
-  read -r mode type digest <<< "$entry"
-  [[ "$type" == blob && "$path" != *../* ]] || exit 1
-  resolved=$(realpath -m "$path") || exit 1
-  [[ "$resolved" == "$PWD/samples/case2/"* || "$resolved" == "$PWD/samples/download_case_models.py" ]] || exit 1
-  mkdir -p "$(dirname "$path")" || exit 1
-  curl -fsSL --retry 2 --connect-timeout 10 --max-time 45 \
-    "$git_proxy/https://raw.githubusercontent.com/zhouxzh/Ascend310B/$revision/$path" \
-    -o "$path.part" || exit 1
-  [[ "$(git hash-object --no-filters "$path.part")" == "$digest" ]] || exit 1
-  mv "$path.part" "$path" || exit 1
-done < "$manifest"
-```
+首次获取仓库时执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。进入 `~/Ascend310B/samples/case2`，用 `git rev-parse HEAD` 核对课程提交。完整保留 `samples/common/` 和各案例的下载入口。
 
 三板检测与跟踪验收使用公开提交`1289ea36af41b58d28b748e282dedc812709d7a7`，每块板校验了23个样例文件。20T网页验收基于同一提交，加上本次网页功能变更的本地部署包。网页试部署与已发布提交的复现记录分别保留。
 
 ## 获取模型并在板端转换
 
-进入发布目录内的`samples/case2`，在同一个终端激活`ascend`和目标板CANN环境。已有可用的`opencv-python-headless`时保留它。网页需要FastAPI和Uvicorn，NPU路径还需要CANN的PyACL。可先运行`python -c 'import acl, cv2, numpy, scipy, fastapi, uvicorn'`。
+进入 `~/Ascend310B/samples/case2`，在同一个终端激活`ascend`和目标板CANN环境。已有可用的`opencv-python-headless`时保留它。网页需要FastAPI和Uvicorn，NPU路径还需要CANN的PyACL。可先运行`python -c 'import acl, cv2, numpy, scipy, fastapi, uvicorn'`。
 
 若仅缺少网页依赖，在`ascend`内运行`python -m pip install 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1'`，再重新检查导入。
 
@@ -42,22 +19,11 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-name=ssd320_mobilenetv3_large_100
-TIER=8T  # 20T 开发板改为 20T
-case_root="$PWD"
-python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output models
-python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output models --check
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-核验成功后，将`soc`设为实际型号，8T用`Ascend310B4`，20T用`Ascend310B1`。在板端任务目录运行ATC，完成后才将OM安装到发布目录。下例的`case_root`和`task`分别为已核验的样例目录和任务目录绝对路径。
-
-```bash
-cd "$task"
-atc --model="$case_root/models/$name.onnx" --framework=5 \
-  --soc_version="$soc" --input_format=NCHW --input_shape=input:1,3,320,320 \
-  --output="$name" &&
-  install -m 0644 "$name.om" "$case_root/models/$name.om"
-```
+需要手动转换时按[模型下载与转换](04-model-download-and-conversion.md)将输出放进本板独立的比较目录。
 
 ## 在局域网启动和查看网页
 
@@ -65,7 +31,7 @@ atc --model="$case_root/models/$name.onnx" --framework=5 \
 
 ```bash
 python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
-  --model models/ssd320_mobilenetv3_large_100.om --source 0 --camera-mjpeg
+  --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv3_large_100.om" --source 0 --camera-mjpeg
 ```
 
 从同一可信局域网访问`http://开发板IP:5002/`。服务没有登录认证。网页显示带目标框和跟踪ID的画面，模型、分辨率和处理帧率列在画面下方。「暂停预览」暂停浏览器取帧，板端继续处理。按`Ctrl+C`停止前台服务，用`ss -ltnp 'sport = :5002'`与`fuser /dev/video0`核对端口和摄像头均已释放。

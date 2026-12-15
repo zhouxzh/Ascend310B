@@ -24,7 +24,7 @@ def checked(path, sha):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("coco500"))
+    parser.add_argument("--output", type=Path, default=Path("datasets/coco500"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     rows = checked(Path(__file__).with_name("coco500.json"), INDEX)

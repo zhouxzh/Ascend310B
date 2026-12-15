@@ -18,19 +18,24 @@
 
 ## 用相同图片比较模型
 
-在 `samples/case2` 目录、板端 `ascend` 环境和 CANN 环境中运行。先按下文下载相同名称的 ONNX 和本板 OM。保留上一级的 `download_case_datasets.py`，首次运行时下载[课堂测试包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/6840406c3a56a0e4a9fea06a326fbaa82c2a9cd5/case2)，约 5.3 MB。8T 与 20T 使用相同样本。
+在 `samples/case2` 目录、板端 `ascend` 环境和 CANN 环境中运行。先按下文下载相同名称的 ONNX 和本板 OM。保留仓库内的 `scripts/download_datasets.py`，首次运行时下载[课堂测试包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/90037e3b3450963f0608ac5f31d0777b9e0de82c/case2)，约 5.3 MB。8T 与 20T 使用相同样本。
 
 ```bash
-python ../download_case_datasets.py --case 2 --output coco32
-python ../download_case_datasets.py --case 2 --output coco32 --check
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 MODEL=ssd320_mobilenetv3_large_100
-python scripts/benchmark_ssd.py --om "models/$MODEL.om" --report "reports/$MODEL.json"
+python scripts/download_models.py --onnx
+python scripts/benchmark_ssd.py --om "models/om/$(cat models/.active-tier)/$MODEL.om" --report "reports/$MODEL.json"
 ```
 
 脚本用 ONNX Runtime 的 CPU 输出作参照，分别比较框偏移和类别分数。OM 推理预热 10 次，再对 32 张图片测 3 轮，含输入、输出拷贝。完整检测另测一轮，含预处理和解码，不含读盘、摄像头和跟踪。切换模型时同步更改 `MODEL`，复测请另取报告名。
 
 这 32 张图来自 COCO 2017 验证集，没有行人标注。图片作者及许可见包内 `credits.json`。这组图片适合比较转换误差与耗时，无法用于评价行人跟踪或推算完整 COCO 的 mAP。
+
+## 不接摄像头检查程序
+
+进入 `samples/case2`，在已安装项目依赖和 pytest 的环境运行 `python -m pytest -q`。测试使用临时目录和合成检测框，检查算力目录选择、SSD 解码、重叠框筛选和跨帧跟踪。无需下载模型。
 
 ## 硬件要求
 
@@ -118,7 +123,7 @@ case2/
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
-  --model models/ssd320_mobilenetv3_large_100.om --source 0 --camera-mjpeg
+  --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv3_large_100.om" --source 0 --camera-mjpeg
 ```
 
 同一可信局域网的浏览器打开`http://<开发板IP>:5002/`。网页显示USB摄像头画面、检测框和跟踪ID，支持暂停浏览器预览。服务启动后会持续处理视频，退出服务时释放摄像头。
@@ -148,17 +153,16 @@ NPU 模式不通过 pip 安装 ACL；它由板端 CANN Toolkit 提供。启动�
 
 ### 准备模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)固定到 `1ae05f56502275f161742bc0e9086c85f1e514da`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case2` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 2 --tier "$TIER" --output models
-python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-仅下载 ONNX 时使用 `python scripts/download_models.py --tier "$TIER" --onnx`。
+仅下载 ONNX 时使用 `python scripts/download_models.py --onnx`。
 在 Ascend 310B 设备上转换 OM 模型：
 
 ```bash
@@ -208,7 +212,7 @@ wget https://gh-proxy.com/raw.githubusercontent.com/opencv/opencv/master/samples
 ```
 
 ```bash
-scp vtest.avi user@board-ip:~/Documents/Ascend310/samples/case2/demo/
+scp vtest.avi user@board-ip:~/Ascend310B/samples/case2/demo/
 ```
 
 下载完成后，即可使用本地视频文件运行检测和跟踪：
@@ -258,7 +262,7 @@ python scripts/detection_app.py --device npu --source demo/vtest.avi
 指定模型并保存结果：
 
 ```bash
-python scripts/detection_app.py --device npu --model models/ssd320_mobilenetv4_conv_large.om --source demo/vtest.avi --score-threshold 0.35 --no-display --save output/detection.mp4
+python scripts/detection_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source demo/vtest.avi --score-threshold 0.35 --no-display --save output/detection.mp4
 ```
 
 无界面运行：
@@ -369,7 +373,7 @@ python scripts/tracking_app.py --device npu --source demo/vtest.avi
 指定模型并保存结果：
 
 ```bash
-python scripts/tracking_app.py --device npu --model models/ssd320_mobilenetv4_conv_large.om --source demo/vtest.avi --no-display --save output/tracking.mp4
+python scripts/tracking_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source demo/vtest.avi --no-display --save output/tracking.mp4
 ```
 
 通过调参增强轨迹连续性：

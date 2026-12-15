@@ -22,8 +22,8 @@ from typing import Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CASE_DIR = SCRIPT_DIR.parent
-MODEL_DIR = CASE_DIR / "models"
-DEFAULT_SOC_VERSION = os.environ.get("ASCEND_SOC_VERSION", "Ascend310B4")
+MODEL_DIR = CASE_DIR / "models" / "onnx"
+DEFAULT_SOC_VERSION = os.environ.get("ASCEND_SOC_VERSION")
 DEFAULT_INPUT_NAME = os.environ.get("ATC_INPUT_NAME", "input")
 DEFAULT_INPUT_SHAPE = os.environ.get("ATC_INPUT_SHAPE", "auto")
 
@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
 	parser.add_argument(
 		"--output-dir",
 		default="",
-		help="Directory for generated OM files (default: same as --model-dir).",
+		help="Directory for generated OM files (default: models/om/<tier>).",
 	)
 	parser.add_argument(
 		"--soc-version",
@@ -185,8 +185,12 @@ def convert_one(onnx_path: Path, output_dir: Path, args: argparse.Namespace) -> 
 
 def main() -> int:
 	args = parse_args()
+	if not args.soc_version:
+		sys.path.insert(0, str(CASE_DIR.parent))
+		from common.case_assets import detect_tier
+		args.soc_version = {"8T": "Ascend310B4", "20T": "Ascend310B1"}[detect_tier()]
 	model_dir = Path(args.model_dir).expanduser().resolve()
-	output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else model_dir
+	output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else CASE_DIR / "models" / "om" / {"Ascend310B1": "20T", "Ascend310B4": "8T"}[args.soc_version]
 	models = resolve_model_files(args.models, model_dir)
 
 	if not models:

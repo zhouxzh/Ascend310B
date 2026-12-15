@@ -45,7 +45,7 @@ python scripts/check_ssd_repeat.py --om compare-models/ssd320_mobilenetv4_hybrid
 
 ## 输入与计时
 
-- 使用[固定版 20 个 ONNX](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/208ac1936cb8f2b7673faee91385c5d4b9647f53/case2/onnx)和[COCO 课堂子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/6840406c3a56a0e4a9fea06a326fbaa82c2a9cd5/case2)。两板的 32 个 JPEG 摘要逐张一致。选图时排除了带 person 标注的图片，不能将本次结果当作完整 COCO mAP 或行人跟踪指标。
+- 使用[固定版 20 个 ONNX](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2/onnx)和[COCO 课堂子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/6840406c3a56a0e4a9fea06a326fbaa82c2a9cd5/case2)。两板的 32 个 JPEG 摘要逐张一致。选图时排除了带 person 标注的图片，不能将本次结果当作完整 COCO mAP 或行人跟踪指标。
 - CANN 8.0.0、驱动 25.2.0、Python 3.9.25。8T 用 Ascend310B4，20T 用 Ascend310B1。两板均显示 Alarm，记录到 80E3A203 和 80F18003，尚无证据确认告警与输出变化的因果关系。8T 的两款 Hybrid 初次编译退出码为 255，降低编译并发后均生成 OM。
 - ATC 输入为 NCHW、batch 1，SSD300 使用 300×300，SSDLite320 使用 320×320。先完成转换，再顺序测量。每个模型预热 10 次，推理测 3 轮，每轮 32 张，计时包括输入输出拷贝和同步执行。FPS 取 1000 除以平均毫秒数。分位数使用 NumPy 默认线性插值。检测另测 32 张，含预处理、推理与解码，置信度阈值 0.5，NMS 阈值 0.45，最多保留 100 框。
 - ONNX Runtime 单线程 CPU 参照与 OM 使用同一预处理结果。每张图分别比较两路原始张量，在 32 张上汇总误差。测速脚本 SHA-256 为 `a18cdae77864ca8b8c80e37d555a27a01094dcdaef883010471f3ab90c04f03d`。运行采用板上已有的 Case2 后端和本次工作目录脚本，未验证从公开 Git 提交全新部署。

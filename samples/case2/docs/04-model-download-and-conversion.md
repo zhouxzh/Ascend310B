@@ -2,17 +2,16 @@
 
 ## 下载
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case2`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/1ae05f56502275f161742bc0e9086c85f1e514da/case2)固定到 `1ae05f56502275f161742bc0e9086c85f1e514da`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case2` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 2 --tier "$TIER" --output models
-python ../download_case_models.py --case 2 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-也可用 `python scripts/download_models.py --tier "$TIER" --om` 只取 OM。每档 20 个 OM 都直接放在 `models/` 下。升级时请新建目录，避免与旧版本同名文件混用。
+每档 20 个 OM 保存在 `models/om/8T/` 或 `models/om/20T/`，下载脚本记录当前算力。
 
 ## 用同一批 ONNX 比较不同骨干
 
@@ -30,20 +29,20 @@ case "$TIER" in
   20T) soc=Ascend310B1 ;;
   *) exit 1 ;;
 esac
-python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output compare-models
-python ../download_case_models.py --case 2 --tier "$TIER" --format onnx --output compare-models --check
-python scripts/convert_onnx_to_om.py --model-dir compare-models --soc-version "$soc" \
+python scripts/download_models.py --onnx
+python scripts/download_models.py --onnx --check
+python scripts/convert_onnx_to_om.py --model-dir models/onnx --output-dir "models/om/$TIER/compare" --soc-version "$soc" \
   --extra-arg=--precision_mode=allow_fp32_to_fp16
-python ../download_case_datasets.py --case 2 --output coco32
-python ../download_case_datasets.py --case 2 --output coco32 --check
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-for f in compare-models/*.onnx; do
+for f in models/onnx/*.onnx; do
   name=$(basename "$f" .onnx)
-  python scripts/benchmark_ssd.py --om "compare-models/$name.om" --report "reports/$TIER/$name.json"
+  python scripts/benchmark_ssd.py --om "models/om/$TIER/compare/$name.om" --report "reports/$TIER/$name.json"
 done
 ```
 
-复测时另选报告目录。只想试一个模型时，在转换命令末尾追加 `compare-models/ssd300_resnet18.onnx`，保留 `--model-dir compare-models`，同时将循环中的 `compare-models/*.onnx` 换成同一路径。
+复测时另选报告目录。只想试一个模型时，在转换命令末尾追加 `models/onnx/ssd300_resnet18.onnx`，保留 `--model-dir models/onnx --output-dir "models/om/$TIER/compare"`，同时将循环中的 `models/onnx/*.onnx` 换成同一路径。
 
 ## ONNX → OM
 

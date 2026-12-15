@@ -1,0 +1,609 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "LICENSE.txt",
+      "remote": "LICENSE.txt",
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/ssd300_resnet101.om",
+      "remote": "om/20T/ssd300_resnet101.om",
+      "bytes": 86038650,
+      "sha256": "19ca868373fd5d33c38d9c8f8e9573d470eb9d5483fb6bb77367175c9499e4ca",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd300_resnet152.om",
+      "remote": "om/20T/ssd300_resnet152.om",
+      "bytes": 117858554,
+      "sha256": "4616eab35412cab74fe40212f66f3e70f3f14133edf79d292cfd4c972a81e868",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd300_resnet18.om",
+      "remote": "om/20T/ssd300_resnet18.om",
+      "bytes": 29360324,
+      "sha256": "09482ddbb54acac67e7b59ed2b6aa986a0fa3ee2e0cbc672c2f4d8d551164b93",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd300_resnet34.om",
+      "remote": "om/20T/ssd300_resnet34.om",
+      "bytes": 41398764,
+      "sha256": "fb7207a261f172d776792c9c01156b88e4005556241857009b1aaa9f3574699d",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd300_resnet50.om",
+      "remote": "om/20T/ssd300_resnet50.om",
+      "bytes": 47534241,
+      "sha256": "e5ce78cd9548b651f08e98cdb1b2d96b652c31b2abd03aae2024dcd4e701d99c",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv1_100.om",
+      "remote": "om/20T/ssd320_mobilenetv1_100.om",
+      "bytes": 14473255,
+      "sha256": "9497e486263eb9cc2cfba9b5b4381c2fc4d1e83af355330278dcf0b3c2007f89",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv1_100h.om",
+      "remote": "om/20T/ssd320_mobilenetv1_100h.om",
+      "bytes": 14473259,
+      "sha256": "502eb161cbc9d474c8f68225b1d9c7621c9983be4cb839fa3243f624d770c37b",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv1_125.om",
+      "remote": "om/20T/ssd320_mobilenetv1_125.om",
+      "bytes": 19186626,
+      "sha256": "56f582e560d0c0e878173031b444a645baf6a7d115edfa30745ac3d406ae4359",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv2_050.om",
+      "remote": "om/20T/ssd320_mobilenetv2_050.om",
+      "bytes": 6320744,
+      "sha256": "a4b95a954180d5281cc8d4577093622e30c4d7023bc7f14026e9101308fb7c48",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv2_100.om",
+      "remote": "om/20T/ssd320_mobilenetv2_100.om",
+      "bytes": 10372766,
+      "sha256": "e6a6c0d11ae89dbdc824df1e8ead3fcefaea9c5eb871409800c837c5a053bcc5",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv2_140.om",
+      "remote": "om/20T/ssd320_mobilenetv2_140.om",
+      "bytes": 15102431,
+      "sha256": "80541d93b1f2486ea140eaf3887f07f409c90ca746b24101a5ea9864c8e8a4b5",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv3_large_100.om",
+      "remote": "om/20T/ssd320_mobilenetv3_large_100.om",
+      "bytes": 15427649,
+      "sha256": "82d16dcf477ddd561ec5b1117adff43b321a810e9a5e2210e64aa978511a1ab9",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv3_large_150d.om",
+      "remote": "om/20T/ssd320_mobilenetv3_large_150d.om",
+      "bytes": 37213901,
+      "sha256": "2be552c3042dafef1dd3595574e923379df5a471755e43017f8ea01e5d567a42",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv3_small_050.om",
+      "remote": "om/20T/ssd320_mobilenetv3_small_050.om",
+      "bytes": 6439363,
+      "sha256": "206108121294ccc38554f4206f4f43115957110ad2f4fd44a2d3e7f9465c2972",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv3_small_100.om",
+      "remote": "om/20T/ssd320_mobilenetv3_small_100.om",
+      "bytes": 9240549,
+      "sha256": "f33ae310a4ca34495f0f19b0c84fd61941d4825f99ecb6bb09290c849b2a2573",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv4_conv_large.om",
+      "remote": "om/20T/ssd320_mobilenetv4_conv_large.om",
+      "bytes": 83096418,
+      "sha256": "150ad9c32ae517efd6198767007dcf9c39cc4e25d5e0ef168742b7653bb46346",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv4_conv_medium.om",
+      "remote": "om/20T/ssd320_mobilenetv4_conv_medium.om",
+      "bytes": 27792407,
+      "sha256": "2fb0b0ad35b771248d0fdee1d51482fbefb2df312126855d584eb109af6ef2c6",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv4_conv_small.om",
+      "remote": "om/20T/ssd320_mobilenetv4_conv_small.om",
+      "bytes": 10579834,
+      "sha256": "92a0e7420fe939a0b6881d0034a217b34f0bf3b6ee965d19cd34209a4a4dc818",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv4_hybrid_large.om",
+      "remote": "om/20T/ssd320_mobilenetv4_hybrid_large.om",
+      "bytes": 95599322,
+      "sha256": "d260c2170f0edf8cabbd8b7c736c6b5f3d783ba92460d4fa3f5ca34869185db6",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ssd320_mobilenetv4_hybrid_medium.om",
+      "remote": "om/20T/ssd320_mobilenetv4_hybrid_medium.om",
+      "bytes": 32113853,
+      "sha256": "87c58a286cafd8064c3708043467b3fee6370d4cdbb213566f148bb722858cda",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/ssd300_resnet101.om",
+      "remote": "om/8T/ssd300_resnet101.om",
+      "bytes": 86039269,
+      "sha256": "fc2e775b4a60274f659f625020fdc6400d1b9ab2a7efa2a6bb9c3a47795df541",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd300_resnet152.om",
+      "remote": "om/8T/ssd300_resnet152.om",
+      "bytes": 117859428,
+      "sha256": "d4cf448b8f2d6b6ca860dd151f95d83b95609fed16001fb17b099ee609243e38",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd300_resnet18.om",
+      "remote": "om/8T/ssd300_resnet18.om",
+      "bytes": 29360148,
+      "sha256": "755561bf72e2eb766876ca1d22c8f7625fab62483ad961d73827c82441cc9d83",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd300_resnet34.om",
+      "remote": "om/8T/ssd300_resnet34.om",
+      "bytes": 41398525,
+      "sha256": "9452fb6d55639ef91b81b2bec2718c15afb4b660c05e97d1fa6217cbfe812dab",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd300_resnet50.om",
+      "remote": "om/8T/ssd300_resnet50.om",
+      "bytes": 47534263,
+      "sha256": "9ec2daaede1211be957ebbb90ccebbd04953a40de104bbf96bef04ae042c4cac",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv1_100.om",
+      "remote": "om/8T/ssd320_mobilenetv1_100.om",
+      "bytes": 14473335,
+      "sha256": "4a3034fe40ef636e4ad3c9a582eb2697fcbca436d1925406d551081acb1a4ae7",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv1_100h.om",
+      "remote": "om/8T/ssd320_mobilenetv1_100h.om",
+      "bytes": 14473339,
+      "sha256": "84fc0e34a1f39a2d834b234549ce1fdebf34124e41edfc150e09928fe58eb3b9",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv1_125.om",
+      "remote": "om/8T/ssd320_mobilenetv1_125.om",
+      "bytes": 19186780,
+      "sha256": "1017b4f98e523ea81d945b5008040235b226b9df309b07034de6b2776e21b90b",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv2_050.om",
+      "remote": "om/8T/ssd320_mobilenetv2_050.om",
+      "bytes": 6320810,
+      "sha256": "f5731c55d0ebb8a8e2eefbee6f5ef0c7ad812d1cfb6a84c9fa39ab29cfdaa4bf",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv2_100.om",
+      "remote": "om/8T/ssd320_mobilenetv2_100.om",
+      "bytes": 10372843,
+      "sha256": "4b07c0340d1231f973305a32c92ae0df22f9eafaba54cc7745ee09dbf294fbf3",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv2_140.om",
+      "remote": "om/8T/ssd320_mobilenetv2_140.om",
+      "bytes": 15102508,
+      "sha256": "b98643885321dffd19268c9b17a39c20ed5e00302eb368c7dd29bc5043d06253",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv3_large_100.om",
+      "remote": "om/8T/ssd320_mobilenetv3_large_100.om",
+      "bytes": 15427715,
+      "sha256": "6cd56a9c75880127409aa6d7f6b8d1a4c616959278579e133513b9177d7eac3a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv3_large_150d.om",
+      "remote": "om/8T/ssd320_mobilenetv3_large_150d.om",
+      "bytes": 37213989,
+      "sha256": "d8b41e32e15bf6df5deeacec2f19c611bed678c93f89dc68667b5770388baa8d",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv3_small_050.om",
+      "remote": "om/8T/ssd320_mobilenetv3_small_050.om",
+      "bytes": 6439824,
+      "sha256": "4b311c292f05441b550e9ca0fe91de7bee4c3ea96920d4def3da2cd5c54d93e6",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv3_small_100.om",
+      "remote": "om/8T/ssd320_mobilenetv3_small_100.om",
+      "bytes": 9240589,
+      "sha256": "7681772d1658cbf261f9945f0a1c35643968043d212ca5274eebc3cd3be2e33d",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv4_conv_large.om",
+      "remote": "om/8T/ssd320_mobilenetv4_conv_large.om",
+      "bytes": 83097275,
+      "sha256": "b34a26647fe03d7992ca8fb1092511fd1299d0de31c950f895e52aac3ebcd59e",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv4_conv_medium.om",
+      "remote": "om/8T/ssd320_mobilenetv4_conv_medium.om",
+      "bytes": 27792991,
+      "sha256": "d2146d5b8d970bde2f6f32c4d23ffd90cd45ed7d770ed8f70c51870c0e2dd4ac",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv4_conv_small.om",
+      "remote": "om/8T/ssd320_mobilenetv4_conv_small.om",
+      "bytes": 10579884,
+      "sha256": "d030b912bcf25c00b3a392241fd408fa065e0cc9548626dcfed243f3b5e4c835",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv4_hybrid_large.om",
+      "remote": "om/8T/ssd320_mobilenetv4_hybrid_large.om",
+      "bytes": 95600563,
+      "sha256": "5fc9bbbaf13b00d75a9f632257a7f847dfc1d09b75410fc4ad0828d7179185a6",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ssd320_mobilenetv4_hybrid_medium.om",
+      "remote": "om/8T/ssd320_mobilenetv4_hybrid_medium.om",
+      "bytes": 32114959,
+      "sha256": "6e6dd2ed7148bc30a1607ab25f2ee32755b815f550dd065d8d189f5b1d985b00",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/ssd300_resnet101.onnx",
+      "remote": "onnx/ssd300_resnet101.onnx",
+      "bytes": 167468889,
+      "sha256": "ef4c10871fb4230f5dca918d3ab19543d864d6fb0f44ebaa9249e8e68ee99db6",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd300_resnet152.onnx",
+      "remote": "onnx/ssd300_resnet152.onnx",
+      "bytes": 229998570,
+      "sha256": "5be86a115cdee713e455463340679ad61c0be5cc42e45b44bd20bd7c15f483a5",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd300_resnet18.onnx",
+      "remote": "onnx/ssd300_resnet18.onnx",
+      "bytes": 56199181,
+      "sha256": "f8f39f54b621597e3ec1581ec44bf3262c2e995bd716f05424ebe9c8a93201fe",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd300_resnet34.onnx",
+      "remote": "onnx/ssd300_resnet34.onnx",
+      "bytes": 79909276,
+      "sha256": "2e8982995b44622a4c1d7dd86afaeeb82d5a45f5ff8083eda43fa5025e5da953",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd300_resnet50.onnx",
+      "remote": "onnx/ssd300_resnet50.onnx",
+      "bytes": 91557355,
+      "sha256": "9ca78da99ea2c0e457ed4d495211176c205b7368c3209167af16ff9fc8a14d02",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv1_100.onnx",
+      "remote": "onnx/ssd320_mobilenetv1_100.onnx",
+      "bytes": 20910078,
+      "sha256": "3f730e6173bcd1ebe1fba5c4f3dac922aade09da79bdbb10af7cb6657dc717c1",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv1_100h.onnx",
+      "remote": "onnx/ssd320_mobilenetv1_100h.onnx",
+      "bytes": 20910078,
+      "sha256": "e5ba3fef18454e8e25e260d37b918aea9debff232d6fcb033c08a2393c86486e",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv1_125.onnx",
+      "remote": "onnx/ssd320_mobilenetv1_125.onnx",
+      "bytes": 29106816,
+      "sha256": "ff1ef794c6f984404e48d4db9483380cb8011231e7cb640db29152495f6ecd5d",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv2_050.onnx",
+      "remote": "onnx/ssd320_mobilenetv2_050.onnx",
+      "bytes": 6333992,
+      "sha256": "7664bbd0522eec843a6a8d5f3603cf069f696963391549ee3f49012b1ad88344",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv2_100.onnx",
+      "remote": "onnx/ssd320_mobilenetv2_100.onnx",
+      "bytes": 12233295,
+      "sha256": "97f42b00a57bddec740b607fed430c71ac122145b9aaeab69bee9ace6c000c06",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv2_140.onnx",
+      "remote": "onnx/ssd320_mobilenetv2_140.onnx",
+      "bytes": 19485628,
+      "sha256": "c04b315289c62e129e67ff7a9995a7bea30b3a8579ddb64e694c58837f0dcdef",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv3_large_100.onnx",
+      "remote": "onnx/ssd320_mobilenetv3_large_100.onnx",
+      "bytes": 18939227,
+      "sha256": "ddbd534ca6913e2955cd54e7a3f6161a8b209b31f482a7bae16ccfd830b88a18",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv3_large_150d.onnx",
+      "remote": "onnx/ssd320_mobilenetv3_large_150d.onnx",
+      "bytes": 54630848,
+      "sha256": "64b62c50745d3cc02dd7b70a6d9c09117605cc7e37e959ec7f0dbe61bdda0522",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv3_small_050.onnx",
+      "remote": "onnx/ssd320_mobilenetv3_small_050.onnx",
+      "bytes": 5870637,
+      "sha256": "a11abb3a6bde5e6a539510eba3b78f4452df346f40e3c0ca129505cb4e838d12",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv3_small_100.onnx",
+      "remote": "onnx/ssd320_mobilenetv3_small_100.onnx",
+      "bytes": 9434427,
+      "sha256": "d7f9bc3b974d2189a97fdeee7758637bf464ac6cf2856d91a4fae88a9de651d1",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv4_conv_large.onnx",
+      "remote": "onnx/ssd320_mobilenetv4_conv_large.onnx",
+      "bytes": 127297413,
+      "sha256": "5d3c748dd5e6465b22c7d0024174ee3e0311b232c5c633eb94466cf8c13ef484",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv4_conv_medium.onnx",
+      "remote": "onnx/ssd320_mobilenetv4_conv_medium.onnx",
+      "bytes": 35875908,
+      "sha256": "3b4c57f51aa3153ab414e2878591e81e326debb9d0426192894bcbd0420bacf2",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv4_conv_small.onnx",
+      "remote": "onnx/ssd320_mobilenetv4_conv_small.onnx",
+      "bytes": 12041238,
+      "sha256": "2b9cd45b3249f5eab42bb315c267f89a26dd48238d0f49538645ac0cae32a5c7",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv4_hybrid_large.onnx",
+      "remote": "onnx/ssd320_mobilenetv4_hybrid_large.onnx",
+      "bytes": 148211179,
+      "sha256": "591262a97abe453d34b9ff79b158bab818582b08bb33ef63d9eada6fbae3bb4d",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ssd320_mobilenetv4_hybrid_medium.onnx",
+      "remote": "onnx/ssd320_mobilenetv4_hybrid_medium.onnx",
+      "bytes": 41431976,
+      "sha256": "57ada8d3e298398a0ab327a5c972e63a9310e2dc3ced5f7d428af2322250f519",
+      "role": "onnx"
+    },
+    {
+      "path": "om/20T/5a60f87a7fd6/ssd320_mobilenetv3_large_100.om",
+      "remote": "experiments/om/20T/5a60f87a7fd6/ssd320_mobilenetv3_large_100.om",
+      "bytes": 15058103,
+      "sha256": "5a60f87a7fd60be4254da59401b42166416a913d2aea56907861b3ca4288d71d",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/01d3a1c5612d/ssd320_mobilenetv4_hybrid_large.om",
+      "remote": "experiments/om/8T/01d3a1c5612d/ssd320_mobilenetv4_hybrid_large.om",
+      "bytes": 94857695,
+      "sha256": "01d3a1c5612dfe7f060a56096afdeb969870c6cfae22d7342c23327ea6377468",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/03d36cd1e486/ssd320_mobilenetv4_hybrid_medium.om",
+      "remote": "experiments/om/8T/03d36cd1e486/ssd320_mobilenetv4_hybrid_medium.om",
+      "bytes": 31775834,
+      "sha256": "03d36cd1e486ce8f5e646c308b724e5747b658a380a48b511814993d1e6a91a6",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/0af06bc577a1/ssd320_mobilenetv1_125.om",
+      "remote": "experiments/om/8T/0af06bc577a1/ssd320_mobilenetv1_125.om",
+      "bytes": 18933726,
+      "sha256": "0af06bc577a1d4a85133dcdb0ab963143ca9b3370a32ba31eccf972ff3479a15",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/21317807bc4e/ssd320_mobilenetv3_large_100.om",
+      "remote": "experiments/om/8T/21317807bc4e/ssd320_mobilenetv3_large_100.om",
+      "bytes": 15057473,
+      "sha256": "21317807bc4ef82182917595d4c1c24c5dd62972afe6904de235cc84ce6d603e",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/2fd30703cb8a/ssd320_mobilenetv3_small_100.om",
+      "remote": "experiments/om/8T/2fd30703cb8a/ssd320_mobilenetv3_small_100.om",
+      "bytes": 8926036,
+      "sha256": "2fd30703cb8a916b58a7e047fd91d36866a07e126a9d88ac11ac661a9fa5aad9",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/5f7c12e76d39/ssd320_mobilenetv4_conv_small.om",
+      "remote": "experiments/om/8T/5f7c12e76d39/ssd320_mobilenetv4_conv_small.om",
+      "bytes": 10468756,
+      "sha256": "5f7c12e76d39654f0b36ce727d2066a8ff94deb77e777ecbcb4bf636db91df93",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/5f848bbec702/ssd320_mobilenetv1_100.om",
+      "remote": "experiments/om/8T/5f848bbec702/ssd320_mobilenetv1_100.om",
+      "bytes": 14229859,
+      "sha256": "5f848bbec70289b2c5e9046fc652f56eaeb9443828509f22856c5240512e3e95",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/8096581d971a/ssd320_mobilenetv2_100.om",
+      "remote": "experiments/om/8T/8096581d971a/ssd320_mobilenetv2_100.om",
+      "bytes": 10092921,
+      "sha256": "8096581d971a50a11988544b066acab9e7f079fcf6ccbbb66353584c0c04ef99",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/8233a0700bc4/ssd320_mobilenetv3_large_150d.om",
+      "remote": "experiments/om/8T/8233a0700bc4/ssd320_mobilenetv3_large_150d.om",
+      "bytes": 36826863,
+      "sha256": "8233a0700bc4cd55e6c24d86b0240c1c4a3e62f7b112d1432ee9280ff6b46641",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/86bf76b53f06/ssd320_mobilenetv2_140.om",
+      "remote": "experiments/om/8T/86bf76b53f06/ssd320_mobilenetv2_140.om",
+      "bytes": 14797365,
+      "sha256": "86bf76b53f062e7f0cbe5851d8277d8fa239bfa4a1eee0dddf2c21167856f270",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/a829f8efdc80/ssd320_mobilenetv3_large_100.om",
+      "remote": "experiments/om/8T/a829f8efdc80/ssd320_mobilenetv3_large_100.om",
+      "bytes": 15088861,
+      "sha256": "a829f8efdc804580250b4f479e60a1ab8f32fcb92ebe79d393f735593983dcd2",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/abce7d83c07a/ssd320_mobilenetv1_100h.om",
+      "remote": "experiments/om/8T/abce7d83c07a/ssd320_mobilenetv1_100h.om",
+      "bytes": 14229863,
+      "sha256": "abce7d83c07a0dfcd5bb6d9c8c84cbdcd123e505f1feb2564e65f5c9df9a8777",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/bde77e1da988/ssd320_mobilenetv4_conv_medium.om",
+      "remote": "experiments/om/8T/bde77e1da988/ssd320_mobilenetv4_conv_medium.om",
+      "bytes": 27677442,
+      "sha256": "bde77e1da98820bc93da8f77653d048289b95882edec702e93d3315b9ddd37f0",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ce8eeb676591/ssd320_mobilenetv3_small_050.om",
+      "remote": "experiments/om/8T/ce8eeb676591/ssd320_mobilenetv3_small_050.om",
+      "bytes": 6151542,
+      "sha256": "ce8eeb676591560939f948fad2f3a4237d47b7ef31228d83648df98b1be73b3b",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/d795943d5a8e/ssd320_mobilenetv2_050.om",
+      "remote": "experiments/om/8T/d795943d5a8e/ssd320_mobilenetv2_050.om",
+      "bytes": 6061476,
+      "sha256": "d795943d5a8ea2b59afa91dc97140a5eaf199bee1f7970f1f59738a879818b1d",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/fcefb0c0f354/ssd320_mobilenetv4_conv_large.om",
+      "remote": "experiments/om/8T/fcefb0c0f354/ssd320_mobilenetv4_conv_large.om",
+      "bytes": 82980890,
+      "sha256": "fcefb0c0f35420c16f0e276758b50492391824d76f8ea32910b252b1ba2c8017",
+      "role": "optional",
+      "tier": "8T"
+    }
+  ]
+}

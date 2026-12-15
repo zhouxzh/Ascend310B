@@ -1,5 +1,10 @@
 import re
+
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 
 from utils.opencv_runtime import cv2
 
@@ -108,6 +113,8 @@ COCO_LABELS = [
 
 
 def discover_models(model_dir: Path, device: str) -> dict[str, Path]:
+	if model_dir == MODEL_DIR and (model_dir / "manifest.json").is_file():
+		model_dir = model_dir / "onnx" if device == "cpu" else om_dir(MODEL_DIR.parent)
 	pattern = MODEL_PATTERNS[device]
 	suffix = ".onnx" if device == "cpu" else ".om"
 	models: dict[str, Path] = {}

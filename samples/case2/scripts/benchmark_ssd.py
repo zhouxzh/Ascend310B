@@ -39,12 +39,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--om", required=True, type=Path)
     ap.add_argument("--onnx", type=Path)
-    ap.add_argument("--data", type=Path, default=Path("coco32"))
+    ap.add_argument("--data", type=Path, default=Path("datasets"))
     ap.add_argument("--report", type=Path, required=True)
     args = ap.parse_args()
     if args.report.exists():
         raise FileExistsError(args.report)
-    source = args.onnx or args.om.with_suffix(".onnx")
+    source = args.onnx or Path("models/onnx") / args.om.with_suffix(".onnx").name
     files = sorted((args.data / "val2017").glob("*.jpg"))
     if len(files) != 32:
         raise ValueError("请先下载并校验 COCO 32 张测试图片")

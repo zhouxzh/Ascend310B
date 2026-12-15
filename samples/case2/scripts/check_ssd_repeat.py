@@ -15,7 +15,7 @@ from ssdlite.npu_backend import NpuBackend
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--om", type=Path, required=True)
-    parser.add_argument("--data", type=Path, default=Path("coco32"))
+    parser.add_argument("--data", type=Path, default=Path("datasets"))
     parser.add_argument("--shuffle", action="store_true", help="按不同顺序复用 32 张图，比较 512 次")
     args = parser.parse_args()
     files = sorted((args.data / "val2017").glob("*.jpg"))

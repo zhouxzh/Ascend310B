@@ -18,7 +18,7 @@ from ssdlite.npu_backend import NpuBackend
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--om", type=Path, required=True)
-    p.add_argument("--image", type=Path, default=Path("coco32/val2017/000000053994.jpg"))
+    p.add_argument("--image", type=Path, default=Path("datasets/val2017/000000053994.jpg"))
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--profile", action="store_true")
     args = p.parse_args()

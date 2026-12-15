@@ -2,8 +2,9 @@
 set -euo pipefail
 
 SSH_TARGET=""
-REMOTE_DIR="/home/HwHiAiUser/Documents/Ascend310/deployments/case7/8t"
-RELEASE_ID="$(date +%Y%m%d-%H%M%S)"
+CASE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REMOTE_DIR="/home/HwHiAiUser/Ascend310B"
+RELEASE_ID=""
 APPLY=0
 SSH_BIN="${CASE7_SSH_BIN:-ssh}"
 SCP_BIN="${CASE7_SCP_BIN:-scp}"
@@ -26,8 +27,8 @@ Usage: deploy_ascend8t.sh [options]
 
 Options:
   --ssh-target USER@HOST  Required board target
-  --remote-dir PATH       Versioned Case7 root ending in /8t or /20t
-  --release-id ID          Release directory suffix
+  --remote-dir PATH       Default /home/HwHiAiUser/Ascend310B (8T and 20T)
+  --release-id ID         Full Git commit, or legacy directory suffix for legacy roots
   CASE7_SSH_BIN=PATH       SSH executable (useful from WSL)
   CASE7_SCP_BIN=PATH       SCP executable (useful from WSL)
   CASE7_SSH_IDENTITY=PATH  Explicit private key
@@ -54,6 +55,30 @@ if [[ ! "$SSH_TARGET" =~ ^HwHiAiUser@[a-zA-Z0-9._-]+$ ]]; then
   echo "Specify --ssh-target HwHiAiUser@BOARD" >&2
   exit 1
 fi
+if [[ "$REMOTE_DIR" == /home/HwHiAiUser/Ascend310B ]]; then
+  revision="${RELEASE_ID:-$(git -C "$CASE_ROOT" rev-parse HEAD)}"
+  [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || exit 1
+  echo "$SSH_TARGET:$REMOTE_DIR/samples/case7 @ $revision"
+  [[ "$APPLY" == 1 ]] || exit 0
+  exec "$SSH_BIN" "${SSH_ARGS[@]}" "$SSH_TARGET" bash -s -- "$revision" <<'BOARD'
+set -eo pipefail
+root=/home/HwHiAiUser/Ascend310B
+repo=https://github.com/zhouxzh/Ascend310B.git
+[[ "$(realpath -m "$root")" == "$root" ]] || exit 1
+if [[ ! -e "$root" ]]; then
+  git clone --no-checkout "$repo" "$root"
+  git -C "$root" checkout --detach "$1"
+fi
+cd "$root"
+[[ "$(git remote get-url origin)" == "$repo" && "$(git rev-parse HEAD)" == "$1" &&
+   -z "$(git status --porcelain)" ]] || { echo 'Check origin, commit and local changes first.' >&2; exit 1; }
+cd samples/case7
+[[ "$(pwd -P)" == "$root/samples/case7" && -f scripts/download_models.py ]] || exit 1
+if ss -H -lnt 'sport = :7860' | grep -q .; then echo 'Port 7860 in use' >&2; exit 1; fi
+exec bash scripts/activate_release.sh
+BOARD
+fi
+RELEASE_ID="${RELEASE_ID:-$(date +%Y%m%d-%H%M%S)}"
 if [[ ! "$REMOTE_DIR" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case7/(8t|20t)$ ]]; then
   echo "Invalid Case7 tier directory" >&2
   exit 1
@@ -63,7 +88,6 @@ if [[ ! "$RELEASE_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
   exit 1
 fi
 
-CASE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RELEASE_DIR="$REMOTE_DIR/$RELEASE_ID"
 FILES=(
   models/README.md app.py candidate_manifest.json config.py embedding_backend.py epaper_album.py

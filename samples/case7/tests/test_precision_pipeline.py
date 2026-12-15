@@ -52,7 +52,8 @@ class CandidateConversionTests(unittest.TestCase):
         )
         self.assertEqual(args.onnx_path, "models/onnx/group-rewrite.onnx")
 
-    def test_explicit_canonical_destination_is_refused(self):
+    @mock.patch("prepare_models._run", side_effect=AssertionError("unexpected compiler call"))
+    def test_explicit_canonical_destination_is_refused(self, run):
         with tempfile.TemporaryDirectory() as temporary:
             with mock.patch("prepare_models.shutil.which", return_value="atc"), mock.patch(
                 "prepare_models._atc_parallel_option", return_value=(None, "default-disabled")
@@ -65,6 +66,15 @@ class CandidateConversionTests(unittest.TestCase):
                         output_om_dir=prepare_models.OM_DIR,
                         report_dir=Path(temporary) / "reports",
                     )
+            run.assert_not_called()
+
+    def test_both_production_tiers_are_reserved_for_registered_models(self):
+        component = mock.Mock(om_path=prepare_models.OM_DIR / "8T" / "image.om")
+        for tier in ("8T", "20T"):
+            path = prepare_models.OM_DIR / tier / "image.om"
+            with self.subTest(tier=tier), self.assertRaisesRegex(prepare_models.PipelineError, "canonical OM"):
+                prepare_models._assert_candidate_output_safe(component, path, True)
+        prepare_models._assert_candidate_output_safe(component, component.om_path, False)
 
     def test_candidate_report_cannot_use_production_report_tree(self):
         with self.assertRaisesRegex(prepare_models.PipelineError, "production model report directory"):

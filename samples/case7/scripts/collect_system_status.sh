@@ -2,7 +2,8 @@
 set -euo pipefail
 
 ROOT="$(realpath -e "$(dirname "${BASH_SOURCE[0]}")/..")"
-[[ "$ROOT" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case7/(8t|20t)/[[:alnum:]][[:alnum:]_.-]*$ ]] || exit 1
+[[ "$ROOT" == /home/HwHiAiUser/Ascend310B/samples/case7 ||
+   "$ROOT" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case7/(8t|20t)/[[:alnum:]][[:alnum:]_.-]*$ ]] || exit 1
 OUTPUT="$(realpath -m "${1:-$ROOT/reports/system-status-$(date +%Y%m%d-%H%M%S).txt}")"
 [[ "$OUTPUT" == "$ROOT/reports/"* ]] || exit 1
 mkdir -p "$(dirname "$OUTPUT")"

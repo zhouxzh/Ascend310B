@@ -8,16 +8,16 @@ _说明三个生产模型的准备、ATC 转换、ACL 校验和准入边界。_
 
 ## 获取预转换模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/2e8a601c"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
+
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 按部署手册将新发行目录的 `models` 链接到 `$ASSET/models`，保留源码自带的 8T 登记表副本。下文的 `download-upstream` 只用于从原作者权重重新导出。
 

@@ -6,18 +6,18 @@ Case7 把 Orange Pi AIpro / Ascend 310B 作为局域网相册服务器：手机�
 
 ## 获取预转换模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/2e8a601c"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
+
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-按部署手册将新发行目录的 `models` 链接到 `$ASSET/models`，保留源码自带的 8T 登记表副本。下文的 `download-upstream` 只用于从原作者权重重新导出。
+当前版本从 `models/` 直接加载，`download-upstream` 仅用于从原作者权重重新导出。
 
 ## 能力和边界
 
@@ -62,18 +62,18 @@ http://<BOARD_IP>:7860/
 310B 上的用户照片目录：
 
 ```text
-/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/imports/
-/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/.upload-tmp/
+/home/HwHiAiUser/Pictures/ai-album/imports/
+/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/
 ```
 
 照片不放在仓库发布目录。`models/`、`data/`、`photos/` 和 `reports/` 是模型、兼容数据和证据资产目录，不要复制个人照片进去。
 
 ## 部署和启动
 
-新板按[部署说明](docs/01-deployment-and-operation.md)准备环境、模型和独立的版本目录。下例用于启动已准备好的 8T 实例，20T 原生版改用 `20t/album-b1`。若健康接口已就绪，直接使用已有服务。
+首次安装见[部署说明](docs/01-deployment-and-operation.md)。两种算力使用相同的案例目录。
 
 ```bash
-cd /home/HwHiAiUser/Documents/Ascend310/deployments/case7/8t/album-v1
+cd /home/HwHiAiUser/Ascend310B/samples/case7
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -148,7 +148,7 @@ curl http://<BOARD_IP>:7860/api/jobs/<job_id>
 
 服务按 SHA-256 去重，优先读取 EXIF `DateTimeOriginal`，缺失时使用上传时间。损坏图片、路径逃逸、符号链接逃逸和不支持格式会被拒绝或跳过。
 
-原图保存到 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/imports/`，临时上传文件位于 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/<tier>/<release-id>/library/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
+原图保存到 `/home/HwHiAiUser/Pictures/ai-album/imports/`，临时上传文件位于 `/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
 
 ```bash
 curl -X DELETE \

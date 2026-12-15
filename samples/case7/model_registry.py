@@ -9,9 +9,14 @@ from pathlib import Path
 from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.case_assets import om_dir
+
 ROOT = Path(__file__).resolve().parent
+OM_ROOT = om_dir(ROOT)
 DEFAULT_CANDIDATE_MANIFEST = ROOT / "candidate_manifest.json"
-DEFAULT_REGISTRY = ROOT / "models" / "registry.json"
+DEFAULT_REGISTRY = (OM_ROOT if OM_ROOT.name in ("8T", "20T") else ROOT / "models") / "registry.json"
 SUPPORTED_DTYPES = {"float16", "float32", "int32", "int64"}
 ATC_PRECISION_MODES = {
     "allow_fp32_to_fp16",
@@ -35,6 +40,10 @@ def sha256_file(path: Path, chunk_size: int = 1024 * 1024) -> str:
 
 
 def _resolve(base: Path, value: str) -> Path:
+    if value.startswith("models/om/") and OM_ROOT.name in ("8T", "20T"):
+        return OM_ROOT / value[len("models/om/"):]
+    if value.startswith("models/tokenizers/") and (base / "models/tokenizer").is_dir():
+        value = value.replace("models/tokenizers/", "models/tokenizer/", 1)
     path = Path(value)
     return path if path.is_absolute() else (base / path).resolve()
 

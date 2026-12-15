@@ -303,13 +303,17 @@ def _assert_candidate_output_safe(component, destination: Path, explicit: bool) 
 
     The default conversion intentionally targets the registered production OM
     for backwards compatibility.  Once a caller opts into a candidate output
-    directory, an exact canonical path (including a symlink resolving to it) is
-    rejected before ATC is invoked.
+    directory, reserve the legacy flat directory and both production tiers,
+    including paths reached through symlinks.
     """
     canonical = _canonical_component_path(component)
-    if explicit and destination == canonical:
+    if not explicit:
+        return
+    destination = destination.resolve()
+    if (destination == canonical or destination.parent == OM_DIR.resolve()
+            or any((OM_DIR / tier).resolve() in destination.parents for tier in ("8T", "20T"))):
         raise PipelineError(
-            f"candidate output resolves to canonical OM and is refused: {canonical}"
+            f"candidate output resolves to canonical OM and is refused: {destination}"
         )
 
 
@@ -1386,7 +1390,7 @@ def parser():
     commands = root.add_subparsers(dest="command", required=True)
     release = commands.add_parser("download", help="下载教材原生模型及登记表")
     release.add_argument("--tier", required=True)
-    release.add_argument("--output", required=True, help="独立的模型目录，保留源码自带的登记表")
+    release.add_argument("--output", default=None, help="仅兼容当前案例的 models 目录")
     release.add_argument("--hf-endpoint", default=DEFAULT_HF_ENDPOINT)
     release.add_argument("--check", action="store_true")
     commands.add_parser("download-upstream", parents=[common], help="仅用于从上游权重重新导出")
@@ -1488,8 +1492,11 @@ def main(argv=None):
         if args.command == "download":
             import sys
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-            from download_case_models import main as download_release
-            download_release(["--case", "7", "--tier", args.tier, "--output", args.output,
+            from common.model_downloader import main as download_release
+            root = Path(__file__).resolve().parent
+            if args.output and Path(args.output).resolve() != root / "models":
+                raise ValueError("请使用当前案例的 models 目录")
+            download_release(root, ["--tier", args.tier,
                               "--endpoint", args.hf_endpoint] + (["--check"] if args.check else []))
             return 0
         records = _selected(args.model)

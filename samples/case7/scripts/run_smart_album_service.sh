@@ -22,11 +22,14 @@ done
 
 ROOT_DIR="$(realpath -e "$ROOT_DIR")"
 PROJECT=/home/HwHiAiUser/Documents/Ascend310
-if [[ ! "$ROOT_DIR" =~ ^$PROJECT/deployments/case7/(8t|20t)/([[:alnum:]][[:alnum:]_.-]*)$ ]]; then
-  echo "Expected a versioned Case7 deployment: $ROOT_DIR" >&2
+if [[ "$ROOT_DIR" == /home/HwHiAiUser/Ascend310B/samples/case7 ]]; then
+  library="/home/HwHiAiUser/Pictures/ai-album"
+elif [[ "$ROOT_DIR" =~ ^$PROJECT/deployments/case7/(8t|20t)/([[:alnum:]][[:alnum:]_.-]*)$ ]]; then
+  library="$PROJECT/workspaces/case7/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/library"
+else
+  echo "Unexpected Case7 directory: $ROOT_DIR" >&2
   exit 1
 fi
-library="$PROJECT/workspaces/case7/${BASH_REMATCH[1]}/${BASH_REMATCH[2]}/library"
 export SMART_ALBUM_PHOTO_DIR="$library"
 export SMART_ALBUM_IMPORT_DIR="$library/imports"
 export SMART_ALBUM_UPLOAD_TMP_DIR="$library/.upload-tmp"

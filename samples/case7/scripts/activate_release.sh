@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case_dir="$(realpath -e "$(dirname "${BASH_SOURCE[0]}")/..")"
+if [[ "$case_dir" == /home/HwHiAiUser/Ascend310B/samples/case7 && $# == 0 ]]; then
+  cd "$case_dir"
+  set +u
+  source /usr/local/miniconda3/etc/profile.d/conda.sh
+  conda activate ascend
+  export PYTHONNOUSERSITE=1
+  source /usr/local/Ascend/ascend-toolkit/set_env.sh
+  set -u
+  python scripts/download_models.py
+  python scripts/download_models.py --check
+  bash scripts/collect_system_status.sh
+  exec bash scripts/run_smart_album_service.sh
+fi
+
 # Activate only a new version with verified, pre-staged model assets.
 PROJECT=/home/HwHiAiUser/Documents/Ascend310
 BASE_DIR="$(realpath -e "$2")"

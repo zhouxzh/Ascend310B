@@ -342,6 +342,8 @@ class TokenizerAdapter:
         if not model.tokenizer:
             raise EmbeddingError(f"{model.model_id} has no text tokenizer contract")
         path = Path(str(model.tokenizer["path"]))
+        if str(path).replace("\\", "/").startswith("models/tokenizers/") and (Path(__file__).resolve().parent / "models/tokenizer").is_dir():
+            path = Path("models/tokenizer", *path.parts[2:])
         if not path.is_absolute():
             path = (Path(__file__).resolve().parent / path).resolve()
         if not path.is_file():

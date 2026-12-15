@@ -198,6 +198,8 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 ### 在 500 张照片中能否找到目标
 
+用[智能相册测试索引](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case7)下载原实验的 500 张图片和查询清单。若输出目录为 `coco-cn500`，在 `samples/case7` 中运行 `python scripts/prepare_coco_cn.py verify --manifest coco-cn500/coco_cn_case7_manifest.json`，核对图片和 40 条查询。运行检索评测时使用同一个 `--manifest` 路径。
+
 只有一张照片时，任何查询都无法体现排序能力。使用 COCO-CN 图库[^3] 时，检索就要从 500 张照片中选出最相关的几张。中文和英文各有 20 条查询。评测脚本把前 K 张中至少有一张相关照片记为一次命中，再除以查询总数，得到本例的 Recall@K。
 
 ![同一图库中中英文查询的前 K 项命中率](./img7/album-recall.png){#fig:album_recall width=510px .center}
@@ -534,7 +536,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 按[附录 4 的操作说明](../appendix/appendix4.md#src-appendix-appendix4-dsh-operation-safety)在 DSH 中打开本项目，启用昇腾调试插件，选择分配给自己的目标板。多块板可能同名，请核对目标编号和地址。以下提示词只用于独立开发板。
 
-> 请先只读检查我选中的开发板，在 `/home/HwHiAiUser/Documents/Ascend310/deployments/case7/` 下核对分配给我的版本（课堂实例为 `8t/album-v1` 或 `20t/album-b1`，自行下载的版本为对应板型下的 `native-v1.0.0`），对照 `models/registry.json` 的 `hardware.soc_version` 和实际芯片型号，告诉我板型、转换目标、版本目录和运行状态。已有服务就沿用。只有确认相册未运行且端口空闲时，才按该版本的部署说明启动它。不要重装环境、覆盖模型、清空图库或停止其他服务。如果缺少文件或没有执行权限，请先说明。返回电脑能访问的局域网网址。
+> 请先只读检查 `~/Ascend310B/samples/case7` 下的 `models/registry.json`、`models/.active-tier` 和 `models/manifest.json`，确认本板模型校验通过、后端为 NPU，报告服务地址和索引状态。不要停止已有服务或改动照片。
 
 助手返回网址后，在同一局域网的手机或电脑上打开它。默认地址是 `http://<开发板IP>:7860/`。如果能看到「相册还没有可显示的照片」，说明网页已经打开。图库第一次使用时可以为空。控制栏隐藏时，轻触照片即可重新显示。
 
@@ -615,7 +617,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 ### 用一张照片查找相似图
 
-这一步在独立开发板上完成。确认三张图都已建立索引。数据库记录的是入库后的文件名，下面按文件内容的完整 SHA-256 查找，下载时改名不会影响结果。使用 DSH 且有板端执行权限时，可以让助手直接查询。使用普通 ChatGPT 或只读插件时，请它先解释下方代码，在独立开发板的 `ascend` 环境中进入 `/home/HwHiAiUser/Documents/Ascend310/deployments/case7/8t/album-v1`（20T 将末尾的 `8t/album-v1` 换为 `20t/album-b1`，自行部署的版本使用对应板型下的 `native-v1.0.0`），运行示例，再把三张练习图的排序结果交给它分析。
+这一步在独立开发板上完成。确认三张图都已建立索引。数据库记录的是入库后的文件名，下面按文件内容的完整 SHA-256 查找，下载时改名不会影响结果。使用 DSH 且有板端执行权限时，可以让助手直接查询。使用普通 ChatGPT 或只读插件时，请它先解释下方代码，在独立开发板的 `ascend` 环境中进入 `~/Ascend310B/samples/case7`，运行示例，再把三张练习图的排序结果交给它分析。
 
 > 请按下方 `samples` 中的 SHA-256 在当前相册中找到三张练习图，用红黄图的 ResNet50 向量检索另外两张图。按内积从高到低列出文件名和分数，排除查询图本身。只读已有向量，不要重新编码或修改数据库。若找不到图片或遇到重名，请先说明情况。
 
@@ -914,34 +916,27 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 **第一步，确认算力。** 运行 `npu-smi info`。310B4 选择 8T，310B1 选择 20T。
 
-**第二步，下载并复核。** 请 ChatGPT 或 DSH 在新目录执行下列步骤。
-
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case7`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+**第二步，下载并复核。** 在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-ASSET="/home/HwHiAiUser/Documents/Ascend310/assets/case7/models/${TIER,,}/2e8a601c"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models"
-python ../download_case_models.py --case 7 --tier "$TIER" --output "$ASSET/models" --check
+cd ~/Ascend310B/samples/case7 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-确认 20 项均显示 `OK`，包括 5 个 ONNX、5 个 OM、两个分词文件、登记表和许可说明。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
-**第三步，部署并试搜。** 从 [GitHub 固定提交](https://github.com/zhouxzh/Ascend310B/tree/9b7f87594a0bbbc9cd996572abbfe99a1052a860/samples/case7)取得程序。继续让助手按下面的要求操作。完整命令见[部署手册](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/01-deployment-and-operation.md)。
+**第三步，启动并试搜。** 确认 7860 端口空闲。个人照片默认保存在仓库外的 `~/Pictures/ai-album`，请用练习图片完成首次检索。
 
-> 请按以下信息取得相册程序。
->
-> - 仓库为 `https://github.com/zhouxzh/Ascend310B`。
-> - 固定提交为 `9b7f87594a0bbbc9cd996572abbfe99a1052a860`。
-> - 只提取 `samples/case7`。
->
-> 项目根目录为 `/home/HwHiAiUser/Documents/Ascend310/`。把程序部署到该目录下的 `deployments/case7/<板型>/native-v1.0.0/`。保留程序自带的模型目录，在新版本中用 `models` 链接到已校验的整套 `models/`。
->
-> 将 `SMART_ALBUM_PHOTO_DIR` 设为项目根目录下的 `workspaces/case7/<板型>/hf-v1.0.0/library`。启用 `ascend` 和 CANN，禁用用户目录的 Python 包，核对登记表和三个模型。
->
-> 不要停止已有服务或复用旧索引。仅在 7860 端口空闲时，从新版本目录运行 `python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen`，返回访问网址。
+```bash
+python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
+```
 
 打开[服务和模型检查](#album-check)，确认后端是 `npu`。按[上传第一组图片](#album-upload)建立新索引，三个模型应各有 3 条向量。搜索“黑白条纹”，确认黑白图排在第一位。固定提交的上传提示与课堂截图略有差别，重复上传时可直接比较 `/api/index/stats` 中的计数。
 

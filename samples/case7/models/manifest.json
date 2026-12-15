@@ -1,0 +1,384 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "NOTICE.txt",
+      "remote": "NOTICE.txt",
+      "bytes": 1377,
+      "sha256": "84e40b59eb49d3ab57cdd798e4c08474faac3c3400fc734350290028912f117c",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/Apache-2.0.txt",
+      "remote": "licenses/Apache-2.0.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/Apple-MobileCLIP.txt",
+      "remote": "licenses/Apple-MobileCLIP.txt",
+      "bytes": 5820,
+      "sha256": "d8f5d9dfbdb60dc81b8f1720421699e7811070f0b46f6668f90253d5ac8c0b20",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/Apple-code.txt",
+      "remote": "licenses/Apple-code.txt",
+      "bytes": 1540,
+      "sha256": "e7b09f708a137b12d14656d05dce036353b426f53eebd215106738a00a0a9357",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/Chinese-CLIP-code.txt",
+      "remote": "licenses/Chinese-CLIP-code.txt",
+      "bytes": 1264,
+      "sha256": "aaaac89467b2ed90ff9dedb180c43a9007b96cab2396ae5991568fc1940a49b6",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/OpenAI-CLIP.txt",
+      "remote": "licenses/OpenAI-CLIP.txt",
+      "bytes": 1064,
+      "sha256": "987e63b32f6c89ff5160e429458a872ff048e6860b590a3912e938f9da8f14db",
+      "role": "runtime"
+    },
+    {
+      "path": "licenses/TorchVision.txt",
+      "remote": "licenses/TorchVision.txt",
+      "bytes": 1517,
+      "sha256": "6502f676851cfe25f8af75531dfb32375b7325b73c37e7b43741fa422893e71d",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/registry.json",
+      "remote": "metadata/20T/registry.json",
+      "bytes": 6011,
+      "sha256": "f08fd8c93d1f89c71b7e256edecef2459ca81440fbb64b89addc89ce25fa7e53",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/registry.json",
+      "remote": "metadata/8T/registry.json",
+      "bytes": 6002,
+      "sha256": "e2210468a664d18e3a232662eb7f4f678744b5a4bba391b46b88c48d48cfc2a6",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/20T/chinese_clip_rn50_image.om",
+      "remote": "om/20T/chinese_clip_rn50_image.om",
+      "bytes": 77965678,
+      "sha256": "a00f1bb0a4f4059211a6e010a9d19a266db6a1588dda1b521b00d6fb36ba18fa",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/chinese_clip_rn50_text.om",
+      "remote": "om/20T/chinese_clip_rn50_text.om",
+      "bytes": 109969750,
+      "sha256": "911358b6ea0176f6f119f29e0d763106121e4e4a39a3c5378cd57406b1bd93fa",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/mobileclip_s0_image.om",
+      "remote": "om/20T/mobileclip_s0_image.om",
+      "bytes": 34179403,
+      "sha256": "c588af9262236381b36c43508b899633815008201adce8e76ab0fa9c1bf9fda2",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/mobileclip_s0_text.om",
+      "remote": "om/20T/mobileclip_s0_text.om",
+      "bytes": 137089049,
+      "sha256": "d4dc935fae11a77c81bd62aaf8b66da527bd653e1a40aaf3adbfe356981ab685",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/resnet50_feature.om",
+      "remote": "om/20T/resnet50_feature.om",
+      "bytes": 47664715,
+      "sha256": "daf0169fe17ec5b81e142bee71a3fd71e58f724b9042cb686073ec69977a4390",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/chinese_clip_rn50_image.om",
+      "remote": "om/8T/chinese_clip_rn50_image.om",
+      "bytes": 77969757,
+      "sha256": "e15ddfb09bd00b0c1c7beeceb3f5e6edb32577e5419feef171fc48d6db8c420f",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/chinese_clip_rn50_text.om",
+      "remote": "om/8T/chinese_clip_rn50_text.om",
+      "bytes": 109970997,
+      "sha256": "c72af4ce543193478c81b4823e4fb2a0e7ed0d7f30ec7a5913c8bf12c2b570b1",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/mobileclip_s0_image.om",
+      "remote": "om/8T/mobileclip_s0_image.om",
+      "bytes": 34179446,
+      "sha256": "4ba82838bcb13c1542b2e0b5cebb30ef754abdc2745663f92f9becc5ce943517",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/mobileclip_s0_text.om",
+      "remote": "om/8T/mobileclip_s0_text.om",
+      "bytes": 137090544,
+      "sha256": "3d460edb17c7f8407971c5dd1e3a6a6042aa7223b83abe51fe2cf746e050a7f1",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/resnet50_feature.om",
+      "remote": "om/8T/resnet50_feature.om",
+      "bytes": 47670388,
+      "sha256": "5bbedd1332632779d387d0e9d1d1f0ff29d01b8d6caa53bb11c2aeec4551e77a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/chinese_clip_rn50.img.fp32.onnx",
+      "remote": "onnx/chinese_clip_rn50.img.fp32.onnx",
+      "bytes": 154369837,
+      "sha256": "199fe89915261b92c66267445bc7b0ac067a4190f6da9097983d194d09f9796c",
+      "role": "runtime"
+    },
+    {
+      "path": "onnx/chinese_clip_rn50.txt.fp32.onnx",
+      "remote": "onnx/chinese_clip_rn50.txt.fp32.onnx",
+      "bytes": 155242540,
+      "sha256": "dd52ce62a2ed7c3d2a0b5633695f87fb02f563226f629c3fbf02f8f0b213efa6",
+      "role": "runtime"
+    },
+    {
+      "path": "onnx/mobileclip_s0_image.onnx",
+      "remote": "onnx/mobileclip_s0_image.onnx",
+      "bytes": 45562918,
+      "sha256": "baaffc19bb5af33aa3ec05180e9e9c43c4a1f01a3ea1b64737aaaf325dca1b79",
+      "role": "runtime"
+    },
+    {
+      "path": "onnx/mobileclip_s0_text.onnx",
+      "remote": "onnx/mobileclip_s0_text.onnx",
+      "bytes": 169791644,
+      "sha256": "e4b8323616dfd9a9972279a2be0c5a90089d6e3e49fac50c233abcd3eec67ac1",
+      "role": "runtime"
+    },
+    {
+      "path": "onnx/resnet50_feature.onnx",
+      "remote": "onnx/resnet50_feature.onnx",
+      "bytes": 93950185,
+      "sha256": "9a19c42c6ba2e5db33b91d356efd4416ed5947719f977adc9077604b261fb789",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/chinese_clip_rn50/vocab.txt",
+      "remote": "tokenizers/chinese_clip_rn50/vocab.txt",
+      "bytes": 109540,
+      "sha256": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c",
+      "role": "runtime"
+    },
+    {
+      "path": "tokenizer/mobileclip_s0/tokenizer.json",
+      "remote": "tokenizers/mobileclip_s0/tokenizer.json",
+      "bytes": 2224041,
+      "sha256": "b556ac8c99757ffb677208af34bc8c6721572114111a6e0aaf5fa69ff0b8d842",
+      "role": "runtime"
+    },
+    {
+      "path": "checkpoints/mobileclip_s0/mobileclip_s0.pt",
+      "remote": "experiments/checkpoints/pt/809b408eff74/mobileclip_s0.pt",
+      "bytes": 215934653,
+      "sha256": "809b408eff74f8058843e86a1f92967097d42ba782450e85b8f4867b7f0ca0b7",
+      "role": "optional"
+    },
+    {
+      "path": "om/20T/096b5ced17bf/mobileclip_s0_image.om",
+      "remote": "experiments/om/20T/096b5ced17bf/mobileclip_s0_image.om",
+      "bytes": 34179368,
+      "sha256": "096b5ced17bf5386be3478a2bb38b32365b6d2c23d3ec1355122669d2ddcd95d",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/d9cbee64b10f/mobileclip_s0_text.om",
+      "remote": "experiments/om/20T/d9cbee64b10f/mobileclip_s0_text.om",
+      "bytes": 137089021,
+      "sha256": "d9cbee64b10f7c3fcf0a77c1706d8ea9af3da3d4b922ac27249136ede95c8f77",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/09a670455e01/mobileclip_s0_image_must_keep_high_precision.om",
+      "remote": "experiments/om/8T/09a670455e01/mobileclip_s0_image_must_keep_high_precision.om",
+      "bytes": 64903967,
+      "sha256": "09a670455e017cbad969a8eb7383dcc8e4ac00f73b68362d62440595ae393858",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/2d0ec09a41e3/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/2d0ec09a41e3/mobileclip_s0_image.om",
+      "bytes": 34197796,
+      "sha256": "2d0ec09a41e315bfbe6bfc10d93457a41d9a201f6b0c43ca0bd9fe77ab3634c1",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/440673e0338e/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/440673e0338e/mobileclip_s0_image.om",
+      "bytes": 34235140,
+      "sha256": "440673e0338e2953b93d06f29f6131e5ef0b4ea8921338653036fcc0c94cb3cd",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/6d294c0d8ac0/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/6d294c0d8ac0/mobileclip_s0_image.om",
+      "bytes": 34179432,
+      "sha256": "6d294c0d8ac069c12728eb3b2f29c8c06c9cff4003e1e81121181b89e6cf4eb6",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/73e895425b76/mobileclip_s0_image_force_fp32_failed.om",
+      "remote": "experiments/om/8T/73e895425b76/mobileclip_s0_image_force_fp32_failed.om",
+      "bytes": 34975991,
+      "sha256": "73e895425b765c1544097ff66b21bec83cd231bb7a3fe9f413b18ad0ce66d2cb",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/76fe58daacbf/mobileclip_s0_image_must_keep_origin_failed_cos9841.om",
+      "remote": "experiments/om/8T/76fe58daacbf/mobileclip_s0_image_must_keep_origin_failed_cos9841.om",
+      "bytes": 64913079,
+      "sha256": "76fe58daacbfe78dba1d5d805fe042d944ee982161ecd7d6a4f3767dba9a1c67",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/8fdad458c8ee/mobileclip_s0_image_opset13.om",
+      "remote": "experiments/om/8T/8fdad458c8ee/mobileclip_s0_image_opset13.om",
+      "bytes": 34210018,
+      "sha256": "8fdad458c8eed7272f92750ac99e81e4142fa54257e5afcc23e8dfac29d647ff",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/a465c84720f5/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/a465c84720f5/mobileclip_s0_image.om",
+      "bytes": 34761415,
+      "sha256": "a465c84720f543c42058bbd5f4f3b38f43f4c8937e01c6a5160d6857008827d8",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/c4-rebuilt/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/4d8b8b1d88dd/mobileclip_s0_image.om",
+      "bytes": 40136833,
+      "sha256": "4d8b8b1d88dd6525769b98cd5f08bf7649a0cc9f8dd5a73f731810964ea8eeff",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/b1273323d239/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/b1273323d239/mobileclip_s0_image.om",
+      "bytes": 64884138,
+      "sha256": "b1273323d239a7d3dfa0faa0f03e41817b84e026980b9a178da543a48773450b",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/bcab4b7f675e/mobileclip_s0_text.local_pre_sync_20260827.om",
+      "remote": "experiments/om/8T/bcab4b7f675e/mobileclip_s0_text.local_pre_sync_20260827.om",
+      "bytes": 137102791,
+      "sha256": "bcab4b7f675e560af43ce4fcd626a82b1404453707cf55400e3bf437c66e9585",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/c3d51f06b0e7/mobileclip_s0_image.om",
+      "remote": "experiments/om/8T/c3d51f06b0e7/mobileclip_s0_image.om",
+      "bytes": 34495846,
+      "sha256": "c3d51f06b0e7a572d785a3564d4738f7a2b5b4cc7169c742253c3808f52afb70",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/eaee8ed5b069/mobileclip_s0_text.om",
+      "remote": "experiments/om/8T/eaee8ed5b069/mobileclip_s0_text.om",
+      "bytes": 137089078,
+      "sha256": "eaee8ed5b0695542da24cede466d34556ffbcf3048001c41e47bd0d9a4184382",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ed5b99939860/mobileclip_s0_image.local_pre_sync_20260827_failed.om",
+      "remote": "experiments/om/8T/ed5b99939860/mobileclip_s0_image.local_pre_sync_20260827_failed.om",
+      "bytes": 39348606,
+      "sha256": "ed5b999398602d759a96fce0936b8471cab28f9b50c6d7f4141b5f29cdd7eef5",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/1b0565baba60/mobileclip_s0_image_staticmhsa3_opset13.onnx",
+      "remote": "experiments/onnx/1b0565baba60/mobileclip_s0_image_staticmhsa3_opset13.onnx",
+      "bytes": 45600868,
+      "sha256": "1b0565baba60f030b564ce23828f7a5189bc06446b6752bba7e29d0f295b426d",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/1d5d8f878893/mobileclip_s0_image_opset13.onnx",
+      "remote": "experiments/onnx/1d5d8f878893/mobileclip_s0_image_opset13.onnx",
+      "bytes": 45562712,
+      "sha256": "1d5d8f878893ac27c2699a1ec00baeb7f1a664063e9dcc7a0e7524f2bea41f86",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/57a8416836ae/mobileclip_s0_image_staticmhsa2_opset13.onnx",
+      "remote": "experiments/onnx/57a8416836ae/mobileclip_s0_image_staticmhsa2_opset13.onnx",
+      "bytes": 45561064,
+      "sha256": "57a8416836ae2413abc072c49d09da67a64db7fcf9c89c4c42ff63da34c9eb9b",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/65a822d2b816/mobileclip_s0_image_group_rewrite_canonical.onnx",
+      "remote": "experiments/onnx/65a822d2b816/mobileclip_s0_image_group_rewrite_canonical.onnx",
+      "bytes": 45565471,
+      "sha256": "65a822d2b816b7111c0896e35740c44d39562f8fa9d25a0d8366b17625d987f5",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/82f79322ea9e/mobileclip_s0_image_staticmhsa4_opset13.onnx",
+      "remote": "experiments/onnx/82f79322ea9e/mobileclip_s0_image_staticmhsa4_opset13.onnx",
+      "bytes": 45604324,
+      "sha256": "82f79322ea9eca050e56f9f0ee31e157e6459a32ae2c1feb285548a4af46b38b",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/bc62d87d3c30/mobileclip_s0_image_split_group321_opset13.onnx",
+      "remote": "experiments/onnx/bc62d87d3c30/mobileclip_s0_image_split_group321_opset13.onnx",
+      "bytes": 45709622,
+      "sha256": "bc62d87d3c30f7fe7e0ddd1a8fd2fce5749a764b6ad4d293c3fc60cf2c19eafe",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/d62d60f134b8/mobileclip_s0_image_staticmhsa_opset13.onnx",
+      "remote": "experiments/onnx/d62d60f134b8/mobileclip_s0_image_staticmhsa_opset13.onnx",
+      "bytes": 45561008,
+      "sha256": "d62d60f134b8667234863d41b78bb6f2c1558242c7c79647a05dddbabe25a3de",
+      "role": "optional"
+    }
+  ]
+}

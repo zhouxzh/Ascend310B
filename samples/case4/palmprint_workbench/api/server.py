@@ -1229,6 +1229,8 @@ def _validate_options(
         )
     if require_detector:
         options.detector_id = _validate_detector_id(options.detector_id)
+    if any(model.id == options.model_id for model in WORKBENCH.registry.offline_models()):
+        raise HTTPException(status_code=422, detail=f"未知模型: {options.model_id}")
     try:
         spec = resolve_runtime_model(
             options.model_id,

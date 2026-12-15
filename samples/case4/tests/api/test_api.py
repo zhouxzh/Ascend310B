@@ -78,7 +78,9 @@ class ApiContractTests(unittest.TestCase):
         }
         self.assertEqual(len(compnet_ids), 5)
         self.assertTrue(all(item.get("usable_for_recognition") is True for item in payload["models"]))
-        self.assertTrue(all(item.get("status", {}).get("npu_mixed_fp16") == "ready" for item in payload["models"]))
+        for model in payload["models"]:
+            self.assertTrue(model["status"]["file_ready"], model["id"])
+            self.assertTrue(model["status"]["runtime_ready"], model["id"])
         self.assertIn("defaults", payload)
         self.assertNotIn("candidates", payload)
 
@@ -218,10 +220,9 @@ class ApiContractTests(unittest.TestCase):
         fake_worker = FakeWorker()
         try:
             with patch.object(self.api_server, "_camera_contract"), patch.object(
-                self.api_server.threading,
-                "Thread",
-                return_value=fake_worker,
-            ):
+                self.api_server, "threading", wraps=self.api_server.threading
+            ) as threads:
+                threads.Thread.return_value = fake_worker
                 started = self.client.post(
                     f"/api/enrollment-sessions/{session_id}/auto-capture",
                     json={"device": "/dev/video2", "resolution": "640x480"},
@@ -1473,11 +1474,13 @@ class ApiContractTests(unittest.TestCase):
     def test_model_inventory_reports_detector_tier_mismatch_as_not_runnable(self):
         from palmprint_workbench.domain.registry import BoardEnvironment
 
+        tier = self.api_server.WORKBENCH.registry.board_environment().compute_tier
+        other = ("Ascend 310B4", "8T") if tier == "20T" else ("Ascend 310B1", "20T")
         with patch.object(
             self.api_server.WORKBENCH.registry,
             "board_environment",
             return_value=BoardEnvironment(
-                "Ascend 310B1", "20T", "api inventory unit test", True
+                *other, "api inventory unit test", True
             ),
         ):
             payload = self.client.get("/api/model-inventory").json()

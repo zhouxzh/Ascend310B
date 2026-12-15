@@ -39,15 +39,17 @@ class SinglePalmDetectorTests(unittest.TestCase):
             return
         from palmprint_workbench.domain.registry import BoardEnvironment
 
+        tier = server.WORKBENCH.registry.board_environment().compute_tier
         environment = BoardEnvironment(
-            "Ascend 310B4",
-            "8T",
+            "Ascend 310B1" if tier == "20T" else "Ascend 310B4",
+            tier or "8T",
             "unit-test injection",
             True,
             cann_version="8.0.0",
         )
-        server.WORKBENCH.registry._board_environment_provider = lambda: environment
-        server.WORKBENCH.registry._board_environment_cache = None
+        board = patch.object(server.WORKBENCH.registry, "board_environment", return_value=environment)
+        board.start()
+        self.addCleanup(board.stop)
         detector_patch = patch.object(
             detector_module,
             "_observed_detector_environment",

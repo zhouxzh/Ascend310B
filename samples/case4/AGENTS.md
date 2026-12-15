@@ -18,10 +18,12 @@
 
 ## 资产与证据
 
-OM、ONNX、checkpoint、数据集、模板和原始板端报告默认不进 Git。复制 OM 前按 `om_manifest.json` 核对字节数和 SHA-256；没有许可证批准和 HF 认证时，不执行公开上传。转换、数值一致性、识别精度、性能、温度和生命周期证据必须分开记录。
+OM、ONNX、checkpoint、数据集、模板和原始板端报告默认不进 Git。复制 OM 前按 `om_manifest.json` 核对字节数和 SHA-256。转换、数值一致性、识别精度、性能、温度和生命周期证据必须分开记录。
 
 ## 修改与验证
 
-使用 `apply_patch` 编辑；保留用户已有改动。修改 Python 后运行 `python -m compileall -q app.py palmprint_workbench palmprint_tools` 和相关 pytest；修改前端后在 `frontend/` 运行 `npm test`、`npm run build`，再运行静态 bundle 校验。不得在本地运行 CANN、ATC、PyACL、`npu-smi` 或摄像头硬件测试；这些只能在配置正确的 Ascend 310B4 / 8T 开发板上执行并记录原始证据。
+使用 `apply_patch` 编辑，保留用户已有改动。修改 Python 后运行 `python -m compileall -q app.py palmprint_workbench palmprint_tools` 和相关 pytest。修改前端后在 `frontend/` 运行 `npm test`、`npm run build`，再运行静态 bundle 校验。
+
+CANN、ATC、PyACL、`npu-smi` 和摄像头硬件测试在配置正确的目标昇腾 310B 开发板上执行，不在开发电脑上运行。开发板不限算力版本。转换前确认实际芯片型号，按目标芯片选择 ATC 参数。按芯片型号、算力和 CANN 版本分别记录模型文件、校验值和实测结果。
 
 独立教程 `src/experiment/case4.md` 是父仓库固定路径，必须自包含，不得依赖本目录的编号文档。

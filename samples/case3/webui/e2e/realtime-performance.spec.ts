@@ -96,6 +96,25 @@ async function openRealtimeStage(page: Page, workspace: '触控演奏' | 'MIDI �
   await expect(page.getByRole('combobox', { name: '当前音色' })).toBeVisible()
 }
 
+test('input-mode tabs and current patch stay inside separate header columns', async ({ page }) => {
+  await openRealtimeStage(page)
+  const session = page.locator('.realtime-session-bar')
+  for (const width of [1920, 1600, 1481, 1480, 1440, 1366, 1280, 1024, 768, 700, 390]) {
+    await page.setViewportSize({ width, height: 969 })
+    const layout = await session.evaluate((header) => {
+      const rect = header.getBoundingClientRect()
+      const controls = Array.from(header.children, (child) => child.getBoundingClientRect())
+      const overlaps = controls.some((a, index) => controls.slice(index + 1).some((b) =>
+        Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1,
+      ))
+      const withinHeader = controls.every((control) => control.left >= rect.left && control.right <= rect.right + 1)
+      return { overlaps, withinHeader }
+    })
+    expect(layout, `${width}px`).toEqual({ overlaps: false, withinHeader: true })
+  }
+})
+
 for (const viewport of [
   { name: '1366x768', width: 1366, height: 768 },
   { name: '1024x600', width: 1024, height: 600 },
@@ -444,7 +463,10 @@ test('unified session starts and releases notes on blur', async ({ page }) => {
   await openRealtimeStage(page)
 
   await page.getByRole('button', { name: /开始演奏/ }).click()
-  await expect(page.getByText('演奏中')).toBeVisible()
+  // 紧凑布局隐藏状态文字，只有会话启动后才会显示停止按钮。
+  const stop = page.getByRole('button', { name: '停止', exact: true })
+  await expect(stop).toBeVisible()
+  await expect(stop).toBeEnabled()
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect.poll(() => page.evaluate(() => {

@@ -8,65 +8,31 @@
 
 ## 获取已发布模型
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 3 --tier "$TIER" --output models
-python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
+Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manifest.json` 的 `path` 写入文件，逐个核对长度和 SHA-256。
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 脚本恢复 Piano-DDSP、MIDI-DDSP 和 DDSP-VST 的模型目录。前端和 Python 程序来自同一份教材源码。
 
-## 工作台版本化部署
+## 工作台部署
 
-### 8T 版本化部署与启动
-
-课堂使用已准备的版本化发行目录。部署新版本时，先从公开仓库取得课程指定的固定提交，在开发电脑构建`webui/dist`。板端发行目录采用以下结构，`<板型>`填写`8t`或`20t`，`<发行ID>`由教师提供。
-
-```text
-/home/HwHiAiUser/Documents/Ascend310/deployments/case3/<板型>/<发行ID>/
-```
-
-在开发板终端设置课程提供的40位Git提交和版本化发行目录。以下以8T为例，目录必须是尚未使用的新版本。
+首次在开发板克隆完整仓库，进入 `~/Ascend310B/samples/case3`。用 `git rev-parse HEAD` 确认开发电脑和板端提交一致，再同步本地构建的 `webui/dist`。两种算力使用同一组命令，下载时自动识别芯片。
 
 ```bash
-SOURCE_COMMIT='<课程提供的40位Git提交>'
-RELEASE_ROOT='/home/HwHiAiUser/Documents/Ascend310/deployments/case3/8t/<发行ID>'
-(
-  set -e
-  [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-  [[ "$RELEASE_ROOT" =~ ^/home/HwHiAiUser/Documents/Ascend310/deployments/case3/(8t|20t)/[[:alnum:]][[:alnum:]._-]*$ ]]
-  test "$(realpath -m "$RELEASE_ROOT")" = "$RELEASE_ROOT"
-  mkdir -p "$(dirname "$RELEASE_ROOT")"
-  mkdir "$RELEASE_ROOT"
-  git -C "$RELEASE_ROOT" init
-  git -C "$RELEASE_ROOT" remote add origin https://github.com/zhouxzh/Ascend310B.git
-  git -C "$RELEASE_ROOT" sparse-checkout set samples/case3
-  git -C "$RELEASE_ROOT" fetch --depth=1 --filter=blob:none origin "$SOURCE_COMMIT"
-  git -C "$RELEASE_ROOT" checkout --detach FETCH_HEAD
-  test "$(git -C "$RELEASE_ROOT" rev-parse HEAD)" = "$SOURCE_COMMIT"
-)
-```
-
-在开发电脑用同一提交生成`webui/dist`，把整个`dist`复制到板端发行目录下的`samples/case3/webui/`，检查`dist/index.html`存在。模型从固定的Hugging Face revision获取。310B4使用`case3-runtime-v1.0.1`资产包内的`ascend310b4-runtime-v1.0.1`目录，在该目录运行`sha256sum -c SHA256SUMS`。全部通过后，将其中的`models/`叠加到发行目录下的`samples/case3/models/`。20T 板请使用下面的原生包部署步骤。
-
-当前`tools/deploy_midi_ddsp_webui.ps1`仅接受旧的`Documents/case3`路径，并从本地工作区同步模型。使用下列版本化目录流程时，无需调用该脚本。
-
-在开发板上进入包含`scripts/run_webui.py`的实际工作台目录。若发行目录保留了仓库结构，则工作台目录为该发行目录下的`samples/case3`。在同一个终端执行：
-
-```bash
-cd "$RELEASE_ROOT/samples/case3"
+cd ~/Ascend310B/samples/case3 || exit 1
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python ../download_case_models.py --case 3 --tier 8T --output models
-python ../download_case_models.py --case 3 --tier 8T --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 python -m pip install -r requirements.txt
 python -m pytest -q
 python scripts/check_webui_env.py
@@ -82,50 +48,9 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 
 保留启动终端。在电脑浏览器打开启动日志中的局域网地址，端口为`8765`。看到四个工作区后，先完成「电脑键盘」的单音试奏。服务仅在受信局域网内使用。
 
-### 20T 原生包下载、校验与部署
+### 20T 原生模型
 
-先在开发电脑用同一源码提交生成前端。下列命令在 20T 板上执行，使用全新的发行目录。
-
-```bash
-set -e
-source /usr/local/miniconda3/etc/profile.d/conda.sh
-conda activate ascend
-PROJECT_ROOT=/home/HwHiAiUser/Documents/Ascend310
-SOURCE_COMMIT='<包含统一下载脚本的40位Git提交>'
-[[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-RELEASE_ROOT="$PROJECT_ROOT/deployments/case3/20t/${SOURCE_COMMIT:0:10}-hf-2e8a601c"
-test "$(realpath -m "$RELEASE_ROOT")" = "$RELEASE_ROOT"
-mkdir -p "$(dirname "$RELEASE_ROOT")"
-mkdir "$RELEASE_ROOT"
-git -C "$RELEASE_ROOT" init
-git -C "$RELEASE_ROOT" sparse-checkout set samples/case3
-git -C "$RELEASE_ROOT" fetch --depth=1 --filter=blob:none \
-  https://github.com/zhouxzh/Ascend310B.git "$SOURCE_COMMIT"
-git -C "$RELEASE_ROOT" checkout --detach FETCH_HEAD
-test "$(git -C "$RELEASE_ROOT" rev-parse HEAD)" = "$SOURCE_COMMIT"
-CASE_DIR="$RELEASE_ROOT/samples/case3"
-cd "$CASE_DIR"
-python ../download_case_models.py --case 3 --tier 20T --output models
-python ../download_case_models.py --case 3 --tier 20T --output models --check
-# 此处将同一源码提交构建的 webui/dist 放到新发行目录，再继续。
-test -s "$CASE_DIR/webui/dist/index.html"
-cd "$CASE_DIR"
-export PYTHONNOUSERSITE=1 CASE3_MODEL_SOC=Ascend310B1
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python -m pip install -r requirements.txt
-python -c 'import acl; print(acl.__file__)'
-python tools/create_test_midi.py --output midi/ddsp-test.mid
-python scripts/run_webui.py
-```
-
-另开终端，检查模型目录和运行状态。Piano-DDSP 目录应显示原生模型包，DDSP-VST 目录应显示 Feature 可用及11种 Control 音色。
-
-```bash
-curl -fsS http://127.0.0.1:8765/api/v1/status
-curl -fsS http://127.0.0.1:8765/api/v1/realtime/catalog
-curl -fsS http://127.0.0.1:8765/api/v1/catalog
-curl -fsS http://127.0.0.1:8765/api/v1/ddsp-vst-effect/catalog
-```
+20T 应显示 310B1。下载后用 `cat models/.active-tier` 确认输出为 `20T`，运行 `python scripts/download_models.py --tier 20T --check` 复核。首次演奏分别确认 Piano-DDSP、MIDI-DDSP 和 DDSP-VST 能加载本板模型。
 
 ## DDSP-VST Effect Feature OM
 

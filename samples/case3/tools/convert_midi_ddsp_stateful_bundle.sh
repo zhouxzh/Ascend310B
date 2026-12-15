@@ -10,10 +10,16 @@ EXPORT_MANIFEST="$EXPORT_DIR/export_manifest.json"
 SOC_VERSION="${SOC_VERSION:-Ascend310B4}"
 LOG_DIR="${LOG_DIR:-$BUNDLE_DIR/logs}"
 VOICE_BATCH_SIZES="${VOICE_BATCH_SIZES:-}"
+COMPONENT_NAMES="${COMPONENT_NAMES:-}"
 RESUME_CONVERSION="${RESUME_CONVERSION:-0}"
 FINALIZE_BUNDLE="${FINALIZE_BUNDLE:-1}"
 DRY_RUN_CONVERSION="${DRY_RUN_CONVERSION:-0}"
 PYTHON_BIN="${PYTHON_BIN:-python}"
+
+if [[ -n "$COMPONENT_NAMES" && "$FINALIZE_BUNDLE" == "1" ]]; then
+    echo "A component-only conversion must set FINALIZE_BUNDLE=0." >&2
+    exit 2
+fi
 
 [[ -f "$EXPORT_MANIFEST" ]] || {
     echo "Missing export manifest: $EXPORT_MANIFEST" >&2
@@ -27,18 +33,21 @@ command -v "$PYTHON_BIN" >/dev/null 2>&1 || {
 mkdir -p "$BUNDLE_DIR" "$LOG_DIR"
 
 mapfile -t COMPONENTS < <(
-    "$PYTHON_BIN" - "$EXPORT_MANIFEST" "$VOICE_BATCH_SIZES" <<'PY'
+    "$PYTHON_BIN" - "$EXPORT_MANIFEST" "$VOICE_BATCH_SIZES" "$COMPONENT_NAMES" <<'PY'
 import json
 import sys
 from pathlib import Path
 
 manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+components = set(filter(None, sys.argv[3].split(",")))
 selected = {
     int(value.strip())
     for value in sys.argv[2].split(",")
     if value.strip()
 }
 for name, component in manifest["components"].items():
+    if components and name not in components:
+        continue
     if selected and int(component.get("voice_batch_size", 1)) not in selected:
         continue
     shapes = []
@@ -106,6 +115,7 @@ FINALIZE_ARGS=(
     --export-manifest "$EXPORT_MANIFEST"
     --bundle-dir "$BUNDLE_DIR"
     --conversion-log-dir "$LOG_DIR"
+    --soc-version "$SOC_VERSION"
 )
 if [[ -n "$VOICE_BATCH_SIZES" ]]; then
     FINALIZE_ARGS+=(--voice-batch-sizes "$VOICE_BATCH_SIZES")

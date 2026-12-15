@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -38,21 +39,22 @@ def test_deployment_includes_the_verified_ddsp_vst_feature_runtime() -> None:
 
 
 @pytest.mark.skipif(
-    os.environ.get("CASE3_REQUIRE_BOARD_ASSETS") != "1",
+    os.environ.get("CASE3_REQUIRE_BOARD_ASSETS") != "1" and not (ROOT / "models/.active-tier").exists(),
     reason="ignored board runtime assets are checked only in an explicit board-asset job",
 )
 def test_installed_ddsp_vst_feature_runtime_matches_the_manifest() -> None:
-    feature = ROOT / "models" / "om" / "ddsp_vst_feature_mixed_float16.om"
-    manifest_path = ROOT / "models" / "manifests" / "SHA256SUMS.txt"
-    assert (ROOT / "models" / "om" / "ddsp_vst_feature_mixed_float16.om").is_file()
-    manifest = manifest_path.read_text(encoding="utf-8")
-    assert (
-        "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4  "
-        "om/ddsp_vst_feature_mixed_float16.om"
-    ) in manifest
-    assert hashlib.sha256(feature.read_bytes()).hexdigest() == (
-        "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4"
-    )
+    from midi_ddsp_webui.core import OM_ROOT
+
+    models = ROOT / "models"
+    files = json.loads((models / "manifest.json").read_bytes())["files"]
+    tiers = [OM_ROOT.name] if OM_ROOT.name in ("8T", "20T") else ["8T", "20T"]
+    for tier in tiers:
+        name = f"om/{tier}/ddsp_vst_feature_mixed_float16.om"
+        row, = [item for item in files if item["path"] == name]
+        assert row["tier"] == tier
+        feature = models / name
+        assert feature.stat().st_size == row["bytes"]
+        assert hashlib.sha256(feature.read_bytes()).hexdigest() == row["sha256"]
 
 
 def test_deployment_uses_the_complete_v101_piano_bundle_atomically() -> None:

@@ -24,6 +24,7 @@ from realtime_ddsp import (
     shape_midi_velocity,
 )
 from piano_ddsp_runtime.audio_output import WavRecorder
+from piano_ddsp_runtime.browser_audio import BrowserAudioOutput
 from piano_ddsp_runtime.scheduler import MidiTimeline, load_midi_timeline
 
 from .core import REPORT_ROOT, ResourceCoordinator
@@ -89,7 +90,7 @@ def _pulse_latencies_for_pid(process_id: int) -> tuple[float, float]:
 
 
 class PulseLivePlayer:
-    """Stream DDSP-VST stereo blocks directly to a selected PulseAudio sink."""
+    """Stream DDSP-VST stereo blocks to a PulseAudio sink or browser relay."""
 
     def __init__(
         self,
@@ -99,9 +100,12 @@ class PulseLivePlayer:
         output_latency_seconds: float,
         before_render: Callable[[int], None] | None = None,
         on_block: Callable[[np.ndarray], None] | None = None,
+        browser_port: int | None = None,
     ) -> None:
         self.engine = engine
         self.sink_name = sink_name
+        self.browser_port = browser_port
+        self.browser: BrowserAudioOutput | None = None
         self.device_name = device_name
         self.output_latency_seconds = max(0.001, float(output_latency_seconds))
         self.device_latency_seconds = self.output_latency_seconds
@@ -169,6 +173,10 @@ class PulseLivePlayer:
             self.sink_latency_seconds = sink_latency
 
     def start(self) -> None:
+        if self.browser_port is not None:
+            self.browser = BrowserAudioOutput(self.browser_port)
+            self.worker.start()
+            return
         if shutil.which("paplay") is None:
             raise RuntimeError("paplay is required for a selected PulseAudio output")
         self.process = subprocess.Popen(
@@ -209,8 +217,9 @@ class PulseLivePlayer:
     def _render_loop(self) -> None:
         try:
             process = self.process
-            if process is None or process.stdin is None:
+            if self.browser is None and (process is None or process.stdin is None):
                 raise RuntimeError("PulseAudio output process is not ready")
+            next_block = time.monotonic()
             while not self.stop_event.is_set():
                 with self._stats_lock:
                     frame_index = self.rendered_blocks
@@ -228,6 +237,11 @@ class PulseLivePlayer:
                     block[:, :2].astype("<f4", copy=False).tobytes()
                 )
                 write_started = time.monotonic()
+                if self.browser is not None:
+                    self.browser.write(bytes(payload))
+                    next_block = max(next_block + self.frame_period, time.monotonic())
+                    self.stop_event.wait(max(0.0, next_block - time.monotonic()))
+                    payload = payload[len(payload):]
                 while payload and not self.stop_event.is_set():
                     written = process.stdin.write(payload)
                     if written is None or written <= 0:
@@ -263,6 +277,9 @@ class PulseLivePlayer:
             process.terminate()
         if self.worker.ident is not None:
             self.worker.join(timeout=3.0)
+        if self.browser is not None:
+            self.browser.close()
+            self.browser = None
         if process is not None:
             try:
                 process.wait(timeout=2.0)
@@ -698,14 +715,15 @@ class DdspVstSessionController:
                 router.mark_render_started(frame_index)
 
             latency_seconds = float(config.get("audio_latency_ms", 80.0)) / 1000.0
-            if config.get("audio_backend") == "pulse":
+            if config.get("audio_backend") in {"pulse", "browser"}:
                 player = PulseLivePlayer(
                     engine,
-                    sink_name=str(config["pulse_sink"]),
+                    sink_name=str(config.get("pulse_sink") or ""),
                     device_name=str(config.get("audio_device_name", "PulseAudio")),
                     output_latency_seconds=latency_seconds,
                     before_render=before_render,
                     on_block=self._audio_tap,
+                    browser_port=config.get("browser_port"),
                 )
             else:
                 player = LivePlayer(

@@ -9,14 +9,16 @@ import {
   Disc3,
   Download,
   Headphones,
+  Keyboard,
   KeyboardMusic,
   Music2,
   Octagon,
   Play,
 } from 'lucide-react'
 import { api, websocketUrl } from '../api'
+import { BROWSER_AUDIO_ID, useBrowserAudio } from '../browserAudio'
 import LivePianoRoll from '../components/LivePianoRoll'
-import Piano, { noteLabel } from '../components/Piano'
+import Piano, { isPianoTypingTarget, noteLabel } from '../components/Piano'
 import VisualizerKeyboard from '../components/VisualizerKeyboard'
 import {
   clearLiveNotes,
@@ -39,7 +41,7 @@ interface Props {
   inputMode?: RealtimeInputMode
 }
 
-type RealtimeInputMode = 'touch' | 'midi'
+type RealtimeInputMode = 'touch' | 'computer' | 'midi'
 type TouchKeyboardKeyCount = 13 | 25
 type TouchKeyboardSize = 'small' | 'medium' | 'large'
 type MidiKeyboardKeyCount = 32 | 49 | 61 | 88
@@ -60,6 +62,7 @@ interface StoredWorkbenchConfig {
   touchKeyboardKeyCount?: TouchKeyboardKeyCount
   touchKeyboardFirstNote?: number
   touchKeyboardSize?: TouchKeyboardSize
+  computerKeyboardFirstNote?: number
   midiKeyboardKeyCount?: MidiKeyboardKeyCount
   midiKeyboardFirstNote?: number
 }
@@ -83,8 +86,14 @@ const PATCH_ACCENTS: Record<RealtimePatchCategory, string> = {
 }
 const KEYBOARD_KEY_COUNTS: Record<RealtimeInputMode, readonly KeyboardKeyCount[]> = {
   touch: [13, 25],
+  computer: [25],
   midi: [32, 49, 61, 88],
 }
+const COMPUTER_NOTE_KEYS = [
+  'z', 's', 'x', 'd', 'c', 'v', 'g', 'b', 'h', 'n', 'j', 'm',
+  'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u', 'i',
+]
+const NO_KEYBOARD_SHORTCUTS = {}
 const KEYBOARD_DEFAULT_FIRST_NOTE: Record<KeyboardKeyCount, number> = {
   13: 60,
   25: 48,
@@ -143,6 +152,7 @@ function clampPatchParameters(patch: RealtimePatch, values: Record<string, numbe
 }
 
 function normalizeKeyboardKeyCount(inputMode: RealtimeInputMode, value: number | undefined): KeyboardKeyCount {
+  if (inputMode === 'computer') return 25
   if (KEYBOARD_KEY_COUNTS[inputMode].includes(value as KeyboardKeyCount)) return value as KeyboardKeyCount
   return inputMode === 'touch' ? 25 : 32
 }
@@ -155,6 +165,10 @@ function getStoredKeyboardKeyCount(config: StoredWorkbenchConfig | null, inputMo
 }
 
 function getStoredKeyboardFirstNote(config: StoredWorkbenchConfig | null, inputMode: RealtimeInputMode) {
+  if (inputMode === 'computer') {
+    const first = config?.computerKeyboardFirstNote ?? 60
+    return Math.min(84, first)
+  }
   if (config?.keyboardSizingVersion === 2) {
     return inputMode === 'touch' ? config.touchKeyboardFirstNote : config.midiKeyboardFirstNote
   }
@@ -188,8 +202,11 @@ const LivePiano = memo(function LivePiano(props: LivePianoProps) {
 })
 
 export default function RealtimePerformanceView({ onRefresh, inputMode: initialInputMode = 'midi' }: Props) {
+  const browserAudio = useBrowserAudio()
   const [inputMode, setInputMode] = useState<RealtimeInputMode>(initialInputMode)
   const isTouchPerformance = inputMode === 'touch'
+  const isComputerPerformance = inputMode === 'computer'
+  const isVirtualKeyboard = inputMode !== 'midi'
   const savedRef = useRef<StoredWorkbenchConfig | null>(loadWorkbenchConfig(window.localStorage))
   const initialKeyCount = normalizeKeyboardKeyCount(inputMode, getStoredKeyboardKeyCount(savedRef.current, inputMode))
   const socketRef = useRef<WebSocket | null>(null)
@@ -427,6 +444,9 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
       touchKeyboardSize: inputMode === 'touch'
         ? touchKeyboardSize
         : previous?.touchKeyboardSize,
+      computerKeyboardFirstNote: inputMode === 'computer'
+        ? windowStart
+        : previous?.computerKeyboardFirstNote,
       midiKeyboardKeyCount: inputMode === 'midi'
         ? keyCount as MidiKeyboardKeyCount
         : previous?.midiKeyboardKeyCount,
@@ -487,9 +507,13 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
     setBusy(true)
     setError('')
     try {
+      const token = audioDeviceId === BROWSER_AUDIO_ID
+        ? await browserAudio.open(() => setError('浏览器音频已断开，请停止后重新开始'))
+        : undefined
       const next = await api.startRealtime({
         patch_id: selectedPatch.patch_id,
         audio_device_id: audioDeviceId,
+        browser_audio_token: token,
         midi_port: inputMode === 'midi' ? midiPort || null : null,
         latency_profile: latencyProfile,
         parameters,
@@ -498,6 +522,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
       setRecentPatchIds((current) => [selectedPatch.patch_id, ...current.filter((id) => id !== selectedPatch.patch_id)].slice(0, 8))
       await onRefresh()
     } catch (cause) {
+      browserAudio.close()
       setError(errorMessage(cause))
     } finally {
       setBusy(false)
@@ -508,6 +533,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
     setBusy(true)
     try {
       const next = await api.stopRealtime()
+      browserAudio.close()
       applyRuntime(next)
       setSustain(false)
       setMonitor(false)
@@ -578,10 +604,68 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
 
   const shiftKeyboardOctave = (direction: -1 | 1) => {
     if ((direction < 0 && !canShiftOctaveLeft) || (direction > 0 && !canShiftOctaveRight)) return
-    if (runtime.running) send({ event: 'all_notes_off' })
-    setSustain(false)
+    if (!isComputerPerformance) {
+      if (runtime.running) send({ event: 'all_notes_off' })
+      setSustain(false)
+    }
     setWindowStart((value) => value + direction * 12)
   }
+
+  const computerShortcuts = useMemo(() => ({
+    ...Object.fromEntries(COMPUTER_NOTE_KEYS.map((key, offset) => [key, windowStart + offset])),
+    ',': windowStart + 12,
+    '.': windowStart + 14,
+    '/': windowStart + 16,
+  }), [windowStart])
+
+  useEffect(() => {
+    if (!isComputerPerformance || !runtime.running) return
+    let pedalHeld = false
+    const releasePedal = () => {
+      if (!pedalHeld) return
+      pedalHeld = false
+      setSustain(false)
+      if (socketRef.current?.readyState === WebSocket.OPEN) send({ event: 'sustain', enabled: false })
+    }
+    const keyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing
+        || isPianoTypingTarget(event.target)) return
+      const key = event.key.toLowerCase()
+      if (key !== ' ' && key !== 'arrowleft' && key !== 'arrowright') return
+      event.preventDefault()
+      if (event.repeat) return
+      if (key === ' ') {
+        if (!pedalHeld && send({ event: 'sustain', enabled: true })) {
+          pedalHeld = true
+          setSustain(true)
+        }
+        return
+      }
+      setWindowStart((first) => {
+        const shifted = first + (key === 'arrowleft' ? -12 : 12)
+        return shifted >= 21 && shifted <= 109 - keyCount ? shifted : first
+      })
+    }
+    const keyUp = (event: KeyboardEvent) => {
+      if (event.key !== ' ' || !pedalHeld) return
+      event.preventDefault()
+      releasePedal()
+    }
+    const visibility = () => {
+      if (document.hidden) releasePedal()
+    }
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
+    window.addEventListener('blur', releasePedal)
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
+      window.removeEventListener('blur', releasePedal)
+      document.removeEventListener('visibilitychange', visibility)
+      releasePedal()
+    }
+  }, [isComputerPerformance, keyCount, runtime.running, send])
 
   const handleNoteOn = useCallback((note: number, noteVelocity: number) => {
     if (send({ event: 'note_on', note, velocity: noteVelocity })) publishLiveNoteEvent(note, true)
@@ -599,7 +683,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
   const npuP95 = runtime.metrics?.npu_p95_ms ?? runtime.metrics?.p95_render_ms
   const midiToPcmP95 = runtime.metrics?.midi_to_pcm_p95_ms
   return (
-    <section className={`realtime-stage realtime-stage--${inputMode} ${isTouchPerformance ? `touch-keyboard-size--${touchKeyboardSize}` : ''}`}>
+    <section className={`realtime-stage realtime-stage--${isVirtualKeyboard ? 'touch' : 'midi'} ${isTouchPerformance ? `touch-keyboard-size--${touchKeyboardSize}` : ''}`}>
       <header className="stage-session-bar has-input-mode realtime-session-bar">
         <div className="realtime-input-mode" role="tablist" aria-label="演奏输入方式">
           <button
@@ -617,8 +701,20 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
           <button
             type="button"
             role="tab"
-            aria-selected={!isTouchPerformance}
-            className={!isTouchPerformance ? 'is-active' : ''}
+            aria-selected={isComputerPerformance}
+            className={isComputerPerformance ? 'is-active' : ''}
+            disabled={runtime.running || busy || recording}
+            title={runtime.running ? '停止演奏后切换输入方式' : '使用电脑键盘演奏'}
+            onClick={() => selectInputMode('computer')}
+          >
+            <Keyboard size={18} />
+            <span>电脑键盘</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isVirtualKeyboard}
+            className={!isVirtualKeyboard ? 'is-active' : ''}
             disabled={runtime.running || busy || recording}
             title={runtime.running ? '停止演奏后切换输入方式' : '使用实体 MIDI 键盘'}
             onClick={() => selectInputMode('midi')}
@@ -692,11 +788,11 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
             <strong>{Math.round(reverb * 100)}%</strong>
             <input aria-label="混响" type="range" min="0" max="1" step="0.01" value={reverb} onChange={(event) => updateParameter('reverb', Number(event.target.value))} />
           </label>
-          {isTouchPerformance && (
+          {isVirtualKeyboard && (
             <label className="touch-slider-control">
               <span>力度</span>
               <strong>{velocity}</strong>
-              <input aria-label="触控力度" type="range" min="1" max="127" value={velocity} onChange={(event) => setVelocity(Number(event.target.value))} />
+              <input aria-label={isComputerPerformance ? '按键力度' : '触控力度'} type="range" min="1" max="127" value={velocity} onChange={(event) => setVelocity(Number(event.target.value))} />
             </label>
           )}
           <label className="touch-slider-control">
@@ -733,8 +829,8 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
       </section>
 
       <section
-        className={`keyboard-stage is-${inputMode}`}
-        aria-label={isTouchPerformance ? '触控实时演奏' : 'MIDI 键盘实时演奏'}
+        className={`keyboard-stage is-${isVirtualKeyboard ? 'touch' : 'midi'}`}
+        aria-label={isComputerPerformance ? '电脑键盘实时演奏' : isTouchPerformance ? '触控实时演奏' : 'MIDI 键盘实时演奏'}
         style={{ '--stage-accent': patchAccent } as CSSProperties}
       >
         <div className="roll-toolbar">
@@ -742,7 +838,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
             <Activity size={17} />
             <div>
               <strong>实时卷帘</strong>
-              <span>{isTouchPerformance ? '触控演奏' : '实体 MIDI 键盘'}</span>
+              <span>{isComputerPerformance ? '电脑键盘' : isTouchPerformance ? '触控演奏' : '实体 MIDI 键盘'}</span>
             </div>
           </div>
           <div className="touch-runtime-metrics" aria-label="实时性能">
@@ -773,7 +869,10 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
             ))}
           </div>
         </div>
-        <div className={`keyboard-range-bar ${isTouchPerformance ? 'touch-keyboard-command-bar' : ''}`}>
+        <div className={`keyboard-range-bar ${isVirtualKeyboard ? 'touch-keyboard-command-bar' : ''}`}>
+          {isComputerPerformance ? (
+            <span>双排键弹奏 · ← / → 切换八度 · 空格延音</span>
+          ) : <>
           <span className="keyboard-range-label">琴键数量</span>
           <div className="key-count-control" role="group" aria-label="琴键数量">
             {keyCounts.map((count) => (
@@ -789,7 +888,8 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
               </button>
             ))}
           </div>
-          {!isTouchPerformance && (
+          </>}
+          {!isVirtualKeyboard && (
             <label className="midi-keyboard-port-control">
               <Cable size={18} />
               <span>实体 MIDI 输入</span>
@@ -866,7 +966,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
             </button>
           )}
         </div>
-        {isTouchPerformance ? (
+        {isVirtualKeyboard ? (
           <>
             <LivePianoRoll
               firstNote={windowStart}
@@ -877,6 +977,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
             />
             <div className="keyboard-frame keyboard-frame--touch">
               <LivePiano
+                key={isComputerPerformance ? windowStart : 'touch'}
                 octave={3}
                 firstNote={windowStart}
                 keyCount={keyCount}
@@ -884,7 +985,7 @@ export default function RealtimePerformanceView({ onRefresh, inputMode: initialI
                 recommendedMin={currentPatch?.pitch_min}
                 recommendedMax={currentPatch?.pitch_max}
                 disabled={!runtime.running || busy || sessionUsesUnsupportedPatch}
-                keyboardShortcuts={{}}
+                keyboardShortcuts={isComputerPerformance ? computerShortcuts : NO_KEYBOARD_SHORTCUTS}
                 onNoteOn={handleNoteOn}
                 onNoteOff={handleNoteOff}
               />

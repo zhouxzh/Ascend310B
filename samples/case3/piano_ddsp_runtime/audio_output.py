@@ -14,6 +14,7 @@ from typing import Callable
 
 import numpy as np
 
+from .browser_audio import BrowserAudioOutput
 from .metrics import RuntimeMetrics
 
 
@@ -146,6 +147,7 @@ class BoundedAudioOutput:
         self.pulse_buffer_latency_ms = 0.0
         self.process: subprocess.Popen[bytes] | None = None
         self.stream = None
+        self.browser: BrowserAudioOutput | None = None
         self.worker = threading.Thread(target=self._write_loop, name="piano-audio", daemon=True)
         self.latency_worker = threading.Thread(
             target=self._latency_loop,
@@ -210,6 +212,8 @@ class BoundedAudioOutput:
                 bufsize=0,
             )
             self.device_latency_ms = max(self.device_latency_ms, 100.0)
+        elif self.backend == "browser":
+            self.browser = BrowserAudioOutput(int(self.device))
         elif self.backend == "portaudio":
             if self.alsa_route_device_id is not None:
                 _configure_alsa_output_route(
@@ -262,6 +266,7 @@ class BoundedAudioOutput:
         self.ready.wait(timeout=1.0)
         silence = np.zeros((self.block_samples, 2), dtype=np.float32)
         timeout = self.block_samples / self.sample_rate
+        next_block = time.monotonic()
         try:
             while not self.stop_event.is_set():
                 try:
@@ -279,6 +284,10 @@ class BoundedAudioOutput:
                         else block.astype("<f4", copy=False).tobytes()
                     )
                     self.process.stdin.write(payload)
+                elif self.browser is not None:
+                    self.browser.write(block.astype("<f4", copy=False).tobytes())
+                    next_block = max(next_block + timeout, time.monotonic())
+                    self.stop_event.wait(max(0.0, next_block - time.monotonic()))
                 else:
                     if self.stream is None:
                         raise RuntimeError("PortAudio output is not open")
@@ -329,6 +338,9 @@ class BoundedAudioOutput:
                 process.kill()
         if self.worker.ident is not None:
             self.worker.join(timeout=2.0)
+        if self.browser is not None:
+            self.browser.close()
+            self.browser = None
         if self.latency_worker.ident is not None:
             self.latency_worker.join(timeout=2.0)
         if self.stream is not None:

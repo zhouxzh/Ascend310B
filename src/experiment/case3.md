@@ -228,19 +228,23 @@ Control 模型覆盖巴松、单簧管、长笛、口风琴、萨克斯、西塔
 
 ## 模型转换与 Ascend 部署 {#src-experiment-case3-model-deployment}
 
-已有匹配模型的课堂环境可跳过下载。在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 3 --tier "$TIER" --output models
-python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+cd ~/Ascend310B/samples/case3 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
-脚本按三条演奏链路恢复子目录。20T 启动前设置 `export CASE3_MODEL_SOC=Ascend310B1`。
+Piano-DDSP 的四份验证记录随本板模型下载。程序根据 `models/.active-tier` 选择算力。
 
 ### 两类模型来源 {#src-experiment-case3-model-download}
 
@@ -410,6 +414,8 @@ Effect 的固定链路为：`48 kHz 双声道摄像头输入 -> 单声道 -> 16 
 
 ### MIDI-DDSP 新建渲染 {#src-experiment-case3-ui-render}
 
+没有现成的 MIDI 文件时，可以从[电子琴练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case3)取 `ddsp-test.mid`。这段小提琴旋律只有一个声部，共 30 个音符。包内还有 440 Hz 单音 WAV，可用独立设备播放，供后面的麦克风变声练习使用。
+
 ![MIDI-DDSP新建渲染页面](./img3/case3-ui-midi-ddsp-render.png){width=760px .center}
 
 *图15　MIDI-DDSP 新建渲染页面*
@@ -559,23 +565,21 @@ ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成�
 
 ### 工作台部署与启动 {#src-experiment-case3-deploy}
 
-课堂使用已准备好的发行目录时，可直接从第 3 步开始。
-
-1. **准备程序。** 从公开仓库获取课程指定的 Git 提交，在开发电脑构建同一版本的 `webui/dist`。
-2. **部署到开发板。** 将程序和前端产物放到 `/home/HwHiAiUser/Documents/Ascend310/deployments/case3/<板型>/<发行ID>/`。8T 选 310B4 模型包，20T 选 310B1 原生包。按工程文档锁定模型发布版本、核对 SHA-256，并安装运行依赖。
-3. **启动并试奏。** 将下面的 `<板型>` 和 `<发行ID>` 换成实际值，板型填 `8t` 或 `20t`。在同一个板端终端执行。启动后在电脑浏览器打开日志中的局域网地址（端口 `8765`），用「电脑键盘」完成首次试奏。
+1. 在开发电脑构建与板端提交一致的 `webui/dist`，同步到开发板的 `~/Ascend310B/samples/case3/webui/dist`。
+2. 在案例目录按前文下载模型，确认 `python scripts/download_models.py --check` 通过。
+3. 在开发板启动工作台。电脑浏览器打开日志中的局域网地址（端口 `8765`），选择电脑键盘和当前浏览器试奏。
 
 ```bash
-cd '/home/HwHiAiUser/Documents/Ascend310/deployments/case3/<板型>/<发行ID>/samples/case3' || exit 1
+cd ~/Ascend310B/samples/case3 || exit 1
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-# 20T 开发板先执行 export CASE3_MODEL_SOC=Ascend310B1
+python scripts/download_models.py --check || exit 1
 python scripts/run_webui.py
 ```
 
-固定提交检出、8T 与 20T 模型下载和校验、依赖安装、切换及启动检查的完整命令见[工程部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#工作台版本化部署)。
+8T 与 20T 模型下载和校验、依赖安装及启动检查的命令见[工程部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#工作台部署)。
 
 ### 功能验收顺序 {#src-experiment-case3-acceptance-order}
 
@@ -692,7 +696,7 @@ Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏�
 [ref-piano-ddsp]: https://github.com/lrenault/ddsp-piano "DDSP-Piano upstream repository"
 [ref-piano-pytorch]: https://github.com/zhouxzh/piano-ddsp-pytorch/tree/main "Piano-DDSP PyTorch training and ONNX export"
 [ref-maestro]: https://magenta.withgoogle.com/datasets/maestro "MAESTRO paired piano audio and MIDI dataset"
-[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3 "Piano-DDSP model repository"
+[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3 "Piano-DDSP model repository"
 [ref-onnx]: https://onnx.ai/onnx/ "ONNX official documentation"
 [ref-ascend]: https://www.hiascend.com/document "Ascend CANN official documentation"
 [ref-orange-pi]: https://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-AIpro%288-12t%29.html "Orange Pi AIpro product page"

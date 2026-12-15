@@ -4,6 +4,7 @@ from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 import hashlib
+import json
 import math
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Any
 
 import numpy as np
 
+from piano_ddsp_runtime.browser_audio import BrowserAudioOutput
 from pyacl_ddsp import PyAclModelRunner
 from realtime_ddsp import (
     DdspVstSettings,
@@ -26,7 +28,7 @@ from realtime_ddsp import (
     WindowedSincResampler,
 )
 
-from .core import ROOT, ResourceCoordinator
+from .core import OM_ROOT, ROOT, ResourceCoordinator
 from .speaker import amplitude_to_dbfs
 
 
@@ -45,7 +47,7 @@ GATE_CALIBRATION_MARGIN_DB = 8.0
 GATE_CALIBRATED_MIN_DBFS = -60.0
 GATE_CALIBRATED_MAX_DBFS = -24.0
 
-FEATURE_OM_PATH = ROOT / "models" / "om" / "ddsp_vst_feature_mixed_float16.om"
+FEATURE_OM_PATH = OM_ROOT / "ddsp_vst_feature_mixed_float16.om"
 FEATURE_OM_SHA256 = "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4"
 MODEL_MANIFEST_PATH = ROOT / "models" / "manifests" / "SHA256SUMS.txt"
 
@@ -115,6 +117,13 @@ def validate_parameters(values: Mapping[str, object]) -> dict[str, float]:
 
 
 def _manifest_hash(path: Path, manifest_path: Path) -> str:
+    if manifest_path == MODEL_MANIFEST_PATH and OM_ROOT.name in ("8T", "20T"):
+        manifest = ROOT / "models" / "manifest.json"
+        expected = path.resolve().relative_to(manifest.parent).as_posix()
+        for row in json.loads(manifest.read_bytes())["files"]:
+            if row["path"] == expected:
+                return row["sha256"]
+        raise ValueError(f"模型清单缺少 {expected}")
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Model manifest not found: {manifest_path}")
     expected_name = f"om/{path.name}"
@@ -129,7 +138,7 @@ def expected_feature_sha256(
     feature_path: Path = FEATURE_OM_PATH,
     manifest_path: Path = MODEL_MANIFEST_PATH,
 ) -> str:
-    if os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1":
+    if OM_ROOT.name == "20T" or os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1":
         return _manifest_hash(feature_path, manifest_path)
     return FEATURE_OM_SHA256
 
@@ -495,6 +504,7 @@ class PulseDuplexEffect:
         terminal_callback: Callable[[BaseException | None], None],
         *,
         popen_factory: Callable[..., Any] = subprocess.Popen,
+        browser_port: int | None = None,
     ) -> None:
         self.processor = processor
         self.source_name = source_name
@@ -503,6 +513,8 @@ class PulseDuplexEffect:
         self.output_device_name = output_device_name
         self.terminal_callback = terminal_callback
         self.popen_factory = popen_factory
+        self.browser_port = browser_port
+        self.browser: BrowserAudioOutput | None = None
         self.stop_event = threading.Event()
         self.ready_event = threading.Event()
         self.capture_process: Any | None = None
@@ -524,7 +536,6 @@ class PulseDuplexEffect:
 
     def start(self) -> None:
         parec = self._tool("parec")
-        paplay = self._tool("paplay")
         self.capture_process = self.popen_factory(
             [
                 parec,
@@ -539,9 +550,23 @@ class PulseDuplexEffect:
             stderr=subprocess.PIPE,
             bufsize=0,
         )
+        if self.browser_port is not None:
+            self.browser = BrowserAudioOutput(self.browser_port)
+        else:
+            self._start_pulse_output()
+        self.started_at = time.monotonic()
+        self.worker.start()
+        if not self.ready_event.wait(timeout=5.0):
+            self.stop()
+            raise RuntimeError("Timed out while opening DDSP-VST audio devices")
+        if self.error is not None:
+            self.stop()
+            raise RuntimeError(str(self.error))
+
+    def _start_pulse_output(self) -> None:
         self.playback_process = self.popen_factory(
             [
-                paplay,
+                self._tool("paplay"),
                 "--playback",
                 f"--device={self.sink_name}",
                 "--client-name=MIDI-DDSP Studio",
@@ -557,14 +582,6 @@ class PulseDuplexEffect:
             stderr=subprocess.PIPE,
             bufsize=0,
         )
-        self.started_at = time.monotonic()
-        self.worker.start()
-        if not self.ready_event.wait(timeout=5.0):
-            self.stop()
-            raise RuntimeError("Timed out while opening DDSP-VST audio devices")
-        if self.error is not None:
-            self.stop()
-            raise RuntimeError(str(self.error))
 
     @staticmethod
     def _process_error(process: Any, fallback: str) -> RuntimeError:
@@ -590,6 +607,9 @@ class PulseDuplexEffect:
         return bytes(parts)
 
     def _write_all(self, payload: bytes) -> None:
+        if self.browser is not None:
+            self.browser.write(payload)
+            return
         process = self.playback_process
         if process is None or process.stdin is None:
             raise RuntimeError("PulseAudio playback process is unavailable")
@@ -604,10 +624,10 @@ class PulseDuplexEffect:
     def _run(self) -> None:
         terminal_error: BaseException | None = None
         try:
-            for process, message in (
-                (self.capture_process, "Unable to open selected capture device"),
-                (self.playback_process, "Unable to open selected playback device"),
-            ):
+            processes = [(self.capture_process, "Unable to open selected capture device")]
+            if self.browser is None:
+                processes.append((self.playback_process, "Unable to open selected playback device"))
+            for process, message in processes:
                 if process is None or process.poll() is not None:
                     raise self._process_error(process, message)
             self.ready_event.set()
@@ -632,6 +652,9 @@ class PulseDuplexEffect:
             self.ready_event.set()
             self.stop_event.set()
             self._terminate_processes()
+            if self.browser is not None:
+                self.browser.close()
+                self.browser = None
             self.terminal_callback(terminal_error)
 
     def _terminate_processes(self) -> None:
@@ -653,6 +676,9 @@ class PulseDuplexEffect:
             self.worker.join(timeout=5.0)
             if self.worker.is_alive():
                 raise RuntimeError("Timed out while stopping DDSP-VST Effect")
+        elif self.worker.ident is None and self.browser is not None:
+            self.browser.close()
+            self.browser = None
 
     def metrics(self) -> dict[str, object]:
         processing = self.processor.metrics()
@@ -773,6 +799,7 @@ class DdspVstEffectController:
                 input_device_name=str(config["input_device_name"]),
                 output_device_name=str(config["output_device_name"]),
                 terminal_callback=self._terminal,
+                **({"browser_port": int(config["browser_port"])} if "browser_port" in config else {}),
             )
             with self._lock:
                 self._processor = processor

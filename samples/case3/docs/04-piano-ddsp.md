@@ -8,18 +8,17 @@ Piano-DDSP 是 `case3` 中独立于 MIDI-DDSP 和 DDSP-VST 的实时系统。它
 ## 固定来源
 
 - 训练源码提交：`1f7cf65ff9c58968bc3b605ee571db928d1ac37a`
-- 预训练模型见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)，固定提交为 `2e8a601c192a800b09fce590d7edfc1281703e8e`。
+- 预训练模型见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，固定提交为 `b1a498e2af91da8e44aec6e7569d3c5ac743190f`。
 - 合同：FP32、opset 13、batch 1、16 声部、250 Hz、16 kHz
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 3 --tier "$TIER" --output models
-python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 ## 模型和 bundle
 

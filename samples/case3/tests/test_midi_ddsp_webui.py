@@ -68,10 +68,10 @@ class CatalogTest(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         root = Path(self.temp_dir.name)
         midi_root = root / "midi"
-        om_root = root / "models" / "om"
+        om_root = root / "models" / "om" / "8T"
         midi_root.mkdir(parents=True)
         om_root.mkdir(parents=True)
-        metadata_root = root / "models" / "ddsp_vst"
+        metadata_root = om_root / "ddsp_vst"
         metadata_root.mkdir(parents=True)
         (metadata_root / "metadata.json").write_text(
             '{"Violin": {"pitch_min_note": 56.63, "pitch_max_note": 74.44, '
@@ -81,6 +81,10 @@ class CatalogTest(unittest.TestCase):
         (midi_root / "fixture.mid").write_bytes(midi_bytes())
         (om_root / "Violin_mixed_float16.om").write_bytes(b"fixture")
         core.ROOT = root
+        paths = patch.multiple(core, OM_ROOT=om_root, BUNDLE_BASE=om_root,
+                               UPLOAD_ROOT=root / "reports" / "webui" / "uploads")
+        paths.start()
+        self.addCleanup(paths.stop)
         core.clear_catalog_cache()
 
     def tearDown(self) -> None:
@@ -125,7 +129,7 @@ class CatalogTest(unittest.TestCase):
             core.resolve_catalog_item("midi_files", "midi-not-found")
 
     def test_catalog_accepts_schema_two_voice_batches(self) -> None:
-        bundle_root = core.ROOT / "models" / "midi_ddsp" / "bundles" / "batched"
+        bundle_root = core.BUNDLE_BASE / "midi_ddsp" / "bundles" / "batched"
         bundle_root.mkdir(parents=True)
         component = bundle_root / "component.om"
         component.write_bytes(b"batch fixture")
@@ -160,7 +164,7 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(bundle["voice_batch_sizes"], [1, 2, 4, 8])
 
     def test_catalog_rejects_non_origin_bundle(self) -> None:
-        bundle_root = core.ROOT / "models" / "midi_ddsp" / "bundles" / "unsupported"
+        bundle_root = core.BUNDLE_BASE / "midi_ddsp" / "bundles" / "unsupported"
         bundle_root.mkdir(parents=True)
         component = bundle_root / "component.om"
         component.write_bytes(b"unsupported fixture")
@@ -468,25 +472,18 @@ class ApiValidationTest(unittest.TestCase):
                 core.UPLOAD_ROOT = original_core_root
 
     def test_upload_response_does_not_expose_path(self) -> None:
-        original_app_root = web_app.UPLOAD_ROOT
-        original_core_root = core.UPLOAD_ROOT
-        original_root = core.ROOT
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             upload_root = root / "reports" / "webui" / "uploads"
-            core.ROOT = root
-            web_app.UPLOAD_ROOT = upload_root
-            core.UPLOAD_ROOT = upload_root
-            try:
+            models = root / "models" / "om" / "8T"
+            with patch.object(web_app, "UPLOAD_ROOT", upload_root), patch.multiple(
+                core, ROOT=root, UPLOAD_ROOT=upload_root, OM_ROOT=models, BUNDLE_BASE=models
+            ):
                 result = asyncio.run(
                     web_app.upload_midi(request_with_body(midi_bytes()), filename="example.mid")
                 )
                 self.assertEqual(result["original_name"], "example.mid")
                 self.assertNotIn("path", result)
-            finally:
-                web_app.UPLOAD_ROOT = original_app_root
-                core.UPLOAD_ROOT = original_core_root
-                core.ROOT = original_root
 
     def test_invalid_midi_upload_is_rejected_and_removed(self) -> None:
         original_app_root = web_app.UPLOAD_ROOT

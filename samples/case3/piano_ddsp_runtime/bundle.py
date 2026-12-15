@@ -113,7 +113,8 @@ def load_bundle(
         raise ValueError(
             "Piano-DDSP bundle must be converted with precision_mode_v2=origin"
         )
-    expected_soc = os.environ.get("CASE3_MODEL_SOC", EXPECTED_SOC)
+    tier = next((p.name for p in manifest_path.parents if p.parent.name == "om" and p.parent.parent.name == "models"), None)
+    expected_soc = os.environ.get("CASE3_MODEL_SOC", {"20T": "Ascend310B1", "8T": "Ascend310B4"}.get(tier, EXPECTED_SOC))
     if expected_soc not in {"Ascend310B4", "Ascend310B1"}:
         raise ValueError(f"Unsupported CASE3_MODEL_SOC: {expected_soc!r}")
     if data.get("soc_version") != expected_soc:

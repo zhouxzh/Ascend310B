@@ -15,7 +15,7 @@ import urllib.request
 
 
 REPOSITORY = "zhouxzh/Ascend310B-Models"
-DEFAULT_PIANO_COMMIT = "2e8a601c192a800b09fce590d7edfc1281703e8e"
+DEFAULT_PIANO_COMMIT = "b1a498e2af91da8e44aec6e7569d3c5ac743190f"
 # Pin the immutable commit directly so the tutorial repository does not need a
 # separate source-release tag in the Hugging Face revision selector.
 DEFAULT_PIANO_REVISION = DEFAULT_PIANO_COMMIT
@@ -204,14 +204,17 @@ def default_release_files(hashes: dict[str, str]) -> tuple[str, ...]:
 def main():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from download_case_models import main as download
+    from common.model_downloader import main as download
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tier", required=True)
     parser.add_argument("--target-dir", default=str(Path(__file__).resolve().parents[1] / "models"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    download(["--case", "3", "--tier", args.tier, "--output", args.target_dir]
+    root = Path(__file__).resolve().parents[1]
+    if Path(args.target_dir).resolve() != root / "models":
+        parser.error("请使用当前案例的 models 目录")
+    download(root, ["--tier", args.tier]
              + (["--check"] if args.check else []))
 
 

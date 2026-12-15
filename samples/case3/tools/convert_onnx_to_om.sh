@@ -234,6 +234,13 @@ if [[ -n "$KEEP_DTYPE_FILE" ]]; then
     ATC_COMMAND+=("--keep_dtype=$KEEP_DTYPE_FILE")
 fi
 
+if [[ -n "${CASE3_ATC_CACHE_DIR:-}" ]]; then
+    ATC_COMMAND+=(
+        "--op_compiler_cache_mode=enable"
+        "--op_compiler_cache_dir=$(realpath -m "$CASE3_ATC_CACHE_DIR")"
+    )
+fi
+
 print_command() {
     printf 'ATC command:'
     printf ' %q' "${ATC_COMMAND[@]}"

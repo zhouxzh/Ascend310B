@@ -29,6 +29,7 @@ from .bluetooth import (
     scan_bluetooth_audio_devices,
 )
 from .core import (
+    OM_ROOT,
     JOB_ROOT,
     REPORT_ROOT,
     ROOT,
@@ -52,6 +53,7 @@ from .ddsp_vst_effect import (
     FEATURE_OM_SHA256,
     PARAMETER_RANGES as DDSP_VST_EFFECT_PARAMETER_RANGES,
     DdspVstEffectController,
+    expected_feature_sha256,
     sha256_file,
 )
 from .library import MidiDdspLibrary
@@ -76,6 +78,7 @@ from .speaker import (
     query_midi_ddsp_audio_outputs,
     query_piano_audio_outputs,
 )
+from .browser_audio import BROWSER_DEVICE, browser_port, relay_browser_audio
 from .realtime_session import (
     RealtimeSessionController,
     public_realtime_catalog,
@@ -208,6 +211,7 @@ class BluetoothDeviceRequest(ApiModel):
 class RealtimeStartRequest(ApiModel):
     patch_id: str = Field(min_length=1, max_length=128)
     audio_device_id: Optional[str] = Field(default=None, max_length=256)
+    browser_audio_token: Optional[str] = Field(default=None, max_length=32)
     midi_port: Optional[str] = Field(default=None, max_length=256)
     latency_profile: Literal["low", "balanced", "safe"] = "balanced"
     parameters: dict[str, Union[float, int]] = Field(default_factory=dict)
@@ -231,6 +235,7 @@ class DdspVstEffectStartRequest(ApiModel):
     model_id: str = Field(min_length=1, max_length=128)
     audio_input_id: str = Field(min_length=1, max_length=256)
     audio_output_id: str = Field(min_length=1, max_length=256)
+    browser_audio_token: Optional[str] = Field(default=None, max_length=32)
     parameters: dict[str, Union[float, int]] = Field(default_factory=dict)
     device_id: int = Field(0, ge=0, le=63)
 
@@ -356,7 +361,8 @@ def get_ddsp_vst_effect_catalog() -> dict[str, object]:
             for item in query_ddsp_vst_audio_outputs(query_audio_devices)
             if item.get("backend") == "pulse" and item.get("sink_name")
         ]
-        feature_hash_ok = FEATURE_OM_PATH.is_file() and sha256_file(FEATURE_OM_PATH) == FEATURE_OM_SHA256
+        feature_hash = expected_feature_sha256(FEATURE_OM_PATH)
+        feature_hash_ok = FEATURE_OM_PATH.is_file() and sha256_file(FEATURE_OM_PATH) == feature_hash
         board = is_ascend_board()
         reasons = []
         if not board:
@@ -365,17 +371,19 @@ def get_ddsp_vst_effect_catalog() -> dict[str, object]:
             reasons.append("已发布的 Feature OM 缺失或 SHA256 不匹配")
         if len(models) < 11:
             reasons.append("11 个已发布 Control OM 未全部就绪")
-        if _default_device_id(inputs, "UGREEN") is None:
-            reasons.append("UGREEN 摄像头麦克风输入不可用")
-        if _default_device_id(outputs, "EDIFIER") is None:
-            reasons.append("EDIFIER 漫步者音频输出不可用")
+        if not inputs:
+            reasons.append("开发板没有可用的麦克风输入")
+        default_input = _default_device_id(inputs, "UGREEN") or (
+            str(inputs[0]["id"]) if inputs else None
+        )
+        default_output = _default_device_id(outputs, "EDIFIER") or BROWSER_DEVICE["id"]
         return {
             "available": not reasons,
             "error": "; ".join(reasons) if reasons else None,
             "backend": "acl/om",
             "feature_model": {
                 "name": FEATURE_OM_PATH.name,
-                "sha256": FEATURE_OM_SHA256,
+                "sha256": feature_hash,
                 "available": feature_hash_ok,
                 "contract": {
                     "audio": [1024],
@@ -387,13 +395,13 @@ def get_ddsp_vst_effect_catalog() -> dict[str, object]:
             },
             "models": [_public_effect_model(item) for item in models],
             "audio_inputs": inputs,
-            "audio_outputs": outputs,
+            "audio_outputs": [*outputs, BROWSER_DEVICE],
             "default_model_id": next(
                 (str(item["id"]) for item in models if item.get("instrument") == "Violin"),
                 None,
             ),
-            "default_audio_input_id": _default_device_id(inputs, "UGREEN"),
-            "default_audio_output_id": _default_device_id(outputs, "EDIFIER"),
+            "default_audio_input_id": default_input,
+            "default_audio_output_id": default_output,
             "parameters": {
                 name: {"min": bounds[0], "max": bounds[1], "default": DDSP_VST_EFFECT_DEFAULTS[name]}
                 for name, bounds in DDSP_VST_EFFECT_PARAMETER_RANGES.items()
@@ -430,9 +438,9 @@ async def start_ddsp_vst_effect(
         input_device = next(
             item for item in query_audio_inputs() if item["id"] == payload.audio_input_id
         )
-        output_device = next(
-            item
-            for item in query_ddsp_vst_audio_outputs(query_audio_devices)
+        browser = payload.audio_output_id == BROWSER_DEVICE["id"]
+        output_device = BROWSER_DEVICE if browser else next(
+            item for item in query_ddsp_vst_audio_outputs(query_audio_devices)
             if item["id"] == payload.audio_output_id
         )
         if (
@@ -445,20 +453,24 @@ async def start_ddsp_vst_effect(
                 status_code=409,
                 detail="DDSP-VST Effect requires an available physical PulseAudio capture input",
             )
-        if output_device.get("backend") != "pulse" or not output_device.get("sink_name"):
+        if not browser and (
+            output_device.get("backend") != "pulse" or not output_device.get("sink_name")
+        ):
             raise HTTPException(
                 status_code=409,
                 detail="DDSP-VST Effect requires a PulseAudio output sink",
             )
         config = {
-            **payload.model_dump(),
+            **payload.model_dump(exclude={"browser_audio_token"}),
             "feature_model_path": str(FEATURE_OM_PATH),
             "control_model_path": str(model["path"]),
             "pulse_source": str(input_device["source_name"]),
-            "pulse_sink": str(output_device["sink_name"]),
+            "pulse_sink": str(output_device.get("sink_name", "")),
             "input_device_name": str(input_device["name"]),
             "output_device_name": str(output_device["name"]),
         }
+        if browser:
+            config["browser_port"] = browser_port(payload.browser_audio_token)
         return await asyncio.to_thread(ddsp_vst_effect.start, config)
     except StopIteration as exc:
         raise HTTPException(status_code=404, detail="Effect model or audio device not found") from exc
@@ -549,7 +561,10 @@ def get_realtime_status() -> dict[str, object]:
 async def start_realtime(payload: RealtimeStartRequest) -> dict[str, object]:
     _require_board()
     try:
-        return await asyncio.to_thread(realtime.start, payload.model_dump())
+        options = payload.model_dump(exclude={"browser_audio_token"})
+        if payload.audio_device_id == BROWSER_DEVICE["id"] or payload.browser_audio_token:
+            options["browser_port"] = browser_port(payload.browser_audio_token)
+        return await asyncio.to_thread(realtime.start, options)
     except HTTPException:
         raise
     except BaseException as exc:
@@ -602,6 +617,14 @@ def get_realtime_recording(recording_id: str) -> FileResponse:
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Realtime recording not found") from exc
     return FileResponse(path, filename=path.name, media_type="audio/wav")
+
+
+@app.websocket("/api/v1/browser-audio")
+async def browser_audio_events(websocket: WebSocket) -> None:
+    if not _origin_allowed(websocket.headers):
+        await websocket.close(code=1008, reason="Cross-origin WebSocket denied")
+        return
+    await relay_browser_audio(websocket)
 
 
 @app.websocket("/api/v1/realtime/events")
@@ -1095,7 +1118,7 @@ def start_midi_ddsp_job(payload: MidiDdspJobRequest) -> dict[str, object]:
                 voice_config_payload, sort_keys=True, separators=(",", ":")
             ).encode("utf-8")
         ).hexdigest()
-        reverb_ir = ROOT / "models" / "om" / "midi_ddsp_reverb_ir.npz"
+        reverb_ir = OM_ROOT / "midi_ddsp_reverb_ir.npz"
         reverb_sha256 = validate_midi_ddsp_reverb_asset(reverb_ir)
         audio_output = None
         if payload.mode == "play" and payload.audio_device_id not in (None, ""):

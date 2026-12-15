@@ -1,0 +1,1617 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "licenses/20T/LICENSES/Apache-2.0.txt",
+      "remote": "licenses/20T/LICENSES/Apache-2.0.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/20T/LICENSES/Ascend310-source.txt",
+      "remote": "licenses/20T/LICENSES/Ascend310-source.txt",
+      "bytes": 7169,
+      "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/20T/LICENSES/CC-BY-NC-SA-4.0.txt",
+      "remote": "licenses/20T/LICENSES/CC-BY-NC-SA-4.0.txt",
+      "bytes": 20844,
+      "sha256": "7d41f85a2d305eff78241dd95a41262ee0c62ccc5e7627fa220abe91265587ae",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/20T/LICENSES/ddsp-piano-upstream.txt",
+      "remote": "licenses/20T/LICENSES/ddsp-piano-upstream.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/20T/LICENSES/ddsp-vst-Apache-2.0.txt",
+      "remote": "licenses/20T/LICENSES/ddsp-vst-Apache-2.0.txt",
+      "bytes": 11586,
+      "sha256": "78e6d4dc21e9bc250282c1ba55e40ca2156ffb9f85339edf50bfd003625bbe47",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/20T/LICENSES/midi-ddsp-Apache-2.0.txt",
+      "remote": "licenses/20T/LICENSES/midi-ddsp-Apache-2.0.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "licenses/8T/LICENSES/ddsp-piano-upstream.txt",
+      "remote": "licenses/8T/LICENSES/ddsp-piano-upstream.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/LICENSES/ddsp-vst-Apache-2.0.txt",
+      "remote": "licenses/8T/LICENSES/ddsp-vst-Apache-2.0.txt",
+      "bytes": 11586,
+      "sha256": "78e6d4dc21e9bc250282c1ba55e40ca2156ffb9f85339edf50bfd003625bbe47",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/LICENSES/midi-ddsp-Apache-2.0.txt",
+      "remote": "licenses/8T/LICENSES/midi-ddsp-Apache-2.0.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/models/ddsp_vst/LICENSE",
+      "remote": "licenses/8T/models/ddsp_vst/LICENSE",
+      "bytes": 11384,
+      "sha256": "fcbb01e4bdebfc2bb1e78aa6a7cd4fffe345c0674a90ac603ec521f6a9d077f0",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/models/ddsp_vst_effect/release-v1.0.0/LICENSE",
+      "remote": "licenses/8T/models/ddsp_vst_effect/release-v1.0.0/LICENSE",
+      "bytes": 11586,
+      "sha256": "78e6d4dc21e9bc250282c1ba55e40ca2156ffb9f85339edf50bfd003625bbe47",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSE",
+      "remote": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSE",
+      "bytes": 20844,
+      "sha256": "7d41f85a2d305eff78241dd95a41262ee0c62ccc5e7627fa220abe91265587ae",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSES/Apache-2.0.txt",
+      "remote": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSES/Apache-2.0.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSES/CC-BY-NC-SA-4.0.txt",
+      "remote": "licenses/8T/models/piano_ddsp/model-suite-v1.0.1/LICENSES/CC-BY-NC-SA-4.0.txt",
+      "bytes": 20844,
+      "sha256": "7d41f85a2d305eff78241dd95a41262ee0c62ccc5e7627fa220abe91265587ae",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json",
+      "remote": "metadata/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json",
+      "bytes": 31637,
+      "sha256": "b8172217d2baa08ff3a502e42a590f2a894de2d97f624e0ad71a12a2b864b572",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp_reverb_ir.npz",
+      "remote": "metadata/20T/om/midi_ddsp_reverb_ir.npz",
+      "bytes": 3568494,
+      "sha256": "ecbc733bc9a17516dc00897e64eaae70114aa79ed97e2bbc59dedb334f356058",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/active-bundle.json",
+      "remote": "metadata/20T/piano_ddsp/active-bundle.json",
+      "bytes": 203,
+      "sha256": "a0e8143ecccad71441979dbf30123a6060b3e2d83f54e7a1e9d629dea086ad13",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/manifest.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/manifest.json",
+      "bytes": 2960,
+      "sha256": "5fb6de4ec71cc9c72d3be35e53b505557d3e3a499d53f5796184b2f9a9582e1b",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_fdn_128_96-gru-unrolled.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_fdn_128_96-gru-unrolled.json",
+      "bytes": 5610,
+      "sha256": "69fb8248c80f08b8f0abd01c8a9acb3565cfaa4524ac266043bfeb6dbfa1f709",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.json",
+      "bytes": 6325,
+      "sha256": "f972321bb68c729316351850923cc51aa65d73a96968d19c2a715bd56c587e11",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_96_64-gru-unrolled.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_96_64-gru-unrolled.json",
+      "bytes": 5480,
+      "sha256": "e3085cb9b2656294130985d053f3724f0c645f3a3c8838167c7c4f459678aa99",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.json",
+      "bytes": 6245,
+      "sha256": "7556c00ad84fe01530b6a2b213b5636796f5bd392a8f723c3db6f6a5b422ac32",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/film_fdn_128_96.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/film_fdn_128_96.json",
+      "bytes": 1884,
+      "sha256": "28741ea27e81615cd3c1389ba9ff5594ce5c8878055bc642de19450814c645f9",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/film_ir_fullwet_96_64.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/film_ir_fullwet_96_64.json",
+      "bytes": 1886,
+      "sha256": "155b441d17007b5e25d8ab974fdc97fdb73b26a799271d02fe415978c98910ab",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/gru_ir_96_64.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/gru_ir_96_64.json",
+      "bytes": 1876,
+      "sha256": "68ee6f7e7473b90cd707b82c20adcddb9ee1b0c39bfa5d47b50065a994788872",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/gru_ir_fullwet_96_64.json",
+      "remote": "metadata/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/validation/gru_ir_fullwet_96_64.json",
+      "bytes": 1890,
+      "sha256": "5b874bcb7fc4bdba831ebfc13c257710ef2856bd11cf3706365b623a0296a92c",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Bassoon.json",
+      "remote": "metadata/8T/ddsp_vst/Bassoon.json",
+      "bytes": 1949,
+      "sha256": "4b7b0ecc759cffad4a969a6fa12650dd31f065b15bc960d0b033737635a095ae",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Clarinet.json",
+      "remote": "metadata/8T/ddsp_vst/Clarinet.json",
+      "bytes": 1950,
+      "sha256": "d17880cbb6b51275f93f304ef003447e394030295cfe363419b718fdf2246076",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Flute.json",
+      "remote": "metadata/8T/ddsp_vst/Flute.json",
+      "bytes": 1943,
+      "sha256": "43fd0f7ef810c032ae6e11c2f36afcb306201c4c67853b514d5260151f64dcd3",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Melodica.json",
+      "remote": "metadata/8T/ddsp_vst/Melodica.json",
+      "bytes": 1951,
+      "sha256": "0d7bd20c192daf7c13b952b6da7f58020b21efbb745e446ef9e4ce073919bca1",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Saxophone.json",
+      "remote": "metadata/8T/ddsp_vst/Saxophone.json",
+      "bytes": 1956,
+      "sha256": "1ddfc71ba3d88cc5b6004103e6f7a0c188bf63259dec71ad7b43fcfaa1811646",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Sitar.json",
+      "remote": "metadata/8T/ddsp_vst/Sitar.json",
+      "bytes": 1942,
+      "sha256": "b7b1f5e5ee0ec0ed7c7c7b735f2451c040df655030f65c230e737039bb4f6398",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Trombone.json",
+      "remote": "metadata/8T/ddsp_vst/Trombone.json",
+      "bytes": 1954,
+      "sha256": "f7e1464e8d3873915964c7df5c297eb65634e4235cb019e8e4c84239f07b2026",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Trumpet.json",
+      "remote": "metadata/8T/ddsp_vst/Trumpet.json",
+      "bytes": 1947,
+      "sha256": "fea011777c9c10d4617a7b3cded29033b9fc315b60fa18c0d888bd093c108ecc",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Tuba.json",
+      "remote": "metadata/8T/ddsp_vst/Tuba.json",
+      "bytes": 1936,
+      "sha256": "2d1792e76df9ad3c6d4f906d55eb9b1e26efbf67439a8e373f1d1e3dc55b0aa1",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Violin.json",
+      "remote": "metadata/8T/ddsp_vst/Violin.json",
+      "bytes": 1945,
+      "sha256": "e02ab478e60aa173e7c6b7db4d97b78c473ee210fae4b30c6682ca495978ce34",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/Vowels.json",
+      "remote": "metadata/8T/ddsp_vst/Vowels.json",
+      "bytes": 1944,
+      "sha256": "b81cce4c38bf2e0a01c0f8355513ca9701464cee7c25035d858dbea6fdfd0d46",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/metadata.json",
+      "remote": "metadata/8T/ddsp_vst/metadata.json",
+      "bytes": 2864,
+      "sha256": "35220a7dcec070eff16ba8c004ede7410c8a31bafd6bb231c0177f39312f8e3b",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst/models.json",
+      "remote": "metadata/8T/ddsp_vst/models.json",
+      "bytes": 25373,
+      "sha256": "c6a5dca789ed75085b4a50659af47d3d340e781b65a78c4c6970cfc346d47646",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst_effect/release-v1.0.0/conversion.json",
+      "remote": "metadata/8T/ddsp_vst_effect/release-v1.0.0/conversion.json",
+      "bytes": 5375,
+      "sha256": "de2ec8649b01744e688458d3c41d46698cfd564c28cf195afa512f38f06ff918",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst_effect/release-v1.0.0/parity.json",
+      "remote": "metadata/8T/ddsp_vst_effect/release-v1.0.0/parity.json",
+      "bytes": 3507,
+      "sha256": "dc67f71acb33ec7c20df7d98ecdeee32aef1cd02439099587843416bcd51fe7d",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst_effect/release-v1.0.0/release.json",
+      "remote": "metadata/8T/ddsp_vst_effect/release-v1.0.0/release.json",
+      "bytes": 1623,
+      "sha256": "96548bc077b3fd70c66414d07cb94ac16758d1e3c3313b733222409371e9f360",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst_effect/release-v1.0.0/source-inspection.json",
+      "remote": "metadata/8T/ddsp_vst_effect/release-v1.0.0/source-inspection.json",
+      "bytes": 1830,
+      "sha256": "6d2f491c580b04157a83c89439ab3167b675058d843f4e28772d618510cdf71f",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json",
+      "remote": "metadata/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json",
+      "bytes": 31606,
+      "sha256": "79badf18cf044fb3b001b1f10b282a26289e37990430012f37cc41cfd6628bda",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp_reverb_ir.npz",
+      "remote": "metadata/8T/om/midi_ddsp_reverb_ir.npz",
+      "bytes": 3568494,
+      "sha256": "ecbc733bc9a17516dc00897e64eaae70114aa79ed97e2bbc59dedb334f356058",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/active-bundle.json",
+      "remote": "metadata/8T/piano_ddsp/active-bundle.json",
+      "bytes": 196,
+      "sha256": "1865453533bde575386efcfd03dc3a0c2d188bc7e040b30813ed2ccee8f72878",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/manifest.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/manifest.json",
+      "bytes": 4425,
+      "sha256": "f911102f8b9cad03085191b8c8bffefeb8bb0c432caeab1f0bb651a60d078056",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_fdn_128_96-gru-unrolled.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_fdn_128_96-gru-unrolled.json",
+      "bytes": 5610,
+      "sha256": "69fb8248c80f08b8f0abd01c8a9acb3565cfaa4524ac266043bfeb6dbfa1f709",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.json",
+      "bytes": 6325,
+      "sha256": "f972321bb68c729316351850923cc51aa65d73a96968d19c2a715bd56c587e11",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_96_64-gru-unrolled.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_96_64-gru-unrolled.json",
+      "bytes": 5480,
+      "sha256": "e3085cb9b2656294130985d053f3724f0c645f3a3c8838167c7c4f459678aa99",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.json",
+      "bytes": 6245,
+      "sha256": "7556c00ad84fe01530b6a2b213b5636796f5bd392a8f723c3db6f6a5b422ac32",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-film_fdn_128_96.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-film_fdn_128_96.json",
+      "bytes": 5898,
+      "sha256": "a617814df3bf2eaa30e1b3b2b7b81271c04ffe5ab322131a78c4886af3f64e02",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-film_ir_fullwet_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-film_ir_fullwet_96_64.json",
+      "bytes": 5860,
+      "sha256": "0131bde55e7e2765c4a17cbd8a0f2c9ac229171487f976b9ca0a7c0c5a829b60",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-gru_ir_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-gru_ir_96_64.json",
+      "bytes": 5841,
+      "sha256": "4ad0c4628eca4e16fb4a56c9f66763f11ff22ec8e3607bd11b97017ab025eb18",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-gru_ir_fullwet_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/smoke-gru_ir_fullwet_96_64.json",
+      "bytes": 5857,
+      "sha256": "34917a670c56103091bfed42ffb711958dcbd755d948bde18964c5a2be132de0",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/source-model-suite.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/source-model-suite.json",
+      "bytes": 4745,
+      "sha256": "fa6c6f2e3e7f61ec2eb4cd11cf526fa857303cd1b5e29e0b8aa7969a43f9f713",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/film_fdn_128_96.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/film_fdn_128_96.json",
+      "bytes": 9348,
+      "sha256": "e42b310dd1bef6d7c9a4fa2168e85a5700536b38e91e7ac155a8223e85cb60c0",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/film_ir_fullwet_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/film_ir_fullwet_96_64.json",
+      "bytes": 9331,
+      "sha256": "30598e8fccca3cf4847af381e97dcad359fe664b4731d5a3f420fccb5288827b",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/gru_ir_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/gru_ir_96_64.json",
+      "bytes": 9279,
+      "sha256": "e13b444f84658dcd30f3ab7b3bce0ae676be1fe441fb5800fe9c98f41f8152e4",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/gru_ir_fullwet_96_64.json",
+      "remote": "metadata/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/validation/full-10000/gru_ir_fullwet_96_64.json",
+      "bytes": 9312,
+      "sha256": "d8f385bd68a9dcc6b46a690bbd0c5edae541c0e0fa605414c45016cafbd424cb",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/20T/Bassoon_mixed_float16.om",
+      "remote": "om/20T/Bassoon_mixed_float16.om",
+      "bytes": 4032897,
+      "sha256": "b8b6cd3b40b1e2ccce0d0020dbcb9e82c8b212d112ea2a0eb109f45b966c741a",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Clarinet_mixed_float16.om",
+      "remote": "om/20T/Clarinet_mixed_float16.om",
+      "bytes": 4033075,
+      "sha256": "b8f9b37b9817a86552b9269698a6e1dbbf9153ef24fd3bec60ac45c40be79478",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Flute_mixed_float16.om",
+      "remote": "om/20T/Flute_mixed_float16.om",
+      "bytes": 4033063,
+      "sha256": "8b664b958d0d0779ee82c1c641845d096db9af1a57594f3b83e3acbb29e96c53",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Melodica_mixed_float16.om",
+      "remote": "om/20T/Melodica_mixed_float16.om",
+      "bytes": 4033075,
+      "sha256": "0047fedb7ca1f062f4e8141d824dcca71a6cefbe30cce505b2fbee9ddcc6ae67",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Saxophone_mixed_float16.om",
+      "remote": "om/20T/Saxophone_mixed_float16.om",
+      "bytes": 4033079,
+      "sha256": "f13a503c786a86c688e2bb15a1f226bb34de70e53c754b384a982624e253a7c3",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Sitar_mixed_float16.om",
+      "remote": "om/20T/Sitar_mixed_float16.om",
+      "bytes": 4033063,
+      "sha256": "154e66792b68ee44380f5028dbf4604ed37f7a5fba4317b8d57f17b3734e50f2",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Trombone_mixed_float16.om",
+      "remote": "om/20T/Trombone_mixed_float16.om",
+      "bytes": 4033075,
+      "sha256": "c91313c20db589a364a2f9772f999c3e97ce17fec312734f6b141e795688969f",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Trumpet_mixed_float16.om",
+      "remote": "om/20T/Trumpet_mixed_float16.om",
+      "bytes": 4033071,
+      "sha256": "dbc38240f019f961b4a0d1e04c0182decd4e888b376732315c9216a47cd50fe5",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Tuba_mixed_float16.om",
+      "remote": "om/20T/Tuba_mixed_float16.om",
+      "bytes": 4033059,
+      "sha256": "7a6e97b8b82a8d64d87724c2ffa2a9a78b29baa6c26d06018b058d6f5cf69521",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Violin_mixed_float16.om",
+      "remote": "om/20T/Violin_mixed_float16.om",
+      "bytes": 4032893,
+      "sha256": "5596377db72952d357105c79c84f88e7f4b9f16220fd6f74f7ed22bb5ccf2e03",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/Vowels_mixed_float16.om",
+      "remote": "om/20T/Vowels_mixed_float16.om",
+      "bytes": 4033067,
+      "sha256": "58427c5bba3b032a35727aa57c27a921903f495c743e0cfe6da604ec9bd6d264",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/ddsp_vst_feature_mixed_float16.om",
+      "remote": "om/20T/ddsp_vst_feature_mixed_float16.om",
+      "bytes": 1950717,
+      "sha256": "055c8982074277038555888f18df87ecf6ab65ad43213d2229487ee895be274b",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_backward_notes32_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_backward_notes32_origin.om",
+      "bytes": 1485473,
+      "sha256": "a8a40543094014cabc004bd90846c45fcb63658b705c8c25b0295e3a0404c0fd",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_forward_notes32_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_forward_notes32_origin.om",
+      "bytes": 1484592,
+      "sha256": "7c6e979022d4e9f828432558ca7535254c7461347979896b3c9eca435a6f98eb",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_decode_notes32_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_decode_notes32_origin.om",
+      "bytes": 6573521,
+      "sha256": "de348f61fe31f9414cf9eea451eabfca80fd2b740277f071d7cff25d2cb68895",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_backward_frames64_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_backward_frames64_origin.om",
+      "bytes": 3599925,
+      "sha256": "24e378b61dffd2f0947b25683759e143b32eea8d42cfc444882e4c11c64b9902",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_forward_frames64_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_forward_frames64_origin.om",
+      "bytes": 3587531,
+      "sha256": "5839657d57fe8a5009134dc48ac5cea0c5255f24b8514682c4a52cb1b0952e94",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_f0_decode_frames64_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_f0_decode_frames64_origin.om",
+      "bytes": 13643348,
+      "sha256": "5023b8c8b3a258fd1f62ec7641b51525a1a45227bf93e433a6d27efe63b809bb",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_precondition_frames64_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_precondition_frames64_origin.om",
+      "bytes": 5098025,
+      "sha256": "e2fa73b511cc794a1da01582300651a4c515b563b328ec5c3b84f64dba6b10e7",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_timbre_frames65536_origin.om",
+      "remote": "om/20T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_timbre_frames65536_origin.om",
+      "bytes": 5950115,
+      "sha256": "b2cab9eb8f102f5051540bacae3b9e34644a8ff924060e798776fb3c83bc890b",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_fdn_128_96-gru-unrolled-fp32-origin.om",
+      "remote": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_fdn_128_96-gru-unrolled-fp32-origin.om",
+      "bytes": 1972521,
+      "sha256": "9451653117e19e1e1ecbd7078a848e650583144e11ee400202772d0fa1b34d8d",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 3017718,
+      "sha256": "7113151b60b897cc6e8b6f734cdf07dbe960134071043f024a05edcb696f4ec9",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 2597909,
+      "sha256": "0979d2e8fc0d98d317575d86ddb0831245083a4340c3f95c07f65d49978b3602",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/20T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-310b1/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 2597941,
+      "sha256": "4dc915056125cc15a64232611276a9d7f9187cf2b3ee09478868810654677686",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/Bassoon_force_fp16.om",
+      "remote": "om/8T/Bassoon_force_fp16.om",
+      "bytes": 4025580,
+      "sha256": "92712fb9c3459d026e16529b7ec74418c08a0af05bfd511d56de620dad04364b",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Bassoon_mixed_float16.om",
+      "remote": "om/8T/Bassoon_mixed_float16.om",
+      "bytes": 4041055,
+      "sha256": "7775bcd3bf89bb383e18126758738de4254308b4103cded74457008e18bb34d7",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Clarinet_force_fp16.om",
+      "remote": "om/8T/Clarinet_force_fp16.om",
+      "bytes": 4025584,
+      "sha256": "25c14defd8fa28ef1a5f6ccfeb1b751dac5a02fa5d5c446394d4a79ada2a65bc",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Clarinet_mixed_float16.om",
+      "remote": "om/8T/Clarinet_mixed_float16.om",
+      "bytes": 4041059,
+      "sha256": "a7c38c346c9c389b0a5b45955a135a2423243ac1cce83c614dcf41dd112cb3b9",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Flute_force_fp16.om",
+      "remote": "om/8T/Flute_force_fp16.om",
+      "bytes": 4025572,
+      "sha256": "a985a7b12c923ba832659be2fa2c8de3ba732f5eaf4f265de6928dfa3a836447",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Flute_mixed_float16.om",
+      "remote": "om/8T/Flute_mixed_float16.om",
+      "bytes": 4041047,
+      "sha256": "2702e4aa5d7b4cb08367469ba4af015c82d0c6af25e094f5aa8640faa5114cce",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Melodica_force_fp16.om",
+      "remote": "om/8T/Melodica_force_fp16.om",
+      "bytes": 4025584,
+      "sha256": "cce10672c2a855511aae0b74eceec8f038a8f71cd76c75046222313cb9ab48c5",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Melodica_mixed_float16.om",
+      "remote": "om/8T/Melodica_mixed_float16.om",
+      "bytes": 4041059,
+      "sha256": "ac05d82f824bcdb3b05fdd012ef8e230ddbf97efee14eb02451a5376f2c85225",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Saxophone_force_fp16.om",
+      "remote": "om/8T/Saxophone_force_fp16.om",
+      "bytes": 4025588,
+      "sha256": "d9343ae39e7c63df5016c92e6f983f21cb39dcbe62386b2ee5ea76b12ca89d1f",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Saxophone_mixed_float16.om",
+      "remote": "om/8T/Saxophone_mixed_float16.om",
+      "bytes": 4041063,
+      "sha256": "9f4510f5307d985936d9bf56982cbf068b400a8f79b843c0aa16dd3f2c4bb2d1",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Sitar_force_fp16.om",
+      "remote": "om/8T/Sitar_force_fp16.om",
+      "bytes": 4025572,
+      "sha256": "bd05554cdf5a0ab9751b07e5815aa708fb222b6675cd18eb3a3e88db0d93c34d",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Sitar_mixed_float16.om",
+      "remote": "om/8T/Sitar_mixed_float16.om",
+      "bytes": 4041047,
+      "sha256": "35d86d0ecf045b8b2e815d9880a06c6787c23100c35b737d013eb7ccf7aa5b79",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Trombone_force_fp16.om",
+      "remote": "om/8T/Trombone_force_fp16.om",
+      "bytes": 4025584,
+      "sha256": "f53136570b84611fc87c832e825226de6af815c1fe5406ba45fcf79ef895cc60",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Trombone_mixed_float16.om",
+      "remote": "om/8T/Trombone_mixed_float16.om",
+      "bytes": 4041059,
+      "sha256": "76213fd3b157ea89a5d5fe4decbb890367a903bd6813d42afb80e2d52b1be6d7",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Trumpet_force_fp16.om",
+      "remote": "om/8T/Trumpet_force_fp16.om",
+      "bytes": 4025580,
+      "sha256": "d0ff7b1e3005522bb2bd4898f386fdcd0ff06ad08f253e9d7deef5fd8727c106",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Trumpet_mixed_float16.om",
+      "remote": "om/8T/Trumpet_mixed_float16.om",
+      "bytes": 4041055,
+      "sha256": "d036ab3c8c55f26ed8b701dfc59b18344f8a284b89978294a14d1e75ad2ec680",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Tuba_force_fp16.om",
+      "remote": "om/8T/Tuba_force_fp16.om",
+      "bytes": 4025568,
+      "sha256": "d355e8ac87f6423103d4d6cea11f2ad07c16c8de02ebafba53de0bc6df53f9bd",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Tuba_mixed_float16.om",
+      "remote": "om/8T/Tuba_mixed_float16.om",
+      "bytes": 4041043,
+      "sha256": "c28451a9cbac1d06fb5ce3fad764548e795e018947522fe852868ff7a293c68b",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Violin_force_fp16.om",
+      "remote": "om/8T/Violin_force_fp16.om",
+      "bytes": 4025576,
+      "sha256": "8846b462ca391e776e423fe7a156e4b5af2abcfeb94fada8004e4185748e7327",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Violin_mixed_float16.om",
+      "remote": "om/8T/Violin_mixed_float16.om",
+      "bytes": 4041051,
+      "sha256": "ad03f404012ddbadc0a98272615d25eaaac135a2766d4430f631fbb5554bd41a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Vowels_force_fp16.om",
+      "remote": "om/8T/Vowels_force_fp16.om",
+      "bytes": 4025576,
+      "sha256": "1eacec75da017c5076bb3e70d8e2481a53cbb939c4867b97f3cc8aa51a534d3a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/Vowels_mixed_float16.om",
+      "remote": "om/8T/Vowels_mixed_float16.om",
+      "bytes": 4041051,
+      "sha256": "462a7576ee65eb15a8e58f044cafef2ab70789c0c87db6810215d5a59aba3aed",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/ddsp_vst_feature_mixed_float16.om",
+      "remote": "om/8T/ddsp_vst_effect/release-v1.0.0/ddsp_vst_feature_mixed_float16.om",
+      "bytes": 1950629,
+      "sha256": "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4",
+      "role": "runtime",
+      "tier": "8T",
+      "aliases": [
+        "om/8T/ddsp_vst_feature_mixed_float16.om"
+      ]
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_backward_notes32_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_backward_notes32_origin.om",
+      "bytes": 1485469,
+      "sha256": "525a9dfe251d97256cf83fdb2ea0b414132a6711603100a598a0f871c6b49a5f",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_forward_notes32_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_forward_notes32_origin.om",
+      "bytes": 1484588,
+      "sha256": "ee617261872a79c9cb6cf4eedfed2b1ccafe8dbc224ab3fdce3ace8dfd6905a2",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_decode_notes32_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_decode_notes32_origin.om",
+      "bytes": 6569872,
+      "sha256": "252be8ee63bc4457c7967957ad8bd24ee9c1a808997d6bff22dcf9fc8bd84145",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_backward_frames64_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_backward_frames64_origin.om",
+      "bytes": 3599750,
+      "sha256": "cd18efa9d3af61b0ec7b4fcbe5715f72de949cac0342702b330bffd716920f76",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_forward_frames64_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_forward_frames64_origin.om",
+      "bytes": 3587356,
+      "sha256": "71e02189c603002897ecdf21884b4a3840db51766446e80ac60b2ca0312f58b3",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_f0_decode_frames64_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_f0_decode_frames64_origin.om",
+      "bytes": 13638498,
+      "sha256": "24d20ff7535e8fdd8bff595c0570d37339e168d0176149a043eea61c1119c254",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_precondition_frames64_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_precondition_frames64_origin.om",
+      "bytes": 5097598,
+      "sha256": "76b4f2ab56d6bf46a4cfde37d03d2c3e5ec05bd630bcfda28d878d47b7125cf6",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_timbre_frames65536_origin.om",
+      "remote": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_timbre_frames65536_origin.om",
+      "bytes": 5949021,
+      "sha256": "2b18cb5f3665aba4c7ee9f2578e1b600eea3c9cb73ada074626bc8bd2ef5b1a6",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp_expression_notes32_force_fp16.om",
+      "remote": "om/8T/midi_ddsp_expression_notes32_force_fp16.om",
+      "bytes": 7160916,
+      "sha256": "79269c3ac5faba9876f7d6bd7b1e933b639ac2e3231c16ae202f8280795f4d4c",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp_expression_notes32_mixed_float16.om",
+      "remote": "om/8T/midi_ddsp_expression_notes32_mixed_float16.om",
+      "bytes": 7989478,
+      "sha256": "101bef14694fa0e98dcb3e42aed7ede423fbf2a4e44e0cbb067004ca996d3f22",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp_synthesis_params_frames64_force_fp16.om",
+      "remote": "om/8T/midi_ddsp_synthesis_params_frames64_force_fp16.om",
+      "bytes": 19618179,
+      "sha256": "117a58b90716791f0566d68f02f73ed4c996bcf1e740fc830b95d1495ae84478",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/midi_ddsp_synthesis_params_frames64_mixed_float16.om",
+      "remote": "om/8T/midi_ddsp_synthesis_params_frames64_mixed_float16.om",
+      "bytes": 20293976,
+      "sha256": "adb45467ebcd3ba95e08552fe50b0d1c69bec21a8385399b7a7741d59e205650",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_fdn_128_96-gru-unrolled-fp32-origin.om",
+      "remote": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_fdn_128_96-gru-unrolled-fp32-origin.om",
+      "bytes": 1972356,
+      "sha256": "18cb4ede6fc0baf63216b2da101c3b5d6662cf5863c2c1439df45e8bfc1c5b8a",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 3017381,
+      "sha256": "beb951e6b718ec93b73d05b3aa5b22ecbc2ed90f4ea84d6ce6f7883ebf88f938",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 2597560,
+      "sha256": "076037072323b764b0ef32cf23ad1b9c25205e4954c366fe37852739db052af9",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "remote": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "bytes": 2597592,
+      "sha256": "aa98db33d24a6a82ea7b65638ee3b367842c2cf18f02b75ecfae4e82bf242bbc",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/ddsp_vst/Bassoon.onnx",
+      "remote": "onnx/ddsp_vst/Bassoon.onnx",
+      "bytes": 7505452,
+      "sha256": "2f19eb29517f3cedb05341f9a741013e8028d9aa25d6349e3b4e47eca05e046c",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Clarinet.onnx",
+      "remote": "onnx/ddsp_vst/Clarinet.onnx",
+      "bytes": 7505452,
+      "sha256": "02e066aeddafb73c186a6fec6990d6a8a1753c7ddd0ab6804bbe30993dabae50",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Flute.onnx",
+      "remote": "onnx/ddsp_vst/Flute.onnx",
+      "bytes": 7505452,
+      "sha256": "99607d4c899ffe23cc1d459fd1785986cea838e9395a358a894c0dd40602e351",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Melodica.onnx",
+      "remote": "onnx/ddsp_vst/Melodica.onnx",
+      "bytes": 7505452,
+      "sha256": "f4fb25f9b88ca4049bc32b0f61f0db014bef1976a958aa210c97686bf9d4fcc6",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Saxophone.onnx",
+      "remote": "onnx/ddsp_vst/Saxophone.onnx",
+      "bytes": 7505452,
+      "sha256": "970121b9af6607eafad6b636c5daa5085bde65ef0f353e246c1632bfdb3a42f8",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Sitar.onnx",
+      "remote": "onnx/ddsp_vst/Sitar.onnx",
+      "bytes": 7505452,
+      "sha256": "dd4d447426c07a1dc6de5a400760d15f3e897125b9d11bf0f55389bad8c59e37",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Trombone.onnx",
+      "remote": "onnx/ddsp_vst/Trombone.onnx",
+      "bytes": 7505452,
+      "sha256": "9c33466041a5a4beef859be7879a4afcb4179530b77a07709631224f3de6f3c9",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Trumpet.onnx",
+      "remote": "onnx/ddsp_vst/Trumpet.onnx",
+      "bytes": 7505452,
+      "sha256": "0cdf1fa2148427d7d1d22c7425f8b71cf4862e3cbaadfe883e1a4929d2ed29bf",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Tuba.onnx",
+      "remote": "onnx/ddsp_vst/Tuba.onnx",
+      "bytes": 7505452,
+      "sha256": "7be1eb41658e885514ce0e1ca6872305c3c25ef7e6ab5223effd2a40f068d892",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Violin.onnx",
+      "remote": "onnx/ddsp_vst/Violin.onnx",
+      "bytes": 7505452,
+      "sha256": "82d6191868d36f967e8739887edba8e911e2bba6e09a63b514c5f3b8380996a5",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst/Vowels.onnx",
+      "remote": "onnx/ddsp_vst/Vowels.onnx",
+      "bytes": 7505452,
+      "sha256": "dfff52d9b4c08b84bc064fc7363e070819dcff0dae18d4386373a28a56090a65",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/ddsp_vst_effect/release-v1.0.0/ddsp_vst_feature.onnx",
+      "remote": "onnx/ddsp_vst_effect/release-v1.0.0/ddsp_vst_feature.onnx",
+      "bytes": 690738,
+      "sha256": "0b6e2f7af8fcfa9f02adaf35a3609c3b77f35ffaf6e51d4a4603e0dc7d1eeb77",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/midi_ddsp_expression_notes32.onnx",
+      "remote": "onnx/midi_ddsp/midi_ddsp_expression_notes32.onnx",
+      "bytes": 3004246,
+      "sha256": "8647df9e531df72d56c5a0680527f5643e3629da6e3c69f3d17ddf60cdfe1f81",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/midi_ddsp_synthesis_params_frames64.onnx",
+      "remote": "onnx/midi_ddsp/midi_ddsp_synthesis_params_frames64.onnx",
+      "bytes": 18927893,
+      "sha256": "e93fa01cb3992798982285c5a7aa4d76841a8545b1df7b19fea89a4f6f1f4dde",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32.onnx",
+      "bytes": 587488,
+      "sha256": "dd9b6268ee26bfb4f8624797cb04b2324479c29ff5289c478fcdd95116d60757",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch2.onnx",
+      "bytes": 589074,
+      "sha256": "8d8163c1194e5e7ba1557a7bb2d705202b9c27cde924dcbcc40508fdad5edc62",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch4.onnx",
+      "bytes": 589008,
+      "sha256": "40cabaeef6c6d74b6ce17b30a1e40af6fb2434308f1d7be1aa8f82f2ed38ab56",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_backward_notes32_batch8.onnx",
+      "bytes": 589041,
+      "sha256": "50662d5f587db087702e1d4f691747343baeb6045ee004684f0c2e7c657ca6a1",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32.onnx",
+      "bytes": 587149,
+      "sha256": "549f8061d763541da2d8d27395395b6bd2c4fcc60ebb72b9fa8894781429ffbb",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch2.onnx",
+      "bytes": 589107,
+      "sha256": "1595b91e1915abc1e486a98a56cea672501d80a9b0c4467dcf42c8cb9a0fce36",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch4.onnx",
+      "bytes": 589074,
+      "sha256": "f5591ba22bac8d9f9e33a75fe5f72800fc9bacdafb7fe2c09537ac63710fed7f",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_context_forward_notes32_batch8.onnx",
+      "bytes": 589041,
+      "sha256": "68b26e81e3420469668bf186c79545c486d67d1c7d856efda0c32d46beedfc49",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32.onnx",
+      "bytes": 1853840,
+      "sha256": "fbe49fd823f8bfffc5b80eca3c873f3cc67270553e444f8e6dec16cc2d91805a",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch2.onnx",
+      "bytes": 1858393,
+      "sha256": "4aacf873ff7dd289c6cf3a847e1559527059e12aef6f76ea5c68de9e5292fcc7",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch4.onnx",
+      "bytes": 1858628,
+      "sha256": "29d479696817790d8f8d58eebed6eff3e6844962a3dc974094dfee88912a1aa1",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_expression_decode_notes32_batch8.onnx",
+      "bytes": 1858750,
+      "sha256": "354d0a3ddb075f52e4f8aaf68f55e785c99e4c98121bfe8771905958089feec0",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64.onnx",
+      "bytes": 1883456,
+      "sha256": "31a2014642625eb1fcaafef6bd07fbc121612dfe26f33bfff8f75ddfa3dd755e",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch2.onnx",
+      "bytes": 1885064,
+      "sha256": "4190f37e838d1ca7a4d25a835dc47ba38905a0d4906e2f8ffa099c44eac60360",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch4.onnx",
+      "bytes": 1884999,
+      "sha256": "9ccaf253fefaad98a46089aaedb3e029e8e0a91e1eb446af838fbb37f099b4af",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_backward_frames64_batch8.onnx",
+      "bytes": 1885064,
+      "sha256": "39564c8fdcc8264871ef436503966f358764bb5cef5f0868bcecbdf792910bff",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64.onnx",
+      "bytes": 1883521,
+      "sha256": "8037c70afb32415a94683946eb413ed441a7b7724cf7cf1842b96bd1945dd47e",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch2.onnx",
+      "bytes": 1885064,
+      "sha256": "09f9212ca5a609d2896c0fd650524d1621319cf02c263324c9d075070ee2bade",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch4.onnx",
+      "bytes": 1885064,
+      "sha256": "b4d58afcde9c65c59d20d52cd413925da900bee67185f972966ece0736953787",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_context_forward_frames64_batch8.onnx",
+      "bytes": 1885129,
+      "sha256": "dd9d8f1fde7a6b006647b49e3c81812d16fc1174fa992358da1dca6eaec3cb98",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64.onnx",
+      "bytes": 5359927,
+      "sha256": "03517af72608936fe6bf85ed8e1600a386e33d30c19e5cc0c4a47e6cdd749404",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch2.onnx",
+      "bytes": 5367644,
+      "sha256": "58c42ba0a6d74adffee016fb202713d7589e3a29a5b9f679a5cb915769e76916",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch4.onnx",
+      "bytes": 5372829,
+      "sha256": "95ad3979c0957f19c082d8aabd90ccc22378b6a4cddf34f76879cbe48c17aee2",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_f0_decode_frames64_batch8.onnx",
+      "bytes": 5379101,
+      "sha256": "650e121fb74ffc61d21903089339f53e1aa2078604488a39cbc4e42e85b7f8a0",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64.onnx",
+      "bytes": 4811732,
+      "sha256": "06ceafde797d0278dee98322990fa465f0ecfb1672f11e613e1a1401f27291e8",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch2.onnx",
+      "bytes": 4812458,
+      "sha256": "e59eed9bfde4d45f584de4b4a02544d9d3c97edcb74132700d25be753083fd1e",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch4.onnx",
+      "bytes": 4813464,
+      "sha256": "1b0c94d38301bc8125cb7c3eb0373f310992b3bd8759261ee9523ff5bda323e6",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_precondition_frames64_batch8.onnx",
+      "bytes": 4815530,
+      "sha256": "c58790409a929bfa0dbbda2a2af2cbdcce495035feb2c0af89557b9298ed2967",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536.onnx",
+      "bytes": 4931919,
+      "sha256": "fc13cea4a8bad25133047dc21b12f7a548c493b24761a26cc5fa758f117621e2",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch2.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch2.onnx",
+      "bytes": 4932055,
+      "sha256": "8412e10089af17b78f033819aa5e6852b9741203505ddca2b57288131c5d736d",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch4.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch4.onnx",
+      "bytes": 4931937,
+      "sha256": "528fec995d3ff8e125af2fd9d42ca1e2359c4690e808799fb1e075e3364d544c",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch8.onnx",
+      "remote": "onnx/midi_ddsp/stateful_v2_batched/midi_ddsp_v2_synthesis_timbre_frames65536_batch8.onnx",
+      "bytes": 4932105,
+      "sha256": "14fddb1b3a1305d726b82a6201735678be10facb18b1c9dac41432ed64e5ac2e",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_film_fdn_128_96-gru-unrolled.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_film_fdn_128_96-gru-unrolled.onnx",
+      "bytes": 1431468,
+      "sha256": "29b9548ec533afeb55b6483a0d10affc667d5a4b2e8eb12a55c4db0bdd20185c",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled.onnx",
+      "bytes": 2470618,
+      "sha256": "2a019598cc4ffc7576f7d4a63505608419c90cd635ee91bbc0f9d39b051ec400",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_gru_ir_96_64-gru-unrolled.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_gru_ir_96_64-gru-unrolled.onnx",
+      "bytes": 2202549,
+      "sha256": "ccbf0d1bbadd5e44ad91248becd0a9c72c0bf38426d7dfc721aa5c676f37ecb7",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled.onnx",
+      "bytes": 2202549,
+      "sha256": "ea07a90bdba76336bde042d543cd0ebecf53a186cb70612a5a5187d7e64b3144",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_film_fdn_128_96.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_film_fdn_128_96.onnx",
+      "bytes": 1427834,
+      "sha256": "775450119a43d9f985f5012250c8fd04864af889aa6e094cccd01274594726ed",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_film_ir_fullwet_96_64.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_film_ir_fullwet_96_64.onnx",
+      "bytes": 2466984,
+      "sha256": "3d217c9858df3d4146ea00d350ea695a192f79e6c237929be15fc3882d989d38",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_gru_ir_96_64.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_gru_ir_96_64.onnx",
+      "bytes": 2198921,
+      "sha256": "a29921a93c419a9bd3f4c5d4462522c47196ddc0d0fd4ef3525b92b2158457ae",
+      "role": "onnx"
+    },
+    {
+      "path": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_gru_ir_fullwet_96_64.onnx",
+      "remote": "onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_gru_ir_fullwet_96_64.onnx",
+      "bytes": 2198921,
+      "sha256": "650c35e0399af2619b712926d611618790eb525fcdf00b7068e0a0c206e0a9d5",
+      "role": "onnx"
+    },
+    {
+      "path": "checkpoints/ckpt/e9ef697f2f6b/pretrain_sawnoise.ckpt",
+      "remote": "experiments/checkpoints/ckpt/e9ef697f2f6b/pretrain_sawnoise.ckpt",
+      "bytes": 38637707,
+      "sha256": "e9ef697f2f6ba01b41dc1a62c2181cb6f71ae6f1adc0597951764392ad4742a9",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tensorflow/expression_generator/5000.data-00000-of-00001",
+      "remote": "experiments/checkpoints/tensorflow/expression_generator/5000.data-00000-of-00001",
+      "bytes": 2169184,
+      "sha256": "1ab440592186ffbd4b48e3b70395a7112d8a297f20bdc37fda35fa87ccd0c2e3",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tensorflow/expression_generator/5000.index",
+      "remote": "experiments/checkpoints/tensorflow/expression_generator/5000.index",
+      "bytes": 2159,
+      "sha256": "61c2e6aa8b70fe511d3d1613892addc3479165e0096c189f2c2eabf364f34375",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tensorflow/synthesis_generator/50000.data-00000-of-00001",
+      "remote": "experiments/checkpoints/tensorflow/synthesis_generator/50000.data-00000-of-00001",
+      "bytes": 50081597,
+      "sha256": "781cf09aebfb28c176b566c5290d953814759b7bc63f417df6bba0c2619991cd",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tensorflow/synthesis_generator/50000.index",
+      "remote": "experiments/checkpoints/tensorflow/synthesis_generator/50000.index",
+      "bytes": 13643,
+      "sha256": "d1529b405eac9a9d365edb6451a946f8e943d2bcffbeda45da4ece9ea25506e4",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/012eb5fde07d/Sitar.tflite",
+      "remote": "experiments/checkpoints/tflite/012eb5fde07d/Sitar.tflite",
+      "bytes": 7532455,
+      "sha256": "012eb5fde07d2cc87ed160e23d1512c563948c0d84a94e1665b106d6d16f4e28",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/2855fb285df5/Violin.tflite",
+      "remote": "experiments/checkpoints/tflite/2855fb285df5/Violin.tflite",
+      "bytes": 7533210,
+      "sha256": "2855fb285df5f66e37e6c12eef9409318c119a7e16ab90f1d1ada37f01a0673c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/29f1163b7476/Tuba.tflite",
+      "remote": "experiments/checkpoints/tflite/29f1163b7476/Tuba.tflite",
+      "bytes": 7533211,
+      "sha256": "29f1163b7476f429710674023f2e3335faf15129efbe7dec1d7ae50714379ab9",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/29f4ffdf2d44/Vowels.tflite",
+      "remote": "experiments/checkpoints/tflite/29f4ffdf2d44/Vowels.tflite",
+      "bytes": 7533211,
+      "sha256": "29f4ffdf2d445faa496a8ac6c98e978af4dbb15962ddbb61fd2f0f12fbcd942d",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/2d97ea37521d/Flute.tflite",
+      "remote": "experiments/checkpoints/tflite/2d97ea37521d/Flute.tflite",
+      "bytes": 7533210,
+      "sha256": "2d97ea37521d482d8d0572e22e040544df39be02a3729280df07e5ba364c8381",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/4ec4bf8b5b52/Melodica.tflite",
+      "remote": "experiments/checkpoints/tflite/4ec4bf8b5b52/Melodica.tflite",
+      "bytes": 7532455,
+      "sha256": "4ec4bf8b5b526ed58e4f0247b8ec6f1964df680dffc8f15e3da292a5eaaed7f6",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/82456d23ba13/Trumpet.tflite",
+      "remote": "experiments/checkpoints/tflite/82456d23ba13/Trumpet.tflite",
+      "bytes": 7533209,
+      "sha256": "82456d23ba1359c1c1bee5dd42a84907c02e4727364953c01be0fef2aaad3b79",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/852971594144/Bassoon.tflite",
+      "remote": "experiments/checkpoints/tflite/852971594144/Bassoon.tflite",
+      "bytes": 7533210,
+      "sha256": "852971594144163cb24042d1f83c8398d6c622ab46685e51e778bc6532a98b6b",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/8a15e13e6d7a/Trombone.tflite",
+      "remote": "experiments/checkpoints/tflite/8a15e13e6d7a/Trombone.tflite",
+      "bytes": 7533211,
+      "sha256": "8a15e13e6d7a46e6e804586598872a451b6490e06f0014822d06c99d310ef58c",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/98ade06772f9/extract_features_micro.tflite",
+      "remote": "experiments/checkpoints/tflite/98ade06772f9/extract_features_micro.tflite",
+      "bytes": 671569,
+      "sha256": "98ade06772f9ca6ac64789fd843f14aeddf709084bbc76f060761b141837d0a2",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/b7296bd686fe/Clarinet.tflite",
+      "remote": "experiments/checkpoints/tflite/b7296bd686fe/Clarinet.tflite",
+      "bytes": 7533204,
+      "sha256": "b7296bd686fe334fb43f17c6fbf34a1279ec94f1e22e61a790c0f4ea88ad917a",
+      "role": "optional"
+    },
+    {
+      "path": "checkpoints/tflite/cfa54fb5041b/Saxophone.tflite",
+      "remote": "experiments/checkpoints/tflite/cfa54fb5041b/Saxophone.tflite",
+      "bytes": 7533206,
+      "sha256": "cfa54fb5041b2c0bc094636da7d46637c7b3b4b42d5e3ef89b6679958fd2e8e1",
+      "role": "optional"
+    },
+    {
+      "path": "licenses/ddsp-realtime.txt",
+      "remote": "experiments/licenses/ddsp-realtime.txt",
+      "bytes": 658,
+      "sha256": "f6b5b0d27cf1b9c1465fb35896544131ca220295069a7f296e8f55c1c29dcea3",
+      "role": "optional"
+    },
+    {
+      "path": "licenses/ddsp-vst.txt",
+      "remote": "experiments/licenses/ddsp-vst.txt",
+      "bytes": 11384,
+      "sha256": "fcbb01e4bdebfc2bb1e78aa6a7cd4fffe345c0674a90ac603ec521f6a9d077f0",
+      "role": "optional"
+    },
+    {
+      "path": "licenses/realtimeDDSP.txt",
+      "remote": "experiments/licenses/realtimeDDSP.txt",
+      "bytes": 26526,
+      "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331",
+      "role": "optional"
+    },
+    {
+      "path": "om/8T/07a4c4516908/extract_features_micro_force_fp16.om",
+      "remote": "experiments/om/8T/07a4c4516908/extract_features_micro_force_fp16.om",
+      "bytes": 1972239,
+      "sha256": "07a4c4516908f7ca9b9b097f484f8ffeabe3eca30c8933aae249f0ec8bc2bcbb",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/0d9429409ac9/midi_ddsp_v2_expression_context_forward_notes32.onnx",
+      "remote": "experiments/onnx/0d9429409ac9/midi_ddsp_v2_expression_context_forward_notes32.onnx",
+      "bytes": 587215,
+      "sha256": "0d9429409ac9751fabd69c9d250e5a26ce622e62412c86937375af39bb4698c6",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/0f28ecbbe3b1/midi_ddsp_v2_synthesis_timbre_frames65536.onnx",
+      "remote": "experiments/onnx/0f28ecbbe3b1/midi_ddsp_v2_synthesis_timbre_frames65536.onnx",
+      "bytes": 4932096,
+      "sha256": "0f28ecbbe3b18f7c026e0a58df31ef3899775aebd7dbbeef05d444fd10de5e62",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/27a525207ea7/ddsp_piano_calibrated_ir-gru-unrolled.onnx",
+      "remote": "experiments/onnx/27a525207ea7/ddsp_piano_calibrated_ir-gru-unrolled.onnx",
+      "bytes": 2202502,
+      "sha256": "27a525207ea76f67513a49336f8b5c3ff156d9ebdc077ded15e69ca8a78a5c46",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/418499119af6/extract_features_micro.raw.onnx",
+      "remote": "experiments/onnx/418499119af6/extract_features_micro.raw.onnx",
+      "bytes": 690442,
+      "sha256": "418499119af69d74c5d8aa8942a35b178edb7b0459108a30f5ff15e4b686a2e2",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/62551d2246ed/midi_ddsp_v2_expression_context_backward_notes32.onnx",
+      "remote": "experiments/onnx/62551d2246ed/midi_ddsp_v2_expression_context_backward_notes32.onnx",
+      "bytes": 587389,
+      "sha256": "62551d2246edc6f8ffd683b97af49f1c0dee2740ece1183f4a052011e8d523c3",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/7588aa437c63/ddsp_piano_film_fdn-gru-unrolled.onnx",
+      "remote": "experiments/onnx/7588aa437c63/ddsp_piano_film_fdn-gru-unrolled.onnx",
+      "bytes": 1431421,
+      "sha256": "7588aa437c63c99e5745d2b801488a684f0d4c694cecc1d065a1f1bebfab55f5",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/874574ad4eec/midi_ddsp_v2_synthesis_precondition_frames64.onnx",
+      "remote": "experiments/onnx/874574ad4eec/midi_ddsp_v2_synthesis_precondition_frames64.onnx",
+      "bytes": 4811708,
+      "sha256": "874574ad4eec4ba1ff788288df713268f72996fcf6aeb351e6f122366e68f8d6",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/8a2a4580ae91/ddsp_piano_calibrated_film_ir-gru-unrolled.onnx",
+      "remote": "experiments/onnx/8a2a4580ae91/ddsp_piano_calibrated_film_ir-gru-unrolled.onnx",
+      "bytes": 2470571,
+      "sha256": "8a2a4580ae916ab430d8db1bf098f78ca93f3e462d71c699e2e56444e06389e0",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/908d9233f93d/Flute.onnx",
+      "remote": "experiments/onnx/908d9233f93d/Flute.onnx",
+      "bytes": 7505452,
+      "sha256": "908d9233f93dca3dcf6f9eb9961f28bdc3cbc2093a42831ae97b20fbde44edf2",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/a143e23cd771/midi_ddsp_v2_synthesis_context_backward_frames64.onnx",
+      "remote": "experiments/onnx/a143e23cd771/midi_ddsp_v2_synthesis_context_backward_frames64.onnx",
+      "bytes": 1883391,
+      "sha256": "a143e23cd771bfac5ecbd9d6fe1b939590b28c281eb2f2332279bff83a8f2c76",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/b3b157cc5c2e/midi_ddsp_v2_synthesis_f0_decode_frames64.onnx",
+      "remote": "experiments/onnx/b3b157cc5c2e/midi_ddsp_v2_synthesis_f0_decode_frames64.onnx",
+      "bytes": 5359753,
+      "sha256": "b3b157cc5c2e2c887a4a2d317cba4a7a5e0dadbf9c5f39a3c762147c55b7dcd8",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/b9756fb73599/ddsp_piano_paper_ir-gru-unrolled.onnx",
+      "remote": "experiments/onnx/b9756fb73599/ddsp_piano_paper_ir-gru-unrolled.onnx",
+      "bytes": 2202502,
+      "sha256": "b9756fb735995d189f108d416fce0f944b1fbc02714fbb50672274ae166d0342",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/c4d24753f51d/midi_ddsp_v2_expression_decode_notes32.onnx",
+      "remote": "experiments/onnx/c4d24753f51d/midi_ddsp_v2_expression_decode_notes32.onnx",
+      "bytes": 1854022,
+      "sha256": "c4d24753f51ddd8d0161d33a94f2a4821051dc572c9020c6cce8f640d481167f",
+      "role": "optional"
+    },
+    {
+      "path": "onnx/ee751943a544/midi_ddsp_v2_synthesis_context_forward_frames64.onnx",
+      "remote": "experiments/onnx/ee751943a544/midi_ddsp_v2_synthesis_context_forward_frames64.onnx",
+      "bytes": 1883521,
+      "sha256": "ee751943a54471345979a9870e2c78f8c77c35f1ae04fc88dff46450af86e942",
+      "role": "optional"
+    }
+  ]
+}

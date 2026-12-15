@@ -381,8 +381,11 @@ npm run test:e2e
 
 ## Board Deployment and Validation
 
-- Build the React production bundle locally. Synchronize source and
-  `webui/dist/` to `/home/HwHiAiUser/Documents/case3` on `ascend8t`.
+- Build the React production bundle locally from the same commit as the board.
+  Run the service from `~/Ascend310B/samples/case3` with the bundle in
+  `webui/dist/`. Confirm the SoC and compute tier, then run
+  `python scripts/download_models.py` and `python scripts/download_models.py --check`.
+  Keep OM files and validation records separate for each compute tier.
 - Stage a new `dist` separately, verify hashes, then stop the current service and
   atomically switch the directory. Keep a rollback copy until HTTP and
   Playwright checks pass; remove only that verified temporary backup afterward.

@@ -90,21 +90,20 @@ Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `base`。部署脚本�
 
 ### 已发布模型下载
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 3 --tier "$TIER" --output models
-python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
+Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manifest.json` 的 `path` 写入文件，逐个核对长度和 SHA-256。
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 ### Piano-DDSP 模型与板端转换
 
-仅转换 ONNX 时，给上述两条命令都加上 `--format onnx`。
+仅转换 ONNX 时，给上述两条命令都加上 `--onnx`。
 
 仅在 Ascend 310B 板端激活已有环境后转换；脚本在非 ARM/无 ATC 环境会直接拒绝：
 

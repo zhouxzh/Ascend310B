@@ -25,6 +25,11 @@ from .midi_analysis import analyze_midi, midi_file_sha256
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT.parent))
+from common.case_assets import om_dir
+
+OM_ROOT = om_dir(ROOT)
+BUNDLE_BASE = OM_ROOT if OM_ROOT.name in ("8T", "20T") else ROOT / "models"
 REPORT_ROOT = ROOT / "reports" / "webui"
 JOB_ROOT = REPORT_ROOT / "jobs"
 UPLOAD_ROOT = REPORT_ROOT / "uploads"
@@ -145,7 +150,7 @@ def scan_midi_files() -> list[dict[str, object]]:
 
 
 def scan_ddsp_vst_models() -> list[dict[str, object]]:
-    om_root = ROOT / "models" / "om"
+    om_root = OM_ROOT
     if not om_root.is_dir():
         return []
 
@@ -160,7 +165,8 @@ def scan_ddsp_vst_models() -> list[dict[str, object]]:
         return (3, path.as_posix().lower())
 
     selected: dict[tuple[str, str], Path] = {}
-    for path in sorted(om_root.rglob("*.om"), key=model_priority):
+    files = om_root.glob("*.om") if om_root.name in ("8T", "20T") else om_root.rglob("*.om")
+    for path in sorted(files, key=model_priority):
         if "midi_ddsp" in path.name.lower() or path.name.lower().startswith("ddsp_vst_feature"):
             continue
         stem = path.stem
@@ -189,7 +195,7 @@ def scan_ddsp_vst_models() -> list[dict[str, object]]:
 
 
 def _load_ddsp_vst_metadata(instrument: str) -> dict[str, float]:
-    metadata_root = ROOT / "models" / "ddsp_vst"
+    metadata_root = BUNDLE_BASE / "ddsp_vst"
     raw: dict[str, object] = {}
     metadata_path = metadata_root / "metadata.json"
     try:
@@ -218,7 +224,7 @@ def _load_ddsp_vst_metadata(instrument: str) -> dict[str, float]:
 
 def _load_midi_ddsp_bundle(path: Path) -> dict[str, object]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1" and data.get("soc_version") != "Ascend310B1":
+    if (OM_ROOT.name == "20T" or os.environ.get("CASE3_MODEL_SOC") == "Ascend310B1") and data.get("soc_version") != "Ascend310B1":
         raise ValueError(f"Expected an Ascend310B1 MIDI-DDSP bundle: {path}")
     schema_version = int(data.get("schema_version", 0))
     if schema_version not in {1, 2, 3}:
@@ -273,7 +279,7 @@ def _load_midi_ddsp_bundle(path: Path) -> dict[str, object]:
 
 def scan_midi_ddsp_bundles() -> list[dict[str, object]]:
     bundles: list[dict[str, object]] = []
-    bundle_root = ROOT / "models" / "midi_ddsp" / "bundles"
+    bundle_root = BUNDLE_BASE / "midi_ddsp" / "bundles"
     if bundle_root.is_dir():
         for manifest in sorted(bundle_root.glob("*/manifest.json")):
             try:
@@ -296,7 +302,7 @@ def scan_midi_ddsp_bundles() -> list[dict[str, object]]:
 
 
 def scan_midi_ddsp_reverb_assets() -> list[dict[str, object]]:
-    path = ROOT / "models" / "om" / "midi_ddsp_reverb_ir.npz"
+    path = OM_ROOT / "midi_ddsp_reverb_ir.npz"
     if not path.is_file():
         return []
     return [

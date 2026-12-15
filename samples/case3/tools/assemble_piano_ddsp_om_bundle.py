@@ -96,7 +96,7 @@ def validated_model(
     }
 
 
-def assemble_manifest(bundle_root: Path) -> dict[str, Any]:
+def assemble_manifest(bundle_root: Path, soc_version: str = "Ascend310B4") -> dict[str, Any]:
     bundle_root = bundle_root.resolve()
     release_path = bundle_root / "source-model-suite.json"
     summary_path = bundle_root / "validation" / "full-10000" / "summary.json"
@@ -108,8 +108,8 @@ def assemble_manifest(bundle_root: Path) -> dict[str, Any]:
     if summary.get("release") != release or summary.get("passed") is not True:
         raise ValueError(f"Validation summary did not pass: {summary_path}")
     target = summary.get("target")
-    if not isinstance(target, dict) or target.get("soc_version") != "Ascend310B4":
-        raise ValueError(f"Validation target is not Ascend310B4: {summary_path}")
+    if not isinstance(target, dict) or target.get("soc_version") != soc_version:
+        raise ValueError(f"Validation target is not {soc_version}: {summary_path}")
 
     summary_models = summary.get("models")
     if not isinstance(summary_models, list):
@@ -137,7 +137,7 @@ def assemble_manifest(bundle_root: Path) -> dict[str, Any]:
         "precision": "FP32",
         "precision_mode_v2": "origin",
         "export_variant": "gru-unrolled",
-        "soc_version": "Ascend310B4",
+        "soc_version": soc_version,
         "source_manifest_sha256": sha256_file(release_path),
         "source_commit": summary.get("source_hf_commit"),
         "models": models,
@@ -174,10 +174,11 @@ def activate_bundle(bundle_root: Path, manifest: dict[str, Any]) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-root", type=Path, required=True)
+    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"), default="Ascend310B4")
     parser.add_argument("--activate", action="store_true")
     args = parser.parse_args()
 
-    manifest = assemble_manifest(args.bundle_root)
+    manifest = assemble_manifest(args.bundle_root, args.soc_version)
     manifest_path = args.bundle_root / "manifest.json"
     write_json_if_unchanged(manifest_path, manifest)
     print(f"Manifest: {manifest_path}")

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { api, websocketUrl } from '../api'
+import { BROWSER_AUDIO_ID, useBrowserAudio } from '../browserAudio'
 import { Notice, StatusPill } from '../components/ui'
 import { ddspVstTimbreNameZh } from '../timbres'
 import type {
@@ -305,6 +306,7 @@ function ParameterControl({
 }
 
 export default function DdspVstEffectView() {
+  const browserAudio = useBrowserAudio()
   const [catalog, setCatalog] = useState<DdspVstEffectCatalog | null>(null)
   const [status, setStatus] = useState<DdspVstEffectStatus | null>(null)
   const [modelId, setModelId] = useState('')
@@ -366,14 +368,19 @@ export default function DdspVstEffectView() {
     if (!modelId || !inputId || !outputId) return
     setPending(true)
     try {
+      const token = outputId === BROWSER_AUDIO_ID
+        ? await browserAudio.open(() => setError('浏览器音频已断开，请停止后重新开始'))
+        : undefined
       applyStatus(await api.startDdspVstEffect({
         model_id: modelId,
         audio_input_id: inputId,
         audio_output_id: outputId,
+        browser_audio_token: token,
         parameters,
       }))
       setError('')
     } catch (cause) {
+      browserAudio.close()
       setError(errorMessage(cause))
     } finally {
       setPending(false)
@@ -384,6 +391,7 @@ export default function DdspVstEffectView() {
     setPending(true)
     try {
       applyStatus(await api.stopDdspVstEffect())
+      browserAudio.close()
       setError('')
     } catch (cause) {
       setError(errorMessage(cause))

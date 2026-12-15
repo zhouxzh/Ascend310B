@@ -28,6 +28,7 @@ from .piano import (
     resolve_recording as resolve_piano_recording,
 )
 from .speaker import query_ddsp_vst_audio_outputs, query_piano_audio_outputs
+from .browser_audio import BROWSER_DEVICE
 
 
 REALTIME_OWNER = "realtime-session"
@@ -63,6 +64,8 @@ def build_realtime_catalog() -> dict[str, object]:
     raw_catalog = catalog()
     piano_outputs = query_piano_audio_outputs(query_audio_devices)
     ddsp_outputs = query_ddsp_vst_audio_outputs(query_audio_devices)
+    piano_outputs = [*piano_outputs, BROWSER_DEVICE]
+    ddsp_outputs = [*ddsp_outputs, BROWSER_DEVICE]
 
     patches: list[dict[str, object]] = []
     piano_output_ids = [str(item["id"]) for item in piano_outputs]
@@ -252,6 +255,9 @@ def resolve_runtime_config(
         data,
     )
     parameters = _parameter_defaults(patch)
+    browser_port = values.get("browser_port") if output["id"] == BROWSER_DEVICE["id"] else None
+    if output["id"] == BROWSER_DEVICE["id"] and browser_port is None:
+        raise ValueError("Open the browser audio connection before starting playback")
     parameters.update(dict(values.get("parameters") or {}))
     latency_profile = str(values.get("latency_profile") or "balanced")
     midi_port = _resolve_midi_port(values.get("midi_port"))
@@ -282,9 +288,11 @@ def resolve_runtime_config(
         if selected_bundle is None:
             raise KeyError(f"No qualified Piano-DDSP bundle contains {model_id}")
         manifest = resolve_piano_bundle(str(selected_bundle["id"]), model_id)
-        audio_device: str | int | None = (
-            output.get("index") if output.get("backend") == "portaudio" else output.get("id")
-        )
+        audio_device: str | int | None = output.get("id")
+        if browser_port is not None:
+            audio_device = int(browser_port)
+        elif output.get("backend") == "portaudio":
+            audio_device = output.get("index")
         return {
             **common,
             "bundle_manifest": str(manifest),
@@ -311,6 +319,7 @@ def resolve_runtime_config(
         "backend": "om",
         "sample_rate": int(output.get("default_sample_rate", 48_000)),
         "audio_device_id": output.get("index", output.get("id")),
+        **({"browser_port": browser_port} if browser_port is not None else {}),
         "audio_device_name": output.get("name"),
         "audio_device_sample_rate": output.get("default_sample_rate"),
         "prebuffer": 2,

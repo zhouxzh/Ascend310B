@@ -94,6 +94,7 @@ export const api = {
     model_id: string
     audio_input_id: string
     audio_output_id: string
+    browser_audio_token?: string
     parameters: Record<string, number>
   }) => request<DdspVstEffectStatus>('/api/v1/ddsp-vst-effect/start', {
     method: 'POST',

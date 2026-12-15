@@ -30,6 +30,13 @@ export function noteLabel(note: number): string {
   return `${NOTE_NAMES[note % 12]}${Math.floor(note / 12) - 1}`
 }
 
+export function isPianoTypingTarget(target: EventTarget | null) {
+  return target instanceof HTMLInputElement
+    || target instanceof HTMLSelectElement
+    || target instanceof HTMLTextAreaElement
+    || (target instanceof HTMLElement && target.isContentEditable)
+}
+
 export function pianoNoteRange(octave: number, keyCount = DEFAULT_PIANO_KEY_COUNT) {
   const first = (octave + 1) * 12 - 7
   return { first, last: first + Math.max(1, keyCount) - 1 }
@@ -62,7 +69,11 @@ export default function Piano({
   shortcutsRef.current = keyboardShortcuts
   const shortcutLabels = useMemo(() => {
     const labels = new Map<number, string>()
-    for (const [key, note] of Object.entries(keyboardShortcuts)) labels.set(note, key.toUpperCase())
+    for (const [key, note] of Object.entries(keyboardShortcuts)) {
+      const previous = labels.get(note)
+      const label = key.toUpperCase()
+      labels.set(note, previous ? `${previous} · ${label}` : label)
+    }
     return labels
   }, [keyboardShortcuts])
   const active = useMemo(() => new Set(activeNotes), [activeNotes])
@@ -218,14 +229,9 @@ export default function Piano({
 
   useEffect(() => {
     const keyboardHeld = new Map<string, number>()
-    const isTypingTarget = (target: EventTarget | null) => (
-      target instanceof HTMLInputElement
-      || target instanceof HTMLSelectElement
-      || target instanceof HTMLTextAreaElement
-      || (target instanceof HTMLElement && target.isContentEditable)
-    )
     const keyDown = (event: KeyboardEvent) => {
-      if (event.repeat || isTypingTarget(event.target) || disabledRef.current) return
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.isComposing
+        || isPianoTypingTarget(event.target) || disabledRef.current) return
       const key = event.key.toLowerCase()
       const note = shortcutsRef.current[key]
       if (note === undefined) return

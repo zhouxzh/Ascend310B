@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from midi_ddsp_webui.core import ResourceCoordinator
+from midi_ddsp_webui.core import OM_ROOT, ResourceCoordinator
 from midi_ddsp_webui.piano import (
     PianoDdspController,
     piano_catalog,
@@ -20,12 +20,12 @@ from midi_ddsp_webui.speaker import merge_piano_audio_outputs
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_ID = "gru_ir_96_64"
 MODEL_RELEASE = "model-suite-v1.0.1"
+TIER = OM_ROOT.name if OM_ROOT.name in ("8T", "20T") else "8T"
 MODEL_METADATA_PATH = (
-    ROOT
-    / "models"
+    ROOT / "models" / "om" / TIER
     / "piano_ddsp"
     / "bundles"
-    / "model-suite-v1.0.1-gru-unrolled-fp32-origin"
+    / ("model-suite-v1.0.1-gru-unrolled-fp32-origin" + ("-310b1" if TIER == "20T" else ""))
     / "models"
     / "ddsp_piano_gru_ir_96_64-gru-unrolled.json"
 )

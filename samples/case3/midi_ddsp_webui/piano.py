@@ -14,12 +14,12 @@ from uuid import uuid4
 
 from piano_ddsp_runtime.bundle import scan_bundles
 
-from .core import REPORT_ROOT, ROOT, ResourceCoordinator
+from .core import BUNDLE_BASE, REPORT_ROOT, ROOT, ResourceCoordinator
 
 
-BUNDLE_ROOT = ROOT / "models" / "piano_ddsp" / "bundles"
+BUNDLE_ROOT = BUNDLE_BASE / "piano_ddsp" / "bundles"
 RECORDING_ROOT = REPORT_ROOT / "piano-ddsp"
-ACTIVE_BUNDLE_PATH = ROOT / "models" / "piano_ddsp" / "active-bundle.json"
+ACTIVE_BUNDLE_PATH = BUNDLE_BASE / "piano_ddsp" / "active-bundle.json"
 
 
 def active_piano_bundle_id(available_ids: set[str]) -> tuple[str | None, str | None]:

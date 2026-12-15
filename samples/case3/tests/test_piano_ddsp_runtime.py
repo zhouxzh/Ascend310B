@@ -691,10 +691,24 @@ class PianoBundleAndDownloadTest(unittest.TestCase):
             self.assertEqual(arrays["next_context_state"].shape, (2, 64))
 
     def test_downloaded_release_is_complete_and_source_pt_files_are_not_required(self) -> None:
-        if not (RELEASE_ROOT / "SHA256SUMS").is_file():
-            self.skipTest("ignored Piano-DDSP release assets are not installed")
-        hashes = parse_sha256s((RELEASE_ROOT / "SHA256SUMS").read_text(encoding="utf-8"))
-        validate_release(RELEASE_ROOT, hashes, DEFAULT_PIANO_FILES)
+        from midi_ddsp_webui.core import OM_ROOT
+
+        if OM_ROOT.name in ("8T", "20T"):
+            bundle_id = "model-suite-v1.0.1-gru-unrolled-fp32-origin"
+            if OM_ROOT.name == "20T":
+                bundle_id += "-310b1"
+            bundle = load_bundle(OM_ROOT / "piano_ddsp/bundles" / bundle_id)
+            self.assertEqual(set(bundle.models), {
+                "film_fdn_128_96", "film_ir_fullwet_96_64", "gru_ir_96_64", "gru_ir_fullwet_96_64"
+            })
+        elif not (RELEASE_ROOT / "SHA256SUMS").is_file():
+            self.skipTest("Piano-DDSP release assets are not installed")
+        if (RELEASE_ROOT / "SHA256SUMS").is_file():
+            hashes = parse_sha256s((RELEASE_ROOT / "SHA256SUMS").read_text(encoding="utf-8"))
+            export_root = ROOT / "models/onnx/piano_ddsp" / RELEASE_ROOT.name
+            for name in DEFAULT_PIANO_FILES:
+                target = export_root if name.endswith(".onnx") and export_root.is_dir() else RELEASE_ROOT
+                validate_release(target, hashes, [name])
         self.assertFalse(any(path.suffix == ".pt" for path in map(Path, DEFAULT_PIANO_FILES)))
 
     def test_bundle_rejects_hash_mismatch(self) -> None:

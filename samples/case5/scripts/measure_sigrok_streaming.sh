@@ -3,6 +3,7 @@
 set -euo pipefail
 
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${project_root}/scripts/native_env.sh"
 output_dir="${project_root}/data/sigrok_throughput"
 binary="$(mktemp "${TMPDIR:-/tmp}/case5-sigrok-streaming.XXXXXX")"
 trap 'rm -f -- "${binary}"' EXIT

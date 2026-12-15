@@ -7,6 +7,7 @@ has generated the OM.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 import time
 
@@ -16,11 +17,15 @@ import onnxruntime as ort
 from ..config import Case5Config
 from ..npu import AscendOmRunner
 
+CASE_DIR = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(CASE_DIR.parent))
+from common.case_assets import om_dir
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--onnx", type=Path, default=Path("models/generated/npu_dft_1ms_10000_20khz.onnx"))
-    parser.add_argument("--om", type=Path, default=Path("models/generated/npu_dft_1ms_10000_20khz.om"))
+    parser.add_argument("--onnx", type=Path, default=CASE_DIR / "models/onnx/npu_dft_1ms_10000_20khz.onnx")
+    parser.add_argument("--om", type=Path, default=om_dir(CASE_DIR) / "npu_dft_1ms_10000_20khz.om")
     parser.add_argument("--rtol", type=float, default=2.0e-3)
     parser.add_argument("--atol", type=float, default=2.0e-3)
     return parser.parse_args()
@@ -36,7 +41,9 @@ def main() -> int:
             0.2 * np.sin(2.0 * np.pi * 1_000.0 * index - 0.35),
         )
     )[None, :, :].astype(np.float32)
-    session = ort.InferenceSession(str(args.onnx), providers=["CPUExecutionProvider"])
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = options.inter_op_num_threads = 1
+    session = ort.InferenceSession(str(args.onnx), options, providers=["CPUExecutionProvider"])
     onnx_output = session.run(["spectrum_power"], {"waveforms": window})[0]
     runner = AscendOmRunner(args.om)
     status = runner.initialize()

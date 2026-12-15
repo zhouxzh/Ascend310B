@@ -59,7 +59,7 @@ Case 5 是一个基于昇腾 310B 开发板的“智能数据采集仪”教学�
 
 ## 目录与命名规范
 
-- 开发板上的 Case 5 项目根目录固定为 `~/Documents/case5`。文档、同步命令和运行命令不得放在临时工作目录下，脚本应从自身位置解析项目根目录。
+- 开发板上的案例目录为 `~/Ascend310B/samples/case5`，脚本从自身位置解析案例根目录，保留仓库目录结构。
 - 主运行包固定命名为 `time_frequency_dashboard/`。名称必须表达“时频分析仪表盘”的功能，不能使用 `case5_app`、`app` 等缺乏含义的名字，也不能把包名绑定到 Hantek 或其他单一示波器品牌。
 - 后续更换或增加开源示波器时，只在 `time_frequency_dashboard/acquisition/` 下新增独立采集适配器；公共帧协议、预处理、NPU、存储和界面层不得依赖具体示波器品牌。
 - `time_frequency_dashboard/model/` 只存放固定 NPU DFT 设计、NumPy 数值参考、ONNX 原生图生成、ATC/OM 准备和 NPU 数值校验代码。
@@ -85,14 +85,14 @@ case5/
 ## 采集实现规范
 
 - 当前 Hantek 6022BE 主路径统一使用系统 `libsigrok` 的 `hantek-6xxx` 驱动，并通过 `time_frequency_dashboard/acquisition/native/sigrok_capture_bridge.c` 输出 BridgeFrameV1；不要再把 `pyhantek6022` 或 OpenHantek 编译桥接作为运行前置条件。
-- `libsigrok-dev`、`sigrok-cli`、`gcc` 和 `pkg-config` 是板端 sigrok 桥编译依赖，必须由用户手动安装；统一 Python `ascend` 环境只安装 `requirements-board.txt` 中的用户态包，并设置 `PYTHONNOUSERSITE=1`。
+- Agent 可以在已授权的开发板上安装 Case5 依赖。Hantek 采集桥需要 `libsigrok-dev`、`gcc` 和 `pkg-config`，排查设备用 `sigrok-cli`。编译 FFTW 和 VOLK 基准分别需要 `libfftw3-dev` 和 `libvolk2-dev`。统一 Python `ascend` 环境只安装 `requirements-board.txt` 中的用户态包，并设置 `PYTHONNOUSERSITE=1`。
 - 所有硬件源必须输出统一的双通道帧契约，至少包含帧序号、主机接收时间、实际采样率、通道样本、削顶和连接状态。后续处理层不得直接解析某个示波器库的私有返回格式。
 - 板端用户态依赖统一记录在 `requirements-board.txt`；USB 排查先运行
   `python -m time_frequency_dashboard.acquisition.usb_diagnostics`，该程序只能枚举设备，
   不得在诊断阶段打开设备或上传固件。
 - PulseView、`sigrok-cli` 和仪表盘不能同时占用同一台 6022BE。切换程序前必须关闭占用程序；如果设备仍处于 `1d50:608e` 的 `fx2lafw` 固件状态，物理拔插设备后再启动下一个 sigrok session。
 - GitHub 下载必须显式通过用户指定的 Clash 代理。使用 `CASE5_CLASH_PROXY` 或命令级代理参数，不得把某台开发主机的固定局域网 IP 写死到源码。
-- 如果运行所需的系统软件包缺失，必须先报告准确包名、用途和手动安装命令，并同步写入文档。不得自行执行 sudo 安装；等待用户手动安装完成后再继续板端验证。
+- Agent 安装前核对目标板、系统版本和缺失包，说明用途并用 `apt-get -s --no-install-recommends install` 检查影响。已有授权和权限时可用 sudo 安装所需包及依赖。涉及额外升级、卸载或更换系统组件时先说明并确认。没有系统权限时可将来源和 SHA-256 已核对的软件包解到本案例的 `outputs/`，仅为当前命令设置库和头文件路径。不得保存密码、修改驱动或用 sudo 运行应用。安装后验证编译、动态库和实际入口，区分系统安装和案例内安装。
 
 ## 文档规范
 

@@ -1,13 +1,18 @@
 from pathlib import Path
+import pytest
 
 from time_frequency_dashboard.main import parse_args
 
 
-def test_dashboard_cli_defaults_keep_runtime_artifacts_under_project_root():
+@pytest.mark.parametrize("tier", ["8T", "20T"])
+def test_dashboard_cli_defaults_keep_runtime_artifacts_under_project_root(monkeypatch, tier):
+    monkeypatch.setenv("ASCEND_MODEL_TIER", tier)
     args = parse_args([])
 
     assert args.sessions == Path("data/hantek_sessions")
-    assert args.sdr_models_dir == Path("models/generated/inference")
+    root = Path(__file__).resolve().parents[1] / "models" / "om" / tier
+    assert args.om == root / "npu_dft_1ms_10000_20khz.om"
+    assert args.sdr_models_dir == root / "torchsig"
     assert args.sdr_output_root == Path("data/rtl_sdr_npu_inference")
 
 

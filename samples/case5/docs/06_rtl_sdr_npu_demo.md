@@ -64,7 +64,7 @@ Demo 不依赖 `rtl_sdr -n` 结束：它精确读取所需的 `2 * batch_count *
 
 ```bash
 cd "${CASE5_ROOT:?请按 README 设置项目路径}"
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check &&
+python scripts/download_models.py --profile torchsig --check &&
 bash scripts/run_rtl_sdr_npu_inference.sh \
   --source rtl \
   --manifest "${CASE5_RTL_MANIFEST:?请指定本板验证清单}" \

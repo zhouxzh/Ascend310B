@@ -3,6 +3,7 @@
 set -euo pipefail
 
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "${project_root}/scripts/native_env.sh"
 source_file="${project_root}/time_frequency_dashboard/acquisition/native/sigrok_capture_bridge.c"
 output_dir="${project_root}/build"
 output_file="${output_dir}/sigrok_capture_bridge"

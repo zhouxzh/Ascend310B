@@ -169,6 +169,8 @@ def _parse_shape(value: object, field: str) -> tuple[int, ...]:
 
 def _resolve_artifact(manifest_path: Path, value: object) -> Path:
     path = Path(str(value))
+    if str(path) == "torchsig_yolo11_b1.onnx" and manifest_path.parent.name == "torchsig" and manifest_path.parents[2].name == "om":
+        return manifest_path.parents[3] / "onnx" / path
     return path if path.is_absolute() else manifest_path.parent / path
 
 

@@ -44,11 +44,12 @@
 
 ## 准备开发板 {#src-experiment-case5-board-setup}
 
-在开发板上打开教材源码的 `samples/case5`，保留同一份源码中的 `samples/download_case_models.py`。以下命令在同一个终端执行。先记录项目路径，再激活板端环境。
+在已克隆教材仓库的开发板上进入 `~/Ascend310B/samples/case5`，以下命令在同一个终端执行。
 
 请先按课程说明备好 `libsigrok-dev`、`sigrok-cli`、`gcc`、`pkg-config` 和 PulseView。做 RTL-SDR 扩展时还需要 `rtl-sdr` 和 `libfftw3-single3`。
 
 ```bash
+cd ~/Ascend310B/samples/case5 || exit 1
 export CASE5_ROOT="$PWD"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -63,15 +64,16 @@ python -c 'import numpy, onnx, onnxruntime, aclruntime; print("CANN Python envir
 
 ### 按算力下载 Hantek 频谱模型 {#src-experiment-case5-download-dft}
 
-在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。主实验只需固定 DFT，做 RTL-SDR 扩展时再[下载 TorchSig](#src-experiment-case5-download-torchsig)。
+继续使用刚才的终端。下载本板的 Hantek 频谱 OM 和用于核对数值的 ONNX。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 ```
 
-看到两行 `OK`，确认 `models/generated/` 中同时有 ONNX 和 OM。首次下载默认走 HF Mirror，镜像未同步时执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 不联网，按固定清单复查文件大小和 SHA-256。校验失败时先检查算力和目录，保留旧文件，在干净的项目副本中重新下载。
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
 ## 实验器材、接线与安全 {#src-experiment-case5-hardware}
 
@@ -317,7 +319,16 @@ python -m time_frequency_dashboard.model.verify_npu_model
 
 **你应该看到** 验证程序加载 OM，输出形状正确、数值有限，误差满足设定门限。
 
-想练习 ATC 转换时，在独立的项目副本中运行 `python -m time_frequency_dashboard.model.prepare_models --soc-version Ascend310B4`，20T 将参数改为 `Ascend310B1`。转换后再次执行上面的验证命令，避免覆盖从 HF 下载的模型。
+练习 ATC 转换时，将结果写到本板的实验子目录。下面的 `mkdir` 在目录已存在时停止，避免覆盖已有模型。校验时显式指定这次生成的两个文件。
+
+```bash
+out="models/om/$(cat models/.active-tier)/atc-test"
+mkdir "$out" &&
+python -m time_frequency_dashboard.model.prepare_models --output-dir "$out" &&
+python -m time_frequency_dashboard.model.verify_npu_model \
+  --onnx "$out/npu_dft_1ms_10000_20khz.onnx" \
+  --om "$out/npu_dft_1ms_10000_20khz.om"
+```
 
 **检查点：** 生成 ONNX 成功不等于 NPU 验证成功。只有 `aclruntime.InferenceSession` 实际加载 OM 并完成推理，才能记录 `NPU (Ascend 310B)`。
 
@@ -714,20 +725,20 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 ```bash
 cd "$CASE5_ROOT"
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
-export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+TIER=$(cat models/.active-tier)
+python scripts/download_models.py --profile torchsig &&
+python scripts/download_models.py --profile torchsig --check
+export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
 ```
 
-看到 `TorchSig 已校验 5 个文件` 后，检查 `models/generated/inference/` 下与本板算力同名的目录。除 ONNX 和 OM 外，还有精度配置、验证清单和重复推理记录。切换终端后需重新设置路径和算力。若清单不匹配，先检查是否混用了两块板的文件。
+校验完成后，确认 `test -s "$CASE5_RTL_MANIFEST"` 成功。TorchSig 的 ONNX 保存在 `models/onnx/`，OM、精度配置和验证记录保存在本板的 `torchsig/` 目录。
 
 ### 运行一次完整的真实窗口实验 {#src-experiment-case5-run-rtl}
 
 接好天线，在同一终端检查模型是否满足运行条件。检查通过后，下面的命令才会启动 10 秒采集。
 
 ```bash
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check &&
+python scripts/download_models.py --profile torchsig --check &&
 python - <<'PY' &&
 import os
 from pathlib import Path

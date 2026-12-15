@@ -78,3 +78,17 @@ def test_yolo_keep_dtype_selection_excludes_detect_branches() -> None:
     assert "/model.23/cv3.0/Conv" not in selected
     assert "/model.23/dfl/Softmax" in selected
     assert "/model.23/Concat_3" in selected
+
+
+def test_compact_yolo_decode_uses_named_boundary() -> None:
+    nodes = [
+        helper.make_node("Conv", ["x", "w"], ["raw"], name="detect_branch"),
+        helper.make_node("Concat", ["raw"], ["cat"], name="/model.23/decode/00_Concat", axis=0),
+        helper.make_node("Softmax", ["cat"], ["prob"], name="/model.23/dfl/Softmax"),
+        helper.make_node("Concat", ["prob"], ["out"], name="/model.23/Concat_3", axis=0),
+    ]
+    model = helper.make_model(helper.make_graph(nodes, "TorchSig-YOLO11s", [], []))
+    assert select_keep_dtype_nodes(model) == [node.name for node in nodes[1:]]
+    model.graph.node[1].name = "unknown"
+    with pytest.raises(ValueError, match="decode boundary"):
+        select_keep_dtype_nodes(model)

@@ -6,15 +6,14 @@
 
 ## 按算力下载教材模型
 
-在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。
+在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 上述命令下载 Hantek 主实验的 DFT 模型。只做 CAL 采集和频谱分析时，可跳过下面的扩展步骤。
 
@@ -22,10 +21,10 @@ python ../download_case_models.py --case 5 --tier "$TIER" --output models --chec
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
-export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
-(cd "models/generated/inference/$TIER" && sha256sum -c SHA256SUMS)
+python scripts/download_models.py --profile torchsig
+python scripts/download_models.py --profile torchsig --check
+export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+(cd "models/om/$TIER/torchsig" && sha256sum -c SHA256SUMS)
 ```
 
 脚本先按内置 SHA-256 校验对应的 `SHA256SUMS`，再核对 5 个文件的长度和摘要。最后一条命令可用系统工具交叉检查。启动时显式传入 `--manifest "$CASE5_RTL_MANIFEST"`，避免选中历史版本。见 [RTL-SDR 运行步骤](06_rtl_sdr_npu_demo.md)。
@@ -36,8 +35,8 @@ export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11
 
 | 模型包 | OM 字节数 | 保精度节点数 | CPU P50 (ms) | NPU P50 (ms) | NPU P95 (ms) | 最大绝对差 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [8T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/om/8T/334c3b381b55) | 32986572 | 184 | 2198.99 | 470.94 | 471.36 | 1.464783 |
-| [20T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/om/20T/89ecde81f3a4) | 40584513 | 314 | 3045.54 | 395.39 | 396.06 | 1.321228 |
+| [8T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5/experiments/om/8T/334c3b381b55) | 32986572 | 184 | 2198.99 | 470.94 | 471.36 | 1.464783 |
+| [20T](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5/experiments/om/20T/89ecde81f3a4) | 40584513 | 314 | 3045.54 | 395.39 | 396.06 | 1.321228 |
 
 原先仅保护末端 17 个节点时，8T 有框坐标超差，20T 同一输入重复推理的输出有变化。两板均改用 `allow_mix_precision`、`--disable_reuse_memory=1` 和各自的 `yolo11_head_keep_dtype.cfg`。精确参数见清单的 `conversion.atc_command`。8T 试用 314 个节点时 P95 约 594 ms，超出 512 ms，因此保留数值和耗时都达标的 184 节点配置。
 
@@ -70,12 +69,12 @@ python src/experiment/img5/plot-torchsig.py models8 models20
 
 ### 复查早期 17 节点配置
 
-下列命令仅用于复查[初始精度配置](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/onnx/d7852423994f)，运行公开 OM 时跳过。
+下列命令仅用于复查[初始精度配置](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5/experiments/onnx/d7852423994f)，运行公开 OM 时跳过。
 
 ```bash
 (
   set -e
-  base="${HF_ENDPOINT:-https://hf-mirror.com}/zhouxzh/Ascend310B-Models/resolve/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5/experiments/onnx/d7852423994f"
+  base="${HF_ENDPOINT:-https://hf-mirror.com}/zhouxzh/Ascend310B-Models/resolve/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5/experiments/onnx/d7852423994f"
   mkdir torchsig-d7852423994f
   cd torchsig-d7852423994f
   for f in torchsig_yolo11_b1.onnx yolo11_head_keep_dtype.cfg; do

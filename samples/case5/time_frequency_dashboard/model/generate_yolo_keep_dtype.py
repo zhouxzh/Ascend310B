@@ -18,9 +18,20 @@ def select_keep_dtype_nodes(model: onnx.ModelProto) -> list[str]:
     subject to ATC's mixed-precision policy.  The selected tail converts DFL bins
     into decoded boxes and joins them with class confidences.
     """
+    # The NumPy export folds constants into initializers, shifting node indices.
+    # Keep the historical export's selection unchanged.
+    start = BOX_DECODE_START
+    if model.graph.name == "TorchSig-YOLO11s":
+        starts = [
+            i for i, node in enumerate(model.graph.node)
+            if node.name == "/model.23/decode/00_Concat" and node.op_type == "Concat"
+        ]
+        if len(starts) != 1:
+            raise ValueError("missing or ambiguous TorchSig decode boundary")
+        start = starts[0]
     selected: list[str] = []
     for index, node in enumerate(model.graph.node):
-        if index >= BOX_DECODE_START and node.op_type != "Constant":
+        if index >= start and node.op_type != "Constant":
             if not node.name:
                 raise ValueError("YOLO ONNX graph contains an unnamed selected node")
             selected.append(node.name)

@@ -9,6 +9,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
+source scripts/native_env.sh
 
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1

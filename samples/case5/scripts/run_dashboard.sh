@@ -10,4 +10,5 @@ set -u
 conda activate ascend
 export PYTHONNOUSERSITE=1
 cd "${PROJECT_ROOT}"
+source scripts/native_env.sh
 exec python scripts/start_dashboard.py "$@"

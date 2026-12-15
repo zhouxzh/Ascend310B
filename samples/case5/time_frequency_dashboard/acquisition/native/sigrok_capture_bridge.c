@@ -36,6 +36,8 @@
  * into one analog packet per channel. Keep enough space for one full channel
  * packet while retaining a hard bound if callbacks ever become asymmetric. */
 #define MAX_CHANNEL_BUFFER_SAMPLES (12U * 1024U * 1024U / BRIDGE_CHANNELS)
+_Static_assert(MAX_CHANNEL_BUFFER_SAMPLES <= SIZE_MAX / sizeof(float),
+               "channel allocation exceeds size_t");
 #define HANTEK_6022BE_MAX_SAMPLE_RATE_HZ UINT64_C(48000000)
 
 struct __attribute__((packed)) bridge_header {
@@ -267,8 +269,7 @@ static void datafeed_callback(const struct sr_dev_inst *device,
             sr_session_stop(state->session);
             return;
         }
-        if (analog->num_samples == 0 || analog->num_samples > MAX_CHANNEL_BUFFER_SAMPLES ||
-            (size_t)analog->num_samples > SIZE_MAX / sizeof(float)) {
+        if (analog->num_samples == 0 || analog->num_samples > MAX_CHANNEL_BUFFER_SAMPLES) {
             fprintf(stderr, "sigrok returned an invalid analog packet size\n");
             state->write_failed = 1;
             sr_session_stop(state->session);

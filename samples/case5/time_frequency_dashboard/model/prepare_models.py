@@ -1,7 +1,7 @@
 """Export the fixed Case 5 NPU DFT spectrum model for Ascend 310B.
 
 Run this script only on the Ascend board with CANN sourced and the existing
-``base`` Conda environment activated.  It never installs dependencies.
+``ascend`` Conda environment activated.  It never installs dependencies.
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from ..config import Case5Config
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("models/generated"))
-    parser.add_argument("--soc-version", default="Ascend310B4")
+    parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument("--soc-version", choices=["Ascend310B4", "Ascend310B1"])
     parser.add_argument("--skip-atc", action="store_true")
     return parser.parse_args()
 
@@ -37,7 +37,8 @@ def main() -> int:
     args = parse_args()
     config = Case5Config()
     config.validate()
-    output_dir = args.output_dir
+    models = Path(__file__).resolve().parents[2] / "models"
+    output_dir = args.output_dir or models / "onnx"
     output_dir.mkdir(parents=True, exist_ok=True)
     onnx_path = output_dir / "npu_dft_1ms_10000_20khz.onnx"
     export_command = [
@@ -61,6 +62,13 @@ def main() -> int:
     atc = shutil.which("atc")
     if atc is None:
         raise RuntimeError("atc is unavailable; source /usr/local/Ascend/ascend-toolkit/set_env.sh")
+    if not args.soc_version:
+        sys.path.insert(0, str(models.parent.parent))
+        from common.case_assets import detect_tier
+        args.soc_version = {"8T": "Ascend310B4", "20T": "Ascend310B1"}[detect_tier()]
+    tier = {"Ascend310B4": "8T", "Ascend310B1": "20T"}[args.soc_version]
+    output_dir = args.output_dir or models / "om" / tier
+    output_dir.mkdir(parents=True, exist_ok=True)
     output_prefix = output_dir / "npu_dft_1ms_10000_20khz"
     atc_command = [
         atc,

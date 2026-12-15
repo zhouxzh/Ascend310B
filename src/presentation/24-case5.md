@@ -53,7 +53,7 @@ footer: "案例 5：智能数据采集分析仪"
 
 ## 先检查开发板上的 CANN 和 Python 环境
 
-在开发板进入 `samples/case5`，确认上一级有 `download_case_models.py`。
+在开发板进入 `~/Ascend310B/samples/case5`，确认 `scripts/download_models.py` 存在。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -77,16 +77,16 @@ python -c 'import numpy, onnx, onnxruntime, aclruntime'
 
 ## 按算力下载 Hantek 频谱模型
 
-8T 用下面的设置，20T 把第一行的值改为 `20T`。两块板各用自己的模型目录。
+程序读取芯片型号，8T 和 20T 使用各自的 OM。
 
 ```bash
-TIER=8T
+cd ~/Ascend310B/samples/case5
 export CASE5_ROOT="$PWD"
-python ../download_case_models.py --case 5 --tier "$TIER" --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-离线复核时应看到两行 `OK`，分别对应 `models/generated/` 里的 ONNX 和 OM。
+离线复核应显示本板算力和已校验的 2 个文件，分别为 ONNX 和 OM。
 
 默认从 HF Mirror 下载。若镜像尚未同步，执行下面的命令后重新下载。
 
@@ -94,10 +94,10 @@ python ../download_case_models.py --case 5 --tier "$TIER" --output models --chec
 export HF_ENDPOINT=https://huggingface.co
 ```
 
-<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case5.html#src-experiment-case5-download-dft">教材下载步骤</a> · <a href="https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5">固定版本模型库</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case5.html#src-experiment-case5-download-dft">教材下载步骤</a> · <a href="https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5">固定版本模型库</a></div>
 
 <!--
-下载脚本固定到 HF 提交 234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d。默认从 HF Mirror 下载，镜像未同步时设置 export HF_ENDPOINT=https://huggingface.co 后重试。先验证清单，再检查每个文件的长度和 SHA-256。--check 不联网。只做 CAL 和频谱实验不必下载 TorchSig。
+下载脚本固定到 HF 提交 b1a498e2af91da8e44aec6e7569d3c5ac743190f。默认从 HF Mirror 下载，镜像未同步时设置 export HF_ENDPOINT=https://huggingface.co 后重试。先验证清单，再检查每个文件的长度和 SHA-256。--check 不联网。只做 CAL 和频谱实验不必下载 TorchSig。
 -->
 
 ---
@@ -396,19 +396,18 @@ CPU生成的是模型输入而非NPU FFT。卷积、特征融合和检测头由O
 
 ## 按算力下载 TorchSig 检测模型
 
-回到同一终端。沿用 Hantek 实验的 `TIER`，只做扩展时先设置 `TIER=8T` 或 `TIER=20T`。
+在同一终端继续，读取下载脚本记录的算力。
 
 ```bash
-python ../download_case_models.py --case 5 --tier "$TIER" \
-  --profile torchsig --output models
-python ../download_case_models.py --case 5 --tier "$TIER" \
-  --profile torchsig --output models --check
+TIER=$(cat models/.active-tier)
+python scripts/download_models.py --profile torchsig
+python scripts/download_models.py --profile torchsig --check
 ```
 
-看到「TorchSig 已校验 5 个文件」后，留在 `samples/case5`，用下面的命令查看文件。
+校验通过后检查本板 OM 和验证记录。
 
 ```bash
-ls "models/generated/inference/$TIER"
+ls "models/om/$TIER/torchsig"
 ```
 
 两块板共用 ONNX。OM 和精度配置随算力变化，不能混用。
@@ -424,7 +423,7 @@ ls "models/generated/inference/$TIER"
 ## 启动前指定本板的验证清单
 
 ```bash
-DIR="$PWD/models/generated/inference/$TIER"
+DIR="$PWD/models/om/$TIER/torchsig"
 NAME=torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json
 export CASE5_RTL_MANIFEST="$DIR/$NAME"
 (cd "$DIR" && sha256sum -c SHA256SUMS)

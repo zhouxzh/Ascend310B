@@ -15,3 +15,4 @@ capture.cu8
 tmp/
 .tmp_*/
 .pytest-legacy-rtl-audit/
+!/models/manifest.json

@@ -11,27 +11,26 @@
 
 ## 下载并核对板端模型
 
-在教材源码的 `samples/case5` 目录操作，确认上一级有 `download_case_models.py`。脚本将 [Case5 模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d/case5) 固定到 `234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d`。按开发板选择 `8T` 或 `20T`，两块板分别使用自己的 `models` 目录。先在开发板激活 `ascend` 环境并执行 `export CASE5_ROOT="$PWD"`。默认下载 Hantek DFT。
+在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 export CASE5_ROOT="$PWD"
-TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --output models --check
+python scripts/download_models.py
+python scripts/download_models.py --check
 ```
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
 做 RTL-SDR 扩展时，再下载 TorchSig YOLO11s。只做 Hantek 可跳过。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models
-python ../download_case_models.py --case 5 --tier "$TIER" --profile torchsig --output models --check
-export CASE5_RTL_MANIFEST="$PWD/models/generated/inference/$TIER/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+python scripts/download_models.py --profile torchsig
+python scripts/download_models.py --profile torchsig --check
+export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
 ```
 
-看到 `TorchSig 已校验 5 个文件` 后，在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
+看到 `本板文件已校验` 后，在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
 
 ## 阅读导航
 
@@ -92,7 +91,7 @@ python -c "import numpy, onnx, onnxruntime, aclruntime; print('CANN Python envir
 
 `aclruntime`、CANN 和 ATC 必须来自板端既有安装；不要在本仓库或本地 Windows 中用 pip 安装替代它们。上面的导入失败时，应先修复板端 CANN/Conda 环境，再继续模型步骤。
 
-### 由管理员手动安装的系统程序
+### 板端系统依赖
 
 | 程序或库 | 用途 | 是否必需 |
 | --- | --- | --- |
@@ -103,16 +102,20 @@ python -c "import numpy, onnx, onnxruntime, aclruntime; print('CANN Python envir
 | `rtl-sdr` | 提供 `rtl_sdr`、`rtl_test` 等接收机工具 | RTL-SDR 路径必需 |
 | `pulseview` | 人工观察 Hantek `CAL` 波形 | 可选；不能与仪表盘同占设备 |
 | `libfftw3-dev` | 独立 FFTW C 基准的头文件和开发库 | 仅基准可选 |
+| `libvolk2-dev` | 编译 VOLK 内核基准 | 仅基准可选 |
 | `libxcb-cursor0` | Qt/X11 缺少光标库时修复启动错误 | 按错误信息安装 |
 
-Debian/Ubuntu 板端的最小安装命令如下，由用户手动执行：
+在 Ubuntu 开发板上可自行安装，也可授权 Agent 安装。先用模拟命令查看依赖变化，确认不会意外替换现有组件。
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libsigrok-dev sigrok-cli gcc pkg-config libfftw3-single3 rtl-sdr
+apt-get -s --no-install-recommends install libsigrok-dev sigrok-cli gcc pkg-config libfftw3-single3 rtl-sdr
+sudo apt-get --no-install-recommends install libsigrok-dev sigrok-cli gcc pkg-config libfftw3-single3 rtl-sdr
 ```
 
-若需要人工看 `CAL`，另行安装 `pulseview`。Qt X11 报缺少 `libxcb-cursor0` 时再安装该包；只做独立 FFTW C 基准时再安装 `libfftw3-dev`。不要用 `sudo` 启动仪表盘。
+若需要人工看 `CAL`，另行安装 `pulseview`。Qt X11 报缺少 `libxcb-cursor0` 时再安装该包。编译两种独立基准时执行 `sudo apt-get --no-install-recommends install libfftw3-dev libvolk2-dev`。不要用 `sudo` 启动仪表盘。
+
+没有系统安装权限时，Agent 可以将已校验的 Ubuntu 22.04 ARM64 开发包及依赖解包到 `outputs/native-deps-jammy/deps/`，保留包内的 `usr/` 层级。采集桥编译脚本和仪表盘启动脚本会自动加载该目录。手动编译前，先在案例目录执行 `source scripts/native_env.sh`，再用 `pkg-config --modversion libsigrok fftw3f volk` 检查所需库。
 
 ### 安装本项目的 Python 用户态依赖
 
@@ -227,7 +230,7 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
   --duration-seconds 10
 ```
 
-`--manifest` 可省略，让服务从 `models/generated/inference/` 递归选择已准入模型；有多个候选时建议显式指定。`--rf-input-context` 只能取 `unknown`、`disconnected`、`antenna_connected` 或 `lab_cabled`，必须如实填写。`40.2 dB` 只是 `ascend8t` 在 100 MHz 当前天线环境的示例，不是通用增益标定。
+`--manifest` 可省略，让仪表盘从本板的 `models/om/<算力>/torchsig/` 选择已准入模型；有多个候选时建议显式指定。`--rf-input-context` 只能取 `unknown`、`disconnected`、`antenna_connected` 或 `lab_cabled`，必须如实填写。`40.2 dB` 只是 `ascend8t` 在 100 MHz 当前天线环境的示例，不是通用增益标定。
 
 对当前检测模型，10 s 请求会向上规划为 20 个完整窗口、10.240 s 和约 40 MiB CU8；实时 `rtl` 来源禁止 `--max-batches`，避免人为截断被误记为完成。预期 CLI 最终报告 NPU 后端、完成批次、丢批数和 JSONL 路径。仪表盘的 SDR 页面使用同一服务：I/Q 页展示未校准 IQ，时频页的底图是 CPU FFTW 模型输入，检测框才是 OM 输出。
 

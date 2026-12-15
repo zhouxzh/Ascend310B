@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import argparse
+
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from common.case_assets import om_dir
+
 from typing import Sequence
 
 from .config import Case5Config
@@ -13,11 +18,12 @@ from .rtl_sdr_service import RtlSdrService
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    model_root = om_dir(Path(__file__).resolve().parents[1])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--om",
         type=Path,
-        default=Path("models/generated/npu_dft_1ms_10000_20khz.om"),
+        default=model_root / "npu_dft_1ms_10000_20khz.om",
         help="NPU OM model; missing model remains visibly unavailable",
     )
     parser.add_argument(
@@ -41,7 +47,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--sdr-models-dir",
         type=Path,
-        default=Path("models/generated/inference"),
+        default=model_root / "torchsig",
         help="directory scanned for accepted, hash-verified RTL-SDR manifests",
     )
     parser.add_argument(

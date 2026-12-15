@@ -1,0 +1,123 @@
+{
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "files": [
+    {
+      "path": "om/20T/npu_dft_1ms_10000_20khz.om",
+      "remote": "om/20T/npu_dft_1ms_10000_20khz.om",
+      "bytes": 8384661,
+      "sha256": "50b8106de15aaea71a2c65246786093db6909137f535f347a849c9b1decea898",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/npu_dft_1ms_10000_20khz.om",
+      "remote": "om/8T/npu_dft_1ms_10000_20khz.om",
+      "bytes": 8384661,
+      "sha256": "ca26096630a53bf7d2172f679fd49a217d0b67e766a2f6164382045fc959cbae",
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/npu_dft_1ms_10000_20khz.onnx",
+      "remote": "onnx/npu_dft_1ms_10000_20khz.onnx",
+      "bytes": 16080563,
+      "sha256": "f5c807272848c9ed69a6da146469d964fc4ac300b0fd68d3c55ddcb213a37d33",
+      "role": "runtime"
+    },
+    {
+      "path": "om/20T/torchsig/SHA256SUMS",
+      "remote": "experiments/om/20T/89ecde81f3a4/SHA256SUMS",
+      "bytes": 487,
+      "sha256": "800b3d3c4ba41d6f03f725acd865950058a1e1239ddaed05068f6962b7456d3d",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/torchsig/repeats.json",
+      "remote": "experiments/om/20T/89ecde81f3a4/repeats.json",
+      "bytes": 813,
+      "sha256": "fd6929575caedee06664a370510f3700d4c579306e5a987af606a63e79b789b1",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "onnx/torchsig_yolo11_b1.onnx",
+      "remote": "experiments/onnx/d7852423994f/torchsig_yolo11_b1.onnx",
+      "bytes": 38192280,
+      "sha256": "d7852423994f50de929d23c58fc62e3b9d0acc9781b67ff7b1b7ccfef5deb067",
+      "role": "optional"
+    },
+    {
+      "path": "om/20T/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json",
+      "remote": "experiments/om/20T/89ecde81f3a4/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json",
+      "bytes": 5156,
+      "sha256": "2642b04ac16d4a8ae8e4742d9b0cdc6cb2980a90f94526babf1c70b6e957a450",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/torchsig/torchsig_yolo11_b1_mix_headkeep.om",
+      "remote": "experiments/om/20T/89ecde81f3a4/torchsig_yolo11_b1_mix_headkeep.om",
+      "bytes": 40584513,
+      "sha256": "89ecde81f3a4d37d16c55e145838de514ac2c0b2681acf0beee3d5462ac5010d",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/torchsig/yolo11_head_keep_dtype.cfg",
+      "remote": "experiments/om/20T/89ecde81f3a4/yolo11_head_keep_dtype.cfg",
+      "bytes": 3514,
+      "sha256": "02ccaa0276b9983f44c772ae678986d2e6eee7c8780bf8f62e4a08f41044148a",
+      "role": "optional",
+      "tier": "20T"
+    },
+    {
+      "path": "om/8T/torchsig/SHA256SUMS",
+      "remote": "experiments/om/8T/334c3b381b55/SHA256SUMS",
+      "bytes": 487,
+      "sha256": "d8eb4b2ce0f842c96ccc55412cf975d5ee2fc80628c80b3f6663180448a5365a",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/torchsig/repeats.json",
+      "remote": "experiments/om/8T/334c3b381b55/repeats.json",
+      "bytes": 813,
+      "sha256": "3606d47b4979608138775a467767d9036418c1df5b8f0ea8bd87ccbab0dc3a79",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json",
+      "remote": "experiments/om/8T/334c3b381b55/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json",
+      "bytes": 5162,
+      "sha256": "8027ec241cdd631f7cacad66a9b20d18f6e743e6d9597ab3e1d752eeb034716c",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/torchsig/torchsig_yolo11_b1_mix_headkeep.om",
+      "remote": "experiments/om/8T/334c3b381b55/torchsig_yolo11_b1_mix_headkeep.om",
+      "bytes": 32986572,
+      "sha256": "334c3b381b5553f69b205a64c28b095410f671e3382c67127d7956069f194ad6",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/torchsig/yolo11_head_keep_dtype.cfg",
+      "remote": "experiments/om/8T/334c3b381b55/yolo11_head_keep_dtype.cfg",
+      "bytes": 2129,
+      "sha256": "23baf8780b283fba583c36974f4b42b4651c62f3ecfcf0db71221ec091e6b463",
+      "role": "optional",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/d7852423994f/yolo11_head_keep_dtype.cfg",
+      "remote": "experiments/onnx/d7852423994f/yolo11_head_keep_dtype.cfg",
+      "bytes": 447,
+      "sha256": "350622faa47d385261b75026e1ad60d0c7a278355e3b93e17c27d0211c5573af",
+      "role": "optional"
+    }
+  ]
+}

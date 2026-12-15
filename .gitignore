@@ -308,6 +308,9 @@ data/
 weights/
 models/
 logs/
+/samples/case2/coco32/
+/samples/case2/coco500/
+/samples/case8/hagrid-v1/
 
 # case3 tracks only the model layout documentation. Model binaries, weights,
 # conversion logs, and generated reports remain ignored.
@@ -349,3 +352,11 @@ samples/case1/reports/*
 # Case 4 plotting intermediate superseded by palmprint-nanodet-box-accuracy.*.
 /src/experiment/img4/palmprint-nanodet-seed43-localization.pdf
 /src/experiment/img4/palmprint-nanodet-seed43-localization.png
+
+# 案例资源仅跟踪清单和已有的项目元数据
+!/samples/case[1-9]/models/
+/samples/case[1-9]/models/*
+!/samples/case[1-9]/models/manifest.json
+!/samples/case[1-9]/models/README.md
+!/samples/case7/models/registry.json
+/samples/case[1-9]/datasets/

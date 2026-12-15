@@ -10,11 +10,9 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 REPO = "zhouxzh/Ascend310B-Models"
-REVISION = "2e8a601c192a800b09fce590d7edfc1281703e8e"
+REVISION = "b1a498e2af91da8e44aec6e7569d3c5ac743190f"
 CASE_REVISIONS = {
     4: "542b706cf294ba922dd27fba56888119d9c5ffe4",
-    2: "1ae05f56502275f161742bc0e9086c85f1e514da",
-    5: "234cc3a8cfcc1ba6a0122a58f8cb15a27439be4d",
 }
 TORCHSIG = {
     "8T": ("334c3b381b55", "d8eb4b2ce0f842c96ccc55412cf975d5ee2fc80628c80b3f6663180448a5365a",
@@ -46,6 +44,7 @@ def destination(case, row):
     if case == 3:
         return Path(row["runtime_path"])
     if case == 4:
+        # 本仓库转换的 OM 以 ONNX 为来源，下载路径按算力保留。
         if row["source"].startswith("case4/onnx/"):
             return path
         return Path(row["source"].split("/models/", 1)[1])
@@ -192,13 +191,18 @@ def main(argv=None):
     rtl = args.case == 5 and args.profile == "torchsig"
     if args.profile and ((not rtl and args.case != 9) or args.format != "all"):
         parser.error("--profile 仅用于案例 5 的 torchsig 或案例 9 的 MindSpore 完整包")
-    if args.case == 4 and args.output.resolve() == Path(__file__).resolve().parent / "case4/models":
+    # 教程中的旧命令也必须写入当前案例的统一目录。独立的旧版导出目录仍可复核。
+    case = Path(__file__).resolve().parent / f"case{args.case}"
+    if args.output.resolve() == case / "models" and (case / "models/manifest.json").is_file():
         from common.model_downloader import main as install
         options = ["--endpoint", args.endpoint]
         if args.check:
             options.append("--check")
-        scope = ["--onnx"] if args.format == "onnx" else ["--tier", args.tier]
-        return install(args.output.resolve().parent, [*scope, *options])
+        if args.profile:
+            options.extend(["--profile", args.profile])
+        if args.format == "onnx":
+            return install(case, ["--onnx", *options])
+        return install(case, ["--tier", args.tier, *options])
     revision = CASE_REVISIONS.get(args.case, REVISION)
     base = f"{args.endpoint.rstrip('/')}/{REPO}/resolve/{revision}/case{args.case}/"
     root = args.output.resolve()

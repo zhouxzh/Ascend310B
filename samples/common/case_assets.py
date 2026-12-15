@@ -33,3 +33,9 @@ def om_dir(root):
         return models / "om" if (models / "om").is_dir() else models
     # 开发电脑可同时保存两套模型，未经选择不得隐式用其中一套。
     return models / "om"
+
+
+def run_dataset(case, argv=None):
+    """案例入口固定数据目录，只把子集、镜像和校验选项交给使用者。"""
+    from download_case_datasets import main
+    main(argv, case_dir=Path(case).resolve())

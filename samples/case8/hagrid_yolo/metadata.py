@@ -13,9 +13,13 @@ def _companion(model, folder, suffix):
     return model.with_name(name)
 
 
+def label_file(model_path):
+    return _companion(Path(model_path), "labels", "_labels.txt")
+
+
 def load_labels(model_path, labels_path=None):
     model_path = Path(model_path)
-    labels_path = Path(labels_path) if labels_path else _companion(model_path, "labels", "_labels.txt")
+    labels_path = Path(labels_path) if labels_path else label_file(model_path)
     if not labels_path.exists():
         raise FileNotFoundError(f"Labels file not found: {labels_path}")
     return [line.strip() for line in labels_path.read_text(encoding="utf-8").splitlines() if line.strip()]

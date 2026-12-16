@@ -5,6 +5,7 @@ import argparse
 import asyncio
 import fractions
 import logging
+import math
 import os
 import queue
 import socket
@@ -32,7 +33,7 @@ if str(ROOT) not in sys.path:
 
 from hagrid_yolo.backends.acl_backend import AclModel, AclRuntime
 from hagrid_yolo.detector import YoloDetector
-from hagrid_yolo.metadata import available_video_devices, get_source, load_labels, resolve_imgsz
+from hagrid_yolo.metadata import available_video_devices, get_source, label_file, load_labels, resolve_imgsz
 from hagrid_yolo.visualization import draw_detections
 
 try:
@@ -246,8 +247,10 @@ async def styles_css(_: web.Request) -> web.FileResponse:
 def list_om_models() -> list[dict[str, object]]:
     models = []
     for path in sorted(MODELS_DIR.glob("*.om")):
+        if not path.is_file() or path.is_symlink():
+            continue
         imgsz = resolve_imgsz(path, 0)
-        label_path = path.with_name(f"{path.stem}_labels.txt")
+        label_path = label_file(path)
         models.append(
             {
                 "name": path.name,
@@ -342,6 +345,8 @@ def parse_positive_int(value: object, name: str, default: int) -> int:
     if value in (None, ""):
         return default
     try:
+        if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+            raise ValueError
         parsed = int(value)
     except (TypeError, ValueError) as exc:
         raise web.HTTPBadRequest(text=f"{name} must be an integer.") from exc
@@ -354,6 +359,8 @@ def parse_non_negative_int(value: object, name: str, default: int) -> int:
     if value in (None, ""):
         return default
     try:
+        if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+            raise ValueError
         parsed = int(value)
     except (TypeError, ValueError) as exc:
         raise web.HTTPBadRequest(text=f"{name} must be an integer.") from exc
@@ -366,10 +373,12 @@ def parse_float_range(value: object, name: str, default: float, lower: float, up
     if value in (None, ""):
         return default
     try:
+        if isinstance(value, bool):
+            raise ValueError
         parsed = float(value)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise web.HTTPBadRequest(text=f"{name} must be a number.") from exc
-    if parsed < lower or parsed > upper:
+    if not math.isfinite(parsed) or parsed < lower or parsed > upper:
         raise web.HTTPBadRequest(text=f"{name} must be in [{lower}, {upper}].")
     return parsed
 
@@ -379,10 +388,10 @@ def parse_offer_payload(
     default_device_id: int = 0,
     default_encoder_mode: str = ENCODER_MODE_CANN,
 ) -> dict[str, object]:
-    try:
-        offer = RTCSessionDescription(sdp=str(params["sdp"]), type=str(params["type"]))
-    except KeyError as exc:
-        raise web.HTTPBadRequest(text=f"Missing WebRTC offer field: {exc}") from exc
+    if (not isinstance(params, dict) or params.get("type") != "offer"
+            or not isinstance(params.get("sdp"), str) or not params["sdp"].strip()):
+        raise web.HTTPBadRequest(text="Expected an offer with non-empty SDP.")
+    offer = RTCSessionDescription(sdp=params["sdp"], type="offer")
 
     width = parse_positive_int(params.get("width"), "width", 1280)
     height = parse_positive_int(params.get("height"), "height", 720)
@@ -1223,6 +1232,12 @@ async def offer(request: web.Request) -> web.Response:
     if not _offer_has_h264(offer_sdp.sdp):
         raise web.HTTPBadRequest(text="Browser offer does not contain video/H264.")
 
+    model_name = str(params["model_name"])
+    if Path(model_name).name != model_name or not model_name.endswith(".om"):
+        raise web.HTTPBadRequest(text="Select a model from the model list.")
+    model_path = MODELS_DIR / model_name
+    if not model_path.is_file() or model_path.is_symlink():
+        raise web.HTTPBadRequest(text="Selected model is unavailable.")
     if pcs:
         app_logger.info("Closing %s stale peer connection(s) before new offer", len(pcs))
         await asyncio.gather(
@@ -1232,7 +1247,6 @@ async def offer(request: web.Request) -> web.Response:
         pcs.clear()
         await asyncio.sleep(0.3)
 
-    model_path = resolve_model_path(str(params["model_name"]))
     encoder_mode = str(params["encoder_mode"])
     bitrate_kbps = params["bitrate_kbps"]
     if bitrate_kbps is None:

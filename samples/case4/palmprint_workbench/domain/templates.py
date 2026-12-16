@@ -1022,7 +1022,9 @@ class TemplateStore:
             }
         codes = codes[compatible]
         metadata = [metadata[index] for index in compatible]
-        sample_scores = adapter.compare(query, codes)
+        sample_scores = np.asarray(adapter.compare(query, codes), dtype=np.float64)
+        if sample_scores.shape != (len(metadata),) or not np.isfinite(sample_scores).all():
+            raise ValueError("模板相似度数量不符或存在非有限值")
         grouped: dict[str, dict[str, Any]] = {}
         for score, item in zip(sample_scores, metadata):
             identity = str(item.get("palm_id") or item["user_id"])

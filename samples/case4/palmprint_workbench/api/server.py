@@ -22,7 +22,7 @@ import mimetypes
 from pathlib import Path
 import threading
 import time
-from typing import Any, Mapping, Optional
+from typing import Any, Literal, Mapping, Optional
 from uuid import uuid4
 
 import cv2
@@ -255,6 +255,7 @@ _LIVE_OUTCOME_LOG_LAST: dict[str, tuple[float, str]] = {}
 
 
 class RecognitionOptions(BaseModel):
+    query_side: Optional[Literal['left', 'right']] = None
     model_id: str = "ccnet"
     detector_id: Optional[str] = None
     palm_gate_id: str = PALM_REJECT_GATE_ID
@@ -1673,15 +1674,19 @@ def _palm_gate_decision(
     threshold: float,
     model_id: str = PALM_REJECT_GATE_ID,
 ) -> tuple[dict[str, Any], bool]:
-    palm_probability = float(result.get("palm_probability", 0.0))
+    try:
+        palm_probability = float(result["palm_probability"])
+        reject_probability = float(result["reject_probability"])
+        if not all(0 <= value <= 1 for value in (palm_probability, reject_probability, threshold)):
+            raise ValueError
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(status_code=503, detail="掌心判断未返回有效概率或阈值") from exc
     passed = palm_probability >= float(threshold)
     return (
         {
             "model_id": model_id,
             "palm_probability": palm_probability,
-            "reject_probability": float(
-                result.get("reject_probability", 0.0)
-            ),
+            "reject_probability": reject_probability,
             "threshold": float(threshold),
             "passed": passed,
         },
@@ -1937,6 +1942,7 @@ def _recognition_payload_hand(
                     encoded.code,
                     threshold=threshold,
                     top_k=int(options.top_k),
+                    palm_side=options.query_side,
                     roi_pipeline_id=ROI_PIPELINE_ID,
                     roi_config=roi_config,
                     modality=camera_contract.modality if camera_contract else "palmprint",
@@ -2002,6 +2008,7 @@ def _recognition_payload_hand(
         "user_id": result.get("palm_id") or result.get("user_id"),
         "user_name": result.get("display_name") or result.get("user_name"),
         "palm_side": result.get("palm_side"),
+        "query_side": options.query_side,
         "status": status,
         "quality": _jsonable(roi_result.quality),
         "geometry": _jsonable(roi_result.geometry),
@@ -4934,7 +4941,11 @@ def create_app(*, static_dir: Path | None = None) -> FastAPI:
     @service.post("/api/recognitions")
     async def recognize_upload(request: Request) -> dict[str, Any]:
         form = await _multipart_form(request)
+        query_side = form.get("query_side") or None
+        if query_side not in (None, "left", "right"):
+            raise HTTPException(status_code=422, detail="query_side 应为 left 或 right")
         options = RecognitionOptions(
+            query_side=query_side,
             model_id=str(form.get("model_id", "ccnet")),
             backend=str(form.get("backend", "npu")),
             precision=str(form.get("precision", "mixed_fp16")),

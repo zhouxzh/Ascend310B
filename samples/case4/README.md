@@ -288,7 +288,7 @@ python palmprint_tools/board/acl_lifecycle_probe.py --model <candidate-id> \
 | `POST /api/test/candidate-runs` | 上传匿名输入运行任务适配的异构候选 |
 | `POST /api/candidate-runs` | 候选运行兼容入口，执行相同检查 |
 | `GET /api/cameras` | 摄像头节点、格式和分辨率 |
-| `POST /api/recognitions` | 上传图像并执行 NPU 识别 |
+| `POST /api/recognitions` | 上传图像并执行 NPU 识别。已知掌侧时可选填 `query_side=left` 或 `query_side=right`，仅检索同侧模板。省略时检索所有兼容模板 |
 | `/api/enrollment-sessions/*` | 注册样本和模板 |
 | `GET /api/captures` | 查看内测图片归档索引 |
 | `GET /api/captures/{capture_id}/original` | 查看归档原图 |

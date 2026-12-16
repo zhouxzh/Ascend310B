@@ -16,7 +16,7 @@ footer: "案例 4：掌纹识别"
 <div class="byline">从手部检测到左右掌登记与查询</div>
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html">配套教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case4">配套代码</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html">配套教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case4">配套代码</a></div>
 
 <!--
 先请学生想一想，为什么摄像头画面里有手，工作台仍可能查不到身份。
@@ -32,7 +32,7 @@ footer: "案例 4：掌纹识别"
 - 实验任务是为同一个匿名编号登记左右掌，再用新画面查询。
 - 查询时观察检测框、本帧状态和匹配结果。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-problem">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-problem">配套教程</a></div>
 
 <!--
 从光照、角度和运动模糊三个常见因素引出识别流程。
@@ -46,7 +46,7 @@ footer: "案例 4：掌纹识别"
 
 <img src="../experiment/img4/palmprint-minimal-loop.png" alt="手部检测、掌心判断、ROI检查、特征提取和模板比较" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-problem">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-problem">配套教程</a></div>
 
 <!--
 没有检测框时，先用本帧提示区分没有检测到手、掌心被拒绝和分析失败。
@@ -66,7 +66,7 @@ footer: "案例 4：掌纹识别"
 
 掌心阈值决定是否继续处理，身份阈值决定相似度是否达到匹配条件。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-model-contracts">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-model-contracts">配套教程</a></div>
 
 <!--
 课堂使用的单类别检测器定位手部，登记时由操作者确认左右掌。CCNet 输出 2048 维，CompNet 输出 512 维。
@@ -80,7 +80,7 @@ footer: "案例 4：掌纹识别"
 
 <img src="../experiment/img4/palmprint-letterbox.png" alt="LetterBox 等比例缩放、填充与边框坐标恢复" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-detector-role">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-detector-role">配套教程</a></div>
 
 <!--
 先减去填充，再除以统一的缩放比例。用步长为 8 的网格举例，预测偏移一格对应输入图像的 8 个像素。
@@ -101,11 +101,31 @@ footer: "案例 4：掌纹识别"
 
 AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘偏移也可能影响判定。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-nanodet-decode-error">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-nanodet-decode-error">配套教程</a></div>
 
 <!--
 这组左右掌实验使用直接缩放输入。LetterBox 是上一页的坐标恢复示例。逐层转换误差留到实测部分讲解。
 -->
+
+---
+
+<!-- _class: center -->
+
+## 自己搭建工作台时，先核对本板模型
+
+在开发板上激活 ascend 并加载 CANN，进入案例目录。
+
+```bash
+cd ~/Ascend310B/samples/case4
+python scripts/download_models.py
+python scripts/download_models.py --check
+cat models/.active-tier
+```
+
+- 8T 和 20T 分别读取 models/om/8T 和 models/om/20T。
+- 校验通过后启动工作台，在「模型测试」核对课堂所选模型。模型清单还包含其他用途的文件。
+
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-self-deploy">自行启动工作台</a></div>
 
 ---
 
@@ -117,7 +137,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 2. 在「系统状态」点「刷新检查」，确认显示「服务正常」，并找到摄像头。
 3. 在「实时识别」确认课堂指定的检测、特征和掌心分类模型可选。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-classroom-access">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-classroom-access">配套教程</a></div>
 
 <!--
 自行启动入口为教程「自行启动工作台」。8T 与 20T 使用相应的 OM。拍摄前取得参与者同意。
@@ -133,7 +153,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 图中的合成手形用于练习读框和本帧提示。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-live-panel">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-live-panel">配套教程</a></div>
 
 <!--
 选定摄像头并开启「执行掌心判断」。观察无手、伸入掌心、移出手掌三次变化。「最近确认」保留上一次匹配结果。
@@ -149,7 +169,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 左掌保存后点「继续登记右掌」，两侧各采满 5 张。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-enrollment">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-enrollment">配套教程</a></div>
 
 <!--
 选「新人员」「左掌」「自助自动保存」，显示名留空，点「开始自动采集」。登记右掌前确认人员编号未变。完成后在模板管理中核对左右两份模板。
@@ -165,7 +185,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 2. 左右掌各重新采集一次，记录本帧判定、候选掌侧、相似度和身份阈值。
 3. 再换手背查询，观察流程是否在掌心判断处停止。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-independent-queries">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-independent-queries">配套教程</a></div>
 
 <!--
 界面未给出的字段写「界面未显示」。记录本帧状态。实验结束后清理本次测试图像和模板。
@@ -187,7 +207,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 排查时依次看检测框、掌心提示和身份分数。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-recognition-limitations">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-recognition-limitations">配套教程</a></div>
 
 <!--
 这是单人例子。框偏、掌心误拒、输入变化和模板覆盖不足都值得检查。总体识别表现需要独立样本评估。
@@ -203,7 +223,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 先看模型是否可运行，再看评测数据集是否可用。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-model-testing-page">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-model-testing-page">配套教程</a></div>
 
 <!--
 「可运行」表示任务适配、模型输入和输出格式、模型文件、SoC 和 CANN 条件都满足。截图中的 unavailable 表示该组所需数据尚未展开。
@@ -217,7 +237,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 <img src="../experiment/img4/palmprint-nanodet-ap.png" alt="NanoDet ONNX 与 8T、20T OM 的边框 AP 对照" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-nanodet-results">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-nanodet-results">配套教程</a></div>
 
 <!--
 这组 NanoDet 评测区分左右掌。两板 OM 预测一致。课堂 PicoDet 的单类别评测使用另一批数据，分数不能直接排名。完整的 16 个变体误差对照见教材。
@@ -231,7 +251,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 <img src="../experiment/img4/palmprint-palm-gate-metrics.png" alt="掌心分类器的准确率、掌心误拒率和拒绝类误接受率" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-palm-gate-tradeoff">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-palm-gate-tradeoff">配套教程</a></div>
 
 <!--
 用 694 张掌心 ROI 和 862 张拒绝类 ROI 解释两种错误。LCNet-100 较少误拒掌心，也较常放过拒绝类。
@@ -245,7 +265,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 <img src="../experiment/img4/palmprint-tongji-20t-subset.png" alt="CCNet 和五个 CompNet 权重在 20T Tongji 子集上的指标" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-tongji-20t">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-tongji-20t">配套教程</a></div>
 
 <!--
 800 次查询中，CCNet 的 Rank-1 为 20.63%，CompNet Tongji 600 为 99.50%。Rank-1 说明正确模板排第一的比例。将相似度与校准阈值比较时，再看误接受率和误拒率。
@@ -259,7 +279,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 <img src="../experiment/img4/palmprint-acl-smoke-latency.png" alt="课堂三个模型在 8T 与 20T 上的单次 ACL 耗时" style="max-height: 430px" />
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-board-latency">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-board-latency">配套教程</a></div>
 
 <!--
 计时包含执行、同步和输出回传，摄像头采集、解码和网页请求另计。单次试运行只能说明这次的耗时。
@@ -276,7 +296,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 - 没有身份候选：检查模板是否存在，以及模型与精度是否一致。
 - 有候选但未匹配：比较相似度和身份阈值。
 
-<div class="source"><a href="https://310b.cn/experiment/case4.html#src-experiment-case4-transfer">配套教程</a></div>
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case4.html#src-experiment-case4-transfer">配套教程</a></div>
 
 <!--
 请学生选一条重新采集的查询记录，说明通过了哪些步骤、最终停在哪一步，并说出下一次要检查什么。

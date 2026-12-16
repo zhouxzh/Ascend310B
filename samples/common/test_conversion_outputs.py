@@ -45,3 +45,31 @@ def test_ssd_stale_om_not_accepted(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "subprocess", SimpleNamespace(run=lambda *a, **k: SimpleNamespace(returncode=0)))
     assert not m.convert_one(source, tmp_path, m.parse_args())
     assert om.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_face_pair_install_rollback(tmp_path, monkeypatch, existing):
+    module = load_script("case1/scripts/prepare_models.py")
+    work = tmp_path / "new"
+    work.mkdir()
+    names = ["detection.om", "recognition.om"]
+    for name in names:
+        (work / name).write_bytes(b"candidate")
+        if existing:
+            (tmp_path / name).write_bytes(b"previous")
+    replace = Path.replace
+
+    def fail_second(path, dest):
+        if path == work / names[1]:
+            raise OSError("replace failed")
+        return replace(path, dest)
+
+    monkeypatch.setattr(Path, "replace", fail_second)
+    with pytest.raises(OSError, match="replace failed"):
+        module.install_pair(work, tmp_path, names)
+    for name in names:
+        if existing:
+            assert (tmp_path / name).read_bytes() == b"previous"
+        else:
+            assert not (tmp_path / name).exists()
+    assert not list(tmp_path.glob("*.bak"))

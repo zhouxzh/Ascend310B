@@ -1,5 +1,7 @@
 """下载教材人脸模型，或在指定的目标板上重新转换。"""
 import argparse
+import os
+from uuid import uuid4
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +11,35 @@ CASE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CASE_ROOT.parent))
 from common.model_downloader import main as download
 from common.case_assets import SOC_BY_TIER, native_target
+
+
+def install_pair(work, target, names):
+    # 同目录硬链接留存旧版。恢复失败时保留备份，避免临时目录清理掉唯一副本。
+    backups = {}
+    installed = []
+    try:
+        for name in names:
+            dest = target / name
+            if dest.is_symlink():
+                raise ValueError(f"不能替换符号链接 {dest}")
+            if dest.exists():
+                backup = target / f".{name}.{uuid4().hex}.bak"
+                os.link(dest, backup)
+                backups[dest] = backup
+        for name in names:
+            dest = target / name
+            (work / name).replace(dest)
+            installed.append(dest)
+    except BaseException:
+        for dest in reversed(installed):
+            if dest in backups:
+                backups.pop(dest).replace(dest)
+            else:
+                dest.unlink(missing_ok=True)
+        raise
+    finally:
+        for path in backups.values():
+            path.unlink(missing_ok=True)
 
 
 def main():
@@ -47,8 +78,7 @@ def main():
             om = prefix.with_suffix(".om")
             if not om.is_file() or not om.stat().st_size:
                 raise RuntimeError(f"ATC 未生成 {om.name}")
-        for _, output, _ in models:
-            (Path(work) / f"{output}.om").replace(target / f"{output}.om")
+        install_pair(Path(work), target, [f"{output}.om" for _, output, _ in models])
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ from ..controller import Case5Controller, DashboardSnapshot
 from .controls import HantekControls
 from .plot_views import SpectrumPlot, WaterfallPlot, WaveformPlot
 from .theme import (
+    show_runtime_message,
     CONTROL_RAIL_WIDTH,
     CURRENT,
     ERROR,
@@ -169,6 +170,8 @@ class HantekWorkspace(QWidget):
         analysis_layout = QVBoxLayout(analysis_page)
         analysis_layout.setContentsMargins(4, 4, 4, 4)
         header = QHBoxLayout()
+        self.statistics_label = QLabel("窗口统计：--")
+        self.statistics_label.setWordWrap(True)
         self.analysis_title = QLabel("CH1 电压｜NPU DFT 频谱功率")
         self.analysis_title.setObjectName("sectionTitle")
         self.analysis_hint = QLabel("相对 1 V²，未校准")
@@ -186,6 +189,7 @@ class HantekWorkspace(QWidget):
         splitter.addWidget(self.analysis_waterfall)
         splitter.setStretchFactor(0, 35)
         splitter.setStretchFactor(1, 65)
+        analysis_layout.addWidget(self.statistics_label)
         analysis_layout.addWidget(splitter, 1)
         self.tabs.addTab(analysis_page, "频谱与瀑布")
 
@@ -226,7 +230,7 @@ class HantekWorkspace(QWidget):
         message = snapshot.message
         if coordinator_state not in {"IDLE", "RUNNING"}:
             message = f"{coordinator_state}: {message}"
-        self.status_label.setText(message)
+        show_runtime_message(self.status_label, message)
         drops = snapshot.analysis_dropped + snapshot.storage_dropped
         self.pipeline_label.setText(
             f"帧：{snapshot.frames_received} · USB 块：{snapshot.usb_blocks_received} · 丢弃：{drops}"
@@ -246,6 +250,15 @@ class HantekWorkspace(QWidget):
             if self._ch2_visible:
                 self.current_wave.set_values(snapshot.waveforms[1], self.controller.config.sample_rate_hz)
             self._rendered_frame_count = snapshot.frames_received
+        if snapshot.window_statistics is None:
+            self.statistics_label.setText("窗口统计：--")
+        else:
+            stats = snapshot.window_statistics[self._analysis_channel]
+            unit = "A" if self._analysis_channel else "V"
+            self.statistics_label.setText(
+                f"去直流前  均值 {stats.mean:.4g} {unit}    RMS {stats.rms:.4g} {unit}    "
+                f"峰峰值 {stats.peak_to_peak:.4g} {unit}"
+            )
         if snapshot.analysis_completed != self._rendered_analysis_count:
             self._render_analysis(snapshot)
             self._rendered_analysis_count = snapshot.analysis_completed

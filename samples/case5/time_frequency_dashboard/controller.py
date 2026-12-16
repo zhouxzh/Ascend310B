@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import Path
 import threading
@@ -44,6 +44,7 @@ class DashboardSnapshot:
     spectrum_axis_hz: np.ndarray
     spectrum_values: np.ndarray
     analysis_latency_ms: Optional[float] = None
+    window_statistics: Optional[Tuple[SignalStatistics, SignalStatistics]] = None
 
 
 class Case5Controller:
@@ -69,6 +70,7 @@ class Case5Controller:
         self._voltage_color_scale = AutoColorScale()
         self._current_color_scale = AutoColorScale()
         self._analysis_completed = 0
+        self._window_statistics = None
         self._analysis_latency_ms: Optional[float] = None
 
     def initialize_npu(self) -> NpuStatus:
@@ -281,6 +283,7 @@ class Case5Controller:
                 npu_status=self.runner.status,
                 waveforms=None if self.processor.latest_waveforms is None else self.processor.latest_waveforms.copy(),
                 statistics=self.processor.latest_statistics,
+                window_statistics=self._window_statistics,
                 voltage_waterfall=self._waterfall_array(self._voltage_rows),
                 current_waterfall=self._waterfall_array(self._current_rows),
                 frames_received=self.processor.frames_received,
@@ -312,6 +315,7 @@ class Case5Controller:
             if extra_metadata:
                 metadata.update(extra_metadata)
             self.processor.reset_stream()
+            self._window_statistics = None
             self._session = SessionWriter(self.config, metadata)
 
     def _start_source_transaction(
@@ -432,6 +436,7 @@ class Case5Controller:
     def _accept_result(self, result: AnalysisResult) -> None:
         with self._lock:
             self._analysis_completed += 1
+            self._window_statistics = result.window.statistics
             self._analysis_latency_ms = max(
                 0.0,
                 (result.completed_ns - result.window.end_host_ns) / 1_000_000.0,
@@ -463,6 +468,10 @@ class Case5Controller:
                 persisted = self._session.record_analysis(
                     {
                         "first_sequence": result.window.first_sequence,
+                        "window_statistics": None if self._window_statistics is None else {
+                            "ch1_v": asdict(self._window_statistics[0]),
+                            "ch2_a": asdict(self._window_statistics[1]),
+                        },
                         "last_sequence": result.window.last_sequence,
                         "start_host_ns": result.window.start_host_ns,
                         "end_host_ns": result.window.end_host_ns,

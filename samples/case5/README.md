@@ -247,6 +247,8 @@ Hantek 与 RTL-SDR 由 `InstrumentCoordinator` 互斥管理。切换前必须停
 
 ## 测试、验收与会话复核
 
+在「频谱与瀑布」查看当前通道的均值、RMS 和峰峰值。`analysis.jsonl` 的 `window_statistics` 保存同一窗口去直流前的 `mean`、`rms` 和 `peak_to_peak`。`ch1_v` 为电压，`ch2_a` 为按配置换算的电流，未经实物标定。
+
 ### 常规测试
 
 本地和板端都可运行纯 Python/Qt 离屏检查：

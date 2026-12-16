@@ -30,6 +30,7 @@ class AnalysisWindow:
     end_host_ns: int
     sample_rate_hz: float
     waveforms: np.ndarray
+    statistics: Optional[Tuple[SignalStatistics, SignalStatistics]] = None
 
     def __post_init__(self) -> None:
         values = np.asarray(self.waveforms, dtype=np.float32)
@@ -253,4 +254,5 @@ class CaptureProcessor:
             end_host_ns=window.end_host_ns,
             sample_rate_hz=window.sample_rate_hz,
             waveforms=waveforms,
+            statistics=(signal_statistics(window.waveforms[0]), signal_statistics(window.waveforms[1])),
         )

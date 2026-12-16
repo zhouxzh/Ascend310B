@@ -31,7 +31,7 @@ from .sdr_views import (
     SpectrogramDetectionPlot,
     constellation_samples_from_model_input,
 )
-from .theme import CONTROL_RAIL_WIDTH, ERROR, GOOD, RESULTS_RAIL_WIDTH
+from .theme import CONTROL_RAIL_WIDTH, ERROR, GOOD, RESULTS_RAIL_WIDTH, show_runtime_message
 
 
 def _field(value: Any, name: str, default: Any = None) -> Any:
@@ -257,7 +257,7 @@ class SdrWorkspace(QWidget):
         if coordinator_active and state.lower() in {"idle", "stopped"}:
             state = str(coordinator_state)
             message = str(coordinator_message or "正在启动 RTL-SDR")
-        self.status_label.setText(f"{state} · {message}")
+        show_runtime_message(self.status_label, f"{state} · {message}")
         self.model_label.setText(f"模型：{model_id} {task_label}".strip())
         self.npu_label.setText(str(backend))
         self.npu_label.setStyleSheet(

@@ -77,3 +77,11 @@ def plot_font(size: int = PLOT_FONT_SIZE, *, bold: bool = False) -> QFont:
     font.setPixelSize(int(size))
     font.setBold(bool(bold))
     return font
+
+
+def show_runtime_message(label, message: str) -> None:
+    """Keep the original diagnostic available even on a small display."""
+    label.setToolTip(message)
+    if "GeExecutor has not been initialized" in message or "[ACL: invalid parameter]" in message:
+        message = "NPU 初始化异常。先停止采集，确认 USB 释放后重启仪表盘。详情见日志。"
+    label.setText(message)

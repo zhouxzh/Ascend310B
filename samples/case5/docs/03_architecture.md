@@ -87,7 +87,9 @@ libsigrok 0.5.2 没有提供 6022BE 设备 FIFO 溢出、硬件采样序号或�
 
 ## 会话与结果追溯
 
-Hantek 会话默认写入 `data/hantek_sessions/`，包含原始 `.c5raw` 分块、索引、`manifest.json`、`analysis.jsonl` 和 `summary.json`。一条分析记录可关联输入窗口、模型形状/后端、频谱能量、时间戳和延迟。
+Hantek 会话默认写入 `data/hantek_sessions/`，包含原始 `.c5raw` 分块、索引、`manifest.json`、`analysis.jsonl` 和 `summary.json`。在「频谱与瀑布」查看当前通道的均值、RMS 和峰峰值。`analysis.jsonl` 的 `window_statistics` 保存同一窗口去直流前的 `mean`、`rms` 和 `peak_to_peak`。`ch1_v` 为电压，`ch2_a` 为按配置换算的电流，未经实物标定。
+
+一条分析记录可关联输入窗口、模型形状/后端、频谱能量、时间戳和延迟。
 
 RTL-SDR 运行默认写入 `data/rtl_sdr_npu_inference/`，包含原始 `.cu8`、`inference.jsonl`、运行元数据与可选 `qc_summary.json`。严格 QC 会重算同一 CU8 的 SHA256，并检查 JSONL 中已记录的后端和时延字段；它不重新运行硬件，也不证明天线性能、RF 幅度或检测准确率。
 

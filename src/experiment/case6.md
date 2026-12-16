@@ -90,7 +90,7 @@ bash setup.sh --soc-version Ascend310B1
 
 如果已经下载[智能小车练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case6)，直接选用其中的 `case6-lane-demo-input.png`，与下方链接是同一张合成道路图。
 
-1. 在同一终端运行 `python app.py`。从开发电脑打开 `http://<开发板IP>:7860`。在开发板本机浏览器查看时可用 `http://127.0.0.1:7860`。
+1. 在同一终端运行 `python app.py`。在电脑另开终端，把 `<开发板IP>` 换成实际地址，运行 `ssh -N -L 7860:127.0.0.1:7860 HwHiAiUser@<开发板IP>` 并保持连接。浏览器打开 `http://127.0.0.1:7860`。在开发板本机浏览时可跳过 SSH 转发。
 2. 在「道路感知」页签的「输入道路图像」上传[课堂测试图](./img6/case6-lane-demo-input.png)。这是一张只有两条清晰标线的合成图，用于检查处理流程。
 3. 上传后会自动处理。需要重跑时点「开始感知」。在「车道线检测结果」观察左右标线和绿色填充，在「感知结果」确认出现车道线状态和场景分类分数。合成图没有真实道路类别。
 4. 切换到「系统信息」，点「刷新」，核对显示的后端。如果显示 `CPU (PyTorch)`，仍可检查页面和车道线处理，但应回到启动终端查看 ACL 或 OM 的初始化日志。要确认 NPU 运行，系统信息应显示 NPU，且上传后的感知报告应成功返回并标出 NPU 后端。
@@ -141,11 +141,11 @@ python prepare_models.py --soc-version Ascend310B1
 
 ### 用训练权重重建模型 {#src-experiment-case6-h27}
 
-用独立的训练集和验证集训练五类场景模型。训练标签索引应与 [`config.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/config.py) 的类别顺序一致。先保留原始训练产物，再将训练好的 ResNet18 `state_dict` 放到 `models/resnet18_scene.pth`，用当前版本的脚本重建 ONNX 和 OM：
+用独立的训练集和验证集训练五类场景模型。训练标签索引应与 [`config.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/config.py) 的类别顺序一致。先保留原始训练产物，再将训练好的 ResNet18 `state_dict` 放到 `models/checkpoints/resnet18_scene.pth`，用当前版本的脚本重建 ONNX 和 OM：
 
 ```bash
 # 在 20T 开发板执行，8T 则使用 Ascend310B4
-test -s models/resnet18_scene.pth &&
+test -s models/checkpoints/resnet18_scene.pth &&
 python prepare_models.py --force --soc-version Ascend310B1
 ```
 

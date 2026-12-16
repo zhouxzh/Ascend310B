@@ -12,7 +12,6 @@ import os
 import time
 
 import cv2
-import gradio as gr
 import numpy as np
 
 from config import (
@@ -56,7 +55,7 @@ def perceive(image):
     """Process a road image: detect lanes + classify scene.
 
     Returns:
-        annotated image (BGR) with lane overlay,
+        annotated image (RGB) with lane overlay,
         markdown result text
     """
     if image is None:
@@ -64,6 +63,8 @@ def perceive(image):
 
     t0 = time.time()
 
+    # Gradio uses RGB, while both vision components expect BGR.
+    image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
     # Lane detection
     ld = get_detector()
     lane_result = ld.detect(image)
@@ -99,7 +100,10 @@ def perceive(image):
     bar = _confidence_bar(top["confidence"])
     lines.append(f"- **{top['label_cn']}** ({top['label_en']})  "
                  f"置信度: {top['confidence']:.1%} {bar}")
-    lines.append(f"- 💡 建议: {top['advice']}")
+    if sc.random_head:
+        lines.append("分类头为随机初始化，结果仅用于检查程序运行。")
+    else:
+        lines.append("课堂演示结果，请勿用于驾驶决策。")
 
     lines.append("")
     lines.append("### 📊 Top-3 预测")
@@ -113,7 +117,7 @@ def perceive(image):
     backend = "NPU" if sc.use_npu else "CPU"
     lines.append(f"🖥 推理后端: {backend}")
 
-    return annotated, "\n".join(lines)
+    return cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB), "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -168,6 +172,7 @@ def get_system_info():
 # ---------------------------------------------------------------------------
 
 def build_ui():
+    import gradio as gr
     theme = gr.themes.Soft()
 
     with gr.Blocks(theme=theme, title="智能小车视觉感知 - Ascend 310B") as demo:
@@ -182,7 +187,7 @@ def build_ui():
                 with gr.Row():
                     with gr.Column(scale=2):
                         input_image = gr.Image(
-                            type="numpy",
+                            type="numpy", image_mode="RGB",
                             label="输入道路图像",
                             height=360,
                         )
@@ -238,9 +243,13 @@ def main():
     )
     parser.add_argument("--port", type=int, default=7860,
                         help="Server port")
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--share", action="store_true",
                         help="Create public link")
     args = parser.parse_args()
+    password = os.environ.get("CASE6_PASSWORD", "")
+    if (args.share or args.host not in {"127.0.0.1", "localhost", "::1"}) and not password.strip():
+        parser.error("远程访问需设置 CASE6_PASSWORD，或使用默认本机地址和 SSH 转发")
 
     os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -254,13 +263,17 @@ def main():
     print(f"  Lane Detection: OpenCV classic CV pipeline")
     print("-" * 50)
 
-    demo = build_ui()
-    demo.queue()
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=args.port,
-        share=args.share,
-    )
+    try:
+        demo = build_ui()
+        demo.queue()
+        demo.launch(
+            server_name=args.host,
+            server_port=args.port,
+            share=args.share,
+            auth=("case6", password) if password.strip() else None,
+        )
+    finally:
+        sc.release()
 
 
 if __name__ == "__main__":

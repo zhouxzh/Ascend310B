@@ -112,20 +112,20 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python app.py
 ```
 
-从开发电脑访问 `http://<开发板IP>:7860`，上传道路图像查看车道线和场景分类结果。在开发板本机可用 `http://127.0.0.1:7860`。
+从开发电脑运行 `ssh -N -L 7860:127.0.0.1:7860 HwHiAiUser@<开发板IP>` 后访问 `http://127.0.0.1:7860`，上传道路图像查看车道线和场景分类结果。在开发板本机可用 `http://127.0.0.1:7860`。
 
 ### 命令行选项
 
 ```bash
 python3 app.py --port 8080        # 指定端口
-python3 app.py --share            # 生成公网分享链接；无认证，仅限受控实验
+python3 app.py --share            # 需先设置 CASE6_PASSWORD，账号为 case6
 ```
 
 ## 运行模式
 
 ### NPU 模式
 
-只有在 `models/resnet18_scene.om` 存在、`import acl` 成功且 ACL/OM 初始化通过时，场景分类才使用 NPU。任何一步失败都会回退 CPU；页面“系统信息”会显示实际后端。
+只有在 `models/om/<算力>/resnet18_scene.om` 存在、`import acl` 成功且 ACL/OM 初始化通过时，场景分类才使用 NPU。任何一步失败都会回退 CPU；页面“系统信息”会显示实际后端。
 
 ### CPU 回退
 

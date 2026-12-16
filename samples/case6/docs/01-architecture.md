@@ -23,7 +23,7 @@ Gradio 页面：标注图 + 分类结果 + 后端状态
 
 ## 数据流
 
-1. Gradio 把上传图像转换成 BGR NumPy 数组。
+1. Gradio 提供 RGB 数组，入口把它转换为 BGR 后交给两条处理支路，叠加图转回 RGB 显示。
 2. `LaneDetector.detect()` 返回左右车道线段、斜率和 Hough 线段数。
 3. `LaneDetector.draw_overlay()` 在图像副本上绘制绿色叠加。
 4. `SceneClassifier.classify()` 把图像缩放到 `224×224`，按 ImageNet 均值和标准差归一化，执行 NPU 或 CPU 推理。
@@ -34,4 +34,4 @@ Gradio 页面：标注图 + 分类结果 + 后端状态
 - 车道线检测是经典 CV，不经过 NPU；不要把它的结果说成 NPU 推理。
 - 场景分类只有在 `use_npu=true` 且 OM 成功加载时才是 NPU 证据。
 - CPU 回退可保持页面可用，但不构成 Ascend 310B 通过证据。
-- 页面绑定 `0.0.0.0`；`--share` 会创建公网入口，默认没有认证。只在受控环境使用。
+- 默认只监听 `127.0.0.1`。使用 `--host 0.0.0.0` 或 `--share` 前必须设置 `CASE6_PASSWORD`，登录账号为 `case6`。推荐使用 SSH 转发。

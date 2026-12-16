@@ -20,7 +20,7 @@ python3 prepare_models.py --onnx-only
 
 1. 记录板卡型号、8T/20T、CANN、驱动、Python 和 `npu-smi`。
 2. 激活正确的 conda/CANN 环境，`import acl` 通过。
-3. 确认 `models/resnet18_scene.om` 的生成记录、大小和 SHA-256。
+3. 确认 `models/om/<算力>/resnet18_scene.om` 的生成记录、大小和 SHA-256。
 4. 启动 `python3 app.py`，记录实际后端。
 5. 上传合成/匿名道路图，记录标注图、Top-1/Top-3、耗时和后端。
 6. 记录一次 NPU 成功样本；如果没有成功，保留回退 CPU 日志。
@@ -41,8 +41,8 @@ python3 prepare_models.py --onnx-only
 ## 当前限制
 
 - 缺少训练数据与质量评估协议；无训练权重时 CPU head 是随机分类器。
-- `setup.sh` 使用 `sudo apt` 和 `pip3 install`，尚未统一到仓库当前的 `ascend` conda 环境规范。
-- `app.py` 固定监听 `0.0.0.0`，`--share` 无认证。
+- `setup.sh` 要求使用 `ascend` 环境。
+- 默认只监听 `127.0.0.1`。使用 `--host 0.0.0.0` 或 `--share` 前必须设置 `CASE6_PASSWORD`，登录账号为 `case6`。推荐使用 SSH 转发。
 - ROI 实际为全宽矩形，不是透视梯形。
 - NPU 失败会自动 CPU 回退；页面显示后端，但文档不能把回退写成 NPU 通过。
-- 当前没有独立测试目录；所有任务质量和摄像头结论都标为 `untested`，除非提供新报告。
+- `tests/` 中的合成输入和模拟故障检查不能证明分类准确率或摄像头可用性。

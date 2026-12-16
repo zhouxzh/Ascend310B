@@ -7,6 +7,8 @@ Classifies driving scenes into 5 types with ResNet18.
 """
 
 import os
+from contextlib import ExitStack
+from threading import Lock
 
 import numpy as np
 
@@ -27,6 +29,8 @@ from config import (
 # ======================================================================
 
 def _check_ret(ret, message):
+    if isinstance(ret, tuple):
+        ret = ret[-1]
     if ret != 0:
         raise RuntimeError(f"{message} failed ret={ret}")
 
@@ -41,25 +45,27 @@ class AscendResource:
         self.device_id = device_id
         self.context = None
         self.stream = None
-        self._init()
+        with ExitStack() as cleanup:
+            self._init(cleanup)
+            self._cleanup = cleanup.pop_all()
 
-    def _init(self):
+    def _init(self, cleanup):
         ret = self.acl.init()
         _check_ret(ret, "acl.init")
+        cleanup.callback(self.acl.finalize)
         ret = self.acl.rt.set_device(self.device_id)
         _check_ret(ret, "acl.rt.set_device")
+        cleanup.callback(self.acl.rt.reset_device, self.device_id)
         self.context, ret = self.acl.rt.create_context(self.device_id)
         _check_ret(ret, "acl.rt.create_context")
+        cleanup.callback(self.acl.rt.destroy_context, self.context)
         self.stream, ret = self.acl.rt.create_stream()
         _check_ret(ret, "acl.rt.create_stream")
 
+        cleanup.callback(self.acl.rt.destroy_stream, self.stream)
+
     def release(self):
-        if self.stream:
-            self.acl.rt.destroy_stream(self.stream)
-        if self.context:
-            self.acl.rt.destroy_context(self.context)
-        self.acl.rt.reset_device(self.device_id)
-        self.acl.finalize()
+        self._cleanup.close()
 
 
 class AscendModel:
@@ -75,17 +81,23 @@ class AscendModel:
         self.output_dataset = None
         self.input_buffers = []
         self.output_buffers = []
-        self.output_sizes = []
-        self._load()
+        with ExitStack() as cleanup:
+            self._cleanup = cleanup
+            self._load()
+            self._cleanup = cleanup.pop_all()
 
     def _load(self):
         acl = self._acl
-        acl.rt.set_context(self._res.context)
+        _check_ret(acl.rt.set_context(self._res.context), "acl.rt.set_context")
 
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
         _check_ret(ret, f"acl.mdl.load_from_file {self.model_path}")
 
+        self._cleanup.callback(acl.mdl.unload, self.model_id)
         self.desc = acl.mdl.create_desc()
+        if self.desc is None:
+            raise RuntimeError("acl.mdl.create_desc failed")
+        self._cleanup.callback(acl.mdl.destroy_desc, self.desc)
         ret = acl.mdl.get_desc(self.desc, self.model_id)
         _check_ret(ret, "acl.mdl.get_desc")
 
@@ -94,35 +106,45 @@ class AscendModel:
     def _init_buffers(self):
         acl = self._acl
 
-        self.input_dataset = acl.mdl.create_dataset()
-        num_inputs = acl.mdl.get_num_inputs(self.desc)
-        for i in range(num_inputs):
-            size = acl.mdl.get_input_size_by_index(self.desc, i)
-            dev_ptr, ret = acl.rt.malloc(size, 2)
-            _check_ret(ret, "acl.rt.malloc input")
-            self.input_buffers.append({"ptr": dev_ptr, "size": size})
-            buf = acl.create_data_buffer(dev_ptr, size)
-            acl.mdl.add_dataset_buffer(self.input_dataset, buf)
-
-        self.output_dataset = acl.mdl.create_dataset()
-        num_outputs = acl.mdl.get_num_outputs(self.desc)
-        for i in range(num_outputs):
-            size = acl.mdl.get_output_size_by_index(self.desc, i)
-            self.output_sizes.append(size)
-            dev_ptr, ret = acl.rt.malloc(size, 2)
-            _check_ret(ret, "acl.rt.malloc output")
-            self.output_buffers.append({"ptr": dev_ptr, "size": size})
-            buf = acl.create_data_buffer(dev_ptr, size)
-            acl.mdl.add_dataset_buffer(self.output_dataset, buf)
+        mdl = acl.mdl
+        if mdl.get_num_inputs(self.desc) != 1 or mdl.get_num_outputs(self.desc) != 1:
+            raise RuntimeError("ResNet18 expects one input and one output")
+        for side, expected, buffers in (
+            ("input", (1, 3, IMAGE_SIZE, IMAGE_SIZE), self.input_buffers),
+            ("output", (1, NUM_SCENES), self.output_buffers),
+        ):
+            size = getattr(mdl, f"get_{side}_size_by_index")(self.desc, 0)
+            dtype = getattr(mdl, f"get_{side}_data_type")(self.desc, 0)
+            dims, ret = getattr(mdl, f"get_{side}_dims")(self.desc, 0)
+            _check_ret(ret, f"get_{side}_dims")
+            shape = tuple(dims["dims"][:dims.get("dimCount", len(dims["dims"]))])
+            if shape != expected or dtype != 0 or size != int(np.prod(expected)) * 4:
+                raise RuntimeError(f"Expected float32 {side} {expected}, got {shape}, dtype={dtype}, bytes={size}")
+            ptr, ret = acl.rt.malloc(size, 2)
+            _check_ret(ret, f"acl.rt.malloc {side}")
+            self._cleanup.callback(acl.rt.free, ptr)
+            dataset = mdl.create_dataset()
+            if dataset is None:
+                raise RuntimeError(f"create_dataset failed for {side}")
+            self._cleanup.callback(mdl.destroy_dataset, dataset)
+            buf = acl.create_data_buffer(ptr, size)
+            if buf is None:
+                raise RuntimeError(f"create_data_buffer failed for {side}")
+            self._cleanup.callback(acl.destroy_data_buffer, buf)
+            _check_ret(mdl.add_dataset_buffer(dataset, buf), f"add_dataset_buffer {side}")
+            setattr(self, f"{side}_dataset", dataset)
+            buffers.append({"ptr": ptr, "size": size})
 
     def execute(self, input_data_list):
         """Copy host→device, run, copy device→host, return output bytes."""
         acl = self._acl
-        acl.rt.set_context(self._res.context)
+        _check_ret(acl.rt.set_context(self._res.context), "acl.rt.set_context")
 
+        if len(input_data_list) != 1:
+            raise ValueError("Expected one input tensor")
         for i, data in enumerate(input_data_list):
-            if i >= len(self.input_buffers):
-                break
+            if data.shape != (1, 3, IMAGE_SIZE, IMAGE_SIZE) or data.dtype != np.float32:
+                raise ValueError("Invalid ResNet18 input shape or dtype")
             data = np.ascontiguousarray(data)
             ptr = acl.util.numpy_to_ptr(data)
             size = data.nbytes
@@ -151,19 +173,7 @@ class AscendModel:
         return outputs
 
     def release(self):
-        acl = self._acl
-        if self.input_dataset:
-            acl.mdl.destroy_dataset(self.input_dataset)
-        if self.output_dataset:
-            acl.mdl.destroy_dataset(self.output_dataset)
-        for buf in self.input_buffers:
-            acl.rt.free(buf["ptr"])
-        for buf in self.output_buffers:
-            acl.rt.free(buf["ptr"])
-        if self.model_id:
-            acl.mdl.unload(self.model_id)
-        if self.desc:
-            acl.mdl.destroy_desc(self.desc)
+        self._cleanup.close()
 
 
 # ======================================================================
@@ -183,7 +193,9 @@ class SceneClassifier:
         self._acl_resource = None
         self._om_model = None
         self._torch_model = None
+        self.random_head = False
         self.use_npu = False
+        self._inference_lock = Lock()
         self._init_backend()
 
     def _init_backend(self):
@@ -211,21 +223,17 @@ class SceneClassifier:
         import torch
         import torchvision.models as models
 
-        self._torch_model = models.resnet18(
-            weights=models.ResNet18_Weights.IMAGENET1K_V1
-        )
+        self.random_head = not os.path.isfile(PTH_MODEL_PATH)
+        weights = models.ResNet18_Weights.IMAGENET1K_V1 if self.random_head else None
+        self._torch_model = models.resnet18(weights=weights)
         in_features = self._torch_model.fc.in_features
         self._torch_model.fc = torch.nn.Linear(in_features, NUM_SCENES)
 
-        if os.path.exists(PTH_MODEL_PATH):
-            state = torch.load(PTH_MODEL_PATH, map_location="cpu",
-                               weights_only=True)
-            self._torch_model.load_state_dict(state)
-            print(f"[SceneClassifier] Loaded weights from {PTH_MODEL_PATH}")
+        if self.random_head:
+            print("[SceneClassifier] 未加载 PTH，随机分类头仅用于演示")
         else:
-            print("[SceneClassifier] WARNING: no trained weights found — "
-                  "using random classifier (predictions will be wrong)")
-
+            state = torch.load(PTH_MODEL_PATH, map_location="cpu", weights_only=True)
+            self._torch_model.load_state_dict(state)
         self._torch_model.eval()
 
     # ------------------------------------------------------------------
@@ -269,7 +277,8 @@ class SceneClassifier:
         input_tensor = self.preprocess(image_bgr)
 
         if self.use_npu:
-            raw = self._om_model.execute([input_tensor])
+            with self._inference_lock:
+                raw = self._om_model.execute([input_tensor])
             logits = np.frombuffer(raw[0], dtype=np.float32)
         else:
             import torch
@@ -277,6 +286,9 @@ class SceneClassifier:
                 tensor = torch.from_numpy(input_tensor)
                 output = self._torch_model(tensor)
                 logits = output.squeeze(0).numpy()
+
+        if logits.shape != (NUM_SCENES,) or not np.isfinite(logits).all():
+            raise RuntimeError("Expected five finite ResNet18 logits")
 
         # Softmax
         exp = np.exp(logits - np.max(logits))
@@ -308,7 +320,10 @@ class SceneClassifier:
     # ------------------------------------------------------------------
 
     def release(self):
-        if self._om_model:
-            self._om_model.release()
-        if self._acl_resource:
-            self._acl_resource.release()
+        with self._inference_lock:
+            try:
+                if self._om_model:
+                    self._om_model.release()
+            finally:
+                if self._acl_resource:
+                    self._acl_resource.release()

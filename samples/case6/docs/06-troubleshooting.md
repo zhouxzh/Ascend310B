@@ -11,7 +11,7 @@
 | SoC / 档位 | Ascend310B4 / 8T |
 | CANN / 驱动 | `.212`: CANN 7.0 / 23.0.0；`.249` 与 20T: CANN 8.0 / 25.2.0 |
 | Python / 框架 | conda `ascend` Python 3.9.25；Torch 2.1.0、TorchVision 0.16.0、ONNX 1.19.1 |
-| 模型 / revision | `models/resnet18_scene.pth/.onnx/.om`；ImageNet backbone + 随机 5 类头，无训练来源 |
+| 模型 / revision | `models/checkpoints/`、`models/onnx/` 和 `models/om/<算力>/`；ImageNet backbone + 随机 5 类头，无训练来源 |
 | 输入与命令 | `python prepare_models.py --onnx-only`；ATC 使用 `TE_PARALLEL_COMPILER=1` |
 | 原始证据 | ONNX `1×3×224×224 → 1×5`；`.212`/20T ATC success 且 `use_npu=true`；20T OM SHA-256 `5b4e080fcc1d294bd894614181aadd8173a06738cd6dbb1f8c76f4d79de5161d` |
 
@@ -45,9 +45,9 @@
 
 ```bash
 TE_PARALLEL_COMPILER=1 atc \
-  --model=models/resnet18_scene.onnx \
+  --model=models/onnx/resnet18_scene.onnx \
   --framework=5 \
-  --output=models/resnet18_scene \
+  --output=models/om/8T/resnet18_scene \
   --soc_version=Ascend310B4 \
   --input_format=NCHW \
   --input_shape=input:1,3,224,224
@@ -116,7 +116,7 @@ ONNX 1.19.1、OpenCV headless 4.10.0.84、Torch 2.1.0 和 TorchVision
 ## 已登记的限制，不是已观测故障
 
 - 无训练 PTH 时，CPU 分类器使用 ImageNet backbone + 随机 5 类 head，预测可能错误。
-- `get_soc_version()` 在找不到 `npu-smi` 时回退到 `Ascend310B4`，不能替代真实目标板探测。
+- 无法识别芯片或指定目标与本板不一致时，转换会提前停止。
 - NPU 初始化失败会自动回退 CPU；必须保留日志和 `use_npu` 状态。
 - `setup.sh` 现在强制使用 `ascend` Python 3.9 并设置 `PYTHONNOUSERSITE=1`，不再调用系统 pip 或 base。
 - Gradio `--share` 和 `0.0.0.0` 是扩大访问面的配置，不是安全部署。

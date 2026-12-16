@@ -1238,16 +1238,6 @@ async def offer(request: web.Request) -> web.Response:
     model_path = MODELS_DIR / model_name
     if not model_path.is_file() or model_path.is_symlink():
         raise web.HTTPBadRequest(text="Selected model is unavailable.")
-    if pcs:
-        app_logger.info("Closing %s stale peer connection(s) before new offer", len(pcs))
-        await asyncio.gather(
-            *[close_peer_connection(pc) for pc in list(pcs)],
-            return_exceptions=True,
-        )
-        pcs.clear()
-        await asyncio.sleep(0.3)
-
-    encoder_mode = str(params["encoder_mode"])
     bitrate_kbps = params["bitrate_kbps"]
     if bitrate_kbps is None:
         bitrate_kbps = estimate_h264_bitrate_kbps(
@@ -1256,12 +1246,41 @@ async def offer(request: web.Request) -> web.Response:
             int(params["fps"]),
         )
 
+    async with request.config_dict["offer_lock"]:
+        return await _answer_offer(params, model_path, int(bitrate_kbps))
+
+
+async def _answer_offer(params, model_path, bitrate_kbps):
+    offer_sdp = params["offer"]
+    encoder_mode = str(params["encoder_mode"])
     pc = RTCPeerConnection()
-    pcs.add(pc)
     track: Optional[YoloOmVideoTrack] = None
     connect_timeout_task: Optional[asyncio.Task] = None
 
     try:
+        # Negotiate without opening a second camera or changing the live encoder.
+        video = pc.addTransceiver("video", direction="sendonly")
+        _prefer_h264_for_sender(pc, video.sender)
+        await pc.setRemoteDescription(offer_sdp)
+        answer = await pc.createAnswer()
+        answer = RTCSessionDescription(
+            sdp=set_video_bitrate_in_sdp(answer.sdp, int(bitrate_kbps)),
+            type=answer.type,
+        )
+        await pc.setLocalDescription(answer)
+        if video.currentDirection != "sendonly":
+            raise web.HTTPBadRequest(text="A receiving video track is required.")
+
+        if pcs:
+            app_logger.info("Closing %s stale peer connection(s) before new offer", len(pcs))
+            await asyncio.gather(
+                *[close_peer_connection(pc) for pc in list(pcs)],
+                return_exceptions=True,
+            )
+            pcs.clear()
+            await asyncio.sleep(0.3)
+
+        pcs.add(pc)
         patch_h264_encoder(encoder_mode == ENCODER_MODE_CANN)
         track = YoloOmVideoTrack(
             model_path=model_path,
@@ -1278,8 +1297,7 @@ async def offer(request: web.Request) -> web.Response:
             encoder_mode=encoder_mode,
         )
         pc_tracks[pc] = track
-        sender = pc.addTrack(track)
-        _prefer_h264_for_sender(pc, sender)
+        video.sender.replaceTrack(track)
         set_offer_bitrate_override(int(bitrate_kbps))
 
         async def close_if_not_connected(timeout: float = 30.0) -> None:
@@ -1314,13 +1332,6 @@ async def offer(request: web.Request) -> web.Response:
             if pc.iceConnectionState in {"failed", "closed", "disconnected"}:
                 await close_peer_connection(pc)
 
-        await pc.setRemoteDescription(offer_sdp)
-        answer = await pc.createAnswer()
-        answer = RTCSessionDescription(
-            sdp=set_video_bitrate_in_sdp(answer.sdp, int(bitrate_kbps)),
-            type=answer.type,
-        )
-        await pc.setLocalDescription(answer)
         return web.json_response(
             {
                 "sdp": pc.localDescription.sdp,
@@ -1328,7 +1339,8 @@ async def offer(request: web.Request) -> web.Response:
                 "source_settings": track.describe_settings(bitrate_kbps=int(bitrate_kbps)),
             }
         )
-    except web.HTTPException:
+    except (asyncio.CancelledError, web.HTTPException):
+        await close_peer_connection(pc)
         if connect_timeout_task is not None:
             connect_timeout_task.cancel()
         raise
@@ -1351,8 +1363,8 @@ async def offer(request: web.Request) -> web.Response:
 async def close_peer_connection(pc: RTCPeerConnection) -> None:
     track = pc_tracks.pop(pc, None)
 
-    if pc in pcs:
-        pcs.discard(pc)
+    pcs.discard(pc)
+    if pc.connectionState != "closed":
         try:
             await pc.close()
         except Exception:
@@ -1397,6 +1409,7 @@ def build_app(args: argparse.Namespace) -> web.Application:
         hardware_requested=hardware_requested,
     )
     app = web.Application(middlewares=[error_logging_middleware])
+    app["offer_lock"] = asyncio.Lock()
     app["default_model"] = default_model_name(args.model)
     app["default_source"] = args.source
     app["device_id"] = args.device_id

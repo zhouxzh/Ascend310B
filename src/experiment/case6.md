@@ -122,7 +122,7 @@ bash setup.sh --soc-version Ascend310B1
 
 ### NPU 分类记录
 
-仓库的环境矩阵另有历史记录，CANN 7 与 CANN 8 组完成了 ONNX 导出、ATC 转换、OM 加载和 NPU 分类，8T 的 CANN 8 组合标为待复测。这个记录用于说明当时运行过分类链路。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-validation-and-limitations.md)
+使用[同一版程序](https://github.com/zhouxzh/Ascend310B/tree/b6d6bb8da28e280917afccea116650dc19574546/samples/case6)和各自的原生 OM 再做一次检查，8T 与 20T 都将测试图送入 NPU 完成分类。复测使用 `ascend` 环境和 Python 3.9.25。早期环境矩阵中 8T 与 CANN 8 的组合曾标为待复测，阅读时要区分这两次记录。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-validation-and-limitations.md)
 
 ## 手动转换和训练扩展 {#src-experiment-case6-h15}
 
@@ -150,6 +150,12 @@ python prepare_models.py --force --soc-version Ascend310B1
 ```
 
 当前脚本的 `--force` 只重建 ONNX 和 OM，保留已有 PTH。旧版脚本会在此选项下重写 PTH，请先核对脚本版本。重启后用验证集检查分类质量，并记录验证所用模型、后端和输入。
+
+## 扩展：R550 底盘怎样获得车身位置 {#case6-r550}
+
+道路图片能显示车道线，却不能单独告诉机器人车轮走了多远。R550 的 ROS 2 程序用轮式里程计估计位移，用 IMU 观察转动，再结合激光雷达扫描与地图估计位置。Gradio 页面独立运行，分类标签和车道线都不会发送给电机。
+
+阅读[底盘与导航记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/08-r550-ros2.md)，分别找出里程计与激光雷达提供的数据。原车直行目标为 8 cm，里程计记录约 11.4 cm。这个差异提醒我们，目标值和传感器估计值都不能替代独立测得的实际位移。本次双板分类测试没有驱动底盘。
 
 ## 对比练习 {#src-experiment-case6-h34}
 

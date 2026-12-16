@@ -5,7 +5,8 @@ import markdownItAttrs from 'markdown-it-attrs';
 
 import theme from "./theme.js";
 
-const base = (process.env.VUEPRESS_BASE || "/") as `/${string}`;
+import { vuepressSite } from "../../scripts/site-config.mjs";
+const base = vuepressSite().base as `/${string}`;
 
 export default defineUserConfig({
   base,

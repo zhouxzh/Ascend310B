@@ -56,12 +56,33 @@ pnpm install
 pnpm docs:dev
 ```
 
-发布前构建：
+## 构建和预览两个网站
+
+教材正文用相对 Markdown 链接，例如 `../experiment/case3.md`。Marp 课件用相对 HTML 链接，例如 `../experiment/case3.html#src-experiment-case3-om-timing`。GitHub 源码、模型、数据集和论文保留外部链接。两个网站从同一份源码构建，域名、路径和预览端口在 [site-config.mjs](scripts/site-config.mjs) 维护。
+
+| 站点 | 构建 | 输出目录 | 本地预览 |
+| --- | --- | --- | --- |
+| GitHub Pages | `pnpm docs:build:github` | `dist/github/` | `pnpm docs:preview:github`，打开 `http://127.0.0.1:8181/Ascend310B/` |
+| 310b.cn | `pnpm docs:build:310b` | `dist/310b/` | `pnpm docs:preview:310b`，打开 `http://127.0.0.1:8182/` |
+
+同时生成两站时执行以下命令。课件生成和渲染检查只运行一次，随后分别检查两站的内部链接、锚点和站点地图。预览命令在两个终端分别执行，修改源码后需要重新构建。
 
 ```bash
-pnpm docs:build
+pnpm docs:build:all
 git diff --check
 ```
+
+`pnpm docs:build` 保留原有的单站构建入口，输出到 `src/.vuepress/dist/`。向 `main` 推送后，GitHub Actions 只发布 `dist/github/`。两个站点共用的 `public/` 目录不放 `CNAME`。
+
+### 独立发布 310b.cn
+
+可将 `dist/310b/` 的内容交给任意静态网站服务。使用 Linux 服务器时，也可以用 SSH 部署。先准备好可写的专用目录，把网站根目录指向其下的 `current` 软链接。服务器需要 `tar`、`sha256sum` 和 GNU `mv`。在本机确认 SSH 主机密钥并配置密钥登录，在当前终端设置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_ROOT`（例如 `/var/www/310b.cn`），端口 `DEPLOY_PORT` 默认 22。不要提交服务器凭据。
+
+1. 运行 `pnpm docs:build:310b` 并检查预览。
+2. 运行 `pnpm docs:deploy:310b --dry-run` 检查本地压缩包，不连接服务器。
+3. 确认要发布时再执行 `pnpm docs:deploy:310b`。服务器核对 SHA-256 后解压到新的 `releases/<版本>/`，再切换 `current`。旧版本保留，回滚时把软链接指回原版本。
+
+## 生成 PDF 和课件
 
 正式电子书的 Markdown 到 LaTeX/PDF 转换入口是 `convert-vuepress.sh`；生成文件位于 `latex/`，不要直接编辑生成的 `.tex` 或 PDF。
 

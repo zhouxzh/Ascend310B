@@ -62,6 +62,17 @@ function repositoryLink(target, sourceName) {
   }
   const match = target.match(/^([^#]+)(#.*)?$/);
   const pathTarget = (match?.[1] ?? target).replace(/^<|>$/g, "");
+  // 课件与教材部署在同一站点。检查教材源文件，但保留浏览器相对地址。
+  if (/^\.\.\/(book|experiment|appendix)\/[\w-]+\.html$/u.test(pathTarget)) {
+    if (!fs.existsSync(path.resolve(sourceDir, pathTarget.replace(/\.html$/, ".md")))) {
+      throw new Error(`${sourceName}: missing textbook page ${target}`);
+    }
+    return null;
+  }
+  if (/^\.\.\/experiment\/img\d+\/[\w.-]+$/u.test(pathTarget) &&
+      fs.existsSync(path.resolve(sourceDir, "../.vuepress/public", pathTarget.slice(3)))) {
+    return null;
+  }
   if (!pathTarget.startsWith(".")) {
     return null;
   }

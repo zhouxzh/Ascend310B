@@ -8,7 +8,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
 }
 
 $RepoRoot = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$DistDir = Join-Path $RepoRoot 'src/.vuepress/dist'
+$DistDir = Join-Path $RepoRoot 'dist/github'
 $RemoteUrl = 'https://github.com/zhouxzh/Ascend310B.git'
 
 function Invoke-CheckedNativeCommand {
@@ -33,7 +33,7 @@ try {
         throw 'node_modules was not found. Run "pnpm install --frozen-lockfile" before deploying.'
     }
 
-    Invoke-CheckedNativeCommand 'pnpm' @('run', 'docs:build')
+    Invoke-CheckedNativeCommand 'pnpm' @('run', 'docs:build:github')
 
     if (-not (Test-Path -LiteralPath $DistDir -PathType Container)) {
         throw "VuePress dist directory was not found: $DistDir"

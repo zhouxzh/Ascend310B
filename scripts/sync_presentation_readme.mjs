@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import {
   presentationCatalog,
   presentationSections,
-  presentationUrl,
 } from "../src/presentation/catalog.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -15,7 +14,6 @@ const beginMarker = "<!-- BEGIN GENERATED PRESENTATION INDEX -->";
 const endMarker = "<!-- END GENERATED PRESENTATION INDEX -->";
 const write = process.argv.includes("--write");
 const check = process.argv.includes("--check");
-const base = "https://310b.cn";
 
 const statusLabel = {
   ready: "可用",
@@ -30,7 +28,7 @@ function renderSection(section, index) {
   const rows = entries
     .map(
       (entry) =>
-        `| ${entry.title} | ${statusLabel[entry.status] ?? entry.status} | [打开放映版](${presentationUrl(entry, base)}) |`,
+        `| ${entry.title} | ${statusLabel[entry.status] ?? entry.status} | [打开放映版](./${entry.slug}.html) |`,
     )
     .join("\n");
   return `### ${section.title}

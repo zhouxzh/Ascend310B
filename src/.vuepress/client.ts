@@ -2,7 +2,7 @@ import { defineClientConfig } from "vuepress/client";
 import CourseHome from "./components/CourseHome.vue";
 
 const presentationHtmlPath =
-  /^(?:\/Ascend310)?\/presentation\/(?:\d{2}-|legacy-\d{2}-)[^/]+\.html$/u;
+  /\/presentation\/(?:\d{2}-|legacy-\d{2}-)[^/]+\.html$/u;
 
 export default defineClientConfig({
   enhance({ app }) {

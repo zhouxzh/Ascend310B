@@ -2,13 +2,16 @@ import { hopeTheme } from "vuepress-theme-hope";
 
 import navbar from "./navbar.js";
 import sidebar from "./sidebar.js";
+import { vuepressSite } from "../../scripts/site-config.mjs";
+
+const site = vuepressSite();
 
 export default hopeTheme({
-  hostname: "https://310b.cn",
+  hostname: site.hostname,
 
   author: {
     name: "Xianzhong Zhou",
-    url: "https://310b.cn/book/",
+    url: `${site.hostname}${site.base}book/`,
   },
 
   logo: "/clock-fish.svg",

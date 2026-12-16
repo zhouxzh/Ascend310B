@@ -3,7 +3,7 @@
 set -euo pipefail
 
 readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly DIST_DIR="$REPO_ROOT/src/.vuepress/dist"
+readonly DIST_DIR="$REPO_ROOT/dist/github"
 readonly PAGES_REMOTE_URL="${PAGES_REMOTE_URL:-https://github.com/zhouxzh/Ascend310B.git}"
 readonly PAGES_DEPLOY_BRANCH="${PAGES_DEPLOY_BRANCH:-deploy}"
 
@@ -34,7 +34,7 @@ run_deploy_git() {
 }
 
 cd "$REPO_ROOT"
-run_pnpm run docs:build
+run_pnpm run docs:build:github
 
 mkdir -p "$REPO_ROOT/tmp"
 PAGES_WORKTREE="$(mktemp -d "$REPO_ROOT/tmp/pages-deploy.XXXXXX")"
@@ -50,4 +50,4 @@ run_deploy_git "$PAGES_WORKTREE" add -A
 run_deploy_git "$PAGES_WORKTREE" commit -m 'deploy'
 run_deploy_git "$PAGES_WORKTREE" push --force "$PAGES_REMOTE_URL" "main:$PAGES_DEPLOY_BRANCH"
 
-printf 'Deploy complete: https://310b.cn/\n'
+printf 'Deploy complete: https://zhouxzh.github.io/Ascend310B/\n'

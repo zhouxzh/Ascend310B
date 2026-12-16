@@ -18,7 +18,7 @@ footer: "案例 1：智能考勤机"
 ## 从摄像头图像到本地考勤事件
 
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case1.html">src/experiment/case1.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/README.md"><code>samples/case1</code></a></div>
+<div class="source">依据：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html">src/experiment/case1.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/README.md"><code>samples/case1</code></a></div>
 
 <!--
 本案例是教学演示，不是生产身份认证系统。课程目标是理解从采集、检测、特征、比对到记录和界面的完整链路。
@@ -37,7 +37,7 @@ footer: "案例 1：智能考勤机"
 
 > 本讲步骤：采集图像 → 检测人脸 → 提取特征 → 记录事件
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html"><code>src/experiment/case1.md</code></a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html"><code>src/experiment/case1.md</code></a></div>
 
 <!--
 
@@ -121,6 +121,36 @@ footer: "案例 1：智能考勤机"
 
 ---
 
+<!-- _class: center -->
+
+## 人脸检测一次要多久
+
+同一个 1 × 3 × 640 × 640 输入，使用 msprof 串行采集 24 次。
+
+| 板端环境 | 设备迭代中位数 | API 调用均值 |
+|---|---:|---:|
+| 8T · CANN 7.0 | 7.065 ms | 9.476 ms |
+| 8T · CANN 8.0 | 15.340 ms | 17.582 ms |
+| 20T · CANN 8.0 | 9.314 ms | 11.451 ms |
+
+这两列的计时范围有重叠。实际打卡还要取帧、提取特征、查询用户并写入记录。
+
+---
+
+<!-- _class: center -->
+
+## 0.7964 能说明识别准确率吗
+
+在两块板上用同一对合成图提取人脸特征，结果如下。
+
+- 登记图和查询图各检出一张脸。两板的余弦相似度均为 0.7964。
+- 只登记这名用户，阈值为 0.5 时通过，改到 0.8 时拒绝。
+- 测试误接受率还需要未登记者。分母是未登记者的查询次数，分子是其中被错误接受的次数。
+
+试想：如果直接拿登记照做查询，结果为什么会偏高？
+
+---
+
 <!-- _class: visual -->
 
 ## 考勤程序怎样调用两个模型
@@ -149,7 +179,7 @@ footer: "案例 1：智能考勤机"
 
 陌生人自动登记只是展示完整数据流的教学分支，不是已授权的生产注册。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#问题背景与系统边界"><code>src/experiment/case1.md</code>「为什么把考勤放在开发板上」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#问题背景与系统边界"><code>src/experiment/case1.md</code>「为什么把考勤放在开发板上」</a></div>
 
 <!--
 先明确不做什么，再讲怎么做。尤其不能把陌生人自动登记解释为合规身份注册。
@@ -163,7 +193,7 @@ footer: "案例 1：智能考勤机"
 
 ![浏览器中的用户登记、手动打卡和记录核对流程](../experiment/img1/case1_flow_simple.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/case1_flow_simple.png"><code>src/experiment/img1/case1_flow_simple.png</code></a>；出处：<a href="https://310b.cn/experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/case1_flow_simple.png"><code>src/experiment/img1/case1_flow_simple.png</code></a>；出处：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
 
 <!--
 按用户管理、手动打卡、今日最近记录的顺序演示。匹配失败时，请学生先核对用户是否已登记，再更换图像重试。
@@ -229,7 +259,7 @@ footer: "案例 1：智能考勤机"
 
 多 worker 会复制模型和摄像头句柄，因此本案例固定单 worker。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#系统架构"><code>src/experiment/case1.md</code>「系统架构」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#系统架构"><code>src/experiment/case1.md</code>「系统架构」</a></div>
 
 <!--
 核心不是 FastAPI 或 React，而是单一硬件所有者。所有推理请求进入同一队列，避免并发使用 ACL context、Device buffer 和摄像头。
@@ -247,7 +277,7 @@ footer: "案例 1：智能考勤机"
 4. 特征 OM 输出向量，主机计算余弦相似度。
 5. 只有符合输入输出规格和阈值时才写入事件，否则返回明确错误。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#一次图像请求的逻辑顺序"><code>src/experiment/case1.md</code>「注册和打卡怎样处理照片」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#一次图像请求的逻辑顺序"><code>src/experiment/case1.md</code>「注册和打卡怎样处理照片」</a></div>
 
 <!--
 这条处理顺序用于教学。无脸、空框、越界或尺寸为零时必须在对应层失败，不能把整张图当成有效身份输入。
@@ -266,7 +296,7 @@ footer: "案例 1：智能考勤机"
 
 摄像头 BGR 帧要完成缩放、归一化和 NCHW 转换。输出维度、dtype 和后处理必须与真实 OM 描述一致。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md"><code>samples/case1/docs/01-model-contract.md</code></a>；教材：<a href="https://310b.cn/experiment/case1.html#模型与张量要求"><code>src/experiment/case1.md</code>「模型与张量要求」</a></div>
+<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md"><code>samples/case1/docs/01-model-contract.md</code></a>；教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#模型与张量要求"><code>src/experiment/case1.md</code>「模型与张量要求」</a></div>
 
 <!--
 模型文件名不能证明网络来源或输出语义。必须同时检查ONNX、OM描述和板端数值，布局或归一化改变后要重跑规格检查。
@@ -287,7 +317,7 @@ footer: "案例 1：智能考勤机"
 
 只有完成对应检查，才能在文档中写“已验证”。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#从-onnx-到-om"><code>src/experiment/case1.md</code>「从ONNX到OM」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#从-onnx-到-om"><code>src/experiment/case1.md</code>「从ONNX到OM」</a></div>
 
 <!--
 静态检查、转换检查、ACL烟测和UI检查是不同证据。文件能解析、页面能打开或ATC成功，都不能代替完整推理。
@@ -305,7 +335,7 @@ footer: "案例 1：智能考勤机"
 - 请求结束后按输出说明解释结果，数据库与相似度计算留在主机侧。
 - 停止时按 Stream、Context、Device、`acl.finalize` 的逆序释放。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#pyacl-运行时与资源生命周期"><code>src/experiment/case1.md</code>「PyACL运行时与资源生命周期」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#pyacl-运行时与资源生命周期"><code>src/experiment/case1.md</code>「PyACL运行时与资源生命周期」</a></div>
 
 <!--
 硬件资源和摄像头都是独占资源。显式 stop 与线程 join 比依赖析构可靠，线程不能按时退出时必须明确失败。
@@ -326,7 +356,7 @@ footer: "案例 1：智能考勤机"
 
 模型缺失、加载失败或输出规格不满足时，推理接口返回HTTP `503`。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#fastapi-与-react-的协作边界"><code>src/experiment/case1.md</code>「网页怎样与服务端通信」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#fastapi-与-react-的协作边界"><code>src/experiment/case1.md</code>「网页怎样与服务端通信」</a></div>
 
 <!--
 FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都是阻塞调用，应通过单一工作队列协调。
@@ -344,7 +374,7 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 - 最高相似度超过阈值才允许打卡。
 - 阈值是当前工程参数，不是通用身份认证边界。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#检测、特征与比对"><code>src/experiment/case1.md</code>「检测、特征与比对」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#检测、特征与比对"><code>src/experiment/case1.md</code>「检测、特征与比对」</a></div>
 
 <!--
 最大人脸策略是单人演示的确定性选择，不是多人场景最优方案。阈值也不能从一次成功样例中证明。
@@ -362,7 +392,7 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 - 日志不写完整特征、原始图像或调试堆栈。
 - 测试使用合成或经同意的图像，结束后删除。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#数据存储与隐私边界"><code>src/experiment/case1.md</code>「保存哪些数据，谁能访问」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#数据存储与隐私边界"><code>src/experiment/case1.md</code>「保存哪些数据，谁能访问」</a></div>
 
 <!--
 即使embedding存成BLOB，也不会自动获得匿名性。截图和课堂材料不得包含真实人脸、姓名、特征或数据库内容。
@@ -384,7 +414,7 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 
 “页面能打开”和“推理已就绪”是两个独立状态。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#api-资源"><code>src/experiment/case1.md</code>「服务端接口」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#api-资源"><code>src/experiment/case1.md</code>「服务端接口」</a></div>
 
 <!--
 当前8T截图正是降级页面：前端加载成功，但File not found、服务异常、服务降级和视频流不可用同时可见。
@@ -408,7 +438,7 @@ curl "$BASE_URL/api/attendance"
 
 预期注册返回测试用户，打卡返回匹配结果，当天记录可查。如果未匹配，先检查检测框、模型就绪和相似度，再核对记录。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#api-合同示例">用命令试一次注册和打卡</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#api-合同示例">用命令试一次注册和打卡</a></div>
 
 <!--
 合成图仍需通过检测和特征检查。先用命令看见完整请求链，再检查网页如何呈现同一条记录。
@@ -431,9 +461,9 @@ curl "$BASE_URL/api/attendance"
 
 任何一层没有证据，都必须标为 `untested` 或 `blocked`。
 
-正文记录中，8T与20T均读到视频帧、加载两个OM。20T该轮有用户匹配日志，8T该轮没有；两块板均未测识别准确率。
+正文记录中，8T与20T均读到视频帧、加载两个OM。20T该轮有用户匹配日志，8T该轮没有；两板合成练习图的匹配分数均为 0.7964，真实场景准确率还需独立样本。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case1.html#实验步骤与证据记录">运行检查</a> · <a href="https://310b.cn/experiment/case1.html#src-experiment-case1-board-evidence">板端实测记录</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/03-board-acceptance.md">工程验收</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#实验步骤与证据记录">运行检查</a> · <a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#src-experiment-case1-board-evidence">板端实测记录</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/03-board-acceptance.md">工程验收</a></div>
 
 <!--
 当前截图只覆盖静态前端加载的一小部分UI层，不能填写模型、ACL、API、识别率或性能证据。
@@ -455,7 +485,7 @@ curl "$BASE_URL/api/attendance"
 
 最终报告应明确区分“前端已加载”“单次推理通过”“完整考勤通过”和“精度已评估”四种结论。
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case1.html#小结"><code>src/experiment/case1.md</code>「小结」</a>；截图清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
+<div class="source">依据：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case1.html#小结"><code>src/experiment/case1.md</code>「小结」</a>；截图清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
 
 <!--
 最后再次核对截图边界：它只证明预构建React前端由8T加载。后端、摄像头和NPU都没有连接，不能据此扩展出识别或考勤结论。

@@ -10,10 +10,13 @@ import statistics
 import subprocess
 import time
 import urllib.request
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from embedding_backend import CHINESE_CLIP_ID, MOBILECLIP_ID, RESNET50_ID, ModelManager
-from model_registry import ModelRegistry, sha256_file
+from model_registry import DEFAULT_REGISTRY, ModelRegistry, sha256_file
 from photo_index import AlbumIndex
 
 
@@ -202,7 +205,7 @@ def run(args):
 def parser():
     value = argparse.ArgumentParser(description=__doc__)
     value.add_argument("--manifest", default="reports/datasets/coco_cn_case7_manifest.json")
-    value.add_argument("--registry", default="models/registry.json")
+    value.add_argument("--registry", default=str(DEFAULT_REGISTRY))
     value.add_argument("--output", default="reports/benchmarks/coco_cn_case7_performance.json")
     value.add_argument("--api-url", default="http://127.0.0.1:7860")
     value.add_argument("--warmup", type=int, default=20)

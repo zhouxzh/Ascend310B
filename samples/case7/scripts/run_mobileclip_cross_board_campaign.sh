@@ -9,7 +9,7 @@ CASE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 MODEL_ID="mobileclip_s0__npu__mixed_fp16"
 MODE=native
 COMPONENTS=all
-SOC_VERSION=Ascend310B4
+SOC_VERSION=
 CAMPAIGN_ROOT=
 REFERENCE_DIR=
 IMAGE_REFERENCE_DIR=
@@ -35,7 +35,7 @@ Usage: run_mobileclip_cross_board_campaign.sh [options]
                                   preflight captures board evidence only; native converts+validates
   --campaign-root PATH             new/empty evidence root
   --case-root PATH                 Case7 root (default: script parent)
-  --soc-version SOC                ATC target (default: Ascend310B4)
+  --soc-version SOC                ATC target (default: detect board)
   --component image|text|all       component selection (default: all)
   --reference-dir PATH             fixed NPZ directory, optionally with image/text subdirs
   --image-reference-dir PATH       explicit image fixtures
@@ -85,6 +85,14 @@ done
 
 case "$MODE" in preflight|native|validate|all) ;; *) die "invalid --mode" ;; esac
 case "$COMPONENTS" in image|text|all) ;; *) die "invalid --component" ;; esac
+if [[ -z "$SOC_VERSION" ]]; then
+  if [[ "$DRY_RUN" == 1 ]]; then
+    SOC_VERSION="$(case "$RUNTIME_LABEL" in 20t-310b1) echo Ascend310B1 ;; *) echo Ascend310B4 ;; esac)"
+  else
+    target="$("$PYTHON_BIN" "$CASE_ROOT/../common/case_assets.py" "$CASE_ROOT")"
+    read -r tier SOC_VERSION <<< "$target"
+  fi
+fi
 [[ "$SOC_VERSION" =~ ^Ascend[[:alnum:]_.-]+$ ]] || die "invalid --soc-version"
 [[ -z "$ARTIFACT_LABEL" || "$ARTIFACT_LABEL" =~ ^[[:alnum:]_.-]+$ ]] || die "invalid --artifact-label"
 [[ -z "$RUNTIME_LABEL" || "$RUNTIME_LABEL" =~ ^[[:alnum:]_.-]+$ ]] || die "invalid --runtime-label"

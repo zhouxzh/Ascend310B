@@ -11,15 +11,13 @@ _说明三个生产模型的准备、ATC 转换、ACL 校验和准入边界。_
 在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-
-python scripts/download_models.py
+python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-按部署手册将新发行目录的 `models` 链接到 `$ASSET/models`，保留源码自带的 8T 登记表副本。下文的 `download-upstream` 只用于从原作者权重重新导出。
+查看 `models/.active-tier`，确认登记表位于 `models/om/8T/` 或 `models/om/20T/`。下文的 `download-upstream` 只用于从原作者权重重新导出。
 
 ## 生产模型
 
@@ -29,7 +27,7 @@ python scripts/download_models.py --check
 | `chinese_clip_rn50__npu__mixed_fp16` | 中文语义检索 | 1024 维 | 图像、文本空间独立 |
 | `resnet50_feature__npu__mixed_fp16` | 经典相似图 | 2048 维 | 不与 CLIP 向量混合 |
 
-模型二进制、ONNX、checkpoint、tokenizer 和测试报告默认不进入 Git。`models/registry.json` 只允许已经完成准入的模型。
+模型二进制、ONNX、checkpoint、tokenizer 和测试报告默认不进入 Git。`models/om/<算力>/registry.json` 只允许已经完成准入的模型。
 
 ## 下载和导出
 
@@ -46,7 +44,7 @@ python prepare_models.py check --model all
 
 ## ATC 转换
 
-ATC 只在真实开发板执行。先确认当前目录是新的版本目录，`models/om` 不指向其他版本的模型。已具备校验过的 ONNX 和分词文件时，可以从 `check` 开始。以下示例用于 20T 的 Ascend310B1，需先启用 `ascend` 和 CANN。
+ATC 只在真实开发板执行。先进入 `~/Ascend310B/samples/case7`。已有的正式模型不会被覆盖，复现实验时为候选模型创建独立目录。已具备校验过的 ONNX 和分词文件时，可以从 `check` 开始。以下示例用于 20T 的 Ascend310B1，需先启用 `ascend` 和 CANN。
 
 ```bash
 export MAX_COMPILE_CORE_NUMBER=1
@@ -64,7 +62,9 @@ export MAKEFLAGS=-j1
 
 bash scripts/collect_system_status.sh
 python prepare_models.py check --model all
-python prepare_models.py convert --model all --soc-version Ascend310B1
+RUN=$(mktemp -d "$PWD/reports/atc-20T-XXXXXX") || exit 1
+python prepare_models.py convert --model all --soc-version Ascend310B1 \
+  --output-om-dir "$RUN/om" --report-dir "$RUN/logs"
 ```
 
 转换要求：
@@ -77,7 +77,7 @@ python prepare_models.py convert --model all --soc-version Ascend310B1
 - `--model all` 依次转换五个组件。8T 使用 `--soc-version Ascend310B4`，若触发低内存保护，逐个指定 `--model` 和 `--component image` 或 `--component text`，核对内存后再加 `--allow-low-memory-single-thread`；
 - 不增加 swap 或持久化编译缓存。
 
-`--soc-version` 必须对应实际运行处理器。不同 310B 计算等级的 OM 不预设通用，跨板运行必须单独验证。
+省略 `--soc-version` 时脚本识别本板芯片。上例生成的候选 OM 只用于对照，不能直接写入正式登记表。不同 310B 计算等级的 OM 不预设通用，跨板运行必须单独验证。
 
 ## ACL 准入门
 

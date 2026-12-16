@@ -85,9 +85,13 @@ class AscendResource:
         _check_ret(acl.init(), "acl.init")
         try:
             _check_ret(acl.rt.set_device(self.device_id), "acl.rt.set_device")
-            self.context, ret = acl.rt.create_context(self.device_id)
-            _check_ret(ret, "acl.rt.create_context")
-        except Exception:
+            try:
+                self.context, ret = acl.rt.create_context(self.device_id)
+                _check_ret(ret, "acl.rt.create_context")
+            except BaseException:
+                acl.rt.reset_device(self.device_id)
+                raise
+        except BaseException:
             try:
                 acl.finalize()
             finally:
@@ -138,20 +142,24 @@ class AclModel:
         _check_ret(acl.mdl.get_desc(self.desc, self.model_id), "acl.mdl.get_desc")
         self.input_dataset = acl.mdl.create_dataset()
         self.output_dataset = acl.mdl.create_dataset()
-        for index in range(acl.mdl.get_num_inputs(self.desc)):
-            size = int(acl.mdl.get_input_size_by_index(self.desc, index))
-            ptr, ret = acl.rt.malloc(size, 2)
-            _check_ret(ret, "acl.rt.malloc input")
-            data_buffer = acl.create_data_buffer(ptr, size)
-            _check_ret(acl.mdl.add_dataset_buffer(self.input_dataset, data_buffer), "add input buffer")
-            self.input_buffers.append({"ptr": ptr, "size": size, "buffer": data_buffer})
-        for index in range(acl.mdl.get_num_outputs(self.desc)):
-            size = int(acl.mdl.get_output_size_by_index(self.desc, index))
-            ptr, ret = acl.rt.malloc(size, 2)
-            _check_ret(ret, "acl.rt.malloc output")
-            data_buffer = acl.create_data_buffer(ptr, size)
-            _check_ret(acl.mdl.add_dataset_buffer(self.output_dataset, data_buffer), "add output buffer")
-            self.output_buffers.append({"ptr": ptr, "size": size, "buffer": data_buffer})
+        if self.input_dataset is None or self.output_dataset is None:
+            raise RuntimeError("acl.mdl.create_dataset failed")
+        for side, dataset, buffers in (
+            ("input", self.input_dataset, self.input_buffers),
+            ("output", self.output_dataset, self.output_buffers),
+        ):
+            count = getattr(acl.mdl, f"get_num_{side}s")(self.desc)
+            for index in range(count):
+                size = int(getattr(acl.mdl, f"get_{side}_size_by_index")(self.desc, index))
+                ptr, ret = acl.rt.malloc(size, 2)
+                _check_ret(ret, f"acl.rt.malloc {side}")
+                item = {"ptr": ptr, "size": size, "buffer": None}
+                buffers.append(item)
+                data_buffer = acl.create_data_buffer(ptr, size)
+                if data_buffer is None:
+                    raise EmbeddingError(f"acl.create_data_buffer {side}[{index}] failed")
+                item["buffer"] = data_buffer
+                _check_ret(acl.mdl.add_dataset_buffer(dataset, data_buffer), f"add {side} buffer[{index}]")
 
     def output_contracts(self):
         """Return the OM-described output sizes and data-type codes."""

@@ -41,7 +41,7 @@ python scripts/download_models.py --check
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
 
-启动前确认 `models/registry.json` 和 `models/.active-tier` 可读。个人照片由工作台保存在 `~/Pictures/ai-album/`，版本更新时保留该目录和索引。无需将模型目录链接到仓库外。
+启动前确认 `models/om/<算力>/registry.json` 和 `models/.active-tier` 可读。个人照片由工作台保存在 `~/Pictures/ai-album/`，版本更新时保留该目录和索引。无需将模型目录链接到仓库外。
 
 ## 板端预检与启动
 

@@ -2,7 +2,7 @@
 """Run an isolated, serial MobileCLIP image precision sweep on an Ascend board.
 
 The command deliberately treats every candidate as disposable evidence.  It
-never changes ``models/om/mobileclip_s0_image.om``, ``models/registry.json`` or
+never changes the selected tier's OM files, registry or
 the production FAISS/SQLite files.  ATC, ACL, and the optional retrieval and
 performance gates are run only on the board after CANN has been sourced.
 """
@@ -32,7 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from embedding_backend import MOBILECLIP_ID, NpuEmbeddingBackend, l2_normalize
-from model_registry import ModelRegistry, load_candidates, sha256_file
+from model_registry import DEFAULT_REGISTRY, ModelRegistry, load_candidates, sha256_file
 from photo_index import AlbumIndex
 
 
@@ -423,6 +423,7 @@ def _assert_isolated(output_dir: Path, production_om: Path) -> None:
     # they belong to this case root.
     protected = (
         (ROOT / "models" / "registry.json").resolve(),
+        (ROOT / "models" / "om").resolve(),
         (ROOT / "data").resolve(),
         (ROOT / "photos").resolve(),
         (ROOT / "reports" / "model_pipeline").resolve(),
@@ -1415,7 +1416,7 @@ def run(args: argparse.Namespace) -> dict:
 def parser() -> argparse.ArgumentParser:
     value = argparse.ArgumentParser(description=__doc__)
     value.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
-    value.add_argument("--registry", default=str(ROOT / "models" / "registry.json"))
+    value.add_argument("--registry", default=str(DEFAULT_REGISTRY))
     value.add_argument(
         "--output-dir",
         "--report-dir",
@@ -1423,7 +1424,7 @@ def parser() -> argparse.ArgumentParser:
         default=str(DEFAULT_OUTPUT_DIR),
         help="isolated candidate/report root (never models/om or reports/model_pipeline)",
     )
-    value.add_argument("--soc-version", default=DEFAULT_SOC)
+    value.add_argument("--soc-version")
     value.add_argument("--python-executable", default=sys.executable)
     # The production protocol is intentionally fixed at 32 image records.
     # Keep the option for report compatibility, but reject alternate counts in
@@ -1442,7 +1443,7 @@ def parser() -> argparse.ArgumentParser:
     # lifecycle to avoid CANN global-state reuse after acl.finalize().
     value.add_argument("--worker-stage", choices=("numerical", "retrieval", "performance"), help=argparse.SUPPRESS)
     value.add_argument("--worker-report", help=argparse.SUPPRESS)
-    value.add_argument("--worker-registry", default=str(ROOT / "models" / "registry.json"), help=argparse.SUPPRESS)
+    value.add_argument("--worker-registry", default=str(DEFAULT_REGISTRY), help=argparse.SUPPRESS)
     value.add_argument("--worker-candidate-om", help=argparse.SUPPRESS)
     value.add_argument("--worker-reference-dir", help=argparse.SUPPRESS)
     value.add_argument("--worker-manifest", default=str(DEFAULT_MANIFEST), help=argparse.SUPPRESS)
@@ -1471,8 +1472,10 @@ def main(argv=None) -> int:
         print("warmup must be >=0 and loops/repeats must be positive", file=sys.stderr)
         return 2
     try:
+        from common.case_assets import native_target
+        _, args.soc_version = native_target(ROOT, args.soc_version, args.output_dir, dry_run=args.dry_run)
         summary = run(args)
-    except (SweepError, OSError, ValueError) as exc:
+    except (SweepError, OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"[error] {exc}", file=sys.stderr)
         return 1
     print(json.dumps({

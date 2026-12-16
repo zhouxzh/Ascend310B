@@ -938,6 +938,8 @@ def convert(
     ):
         destination = _candidate_om_path(selected_component, output_dir)
         _assert_candidate_output_safe(selected_component, destination, explicit_output)
+        if not explicit_output and destination.exists():
+            raise PipelineError(f"已有 OM {destination}，请用 --output-om-dir 指定独立实验目录")
     if shutil.which("atc") is None:
         raise PipelineError("atc is unavailable; run convert on the Ascend board after sourcing CANN")
     parallel_option, parallel_policy = _atc_parallel_option(enable_graph_parallel)
@@ -1356,6 +1358,10 @@ def _write_registry(records, validation):
             targets.add(payload.get("hardware", {}).get("soc_version"))
     if len(targets) != 1 or None in targets:
         raise PipelineError("refusing to mix ATC targets in one registry")
+    from common.case_assets import SOC_BY_TIER
+    tier = DEFAULT_REGISTRY.parent.name
+    if tier not in SOC_BY_TIER or targets != {SOC_BY_TIER[tier]}:
+        raise PipelineError(f"ATC target does not match registry directory: {DEFAULT_REGISTRY}")
     for value in admitted:
         existing[value["model_id"]] = value
     payload = {
@@ -1397,7 +1403,7 @@ def parser():
     commands.add_parser("export", parents=[common], help="export fixed-shape FP32 ONNX models")
     commands.add_parser("check", parents=[common], help="validate ONNX contracts and write numerical references")
     conversion = commands.add_parser("convert", parents=[common], help="convert ONNX to OM with board ATC")
-    conversion.add_argument("--soc-version", default="Ascend310B4")
+    conversion.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"))
     conversion.add_argument(
         "--enable-graph-parallel",
         type=int,
@@ -1490,7 +1496,6 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         if args.command == "download":
-            import sys
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
             from common.model_downloader import main as download_release
             root = Path(__file__).resolve().parent
@@ -1511,6 +1516,11 @@ def main(argv=None):
         elif args.command == "check":
             check(records)
         elif args.command == "convert":
+            from common.case_assets import native_target, om_dir
+            output = _resolve_user_path(args.output_om_dir, OM_DIR) if args.output_om_dir else None
+            tier, args.soc_version = native_target(ROOT, args.soc_version, output)
+            if output is None and om_dir(ROOT) != OM_DIR / tier:
+                raise PipelineError(f"请先用 python scripts/download_models.py --tier {tier} 选择本板模型")
             convert(
                 records,
                 args.soc_version,
@@ -1535,7 +1545,7 @@ def main(argv=None):
                 report_path=args.report,
                 reference_dir=args.reference_dir,
             )
-    except (PipelineError, RegistryError) as exc:
+    except (PipelineError, RegistryError, ValueError, OSError, subprocess.SubprocessError) as exc:
         print(f"[error] {exc}", file=sys.stderr)
         return 1
     return 0

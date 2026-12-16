@@ -7,10 +7,13 @@ import argparse
 import json
 import statistics
 import time
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from embedding_backend import CHINESE_CLIP_ID, MOBILECLIP_ID, ModelManager, resolve_text_model
-from model_registry import ModelRegistry
+from model_registry import DEFAULT_REGISTRY, ModelRegistry
 from photo_index import AlbumIndex
 
 
@@ -164,7 +167,7 @@ def evaluate(args):
 def parser():
     value = argparse.ArgumentParser(description=__doc__)
     value.add_argument("--manifest", default="reports/datasets/coco_cn_case7_manifest.json")
-    value.add_argument("--registry", default="models/registry.json")
+    value.add_argument("--registry", default=str(DEFAULT_REGISTRY))
     value.add_argument("--output", default="reports/datasets/coco_cn_case7_retrieval.json")
     value.add_argument("--warmup", type=int, default=20)
     value.add_argument("--loops", type=int, default=100)

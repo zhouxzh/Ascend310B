@@ -267,7 +267,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 MobileCLIP 和 Chinese-CLIP 的文本编码器接收 `int64` 词元编号。排查输入错误时，先核对分词器产生的数组类型、长度和模型的输入字节数。若更换为 `int32` 输入，需要重新导出和验证模型，并同步更新分词器输出、ACL 输入检查和校验值。
 
-准入脚本先验证 ACL 初始化，再验证输入字节数、dtype、输出字节数、维度和有限值，最后比较 ONNX 与 OM 的归一化向量，余弦相似度门槛为 `0.995`。只有 `models/registry.json` 中 hash 一致且 `status=admitted` 的 OM 才会被服务加载。
+准入脚本先验证 ACL 初始化，再验证输入字节数、dtype、输出字节数、维度和有限值，最后比较 ONNX 与 OM 的归一化向量，余弦相似度门槛为 `0.995`。只有 `models/om/<算力>/registry.json` 中 hash 一致且 `status=admitted` 的 OM 才会被服务加载。
 
 ### 目标 SoC 与运行时版本
 
@@ -568,7 +568,7 @@ python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
 
 按[附录 4 的操作说明](../appendix/appendix4.md#src-appendix-appendix4-dsh-operation-safety)在 DSH 中打开本项目，启用昇腾调试插件，选择分配给自己的目标板。多块板可能同名，请核对目标编号和地址。以下提示词只用于独立开发板。
 
-> 请先只读检查 `~/Ascend310B/samples/case7` 下的 `models/registry.json`、`models/.active-tier` 和 `models/manifest.json`，确认本板模型校验通过、后端为 NPU，报告服务地址和索引状态。不要停止已有服务或改动照片。
+> 请先只读检查 `~/Ascend310B/samples/case7` 下的 `models/om/<算力>/registry.json`、`models/.active-tier` 和 `models/manifest.json`，确认本板模型校验通过、后端为 NPU，报告服务地址和索引状态。不要停止已有服务或改动照片。
 
 助手返回网址后，在同一局域网的手机或电脑上打开它。默认地址是 `http://<开发板IP>:7860/`。如果能看到「相册还没有可显示的照片」，说明网页已经打开。图库第一次使用时可以为空。控制栏隐藏时，轻触照片即可重新显示。
 

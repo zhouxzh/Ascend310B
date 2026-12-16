@@ -759,7 +759,7 @@ async def _start_managed_worker(
 class TextChatSettings:
     """Configuration for the browser-facing text service."""
 
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 7865
     gateway_url: str = "http://127.0.0.1:7861/v1"
     gateway_api_key: str = ""
@@ -978,7 +978,7 @@ class TextChatSettings:
             else "qwen1.5-0.5b-chat"
         )
         return cls(
-            host=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "0.0.0.0").strip() or "0.0.0.0",
+            host=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "127.0.0.1").strip() or "127.0.0.1",
             port=integer("ASCEND_EDGE_CHAT_UI_PORT", 7865, 1),
             gateway_url=gateway_url,
             gateway_api_key=api_key,
@@ -4244,7 +4244,7 @@ def create_text_chat_app(
 
 def main(argv: Optional[list[str]] = None) -> None:
     parser = argparse.ArgumentParser(description="Ascend Edge Chat text-only browser chat UI")
-    parser.add_argument("--host", default=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "0.0.0.0"))
+    parser.add_argument("--host", default=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("ASCEND_EDGE_CHAT_UI_PORT", "7865")))
     args = parser.parse_args(argv)
     logging.basicConfig(level=os.environ.get("ASCEND_EDGE_CHAT_LOG_LEVEL", "INFO").upper())

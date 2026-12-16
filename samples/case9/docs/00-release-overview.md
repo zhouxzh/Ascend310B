@@ -13,7 +13,7 @@ flowchart TB
     accTitle: Ascend Edge Chat进程边界
     accDescr: 两块板卡均使用一个浏览器UI、环回网关和默认MindSpore工作进程。监督器可选择一个单独锁定的PyACL static-KV候选。
 
-    lan["可信局域网客户端"] --> ui["共享UI\n0.0.0.0:7865"]
+    lan["可信局域网客户端"] --> ui["共享UI\n127.0.0.1:7865"]
     ui -->|"服务端Bearer令牌"| gateway["共享网关\n127.0.0.1:7861"]
     gateway --> supervisor["后端监督器\n127.0.0.1:7863"]
     supervisor -->|"B1/20T和B4/8T上的默认路径"| ms["MindSpore工作进程\n127.0.0.1:8090"]

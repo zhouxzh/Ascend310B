@@ -66,7 +66,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     gateway.add_argument("--check-config", action="store_true")
 
     ui = commands.add_parser("ui", help="start the trusted-LAN browser UI")
-    ui.add_argument("--host", default=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "0.0.0.0"))
+    ui.add_argument("--host", default=os.environ.get("ASCEND_EDGE_CHAT_UI_HOST", "127.0.0.1"))
     ui.add_argument("--port", default=int(os.environ.get("ASCEND_EDGE_CHAT_UI_PORT", "7865")), type=int)
 
     voice = commands.add_parser("voice", help="start the loopback board-owned voice agent")

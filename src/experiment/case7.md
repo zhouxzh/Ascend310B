@@ -516,6 +516,38 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 310B 的 NPU 只负责已准入 OM 的推理。相册数据、FAISS 文件、设备状态和配置都留在板端；手机和 ESP32 只通过 HTTP 获取受控结果。
 
+## 在新开发板上部署原生模型 {#album-native-release}
+
+已有课堂相册的同学可以跳过本节。自己搭建相册时，先确认板上已有 `ascend` 环境、CANN 8.0.0 和相册依赖。模型包只包含推理所需的文件和相关说明，程序从 GitHub 单独取得。使用前请阅读包内的 `NOTICE.txt` 和许可文件，MobileCLIP 衍生模型仅供非商业科学研究与学术开发。
+
+**第一步，确认算力。** 运行 `npu-smi info`。310B4 选择 8T，310B1 选择 20T。
+
+**第二步，下载并复核。** 在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+
+```bash
+cd ~/Ascend310B/samples/case7 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
+```
+
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+
+**第三步，启动并试搜。** 确认 7860 端口空闲。个人照片默认保存在仓库外的 `~/Pictures/ai-album`，请用练习图片完成首次检索。
+
+```bash
+python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
+```
+
+打开[服务和模型检查](#album-check)，确认后端是 `npu`。按[上传第一组图片](#album-upload)建立新索引，三个模型应各有 3 条向量。搜索“黑白条纹”，确认黑白图排在第一位。固定提交的上传提示与课堂截图略有差别，重复上传时可直接比较 `/api/index/stats` 中的计数。
+
+**同名文件怎样区分？** 相册按模型登记表选择编码器。先看 `models/.active-tier`，再按本板清单的相对路径和 SHA-256 核对文件。8T 的 C4 重建版位于 `models/om/8T/c4-rebuilt/`，只用于相应的对照实验。普通检索不需要手动替换默认模型。
+
 ## 用 ChatGPT 或 DSH 做 Vibe Coding 实验 {#启动智能相册}
 
 ### 选择自己的实验环境
@@ -909,36 +941,6 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 - E6 dry-run 覆盖 EXIF、裁剪、六色、颜色编号、固定帧缓冲区、BUSY 超时和无 GPIO 拒绝。
 
 复现实验时，把实际 JSON 报告保存在 `samples/case7/reports/`，记录板型、运行时版本、输入数量、照片 ID、文件摘要和实际结果。分别检查模型、接口、触摸屏、设备按网址取图和 E6 模拟输出。接口能返回照片，并不能说明实体电子纸已完成刷新。
-
-## 在新开发板上部署原生模型 {#album-native-release}
-
-已有课堂相册的同学可以跳过本节。自己搭建相册时，先确认板上已有 `ascend` 环境、CANN 8.0.0 和相册依赖。模型包只包含推理所需的文件和相关说明，程序从 GitHub 单独取得。使用前请阅读包内的 `NOTICE.txt` 和许可文件，MobileCLIP 衍生模型仅供非商业科学研究与学术开发。
-
-**第一步，确认算力。** 运行 `npu-smi info`。310B4 选择 8T，310B1 选择 20T。
-
-**第二步，下载并复核。** 在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
-
-```bash
-cd ~/Ascend310B/samples/case7 || exit 1
-source /usr/local/miniconda3/etc/profile.d/conda.sh
-conda activate ascend
-export PYTHONNOUSERSITE=1
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/download_models.py &&
-python scripts/download_models.py --check
-```
-
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
-
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
-
-**第三步，启动并试搜。** 确认 7860 端口空闲。个人照片默认保存在仓库外的 `~/Pictures/ai-album`，请用练习图片完成首次检索。
-
-```bash
-python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
-```
-
-打开[服务和模型检查](#album-check)，确认后端是 `npu`。按[上传第一组图片](#album-upload)建立新索引，三个模型应各有 3 条向量。搜索“黑白条纹”，确认黑白图排在第一位。固定提交的上传提示与课堂截图略有差别，重复上传时可直接比较 `/api/index/stats` 中的计数。
 
 ## 常见问题与排查
 

@@ -1,3 +1,5 @@
+from contextlib import ExitStack
+
 import acl
 import struct
 import numpy as np
@@ -24,29 +26,30 @@ class AscendSystem:
         self.device_id = device_id
         self.context = None
         self.stream = None
-        self._init_resource()
+        with ExitStack() as stack:
+            self._init_resource(stack)
+            self._cleanup = stack.pop_all()
 
-    def _init_resource(self):
+    def _init_resource(self, stack):
         ret = acl.init()
         check_ret(ret, "acl.init")
 
+        stack.callback(acl.finalize)
         ret = acl.rt.set_device(self.device_id)
         check_ret(ret, "acl.rt.set_device")
 
+        stack.callback(acl.rt.reset_device, self.device_id)
         self.context, ret = acl.rt.create_context(self.device_id)
         check_ret(ret, "acl.rt.create_context")
 
+        stack.callback(acl.rt.destroy_context, self.context)
         self.stream, ret = acl.rt.create_stream()
         check_ret(ret, "acl.rt.create_stream")
+        stack.callback(acl.rt.destroy_stream, self.stream)
         print(f"[AscendSystem] Device {self.device_id} initialized.")
 
     def release(self):
-        if self.stream:
-            acl.rt.destroy_stream(self.stream)
-        if self.context:
-            acl.rt.destroy_context(self.context)
-        acl.rt.reset_device(self.device_id)
-        acl.finalize()
+        self._cleanup.close()
         print("[AscendSystem] Resources released.")
 
 class AscendModel:
@@ -62,15 +65,22 @@ class AscendModel:
         self.input_data_buffers = []
         self.output_data_buffers = []
         self.output_sizes = []
-        self._load_model()
+        try:
+            self._load_model()
+        except BaseException:
+            self.release()
+            raise
 
     def _load_model(self):
-        acl.rt.set_context(self.context)
+        check_ret(acl.rt.set_context(self.context), "acl.rt.set_context")
 
-        self.model_id, ret = acl.mdl.load_from_file(self.model_path)
+        model_id, ret = acl.mdl.load_from_file(self.model_path)
         check_ret(ret, f"acl.mdl.load_from_file {self.model_path}")
 
+        self.model_id = model_id
         self.desc = acl.mdl.create_desc()
+        if self.desc is None:
+            raise RuntimeError("acl.mdl.create_desc failed")
         ret = acl.mdl.get_desc(self.desc, self.model_id)
         check_ret(ret, "acl.mdl.get_desc")
 
@@ -80,6 +90,8 @@ class AscendModel:
     def _init_buffers(self):
         # Create input dataset
         self.input_dataset = acl.mdl.create_dataset()
+        if self.input_dataset is None:
+            raise RuntimeError("create_dataset input failed")
         num_inputs = acl.mdl.get_num_inputs(self.desc)
         for i in range(num_inputs):
             size = acl.mdl.get_input_size_by_index(self.desc, i)
@@ -90,17 +102,14 @@ class AscendModel:
             data_buffer = acl.create_data_buffer(dev_ptr, size)
             if data_buffer is None:
                 raise RuntimeError(f"acl.create_data_buffer input[{i}] failed")
-            ret = acl.mdl.add_dataset_buffer(self.input_dataset, data_buffer)
-            status = ret[-1] if isinstance(ret, tuple) else ret
-            if status != 0:
-                destroy = getattr(acl, "destroy_data_buffer", None)
-                if destroy is not None:
-                    destroy(data_buffer)
-            check_ret(ret, f"acl.mdl.add_dataset_buffer input[{i}]")
             self.input_data_buffers.append(data_buffer)
+            ret = acl.mdl.add_dataset_buffer(self.input_dataset, data_buffer)
+            check_ret(ret, f"acl.mdl.add_dataset_buffer input[{i}]")
 
         # Create output dataset
         self.output_dataset = acl.mdl.create_dataset()
+        if self.output_dataset is None:
+            raise RuntimeError("create_dataset output failed")
         num_outputs = acl.mdl.get_num_outputs(self.desc)
         for i in range(num_outputs):
             size = acl.mdl.get_output_size_by_index(self.desc, i)
@@ -112,17 +121,12 @@ class AscendModel:
             data_buffer = acl.create_data_buffer(dev_ptr, size)
             if data_buffer is None:
                 raise RuntimeError(f"acl.create_data_buffer output[{i}] failed")
-            ret = acl.mdl.add_dataset_buffer(self.output_dataset, data_buffer)
-            status = ret[-1] if isinstance(ret, tuple) else ret
-            if status != 0:
-                destroy = getattr(acl, "destroy_data_buffer", None)
-                if destroy is not None:
-                    destroy(data_buffer)
-            check_ret(ret, f"acl.mdl.add_dataset_buffer output[{i}]")
             self.output_data_buffers.append(data_buffer)
+            ret = acl.mdl.add_dataset_buffer(self.output_dataset, data_buffer)
+            check_ret(ret, f"acl.mdl.add_dataset_buffer output[{i}]")
 
     def execute(self, input_data_list):
-        acl.rt.set_context(self.context)
+        check_ret(acl.rt.set_context(self.context), "acl.rt.set_context")
         if len(input_data_list) != len(self.input_buffers):
             raise ModelNotReadyError(
                 f"模型输入数量不匹配: expected={len(self.input_buffers)} actual={len(input_data_list)}"
@@ -136,7 +140,8 @@ class AscendModel:
                 raise ModelNotReadyError(
                     f"模型输入字节数不匹配: input[{i}] expected={expected_size} actual={data.nbytes}"
                 )
-            ptr = acl.util.bytes_to_ptr(data.tobytes())
+            host_bytes = data.tobytes()
+            ptr = acl.util.bytes_to_ptr(host_bytes)
             size = data.nbytes
             ret = acl.rt.memcpy(self.input_buffers[i]["ptr"], self.input_buffers[i]["size"],
                                 ptr, size, 1)
@@ -173,10 +178,10 @@ class AscendModel:
                     pass
         self.input_data_buffers.clear()
         self.output_data_buffers.clear()
-        if self.input_dataset:
+        if self.input_dataset is not None:
             acl.mdl.destroy_dataset(self.input_dataset)
             self.input_dataset = None
-        if self.output_dataset:
+        if self.output_dataset is not None:
             acl.mdl.destroy_dataset(self.output_dataset)
             self.output_dataset = None
         for buf in self.input_buffers:
@@ -191,10 +196,10 @@ class AscendModel:
                 pass
         self.input_buffers.clear()
         self.output_buffers.clear()
-        if self.model_id:
+        if self.model_id is not None:
             acl.mdl.unload(self.model_id)
             self.model_id = None
-        if self.desc:
+        if self.desc is not None:
             acl.mdl.destroy_desc(self.desc)
             self.desc = None
 

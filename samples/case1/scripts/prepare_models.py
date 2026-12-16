@@ -3,10 +3,12 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 CASE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CASE_ROOT.parent))
 from common.model_downloader import main as download
+from common.case_assets import SOC_BY_TIER, native_target
 
 
 def main():
@@ -18,6 +20,8 @@ def main():
     mode.add_argument("--convert-only", action="store_true", help="使用已校验的 ONNX 离线转换")
     mode.add_argument("--native", action="store_true", help="直接下载对应算力的 ONNX 和 OM")
     args = parser.parse_args()
+    if not (args.native or args.download_only):
+        _, soc = native_target(CASE_ROOT, SOC_BY_TIER[args.tier])
     request = ["--onnx"]
     if args.convert_only:
         request.append("--check")
@@ -27,16 +31,24 @@ def main():
     if args.native or args.download_only:
         return
 
-    soc = {"8T": "Ascend310B4", "20T": "Ascend310B1"}[args.tier]
-    for name, output, size in (("det_500m", "face_detection", 640),
-                               ("w600k_mbf", "face_recognition", 112)):
-        dest = CASE_ROOT / "models" / "om" / args.tier / output
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        if dest.with_suffix(".om").exists() and not args.force:
-            raise FileExistsError(f"目标 OM 已存在，请换用独立目录 {dest}.om")
-        subprocess.run(["atc", f"--model={CASE_ROOT / 'models' / 'onnx' / name}.onnx", "--framework=5",
-                        f"--output={dest}", f"--soc_version={soc}",
-                        f"--input_shape=input.1:1,3,{size},{size}"], check=True)
+    target = CASE_ROOT / "models" / "om" / args.tier
+    target.mkdir(parents=True, exist_ok=True)
+    models = (("det_500m", "face_detection", 640), ("w600k_mbf", "face_recognition", 112))
+    for _, output, _ in models:
+        if (target / f"{output}.om").exists() and not args.force:
+            raise FileExistsError(f"目标 OM 已存在 {output}.om")
+    # 两个模型都成功后才更新运行目录，避免第二次转换出错时留下半套结果。
+    with tempfile.TemporaryDirectory(dir=target) as work:
+        for name, output, size in models:
+            prefix = Path(work) / output
+            subprocess.run(["atc", f"--model={CASE_ROOT / 'models' / 'onnx' / name}.onnx", "--framework=5",
+                            f"--output={prefix}", f"--soc_version={soc}",
+                            f"--input_shape=input.1:1,3,{size},{size}"], check=True)
+            om = prefix.with_suffix(".om")
+            if not om.is_file() or not om.stat().st_size:
+                raise RuntimeError(f"ATC 未生成 {om.name}")
+        for _, output, _ in models:
+            (Path(work) / f"{output}.om").replace(target / f"{output}.om")
 
 
 if __name__ == "__main__":

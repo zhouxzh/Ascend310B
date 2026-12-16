@@ -4,11 +4,8 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-EXPORT_DIR="${1:-$ROOT_DIR/models/midi_ddsp/stateful_v2_batched/onnx}"
-BUNDLE_DIR="${2:-$ROOT_DIR/models/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin}"
+EXPORT_DIR="${1:-$ROOT_DIR/models/onnx/midi_ddsp/stateful_v2_batched}"
 EXPORT_MANIFEST="$EXPORT_DIR/export_manifest.json"
-SOC_VERSION="${SOC_VERSION:-Ascend310B4}"
-LOG_DIR="${LOG_DIR:-$BUNDLE_DIR/logs}"
 VOICE_BATCH_SIZES="${VOICE_BATCH_SIZES:-}"
 COMPONENT_NAMES="${COMPONENT_NAMES:-}"
 RESUME_CONVERSION="${RESUME_CONVERSION:-0}"
@@ -30,7 +27,13 @@ command -v "$PYTHON_BIN" >/dev/null 2>&1 || {
     exit 2
 }
 
-mkdir -p "$BUNDLE_DIR" "$LOG_DIR"
+target_args=("$ROOT_DIR" --soc-version "${SOC_VERSION:-}" --output "${2:-}")
+if [[ "$DRY_RUN_CONVERSION" == 1 ]]; then target_args+=(--dry-run); fi
+target="$("${PYTHON_BIN:-python}" "$ROOT_DIR/../common/case_assets.py" "${target_args[@]}")"
+read -r tier SOC_VERSION <<< "$target"
+BUNDLE_DIR="${2:-$ROOT_DIR/models/om/$tier/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin-rebuild}"
+LOG_DIR="${LOG_DIR:-$BUNDLE_DIR/logs}"
+if [[ "$DRY_RUN_CONVERSION" != 1 ]]; then mkdir -p "$BUNDLE_DIR" "$LOG_DIR"; fi
 
 mapfile -t COMPONENTS < <(
     "$PYTHON_BIN" - "$EXPORT_MANIFEST" "$VOICE_BATCH_SIZES" "$COMPONENT_NAMES" <<'PY'
@@ -106,6 +109,7 @@ for row in "${COMPONENTS[@]}"; do
     fi
 done
 
+if [[ "$DRY_RUN_CONVERSION" == 1 ]]; then exit 0; fi
 if [[ "$FINALIZE_BUNDLE" != "1" ]]; then
     echo "Stateful MIDI-DDSP origin conversion completed without finalization."
     exit 0

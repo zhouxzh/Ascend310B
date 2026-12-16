@@ -354,7 +354,7 @@ def parse_models(values: Iterable[str]) -> list[str]:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--model-root", type=Path, default=Path("models/piano_ddsp/model-suite-v1.0.1")
+        "--model-root", type=Path, default=Path(__file__).resolve().parent / Path("models/onnx/piano_ddsp/model-suite-v1.0.1")
     )
     parser.add_argument(
         "--bundle-root",
@@ -365,10 +365,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--variant-root",
         type=Path,
-        default=Path("models/piano_ddsp/model-suite-v1.0.1-gru-unrolled"),
+        default=Path(__file__).resolve().parent / Path("models/onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled"),
     )
     parser.add_argument("--models", nargs="+", default=[PRIMARY_MODEL_ID])
-    parser.add_argument("--soc-version", default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"))
     parser.add_argument("--activate", action="store_true")
     return parser.parse_args()
 
@@ -379,16 +379,21 @@ def main() -> None:
         raise RuntimeError("ATC conversion must run on the Ascend 310B board")
     if shutil.which("atc") is None:
         raise RuntimeError("atc is unavailable; source the existing CANN environment first")
+    root = Path(__file__).resolve().parent
+    sys.path.insert(0, str(root.parent))
+    from common.case_assets import native_target
+    tier, args.soc_version = native_target(root, args.soc_version, args.bundle_root)
     model_root = args.model_root.resolve()
     bundle_root = (
         args.bundle_root
-        or Path(
-            "models/piano_ddsp/bundles/"
+        or root / Path(
+            f"models/om/{tier}/piano_ddsp/bundles/"
             + (
                 "model-suite-v1.0.1-fp32-origin"
                 if args.variant == "origin"
                 else "model-suite-v1.0.1-gru-unrolled-fp32-origin"
             )
+            + "-rebuild"
         )
     ).resolve()
     variant_root = args.variant_root.resolve()
@@ -405,6 +410,7 @@ def main() -> None:
         loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
         if (
             loaded.get("release") != RELEASE
+            or loaded.get("soc_version") != args.soc_version
             or loaded.get("precision") != "FP32"
             or loaded.get("precision_mode_v2") != PRECISION_MODE_V2
             or loaded.get("export_variant", "origin") != args.variant

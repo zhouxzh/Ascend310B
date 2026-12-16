@@ -352,25 +352,29 @@ class MidiDdspAclRunner:
                 f"Unexpected OM {kind} {spec.name} byte size: {size}, "
                 f"expected {expected_size}"
             )
+        host = None if is_input else np.empty(spec.shape, dtype=spec.dtype)
         pointer, ret = self.acl.rt.malloc(size, ACL_MEM_MALLOC_HUGE_FIRST)
         _check_ret((pointer, ret), f"acl.rt.malloc {kind}[{index}]")
-        data_buffer = self.acl.create_data_buffer(pointer, size)
-        if data_buffer is None:
-            self.acl.rt.free(pointer)
-            raise RuntimeError(f"acl.create_data_buffer {kind}[{index}] failed")
-        dataset = self.input_dataset if is_input else self.output_dataset
+        data_buffer = None
         try:
+            data_buffer = self.acl.create_data_buffer(pointer, size)
+            if data_buffer is None:
+                raise RuntimeError(f"acl.create_data_buffer {kind}[{index}] failed")
+            dataset = self.input_dataset if is_input else self.output_dataset
             _check_ret(
                 self.acl.mdl.add_dataset_buffer(dataset, data_buffer),
                 f"acl.mdl.add_dataset_buffer {kind}[{index}]",
             )
         except BaseException:
-            self.acl.destroy_data_buffer(data_buffer)
-            self.acl.rt.free(pointer)
+            try:
+                if data_buffer is not None:
+                    self.acl.destroy_data_buffer(data_buffer)
+            finally:
+                self.acl.rt.free(pointer)
             raise
         buffer = {"ptr": pointer, "size": size, "buffer": data_buffer}
         if not is_input:
-            buffer["host"] = np.empty(spec.shape, dtype=spec.dtype)
+            buffer["host"] = host
         return buffer
 
     def infer(self, inputs: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:

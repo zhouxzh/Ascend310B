@@ -94,11 +94,7 @@ TFLite 到静态 ONNX 的一次性转换在开发电脑的个人
 两种精度报告。当前 Hugging Face 上传仍等待本机完成认证；在上传成功并取得不可变 revision
 前，不得将该本地目录写成已发布 release，也不得用分支名代替固定 revision。
 
-脚本默认激活板端统一 Conda 环境 `ascend`，设置 `PYTHONNOUSERSITE=1`，再加载现有 CANN 环境，不安装额外依赖。需要显式测试其他已审核环境时，可用 `CONDA_ENV=<name>` 覆盖；不能把 `base` 当作默认回退。当前 Orange Pi AI Pro 20T 上 `npu-smi info` 报告的芯片为 `310B1`，因此默认使用：
-
-```text
-soc_version=Ascend310B1
-```
+脚本默认激活板端统一 Conda 环境 `ascend`，设置 `PYTHONNOUSERSITE=1`，再加载现有 CANN 环境，不安装额外依赖。需要显式测试其他已审核环境时，可用 `CONDA_ENV=<name>` 覆盖；不能把 `base` 当作默认回退。转换脚本按本板芯片选择目标。8T 对应 `Ascend310B4`，20T 对应 `Ascend310B1`。离线预演时可用 `--dry-run --soc-version Ascend310B1` 查看 20T 命令。
 
 ### 20T 原生 OM 转换超时复查
 
@@ -120,23 +116,24 @@ bash tools/convert_onnx_to_om.sh
 默认输入模型和固定输入形状为：
 
 ```text
-model=models/ddsp_vst/Violin.onnx
+model=models/onnx/ddsp_vst/Violin.onnx
 state:512;f0_scaled:1;pw_scaled:1
 ```
 
-成功或失败后都会保留以下文件：
+转换日志和摘要与输出文件放在同一目录。只有转换成功才会生成新的 OM。
 
 ```text
-models/om/Violin.om                 # ATC 转换成功后生成的 OM
-models/om/Violin.atc.log            # 完整 ATC 标准输出和错误输出
-models/om/Violin.atc.summary.txt    # 返回码、OM 状态和算子兼容性摘要
+models/om/<算力>/experiments/Violin.om                 # ATC 转换成功后生成的 OM
+models/om/<算力>/experiments/Violin.atc.log            # 完整 ATC 标准输出和错误输出
+models/om/<算力>/experiments/Violin.atc.summary.txt    # 返回码、OM 状态和算子兼容性摘要
 ```
 
 直接查看日志和兼容性摘要：
 
 ```bash
-cat models/om/Violin.atc.log
-cat models/om/Violin.atc.summary.txt
+TIER=$(cat models/.active-tier) || exit 1
+cat "models/om/$TIER/experiments/Violin.atc.log"
+cat "models/om/$TIER/experiments/Violin.atc.summary.txt"
 ```
 
 较早一次在 CANN 8.0.0、Ascend310B1 上的默认 FP16 实测结果为：
@@ -159,7 +156,7 @@ ERROR_LINES=none
 
 ## MIDI-DDSP stateful v2 组件
 
-八个组件可独立转换，覆盖表情预测和帧级合成。
+八个组件可独立转换，覆盖表情预测和帧级合成。日常渲染直接使用本板的 OM。重新转换还需要原始导出时的 `export_manifest.json`，仅下载 ONNX 不含这份清单。
 
 | 组件 | 关键输入输出 |
 | :--- | :--- |
@@ -195,8 +192,8 @@ Piano-DDSP 的 NPU 输出维度以 GRU 与学习型冲激响应结构为例。
 
 ```bash
 bash tools/convert_onnx_to_om.sh \
-  --model models/ddsp_vst/Flute.onnx \
-  --output models/om/Flute \
+  --model models/onnx/ddsp_vst/Flute.onnx \
+  --output models/om/20T/experiments/Flute \
   --input-shape 'state:512;f0_scaled:1;pw_scaled:1' \
   --soc-version Ascend310B1
 ```
@@ -204,14 +201,12 @@ bash tools/convert_onnx_to_om.sh \
 当前 DDSP-VST 音色模型具有相同的输入契约，可以逐个执行：
 
 ```bash
-for model in models/ddsp_vst/*.onnx; do
+for model in models/onnx/ddsp_vst/*.onnx; do
   bash tools/convert_onnx_to_om.sh --model "$model"
 done
 ```
 
-目前只对 `Violin.onnx` 完成了板端 ATC 实测。其他音色虽然使用相同图结构，仍应
-分别检查各自生成的 `.atc.summary.txt`，不能仅根据小提琴模型的结果判定全部模型
-已经转换成功。
+上文的双板记录涵盖 11 个混合精度 Control 模型。自行转换时逐个核对 `.atc.summary.txt`，并记录所用精度。
 
 ## FP16 OM 精度验证
 
@@ -225,7 +220,7 @@ Ascend 上 `force_fp16` OM 的输出。测试分为两种模式：
 
 ```bash
 python tools/compare_onnx_om_precision.py reference \
-  --onnx models/ddsp_vst/Violin.onnx \
+  --onnx models/onnx/ddsp_vst/Violin.onnx \
   --output reports/Violin_onnx_reference_1024.npz \
   --steps 1024 --seed 20260721
 ```
@@ -239,8 +234,9 @@ export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
 cd ~/Ascend310B/samples/case3
+TIER=$(cat models/.active-tier) || exit 1
 python tools/compare_onnx_om_precision.py om \
-  --om models/om/Violin.om \
+  --om "models/om/$TIER/experiments/Violin.om" \
   --reference reports/Violin_onnx_reference_1024.npz \
   --report reports/Violin_fp16_precision_1024.json \
   --device 0

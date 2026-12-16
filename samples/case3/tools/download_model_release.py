@@ -23,7 +23,7 @@ LEGACY_PIANO_TAG = "model-suite-v1.0.1"
 DEFAULT_PIANO_MANIFEST_SHA256 = (
     "1a4a2500ae357577a4a6f7378c28d54235f543663b9b69cc3cf5938929c458d7"
 )
-DEFAULT_PIANO_TARGET = Path("models/piano_ddsp/model-suite-v1.0.1")
+DEFAULT_PIANO_TARGET = Path("models/onnx/piano_ddsp/model-suite-v1.0.1")
 DEFAULT_PIANO_FILES = (
     "model-suite.json",
     "README.md",

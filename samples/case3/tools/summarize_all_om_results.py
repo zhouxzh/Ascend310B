@@ -17,8 +17,12 @@ import numpy as np
 
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-DEFAULT_MODELS_DIR = ROOT_DIR / "models" / "ddsp_vst"
-DEFAULT_OM_DIR = ROOT_DIR / "models" / "om" / "ascend8t" / "all_models"
+import sys
+sys.path.insert(0, str(ROOT_DIR.parent))
+from common.case_assets import om_dir
+
+DEFAULT_MODELS_DIR = ROOT_DIR / "models" / "onnx" / "ddsp_vst"
+DEFAULT_OM_DIR = om_dir(ROOT_DIR)
 DEFAULT_REPORT_DIR = ROOT_DIR / "reports" / "ascend8t" / "all_models"
 
 MODES = {

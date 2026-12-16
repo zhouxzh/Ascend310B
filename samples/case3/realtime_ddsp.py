@@ -39,7 +39,7 @@ from scipy.signal.windows import hann
 
 
 ROOT_DIR = Path(__file__).resolve().parent
-DEFAULT_MODEL = ROOT_DIR / "models" / "ddsp_vst" / "Violin.onnx"
+DEFAULT_MODEL = ROOT_DIR / "models" / "onnx" / "ddsp_vst" / "Violin.onnx"
 MODEL_SAMPLE_RATE = 16_000
 MODEL_HOP_SIZE = 320
 MODEL_FRAME_RATE = MODEL_SAMPLE_RATE // MODEL_HOP_SIZE

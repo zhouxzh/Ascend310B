@@ -5,11 +5,11 @@ set -eo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-MODEL="$ROOT_DIR/models/ddsp_vst/Violin.onnx"
+MODEL="$ROOT_DIR/models/onnx/ddsp_vst/Violin.onnx"
 OUTPUT=""
 INPUT_SHAPE="state:512;f0_scaled:1;pw_scaled:1"
 INPUT_FORMAT="ND"
-SOC_VERSION="Ascend310B1"
+SOC_VERSION=""
 LOG_LEVEL="info"
 PRECISION_MODE=""
 PRECISION_MODE_V2=""
@@ -27,13 +27,13 @@ Usage:
 
 Options:
   --model PATH          ONNX model path.
-                        Default: models/ddsp_vst/Violin.onnx
+                        Default: models/onnx/ddsp_vst/Violin.onnx
   --output PATH         OM output prefix or .om path.
-                        Default: models/om/<model-stem>
+                        Default: models/om/<tier>/experiments/<model-stem>
   --input-shape VALUE   ATC input shape specification.
                         Default: state:512;f0_scaled:1;pw_scaled:1
   --input-format VALUE  ATC input format. Default: ND
-  --soc-version VALUE   ATC SoC version. Default: Ascend310B1
+  --soc-version VALUE   ATC SoC version. Default: detect board, specify explicitly for offline dry-run
   --log-level VALUE     ATC log level. Default: info
   --precision-mode VALUE
                         Legacy ATC precision mode, for example allow_mix_precision.
@@ -50,7 +50,7 @@ Options:
 
 Example:
   bash tools/convert_onnx_to_om.sh \
-    --model models/ddsp_vst/Violin.onnx \
+    --model models/onnx/ddsp_vst/Violin.onnx \
     --soc-version Ascend310B1
 EOF
 }
@@ -151,8 +151,12 @@ fi
 MODEL="$(realpath "$MODEL")"
 MODEL_STEM="$(basename "${MODEL%.onnx}")"
 
+target_args=("$ROOT_DIR" --soc-version "${SOC_VERSION:-}" --output "${OUTPUT:-}")
+if [[ "$DRY_RUN" == 1 ]]; then target_args+=(--dry-run); fi
+target="$("${PYTHON_BIN:-python}" "$ROOT_DIR/../common/case_assets.py" "${target_args[@]}")"
+read -r tier SOC_VERSION <<< "$target"
 if [[ -z "$OUTPUT" ]]; then
-    OUTPUT="$ROOT_DIR/models/om/$MODEL_STEM"
+    OUTPUT="$ROOT_DIR/models/om/$tier/experiments/$MODEL_STEM"
 fi
 OUTPUT="${OUTPUT%.om}"
 OUTPUT="$(realpath -m "$OUTPUT")"
@@ -168,7 +172,6 @@ if [[ -z "$SUMMARY_FILE" ]]; then
 fi
 SUMMARY_FILE="$(realpath -m "$SUMMARY_FILE")"
 
-mkdir -p "$(dirname "$OUTPUT")" "$(dirname "$LOG_FILE")" "$(dirname "$SUMMARY_FILE")"
 
 activate_conda_base() {
     local conda_script=""
@@ -207,6 +210,7 @@ source_cann_env() {
 if [[ "$DRY_RUN" -eq 1 ]]; then
     ATC_BIN="${ATC_BIN:-atc}"
 else
+    mkdir -p "$(dirname "$OUTPUT")" "$(dirname "$LOG_FILE")" "$(dirname "$SUMMARY_FILE")"
     activate_conda_base
     source_cann_env
     ATC_BIN="$(command -v atc || true)"

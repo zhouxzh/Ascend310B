@@ -4,8 +4,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-MODELS_DIR="$ROOT_DIR/models/ddsp_vst"
-OM_DIR="$ROOT_DIR/models/om"
+MODELS_DIR="$ROOT_DIR/models/onnx/ddsp_vst"
+OM_DIR="$ROOT_DIR/models/om/8T/experiments/all_models"
 CONVERSION_DIR="$ROOT_DIR/models/conversion_logs/ddsp_vst"
 REPORT_DIR="$ROOT_DIR/reports/ascend8t/all_models"
 STEPS=1024

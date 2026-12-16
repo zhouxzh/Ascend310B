@@ -158,7 +158,7 @@ def write_json_if_unchanged(path: Path, data: dict[str, Any]) -> None:
 
 def activate_bundle(bundle_root: Path, manifest: dict[str, Any]) -> Path:
     if bundle_root.parent.name != "bundles":
-        raise ValueError("Bundle root must be directly under models/piano_ddsp/bundles")
+        raise ValueError("Bundle root must be directly under models/om/<tier>/piano_ddsp/bundles")
     active_path = bundle_root.parent.parent / "active-bundle.json"
     pointer = {
         "schema": "piano-ddsp-active-bundle/v1",
@@ -174,7 +174,7 @@ def activate_bundle(bundle_root: Path, manifest: dict[str, Any]) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-root", type=Path, required=True)
-    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"), default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"), required=True)
     parser.add_argument("--activate", action="store_true")
     args = parser.parse_args()
 

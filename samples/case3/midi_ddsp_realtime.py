@@ -30,6 +30,11 @@ import wave
 
 import numpy as np
 
+CASE_ROOT = Path(__file__).resolve().parent
+if str(CASE_ROOT.parent) not in sys.path:
+    sys.path.insert(0, str(CASE_ROOT.parent))
+from common.case_assets import om_dir
+
 from pyacl_midi_ddsp import (
     EXPRESSION_INPUTS,
     EXPRESSION_OUTPUTS,
@@ -2613,7 +2618,8 @@ def _run_stateful_multivoice(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    root = Path(__file__).resolve().parent
+    root = CASE_ROOT
+    models = om_dir(root)
     parser.add_argument("--midi", type=Path, required=True)
     parser.add_argument(
         "--model-bundle",
@@ -2623,12 +2629,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--expression-om",
         type=Path,
-        default=root / "models/om/midi_ddsp_expression_notes32_mixed_float16.om",
+        default=None,
     )
     parser.add_argument(
         "--synthesis-om",
         type=Path,
-        default=root / "models/om/midi_ddsp_synthesis_params_frames64_mixed_float16.om",
+        default=None,
     )
     parser.add_argument("--instrument-id", type=int, default=0)
     parser.add_argument("--voice-analysis-id")
@@ -2669,7 +2675,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--reverb-ir",
         type=Path,
-        default=root / "models/om/midi_ddsp_reverb_ir.npz",
+        default=models / "midi_ddsp_reverb_ir.npz",
     )
     parser.add_argument("--disable-reverb", action="store_true")
     parser.add_argument("--render-only", action="store_true")
@@ -2692,7 +2698,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-worker-start", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--batch-worker-stop", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--batch-worker-result", type=Path, help=argparse.SUPPRESS)
-    return parser.parse_args()
+    args = parser.parse_args()
+    if not (args.model_bundle or args.expression_om or args.synthesis_om):
+        bundle = models / "midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json"
+        if bundle.is_file():
+            args.model_bundle = bundle
+        elif models.name == "20T":
+            parser.error(f"缺少 20T MIDI-DDSP 模型清单 {bundle}，请检查本板模型下载")
+    args.expression_om = args.expression_om or models / "midi_ddsp_expression_notes32_mixed_float16.om"
+    args.synthesis_om = args.synthesis_om or models / "midi_ddsp_synthesis_params_frames64_mixed_float16.om"
+    return args
 
 
 def main() -> int:

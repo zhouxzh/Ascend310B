@@ -4,8 +4,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-MODELS_DIR="$ROOT_DIR/models/ddsp_vst"
-OM_DIR="$ROOT_DIR/models/om/all_models"
+MODELS_DIR="$ROOT_DIR/models/onnx/ddsp_vst"
+OM_DIR="${PREBUILT_OM_DIR:-$ROOT_DIR/models/om/20T/experiments/all_models}"
 REPORT_DIR="$ROOT_DIR/reports/ascend20t/all_models_runtime"
 STEPS=1024
 SEED=20260721
@@ -19,6 +19,7 @@ FORCE=0
 usage() {
     cat <<'EOF'
 Test prebuilt DDSP-VST FP16 and mixed-precision OM models on Ascend 20T.
+Set PREBUILT_OM_DIR to the historical dual-precision pack with .source.sha256 files.
 
 Usage:
   bash tools/run_ascend20t_prebuilt_models.sh [options]
@@ -143,6 +144,10 @@ activate_environment() {
     set -u
 }
 
+if [[ "$PHASE" != summary && ! -s "$OM_DIR/Violin_force_fp16.source.sha256" ]]; then
+    echo "请用 PREBUILT_OM_DIR 指定历史双精度对照包。20T 发布包只含混合精度音色模型。" >&2
+    exit 1
+fi
 activate_environment
 
 export OMP_NUM_THREADS=1

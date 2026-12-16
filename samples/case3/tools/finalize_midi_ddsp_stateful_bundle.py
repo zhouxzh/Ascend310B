@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--export-manifest", type=Path, required=True)
     parser.add_argument("--bundle-dir", type=Path, required=True)
     parser.add_argument("--conversion-log-dir", type=Path)
-    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"), default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=("Ascend310B4", "Ascend310B1"), required=True)
     parser.add_argument("--recommended", action="store_true")
     parser.add_argument(
         "--voice-batch-sizes",

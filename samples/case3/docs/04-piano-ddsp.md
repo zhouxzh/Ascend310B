@@ -25,22 +25,14 @@ python scripts/download_models.py --check
 v1.0.1 包含 `gru_ir_96_64`、`film_fdn_128_96`、`gru_ir_fullwet_96_64`
 和 `film_ir_fullwet_96_64`。完成板端音质、性能和稳定性比较前，catalog 和 UI 不提供推荐标记。
 
+日常演奏只需下载本板模型。下面的重建步骤另需原始导出包中的 `model-suite.json`、逐模型 JSON 和对应的 ONNX。仅执行 `--onnx` 不能取得全部转换资料。没有这些资料时直接使用下载并校验过的 OM。
+
 ```text
-models/piano_ddsp/
-|-- model-suite-v1.0.1/
-|-- references/model-suite-v1.0.1/
-|   |-- inputs-10000.npz
-|   |-- gru_ir_96_64/
-|   |-- reference-10000.npz
-|   `-- report.json
-|-- model-suite-v1.0.1-gru-unrolled/
-|-- bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/
-|   |-- manifest.json
-|   |-- environment.json
-|   |-- models/
-|   |-- validation/full-10000/
-|   `-- logs/
-`-- active-bundle.json
+models/onnx/piano_ddsp/model-suite-v1.0.1/
+models/onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/
+models/om/<算力>/piano_ddsp/active-bundle.json
+models/om/<算力>/piano_ddsp/bundles/<模型包名>/manifest.json
+reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/
 ```
 
 `prepare_piano_ddsp_models.py` 只能在 aarch64 且已有 ATC 的板端运行。转换固定为
@@ -58,7 +50,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/case3
+cd ~/Ascend310B/samples/case3
 python prepare_piano_ddsp_models.py --variant gru-unrolled --models gru_ir_96_64
 ```
 
@@ -66,10 +58,9 @@ python prepare_piano_ddsp_models.py --variant gru-unrolled --models gru_ir_96_64
 PulseAudio、系统配置或 shell 启动文件。缺少依赖时停止并保留日志。
 
 日常启动使用 `python scripts/run_webui.py`。入口在板端检测不到 `acl` 时，会通过现有
-CANN `set_env.sh` 和 Conda `base` 重新执行自身；FastAPI 启动的 Piano worker 会继承
+CANN `set_env.sh` 和 Conda `ascend` 重新执行自身；FastAPI 启动的 Piano worker 会继承
 同一组 `PYTHONPATH`、`LD_LIBRARY_PATH` 和 `ASCEND_*` 变量。运行时只从
-`active-bundle.json` 指向的完整、已验证 bundle 读取 OM，当前指针对应
-`model-suite-v1.0.1-gru-unrolled-fp32-origin`。
+`active-bundle.json` 指向的完整、已验证 bundle 读取 OM，重建目录以 `-rebuild` 结尾，验证前不切换指针。
 
 ## ONNX 张量合同
 
@@ -152,17 +143,18 @@ DMA IRQ 错误；10 秒流在 36864 帧处主动停止也返回 `stopped` 并释
 本地参考必须从固定提交的干净 worktree 生成。`reference-10000.npz` 保存 10,000 帧输入、
 控制和逐帧状态；音频比较注入相同白噪声，避免不同 RNG 算法造成假偏差。
 
-板端运行：
+核查重建包前，确认当前算力与本板一致，并准备好上述参考文件。最后一条命令通过后会切换正在使用的模型包。
 
 ```bash
+TIER=$(cat models/.active-tier) || exit 1
 python tools/validate_piano_ddsp_om.py \
-  --bundle models/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/manifest.json \
-  --reference models/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
+  --bundle "models/om/$TIER/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-rebuild/manifest.json" \
+  --reference reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
   --report reports/piano-ddsp/gru-ir-96-64-smoke.json --frames 100
 
 python tools/validate_piano_ddsp_om.py \
-  --bundle models/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/manifest.json \
-  --reference models/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
+  --bundle "models/om/$TIER/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-rebuild/manifest.json" \
+  --reference reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
   --report reports/piano-ddsp/gru-ir-96-64-10000.json --frames 10000 --activate
 ```
 

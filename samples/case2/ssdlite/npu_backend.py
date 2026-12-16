@@ -35,27 +35,38 @@ class NpuBackend(DetectionBackend):
 		self.output_buffers = []
 		self.output_shapes = []
 
-		self._init_acl()
-		self._load_model()
-		self._prepare_io_buffers()
+		self._owns_acl = False
+		self._device_set = False
+		try:
+			self._init_acl()
+			self._load_model()
+			self._prepare_io_buffers()
+		except BaseException:
+			self.release()
+			raise
 
 	def _init_acl(self) -> None:
 		ret = acl.init()
 		if ret not in (0, 100002):
 			raise RuntimeError(f"acl.init failed, ret={ret}")
 
+		self._owns_acl = ret == 0
 		ret = acl.rt.set_device(self.device_id)
 		_check_ret(ret, "acl.rt.set_device")
 
-		self.context, ret = acl.rt.create_context(self.device_id)
-		_check_ret((self.context, ret), "acl.rt.create_context")
+		self._device_set = True
+		context, ret = acl.rt.create_context(self.device_id)
+		_check_ret(ret, "acl.rt.create_context")
+		self.context = context
 
-		self.stream, ret = acl.rt.create_stream()
-		_check_ret((self.stream, ret), "acl.rt.create_stream")
+		stream, ret = acl.rt.create_stream()
+		_check_ret(ret, "acl.rt.create_stream")
+		self.stream = stream
 
 	def _load_model(self) -> None:
-		self.model_id, ret = acl.mdl.load_from_file(str(self.model_path))
-		_check_ret((self.model_id, ret), "acl.mdl.load_from_file")
+		model_id, ret = acl.mdl.load_from_file(str(self.model_path))
+		_check_ret(ret, "acl.mdl.load_from_file")
+		self.model_id = model_id
 
 		self.model_desc = acl.mdl.create_desc()
 		ret = acl.mdl.get_desc(self.model_desc, self.model_id)
@@ -79,45 +90,39 @@ class NpuBackend(DetectionBackend):
 	def _prepare_io_buffers(self) -> None:
 		self.input_dataset = acl.mdl.create_dataset()
 		self.output_dataset = acl.mdl.create_dataset()
+		if self.input_dataset is None or self.output_dataset is None:
+			raise RuntimeError("acl.mdl.create_dataset failed")
 
 		input_num = acl.mdl.get_num_inputs(self.model_desc)
 		output_num = acl.mdl.get_num_outputs(self.model_desc)
 
+		if input_num != 1 or not output_num:
+			raise ValueError("SSD requires one input and at least one output")
 		for index in range(input_num):
 			input_size = acl.mdl.get_input_size_by_index(self.model_desc, index)
 			input_ptr, ret = acl.rt.malloc(input_size, ACL_MEM_MALLOC_HUGE_FIRST)
 			_check_ret((input_ptr, ret), f"acl.rt.malloc input[{index}]")
 
+			item = {"ptr": input_ptr, "size": input_size, "buffer": None}
+			self.input_buffers.append(item)
 			input_buffer = acl.create_data_buffer(input_ptr, input_size)
 			if input_buffer is None:
 				raise RuntimeError(f"acl.create_data_buffer input[{index}] failed")
-
-			result = acl.mdl.add_dataset_buffer(self.input_dataset, input_buffer)
-			_check_ret(result, f"acl.mdl.add_dataset_buffer input[{index}]")
-
-			self.input_buffers.append({
-				"ptr": input_ptr,
-				"size": input_size,
-				"buffer": input_buffer,
-			})
+			item["buffer"] = input_buffer
+			_check_ret(acl.mdl.add_dataset_buffer(self.input_dataset, input_buffer), f"add input buffer[{index}]")
 
 		for index in range(output_num):
 			output_size = acl.mdl.get_output_size_by_index(self.model_desc, index)
 			output_ptr, ret = acl.rt.malloc(output_size, ACL_MEM_MALLOC_HUGE_FIRST)
 			_check_ret((output_ptr, ret), f"acl.rt.malloc output[{index}]")
 
+			item = {"ptr": output_ptr, "size": output_size, "buffer": None}
+			self.output_buffers.append(item)
 			output_buffer = acl.create_data_buffer(output_ptr, output_size)
 			if output_buffer is None:
 				raise RuntimeError(f"acl.create_data_buffer output[{index}] failed")
-
-			result = acl.mdl.add_dataset_buffer(self.output_dataset, output_buffer)
-			_check_ret(result, f"acl.mdl.add_dataset_buffer output[{index}]")
-
-			self.output_buffers.append({
-				"ptr": output_ptr,
-				"size": output_size,
-				"buffer": output_buffer,
-			})
+			item["buffer"] = output_buffer
+			_check_ret(acl.mdl.add_dataset_buffer(self.output_dataset, output_buffer), f"add output buffer[{index}]")
 			self.output_shapes.append(self._get_output_shape(index))
 
 	def _run_model(self, input_tensor: np.ndarray) -> list[np.ndarray]:
@@ -127,9 +132,10 @@ class NpuBackend(DetectionBackend):
 		input_array = np.ascontiguousarray(input_tensor.astype(np.float32))
 		input_bytes = input_array.tobytes()
 		first_input = self.input_buffers[0]
-		if len(input_bytes) > first_input["size"]:
-			raise ValueError(f"Input bytes {len(input_bytes)} exceed model input size {first_input['size']}")
+		if len(input_bytes) != first_input["size"]:
+			raise ValueError(f"Input bytes {len(input_bytes)} do not match model input size {first_input['size']}")
 
+		_check_ret(acl.rt.set_context(self.context), "acl.rt.set_context")
 		host_in_ptr = acl.util.bytes_to_ptr(input_bytes)
 		ret = acl.rt.memcpy(
 			first_input["ptr"],
@@ -145,6 +151,8 @@ class NpuBackend(DetectionBackend):
 
 		outputs = []
 		for index, output in enumerate(self.output_buffers):
+			if output["size"] % 4:
+				raise ValueError("SSD output is not float32 aligned")
 			float_count = output["size"] // np.dtype(np.float32).itemsize
 			host_out = np.zeros(float_count, dtype=np.float32)
 			host_out_ptr = host_out.ctypes.data
@@ -158,6 +166,8 @@ class NpuBackend(DetectionBackend):
 			)
 			_check_ret(ret, f"acl.rt.memcpy device_to_host output[{index}]")
 
+			if not np.isfinite(host_out).all():
+				raise RuntimeError(f"Non-finite SSD output[{index}]")
 			tensor = host_out
 			shape = self.output_shapes[index]
 			if shape is not None and int(np.prod(shape)) == tensor.size:
@@ -174,14 +184,16 @@ class NpuBackend(DetectionBackend):
 	def release(self) -> None:
 		if self.input_dataset is not None:
 			for buffer in self.input_buffers:
-				acl.destroy_data_buffer(buffer["buffer"])
+				if buffer["buffer"] is not None:
+					acl.destroy_data_buffer(buffer["buffer"])
 				acl.rt.free(buffer["ptr"])
 			acl.mdl.destroy_dataset(self.input_dataset)
 			self.input_dataset = None
 
 		if self.output_dataset is not None:
 			for buffer in self.output_buffers:
-				acl.destroy_data_buffer(buffer["buffer"])
+				if buffer["buffer"] is not None:
+					acl.destroy_data_buffer(buffer["buffer"])
 				acl.rt.free(buffer["ptr"])
 			acl.mdl.destroy_dataset(self.output_dataset)
 			self.output_dataset = None
@@ -202,5 +214,8 @@ class NpuBackend(DetectionBackend):
 			acl.rt.destroy_context(self.context)
 			self.context = None
 
-		acl.rt.reset_device(self.device_id)
-		acl.finalize()
+		if self._owns_acl:
+			self._owns_acl = False
+			if self._device_set:
+				acl.rt.reset_device(self.device_id)
+			acl.finalize()

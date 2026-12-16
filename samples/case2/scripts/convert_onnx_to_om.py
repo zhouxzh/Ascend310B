@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Optional
 
@@ -155,29 +156,36 @@ def convert_one(onnx_path: Path, output_dir: Path, args: argparse.Namespace) -> 
 		return True
 
 	output_base = output_dir / onnx_path.stem
-	om_path = output_base.with_suffix(".om")
+	om_path = output_dir / (onnx_path.stem + ".om")
 	if om_path.exists() and not args.force:
+		if not om_path.is_file() or not om_path.stat().st_size:
+			print(f"Empty or invalid OM: {om_path}")
+			return False
 		print(f"Skip existing OM: {om_path} (use --force to regenerate)")
 		return True
 
-	output_dir.mkdir(parents=True, exist_ok=True)
 	try:
 		command = build_atc_command(args.atc, onnx_path, output_base, args)
 	except ValueError as exc:
 		print(exc)
 		return False
-	print(shlex.join(command))
+	if any(arg.split("=", 1)[0] in {"--output", "--soc_version", "--model"} for arg in args.extra_arg):
+		print("Use the dedicated output, model and SoC arguments")
+		return False
 	if args.dry_run:
+		print(shlex.join(command))
 		return True
 
-	result = subprocess.run(command, check=False)
-	if result.returncode != 0:
-		print(f"ATC failed for {onnx_path.name}, returncode={result.returncode}")
-		return False
-
-	if not om_path.exists():
-		print(f"ATC finished but OM file was not found: {om_path}")
-		return False
+	output_dir.mkdir(parents=True, exist_ok=True)
+	with tempfile.TemporaryDirectory(dir=output_dir) as work:
+		staged = Path(work) / om_path.name
+		command = build_atc_command(args.atc, onnx_path, staged.with_suffix(""), args)
+		print(shlex.join(command))
+		result = subprocess.run(command, check=False)
+		if result.returncode or not staged.is_file() or not staged.stat().st_size:
+			print(f"ATC failed or produced no OM for {onnx_path.name}, returncode={result.returncode}")
+			return False
+		staged.replace(om_path)
 
 	print(f"Generated: {om_path}")
 	return True
@@ -185,12 +193,16 @@ def convert_one(onnx_path: Path, output_dir: Path, args: argparse.Namespace) -> 
 
 def main() -> int:
 	args = parse_args()
-	if not args.soc_version:
-		sys.path.insert(0, str(CASE_DIR.parent))
-		from common.case_assets import detect_tier
-		args.soc_version = {"8T": "Ascend310B4", "20T": "Ascend310B1"}[detect_tier()]
+	sys.path.insert(0, str(CASE_DIR.parent))
+	from common.case_assets import native_target
+	output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else None
+	try:
+		tier, args.soc_version = native_target(CASE_DIR, args.soc_version, output_dir, dry_run=args.dry_run)
+	except (ValueError, OSError, subprocess.SubprocessError) as exc:
+		print(exc)
+		return 1
 	model_dir = Path(args.model_dir).expanduser().resolve()
-	output_dir = Path(args.output_dir).expanduser().resolve() if args.output_dir else CASE_DIR / "models" / "om" / {"Ascend310B1": "20T", "Ascend310B4": "8T"}[args.soc_version]
+	output_dir = output_dir or CASE_DIR / "models" / "om" / tier
 	models = resolve_model_files(args.models, model_dir)
 
 	if not models:

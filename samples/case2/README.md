@@ -61,8 +61,8 @@ case2/
 │   ├── download_models.py
 │   └── convert_onnx_to_om.py
 ├── models/
-│   ├── *.onnx
-│   └── *.om
+│   ├── onnx/
+│   └── om/                 # 8T/ 和 20T/
 ├── ssdlite/
 │   ├── backend_base.py
 │   ├── cpu_backend.py
@@ -76,7 +76,7 @@ case2/
 │   ├── postprocessing.py
 │   └── preprocessing.py
 ├── README.md
-└── requirementstxt
+└── requirements.txt
 ```
 
 
@@ -130,7 +130,7 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 ### 安装依赖
 
-仓库根目录下的依赖文件名当前是 `requirements.txt`。
+在 `~/Ascend310B/samples/case2` 使用本案例的 `requirements.txt`。
 
 可直接执行：
 
@@ -167,10 +167,10 @@ python scripts/download_models.py --check
 
 ```bash
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
+python scripts/convert_onnx_to_om.py
 ```
 
-如果板端 SoC 版本不是 `Ascend310B4`，请按实际环境修改 `--soc-version`，例如 `Ascend310B1`。转换脚本默认读取 `models/*.onnx`，并把同名 `.om` 文件写回 `models/`。
+转换脚本从 `models/onnx/` 读取模型，检测本板芯片后将同名 OM 写入 `models/om/8T/` 或 `models/om/20T/`。默认跳过已有的非空文件。要预览 20T 的命令，可指定 `--dry-run --soc-version Ascend310B1`。
 脚本会根据文件名自动为 `ssd320_*` 使用 `input:1,3,320,320`，为 `ssd300_*` 使用 `input:1,3,300,300`；如果 ONNX 输入名不是 `input`，可以通过 `--input-name` 或 `--input-shape` 显式指定。
 
 仓库中历史模型文件可能包含：

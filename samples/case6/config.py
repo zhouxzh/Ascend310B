@@ -27,7 +27,16 @@ NUM_SCENES = len(SCENE_CLASSES)
 # ResNet18 scene classifier
 IMAGE_SIZE = 224
 ONNX_MODEL_PATH = os.path.join(MODEL_DIR, "onnx", "resnet18_scene.onnx")
-OM_MODEL_PATH = os.path.join(om_dir(BASE_DIR), "resnet18_scene.om")
+EXPERIMENT_DIR = Path(MODEL_DIR) / "experiments" / "scene"
+USE_EXPERIMENT = os.environ.get("CASE6_MODEL", "release") == "experiment"
+if os.environ.get("CASE6_MODEL", "release") not in ("experiment", "release"):
+    raise ValueError("CASE6_MODEL 只能为 release 或 experiment")
+_selected = om_dir(BASE_DIR)
+if USE_EXPERIMENT:
+    if _selected.name not in ("8T", "20T"):
+        raise ValueError("请用 ASCEND_MODEL_TIER 指定实验模型算力 8T 或 20T")
+    _selected = EXPERIMENT_DIR / "om" / _selected.name
+OM_MODEL_PATH = str(_selected / "resnet18_scene.om")
 PTH_MODEL_PATH = os.path.join(MODEL_DIR, "checkpoints", "resnet18_scene.pth")
 
 # ImageNet normalization

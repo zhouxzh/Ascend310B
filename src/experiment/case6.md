@@ -149,7 +149,7 @@ test -s models/checkpoints/resnet18_scene.pth &&
 python prepare_models.py --force --soc-version Ascend310B1
 ```
 
-当前脚本的 `--force` 只重建 ONNX 和 OM，保留已有 PTH。旧版脚本会在此选项下重写 PTH，请先核对脚本版本。重启后用验证集检查分类质量，并记录验证所用模型、后端和输入。
+当前脚本的 `--force` 将 ONNX 和 OM 写到 `models/experiments/scene/`，保留已有 PTH 和下载的发布模型。转换成功后，停止原服务，在 20T 上运行 `ASCEND_MODEL_TIER=20T CASE6_MODEL=experiment python app.py`，8T 将 `20T` 换成 `8T`。在系统信息中核对 OM 路径和 NPU 后端，再用独立验证集检查分类质量。直接运行 `python app.py` 恢复默认模型。
 
 ## 扩展：R550 底盘怎样获得车身位置 {#case6-r550}
 

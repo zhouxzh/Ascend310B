@@ -13,6 +13,7 @@ from threading import Lock
 import numpy as np
 
 from config import (
+    USE_EXPERIMENT,
     IMAGE_SIZE,
     IMAGENET_MEAN,
     IMAGENET_STD,
@@ -204,11 +205,11 @@ class SceneClassifier:
                 self._acl_resource = AscendResource(NPU_DEVICE_ID)
                 self._om_model = AscendModel(self._acl_resource, OM_MODEL_PATH)
                 self.use_npu = True
+                self.random_head = not USE_EXPERIMENT
                 print("[SceneClassifier] Backend: NPU (Ascend 310B)")
                 return
             except Exception as exc:
-                print(f"[SceneClassifier] NPU init failed ({exc}), "
-                      f"falling back to CPU")
+                print(f"[SceneClassifier] NPU init failed ({exc})")
                 if self._acl_resource:
                     try:
                         self._acl_resource.release()
@@ -216,6 +217,10 @@ class SceneClassifier:
                         pass
                     self._acl_resource = None
 
+                if USE_EXPERIMENT:
+                    raise
+        if USE_EXPERIMENT:
+            raise FileNotFoundError(OM_MODEL_PATH)
         self._init_cpu_backend()
         print("[SceneClassifier] Backend: CPU (PyTorch ResNet18)")
 

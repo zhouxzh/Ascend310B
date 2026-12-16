@@ -265,7 +265,9 @@ test -s models/checkpoints/resnet18_scene.pth &&
 python prepare_models.py --force --soc-version Ascend310B1
 ```
 
-训练类别顺序须与程序一致。重启后用独立验证集检查分类质量。
+训练类别顺序须与程序一致。转换成功后停止原服务，加载实验模型并用独立验证集检查分类质量。
+
+`ASCEND_MODEL_TIER=20T CASE6_MODEL=experiment python app.py`
 
 <div class="source"><a href="../experiment/case6.html#src-experiment-case6-h27">教材中的训练权重重建</a></div>
 

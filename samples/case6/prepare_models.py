@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 from config import (
+    EXPERIMENT_DIR,
     IMAGE_SIZE,
     NUM_SCENES,
     ONNX_MODEL_PATH,
@@ -150,7 +151,7 @@ def main():
     parser.add_argument("--onnx-only", action="store_true",
                         help="Export ONNX only, skip ATC conversion")
     parser.add_argument("--force", action="store_true",
-                        help="Rebuild ONNX/OM without replacing PTH")
+                        help="Rebuild under models/experiments/scene, keeping the release files")
     parser.add_argument("--soc-version",
                         choices=("Ascend310B4", "Ascend310B1", "Ascend910"),
                         help="Explicit ATC target for the confirmed board")
@@ -158,38 +159,45 @@ def main():
 
     if args.force and not os.path.isfile(PTH_MODEL_PATH):
         parser.error(f"--force 需要已有权重 {PTH_MODEL_PATH}，拒绝用随机权重覆盖模型")
+    if not args.force and os.path.isfile(PTH_MODEL_PATH) and not os.path.exists(ONNX_MODEL_PATH):
+        parser.error("检测到本地权重。请用 --force 导出到实验目录，或先下载发布版 ONNX")
     if not args.onnx_only:
         detected = get_soc_version()
         if not detected or (args.soc_version and args.soc_version != detected):
             parser.error(f"请核对本板芯片 {detected} 和 --soc-version {args.soc_version}")
         args.soc_version = detected
-    for path in (PTH_MODEL_PATH, ONNX_MODEL_PATH):
+    onnx_path = str(EXPERIMENT_DIR / "onnx" / "resnet18_scene.onnx") if args.force else ONNX_MODEL_PATH
+    output_root = EXPERIMENT_DIR if args.force else MODEL_DIR
+    for path in (PTH_MODEL_PATH, onnx_path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
     soc = args.soc_version
     tier = {"Ascend310B4": "8T", "Ascend310B1": "20T"}.get(soc, soc)
-    om_path = os.path.join(MODEL_DIR, "om", tier, "resnet18_scene.om") if tier else OM_MODEL_PATH
+    om_path = os.path.join(output_root, "om", tier, "resnet18_scene.om") if tier else OM_MODEL_PATH
 
     print("=" * 50)
     print("Case 6 — Model Preparation")
     print("=" * 50)
     print(f"  PTH  : {'✓' if os.path.exists(PTH_MODEL_PATH) else '✗'} "
           f"{PTH_MODEL_PATH}")
-    print(f"  ONNX : {'✓' if os.path.exists(ONNX_MODEL_PATH) else '✗'} "
-          f"{ONNX_MODEL_PATH}")
+    print(f"  ONNX : {'✓' if os.path.exists(onnx_path) else '✗'} "
+          f"{onnx_path}")
     print(f"  OM   : {'✓' if os.path.exists(om_path) else '✗'} "
           f"{om_path}")
     print("-" * 50)
 
     # --- .pth baseline ---
-    if not os.path.exists(PTH_MODEL_PATH) and not os.path.exists(ONNX_MODEL_PATH):
+    if not os.path.exists(PTH_MODEL_PATH) and not os.path.exists(onnx_path):
         save_pretrained_resnet18(PTH_MODEL_PATH)
 
     # --- ONNX export ---
-    if os.path.exists(ONNX_MODEL_PATH) and not args.force:
-        print("[SKIP] ONNX already exists (use --force to overwrite)")
+    if os.path.exists(onnx_path) and not args.force:
+        print("[SKIP] ONNX already exists (--force builds a separate experiment)")
     else:
         try:
-            export_onnx(ONNX_MODEL_PATH)
+            with tempfile.TemporaryDirectory(dir=os.path.dirname(onnx_path)) as folder:
+                staged = Path(folder) / Path(onnx_path).name
+                export_onnx(str(staged))
+                staged.replace(onnx_path)
         except ImportError as e:
             print(f"[ERROR] Missing dependency: {e}")
             print("  Install: pip install onnx")
@@ -198,23 +206,28 @@ def main():
     # --- ATC conversion ---
     if args.onnx_only:
         print("[SKIP] ATC conversion (--onnx-only)")
+        if args.force:
+            print("在目标板放好同一份 PTH 后运行 python prepare_models.py --force")
+            return
         print("\nDone. To convert on the Ascend device, run:")
         print("  python3 prepare_models.py")
         return
 
     if os.path.exists(om_path) and not args.force:
-        print("[SKIP] OM already exists (use --force to overwrite)")
+        print("[SKIP] OM already exists (--force builds a separate experiment)")
     else:
         if soc is None:
             parser.exit(1, "Unable to identify the SoC. Confirm the board and pass --soc-version.\n")
         try:
             os.makedirs(os.path.dirname(om_path), exist_ok=True)
-            convert_om(ONNX_MODEL_PATH, om_path, soc)
+            convert_om(onnx_path, om_path, soc)
         except FileNotFoundError:
             parser.exit(1, "ATC was not found. Load CANN or use --onnx-only.\n")
         except (RuntimeError, subprocess.CalledProcessError) as exc:
             parser.exit(1, f"ATC conversion failed: {exc}\n")
 
+    if args.force:
+        print(f"ASCEND_MODEL_TIER={tier} CASE6_MODEL=experiment python app.py")
     print("\nDone.")
 
 

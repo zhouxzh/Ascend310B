@@ -43,7 +43,7 @@ python3 prepare_models.py --force --soc-version Ascend310B1
 - 加载 ONNX 后执行 `onnx.checker.check_model`；
 - 非 `--onnx-only` 时调用 `atc --framework=5`；
 - 未找到 ATC 或转换失败时返回非零退出码。只需要 ONNX 时显式传入 `--onnx-only`；
-- `--force` 要求已有 PTH，重新导出 ONNX 并转换 OM，已有 PTH 会保留并用于导出。
+- `--force` 要求已有 PTH，重新导出 ONNX 并转换 OM，输出保存在 `models/experiments/scene/`，保留已有 PTH 和发布模型。转换成功后用 `ASCEND_MODEL_TIER=20T CASE6_MODEL=experiment python app.py` 启动，8T 对应修改算力。实验模式缺少 OM 或初始化失败时会报错。
 
 ### 重要限制
 

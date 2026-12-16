@@ -121,6 +121,16 @@ class LaneDetector:
 
         overlay = image_bgr.copy()
 
+        # Draw filled lane area between detected lanes
+        if left is not None and right is not None:
+            pts = np.array([
+                [left[0], left[1]],
+                [left[2], left[3]],
+                [right[2], right[3]],
+                [right[0], right[1]],
+            ], dtype=np.int32)
+            cv2.fillPoly(overlay, [pts], (0, 255, 0))
+
         if left is not None:
             cv2.line(overlay, (left[0], left[1]), (left[2], left[3]),
                      LANE_COLOR, 8)
@@ -131,16 +141,6 @@ class LaneDetector:
         # Blend overlay with original
         output = cv2.addWeighted(image_bgr, 1 - LANE_OVERLAY_ALPHA,
                                  overlay, LANE_OVERLAY_ALPHA, 0)
-
-        # Draw filled lane area between detected lanes
-        if left is not None and right is not None:
-            pts = np.array([
-                [left[0], left[1]],
-                [left[2], left[3]],
-                [right[2], right[3]],
-                [right[0], right[1]],
-            ], dtype=np.int32)
-            cv2.fillPoly(output, [pts], (0, 255, 0))
 
         return output
 

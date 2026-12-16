@@ -8,7 +8,9 @@ Two tabs:
 """
 
 import argparse
+import hashlib
 import os
+from pathlib import Path
 import time
 
 import cv2
@@ -171,6 +173,19 @@ def get_system_info():
 # Build UI
 # ---------------------------------------------------------------------------
 
+def teaching_examples():
+    # 只展示课程练习包中的合成图，避免自动公开开发板上的私人照片。
+    example = Path(__file__).resolve().parent / "datasets" / "case6-lane-demo-input.png"
+    expected = "358741aa68b1a3785a6af3309d480588a20060d2dcdfb7689cc62e9270345e3d"
+    try:
+        if example.is_file() and not example.is_symlink():
+            if hashlib.sha256(example.read_bytes()).hexdigest() == expected:
+                return [str(example)]
+    except OSError:
+        pass
+    return []
+
+
 def build_ui():
     import gradio as gr
     theme = gr.themes.Soft()
@@ -191,11 +206,9 @@ def build_ui():
                             label="输入道路图像",
                             height=360,
                         )
-                        examples = gr.Examples(
-                            examples=[],
-                            inputs=input_image,
-                            label="示例图片 (放入 photos/ 目录后自动显示)",
-                        )
+                        examples = teaching_examples()
+                        if examples:
+                            gr.Examples(examples=examples, inputs=input_image, label="合成道路示例")
                         perceive_btn = gr.Button(
                             "开始感知", variant="primary"
                         )

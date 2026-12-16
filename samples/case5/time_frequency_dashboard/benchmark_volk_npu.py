@@ -25,6 +25,7 @@ from typing import Any, Callable, Sequence
 import numpy as np
 import onnxruntime as ort
 
+from .model.paths import volk_dirs
 from .model.volk_kernel_reference import (
     DEFAULT_BATCH_SIZES,
     DEFAULT_VECTOR_LENGTH,
@@ -50,7 +51,7 @@ def parse_csv_ints(value: str) -> tuple[int, ...]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--models-dir", type=Path, default=Path("models/generated/volk"))
+    parser.add_argument("--models-dir", type=Path, help="Use an explicit directory containing both ONNX and OM")
     parser.add_argument("--kernels", default=",".join(VOLK_KERNELS))
     parser.add_argument(
         "--batch-sizes", type=parse_csv_ints, default=DEFAULT_BATCH_SIZES
@@ -331,7 +332,7 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_model_provenance(om_path: Path) -> dict[str, Any]:
+def load_model_provenance(om_path: Path, onnx_path: Path | None = None) -> dict[str, Any]:
     """Attach the conversion record emitted beside each board-generated OM."""
     metadata_path = om_path.with_suffix(".om.json")
     if not metadata_path.is_file():
@@ -346,6 +347,9 @@ def load_model_provenance(om_path: Path) -> dict[str, Any]:
         raw = json.loads(metadata_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError(f"cannot read VOLK OM provenance {metadata_path}: {exc}") from exc
+    if onnx_path is not None and raw.get("onnx_sha256"):
+        if sha256_file(onnx_path) != raw["onnx_sha256"]:
+            raise RuntimeError(f"VOLK ONNX SHA256 mismatch for {onnx_path}")
     recorded_om_sha = str(raw.get("om_sha256", ""))
     observed_om_sha = sha256_file(om_path)
     if recorded_om_sha and recorded_om_sha != observed_om_sha:
@@ -418,6 +422,7 @@ def verdict(best_cpu_p50: float, npu: dict[str, Any], batch_duration_ms: float) 
 
 def main() -> int:
     args = parse_args()
+    onnx_dir, om_dir = volk_dirs(args.models_dir)
     kernels = tuple(item.strip() for item in args.kernels.split(",") if item.strip())
     unknown = set(kernels) - set(VOLK_KERNELS)
     if unknown:
@@ -497,8 +502,8 @@ def main() -> int:
                 expected = volk_kernel_numpy(kernel, source)
                 expected_shape = output_shape(kernel, batch_size, args.vector_length)
                 stem = f"volk_{kernel}_b{batch_size}_n{args.vector_length}"
-                onnx_path = args.models_dir / f"{stem}.onnx"
-                om_path = args.models_dir / f"{stem}.om"
+                onnx_path = onnx_dir / f"{stem}.onnx"
+                om_path = om_dir / f"{stem}.om"
                 if not onnx_path.is_file() or not om_path.is_file():
                     raise FileNotFoundError(
                         f"missing prepared model for {kernel}/batch={batch_size}: "
@@ -513,7 +518,7 @@ def main() -> int:
                     "input_sha256": sha256_bytes(source),
                     "batch_duration_ms": 1_000.0 * batch_size * args.vector_length / args.sample_rate,
                     "volk": {},
-                    "model_provenance": load_model_provenance(om_path),
+                    "model_provenance": load_model_provenance(om_path, onnx_path),
                 }
                 for implementation in ("generic", "neon", "dispatcher"):
                     summary, output = run_volk_harness(

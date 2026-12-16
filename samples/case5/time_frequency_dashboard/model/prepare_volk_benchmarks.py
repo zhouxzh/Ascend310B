@@ -9,8 +9,10 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from .cann_metadata import cann_version
+from .paths import SOC, conversion_target, volk_dirs
 from .safe_json import write_new_json
 from .volk_kernel_reference import DEFAULT_BATCH_SIZES, DEFAULT_VECTOR_LENGTH, VOLK_KERNELS
 
@@ -38,13 +40,13 @@ def parse_csv_ints(value: str) -> tuple[int, ...]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("models/generated/volk"))
+    parser.add_argument("--output-dir", type=Path, help="Store both ONNX and OM in a separate experiment directory")
     parser.add_argument("--kernels", default=",".join(VOLK_KERNELS))
     parser.add_argument(
         "--batch-sizes", type=parse_csv_ints, default=DEFAULT_BATCH_SIZES
     )
     parser.add_argument("--vector-length", type=int, default=DEFAULT_VECTOR_LENGTH)
-    parser.add_argument("--soc-version", default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=tuple(SOC.values()))
     parser.add_argument(
         "--precision-mode",
         choices=("force_fp16", "allow_mix_precision", "allow_fp32_to_fp16"),
@@ -63,8 +65,14 @@ def main() -> int:
         raise ValueError(f"unknown kernels: {sorted(unknown)}")
     if args.vector_length <= 0:
         raise ValueError("--vector-length must be positive")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    manifest = args.output_dir / "manifest.json"
+    target = None
+    if not args.skip_atc:
+        args.soc_version, target = conversion_target(args.soc_version, args.output_dir)
+    onnx_dir, om_dir = volk_dirs(args.output_dir, target=target)
+    output_dir = onnx_dir if args.skip_atc else om_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
+    onnx_dir.mkdir(parents=True, exist_ok=True)
+    manifest = output_dir / "manifest.json"
     if manifest.exists():
         raise FileExistsError(f"refusing to overwrite existing VOLK manifest: {manifest}")
     atc = None if args.skip_atc else shutil.which("atc")
@@ -75,30 +83,38 @@ def main() -> int:
     for kernel in kernels:
         for batch_size in args.batch_sizes:
             stem = f"volk_{kernel}_b{batch_size}_n{args.vector_length}"
-            onnx_path = args.output_dir / f"{stem}.onnx"
-            om_path = args.output_dir / f"{stem}.om"
+            onnx_path = onnx_dir / f"{stem}.onnx"
+            om_path = output_dir / f"{stem}.om"
             evidence_path = om_path.with_suffix(".om.json")
-            if onnx_path.exists() or om_path.exists() or evidence_path.exists():
+            if om_path.exists() or evidence_path.exists() or (onnx_path.exists() and args.output_dir is not None):
                 raise FileExistsError(
                     "refusing to overwrite existing VOLK model/evidence artifact: "
                     f"{onnx_path}, {om_path}, or {evidence_path}"
                 )
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "time_frequency_dashboard.model.export_volk_kernels",
-                    "--kernel",
-                    kernel,
-                    "--batch-size",
-                    str(batch_size),
-                    "--vector-length",
-                    str(args.vector_length),
-                    "--output",
-                    str(onnx_path),
-                ],
-                check=True,
-            )
+            # 共享目录已有 ONNX 时重新生成到临时目录，只有摘要一致才可复用。
+            with tempfile.TemporaryDirectory(dir=onnx_dir) as scratch:
+                generated = Path(scratch) / onnx_path.name
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "time_frequency_dashboard.model.export_volk_kernels",
+                        "--kernel",
+                        kernel,
+                        "--batch-size",
+                        str(batch_size),
+                        "--vector-length",
+                        str(args.vector_length),
+                        "--output",
+                        str(generated),
+                    ],
+                    check=True,
+                )
+                if onnx_path.exists():
+                    if sha256(generated) != sha256(onnx_path):
+                        raise FileExistsError(f"existing ONNX differs: {onnx_path}")
+                else:
+                    generated.rename(onnx_path)
             record: dict[str, object] = {
                 "kernel": kernel,
                 "batch_size": batch_size,
@@ -108,7 +124,7 @@ def main() -> int:
                 "status": "onnx_only" if args.skip_atc else "pending_atc",
             }
             if not args.skip_atc:
-                output_prefix = args.output_dir / stem
+                output_prefix = output_dir / stem
                 atc_command = [
                     str(atc),
                     "--model",

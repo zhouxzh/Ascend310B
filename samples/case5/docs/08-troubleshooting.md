@@ -14,7 +14,7 @@
 | 模型 / revision | TorchSig YOLO11、RealCNN、ComplexCNN 等候选 |
 | 代码提交 | 未记录 |
 | 输入与命令 | ATC/ACL 候选命令；固定输入形状见专题文档 |
-| 原始证据 | `data/`、`models/generated/` 和被忽略的板端报告 |
+| 原始证据 | `data/`、`models/om/<算力>/` 下的转换记录和 `reports/` 下的板端报告 |
 
 ## 问题索引
 

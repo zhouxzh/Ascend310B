@@ -27,7 +27,7 @@ RTL-SDR CU8 I/Q
   -> 完整固定窗口与 .cu8 归档
   -> CPU：CU8 解码、FFTW Blackman、功率、fftshift、dB/RGB 模型输入
   -> NPU：accepted OM 神经网络推理
-  -> CPU：输出有限值/形状检查、解码、argmax 后按预测类别分组 NMS
+  -> CPU：输出有限值/形状检查、解码、取最大评分后统一 NMS
   -> inference.jsonl、只读 QC、仪表盘快照
 ```
 

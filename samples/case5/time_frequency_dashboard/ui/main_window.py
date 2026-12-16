@@ -9,6 +9,7 @@ from typing import Any
 from PySide6.QtCore import QSettings, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QTabWidget
 
+from ..model.paths import torchsig_dir
 from ..controller import Case5Controller
 from ..instrument_coordinator import InstrumentCoordinator, InstrumentStartToken
 from ..rtl_sdr_run_report import summarize_rtl_sdr_run
@@ -42,7 +43,7 @@ class DashboardWindow(QMainWindow):
         *,
         rtl_sdr_service: RtlSdrService | None = None,
         coordinator: InstrumentCoordinator | None = None,
-        sdr_models_dir: Path = Path("models/generated/inference"),
+        sdr_models_dir: Path | None = None,
         sdr_output_root: Path = Path("data/rtl_sdr_npu_inference"),
         sdr_developer_sources: bool = False,
     ) -> None:
@@ -52,7 +53,7 @@ class DashboardWindow(QMainWindow):
         self.allow_simulation = bool(allow_simulation)
         self.rtl_sdr_service = rtl_sdr_service or RtlSdrService()
         self.coordinator = coordinator or InstrumentCoordinator(controller, self.rtl_sdr_service)
-        self.sdr_models_dir = Path(sdr_models_dir)
+        self.sdr_models_dir = torchsig_dir() if sdr_models_dir is None else Path(sdr_models_dir)
         self.sdr_output_root = Path(sdr_output_root)
         self.sdr_developer_sources = bool(sdr_developer_sources)
         self._closed = False
@@ -414,7 +415,7 @@ def run_dashboard(
     *,
     rtl_sdr_service: RtlSdrService | None = None,
     coordinator: InstrumentCoordinator | None = None,
-    sdr_models_dir: Path = Path("models/generated/inference"),
+    sdr_models_dir: Path | None = None,
     sdr_output_root: Path = Path("data/rtl_sdr_npu_inference"),
     sdr_developer_sources: bool = False,
 ) -> int:

@@ -24,13 +24,14 @@ python scripts/download_models.py --check
 做 RTL-SDR 扩展时，再下载 TorchSig YOLO11s。只做 Hantek 可跳过。
 
 ```bash
-TIER=8T  # 20T 开发板改为 20T
-python scripts/download_models.py --profile torchsig
-python scripts/download_models.py --profile torchsig --check
+python scripts/download_models.py --check || exit 1
+TIER=$(cat models/.active-tier) || exit 1
+python scripts/download_models.py --profile torchsig || exit 1
+python scripts/download_models.py --profile torchsig --check || exit 1
 export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
 ```
 
-看到 `本板文件已校验` 后，在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
+确认输出中的算力与本板一致，且 `test -s "$CASE5_RTL_MANIFEST"` 成功，再在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
 
 ## 阅读导航
 
@@ -237,6 +238,12 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
 对当前检测模型，10 s 请求会向上规划为 20 个完整窗口、10.240 s 和约 40 MiB CU8；实时 `rtl` 来源禁止 `--max-batches`，避免人为截断被误记为完成。预期 CLI 最终报告 NPU 后端、完成批次、丢批数和 JSONL 路径。仪表盘的 SDR 页面使用同一服务：I/Q 页展示未校准 IQ，时频页的底图是 CPU FFTW 模型输入，检测框才是 OM 输出。
 
 Hantek 与 RTL-SDR 由 `InstrumentCoordinator` 互斥管理。切换前必须停止当前运行并等待采集队列、会话写入和 NPU runner 释放；应用不会强制关闭外部程序。
+
+## 扩展模型的目录与算力选择
+
+仪表盘和 SDR 服务从本板的 `models/om/<算力>/torchsig/` 读取已验证的模型。自行转换的候选模型默认写入 `models/om/<算力>/candidates/`，不会直接出现在 SDR 检测模型列表中。VOLK 基准从 `models/onnx/volk/` 和 `models/om/<算力>/volk/` 读取同名模型。
+
+板端转换前会核对芯片型号。若本板型号与 `--soc-version` 或已选择的算力不符，先检查 `npu-smi info`、`cat models/.active-tier` 和 `printenv ASCEND_MODEL_TIER`。清除误设的环境变量后，在本板重新运行下载和校验命令。具体步骤见[基准与候选模型转换](docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
 ## 测试、验收与会话复核
 

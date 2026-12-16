@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 import argparse
-
-import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from common.case_assets import om_dir
-
 from typing import Sequence
 
+from .model.paths import runtime_dir, torchsig_dir
 from .config import Case5Config
 from .controller import Case5Controller
 from .instrument_coordinator import InstrumentCoordinator
@@ -18,7 +14,7 @@ from .rtl_sdr_service import RtlSdrService
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    model_root = om_dir(Path(__file__).resolve().parents[1])
+    model_root = runtime_dir()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--om",
@@ -47,7 +43,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--sdr-models-dir",
         type=Path,
-        default=model_root / "torchsig",
+        default=torchsig_dir(),
         help="directory scanned for accepted, hash-verified RTL-SDR manifests",
     )
     parser.add_argument(

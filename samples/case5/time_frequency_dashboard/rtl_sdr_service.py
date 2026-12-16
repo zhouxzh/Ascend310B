@@ -29,9 +29,11 @@ import numpy as np
 from .inference_processing import (
     complex_to_model_iq,
     decode_yolo_detections,
+    TORCHSIG_SINGLE_CLASS_SHA256,
     generate_qpsk_samples,
     softmax_topk,
 )
+from .model.paths import torchsig_dir
 from .model.inference_manifest import (
     InferenceModelManifest,
     ensure_live_deployment_ready,
@@ -164,7 +166,7 @@ class RtlSdrRunConfig:
 
     source: str = "rtl"
     manifest_path: Path | None = None
-    models_dir: Path = Path("models/generated/inference")
+    models_dir: Path = field(default_factory=torchsig_dir)
     input_cu8: Path | None = None
     sample_rate_hz: float | None = None
     center_frequency_hz: float = 100_000_000.0
@@ -642,7 +644,8 @@ def discover_accepted_models(models_dir: Path) -> tuple[RtlSdrModelOption, ...]:
                 input_shape=manifest.input_shape,
                 output_shape=manifest.output_shape,
                 sample_rate_hz=manifest.sample_rate_hz,
-                class_names=manifest.class_names,
+                class_names=(("信号候选区域",) if manifest.onnx_sha256 == TORCHSIG_SINGLE_CLASS_SHA256
+                             else manifest.class_names),
                 om_path=manifest.om_path,
                 npu_p95_ms=npu_p95,
                 npu_speedup_over_cpu=speedup,
@@ -1759,6 +1762,7 @@ class RtlSdrService:
                 decode_yolo_detections(
                     model_output,
                     prepared.manifest.class_names,
+                    single_class=prepared.manifest.onnx_sha256 == TORCHSIG_SINGLE_CLASS_SHA256,
                     confidence_threshold=config.confidence,
                     iou_threshold=config.iou,
                     max_detections=config.max_detections,

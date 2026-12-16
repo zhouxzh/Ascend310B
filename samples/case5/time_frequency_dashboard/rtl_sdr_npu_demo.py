@@ -5,7 +5,7 @@ forms fixed batches of I/Q windows, and obtains each displayed spectrum from a
 batched Ascend OM model through ``aclruntime.InferenceSession``.  No GRC,
 CUDA, OpenCL, PyTorch, or CPU spectrum fallback is used in the NPU path.
 
-Run this on the board only, with CANN sourced and the ``base`` Conda
+Run this on the board only, with CANN sourced and the ``ascend`` Conda
 environment activated.  Close GQRX, GNU Radio, and every other RTL-SDR user
 before selecting ``--source rtl``.
 """

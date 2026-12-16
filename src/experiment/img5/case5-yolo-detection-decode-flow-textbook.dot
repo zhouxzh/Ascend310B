@@ -13,11 +13,11 @@ digraph case5yolodetectiondecodeflow {
     runFail [pos="321,187!", label="推理或输出异常\n记录错误并终止", width=1.58, height=0.5, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
     inA [pos="-12,113!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
     orient [pos="63,113!", label="去批次维 [55,21504]\n转置为 [21504,55]", width=1.58, height=0.56, shape=box, fillcolor="#E5EFFA", color="#35516A"];
-    candidate [pos="192,113!", label="xywh 与 51 个评分\nargmax 选预测通道", width=1.67, height=0.56, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    candidate [pos="192,113!", label="xywh 与 51 个评分\n取最大值作为候选分数", width=1.67, height=0.56, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     filter [pos="321,113!", label="候选框合格？", width=1.53, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
-    nms [pos="450,113!", label="按预测通道分组 NMS\nIoU 0.70，最多 300 个", width=1.69, height=0.56, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    nms [pos="450,113!", label="全部候选统一 NMS\nIoU 0.70，最多 300 个", width=1.69, height=0.56, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     discard [pos="321,49!", label="丢弃该候选", width=1.5, height=0.5, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
-    output [pos="450,49!", label="输出 xyxy、预测通道\n标签和置信度", width=1.69, height=0.56, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
+    output [pos="450,49!", label="输出信号候选区域\n框坐标与评分", width=1.69, height=0.56, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
     t1 [pos="253,279!", label="（a）生成检测张量", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
     t2 [pos="253,151!", label="（b）解码、筛选与抑制重叠框", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
     y [pos="385,124!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];

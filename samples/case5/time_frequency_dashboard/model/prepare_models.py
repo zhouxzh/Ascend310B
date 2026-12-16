@@ -15,12 +15,13 @@ import subprocess
 import sys
 
 from ..config import Case5Config
+from .paths import CASE, SOC, conversion_target
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument("--soc-version", choices=["Ascend310B4", "Ascend310B1"])
+    parser.add_argument("--soc-version", choices=tuple(SOC.values()))
     parser.add_argument("--skip-atc", action="store_true")
     return parser.parse_args()
 
@@ -37,7 +38,9 @@ def main() -> int:
     args = parse_args()
     config = Case5Config()
     config.validate()
-    models = Path(__file__).resolve().parents[2] / "models"
+    if not args.skip_atc:
+        args.soc_version, target = conversion_target(args.soc_version, args.output_dir)
+    models = CASE / "models"
     output_dir = args.output_dir or models / "onnx"
     output_dir.mkdir(parents=True, exist_ok=True)
     onnx_path = output_dir / "npu_dft_1ms_10000_20khz.onnx"
@@ -62,12 +65,7 @@ def main() -> int:
     atc = shutil.which("atc")
     if atc is None:
         raise RuntimeError("atc is unavailable; source /usr/local/Ascend/ascend-toolkit/set_env.sh")
-    if not args.soc_version:
-        sys.path.insert(0, str(models.parent.parent))
-        from common.case_assets import detect_tier
-        args.soc_version = {"8T": "Ascend310B4", "20T": "Ascend310B1"}[detect_tier()]
-    tier = {"Ascend310B4": "8T", "Ascend310B1": "20T"}[args.soc_version]
-    output_dir = args.output_dir or models / "om" / tier
+    output_dir = args.output_dir or target
     output_dir.mkdir(parents=True, exist_ok=True)
     output_prefix = output_dir / "npu_dft_1ms_10000_20khz"
     atc_command = [

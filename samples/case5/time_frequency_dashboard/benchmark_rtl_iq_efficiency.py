@@ -6,7 +6,7 @@ numbers describe the repeated spectrum-computation boundary.  NPU timing still
 includes Tensor creation, host-to-device transfer, OM execution, result return,
 and the final NumPy copy performed by :class:`AscendOmRunner`.
 
-Run only on the Ascend board with CANN sourced and Conda ``base`` activated.
+Run only on the Ascend board with CANN sourced and Conda ``ascend`` activated.
 """
 
 from __future__ import annotations

@@ -92,12 +92,16 @@ python src/experiment/img5/plot-torchsig.py models8 models20
 VOLK、FFTW、ONNX Runtime CPU 和 OM 的计时都从主机输入开始，到主机输出结束。NPU
 计时包括输入 Tensor 创建、H2D、OM 执行、D2H 和输出复制，不包括模型初始化。每个样本
 预热 50 次、测量 300 次、重复 3 轮；CPU 进程固定到当前允许集合中的一个 ARM 核。向量
-长度为 1024，batch 为 1、16、64，等效采样率按 RTL-SDR 的 2.048 MHz 计算。实现入口是：
+长度为 1024，batch 为 1、16、64，等效采样率按 RTL-SDR 的 2.048 MHz 计算。在案例目录激活 `ascend`、加载 CANN 并确认本板模型已校验。首次运行需要先生成基准模型，再执行测量。
 
 ```bash
+python scripts/download_models.py --check || exit 1
+python -m time_frequency_dashboard.model.prepare_volk_benchmarks || exit 1
 python -m time_frequency_dashboard.benchmark_volk_npu \
   --warmup 50 --iterations 300 --repeats 3
 ```
+
+基准脚本按文件名配对 `models/onnx/volk/` 中的 ONNX 与 `models/om/8T/volk/` 或 `models/om/20T/volk/` 中的 OM。第二次测量直接执行最后一条命令，保留已有转换记录。单独指定实验目录时，准备命令用 `--output-dir`，测量命令用 `--models-dir`，两者指向同一个目录。
 
 板端记录的环境为：`orangepiaipro`、ARM64、CANN toolkit 8.0.0（package
 7.6.0.1.220）、Ascend 310B4、Python 3.9.2、ONNX Runtime 1.19.2、NumPy 1.26.4、VOLK
@@ -190,9 +194,9 @@ python -m time_frequency_dashboard.model.materialize_inference_manifest \
 
 ### 当前 YOLO 权重的语义限制
 
-当前接受的 YOLO11 权重在上游训练中使用 `single_cls=True`。这意味着它只能支持“是否存在候选信号区域”的单类检测；部署目录中保留的 51 项名称映射不会把该权重变成 51 类调制识别器。无标签真实 IQ 上即使界面显示了诸如 `bpsk` 的候选文字，也只能说明模型、预处理和后处理链路产生了一个区域结果，不能作为调制类别、检测率或准确率证据。
+当前接受的 YOLO11 权重在上游训练中使用 `single_cls=True`。这意味着它只能支持“是否存在候选信号区域”的单类检测；部署目录中保留的 51 项名称映射不会把该权重变成 51 类调制识别器。旧版界面在无标签真实 IQ 上显示的 `bpsk` 的候选文字，只能说明模型、预处理和后处理链路产生了一个区域结果，不能作为调制类别、检测率或准确率证据。
 
-后处理先从评分通道选择单一预测类别（`argmax`），再按该预测类别分组执行 NMS；它不对全部评分通道分别 NMS。若要得到 51 类调制识别结论，必须使用有明确多类监督的训练数据重新训练或取得相应权重，并对独立带标签数据完成类别级评测。
+本版对两套已登记的 TorchSig OM 使用相同的单类处理。每个框取 51 个通道的最高分，统一执行 NMS。JSONL 中的 `class_index=0` 代表唯一的信号候选类别，`label` 为“信号候选区域”。若要得到 51 类调制识别结论，必须使用有明确多类监督的训练数据重新训练或取得相应权重，并对独立带标签数据完成类别级评测。
 
 YOLO 第一次 ATC 使用错误的输入名 `input_tensor`，板端日志为 `E10016 Opname[input_tensor]
 not found`；改用导出图真实输入名 `images` 后 ATC 成功。这类修正只允许修正图/输入合同，
@@ -208,19 +212,23 @@ not found`；改用导出图真实输入名 `images` 后 ATC 成功。这类修�
 300 次测量的 `allclose` 通过，最大绝对误差 `3.8271` 对应参考坐标约 `408.29`，低于
 `0.001 + 0.01*abs(reference)` 的允许误差 `4.0839`。
 
-以下命令只能在 310B 板端执行，重建已验证的局部精度策略：
+以下命令在已下载本板模型的开发板上执行。转换工具自动核对芯片。候选 OM 与已验证的 TorchSig 模型分开放置，在完成数值验证和耗时检查前，仪表盘继续使用原模型。
 
 ```bash
+python scripts/download_models.py --check || exit 1
+python scripts/download_models.py --profile torchsig || exit 1
+python scripts/download_models.py --profile torchsig --check || exit 1
+TIER=$(cat models/.active-tier) || exit 1
 python -m time_frequency_dashboard.model.generate_yolo_keep_dtype \
-  --onnx models/generated/inference/candidates/torchsig_yolo11_b1.onnx \
-  --output models/generated/inference/candidates/yolo11_head_keep_dtype.cfg
+  --onnx models/onnx/torchsig_yolo11_b1.onnx \
+  --output models/configs/candidates/yolo11_head_keep_dtype.cfg || exit 1
 python -m time_frequency_dashboard.model.compile_inference_candidate \
-  --onnx models/generated/inference/candidates/torchsig_yolo11_b1.onnx \
+  --onnx models/onnx/torchsig_yolo11_b1.onnx \
   --input-shape 1,3,1024,1024 --input-name images \
-  --output-prefix models/generated/inference/candidates/torchsig_yolo11_b1_mix_headkeep \
+  --output-prefix "models/om/$TIER/candidates/torchsig_yolo11_b1_mix_headkeep" \
   --precision-mode allow_mix_precision \
-  --keep-dtype models/generated/inference/candidates/yolo11_head_keep_dtype.cfg \
-  --check-report data/model_admission/torchsig_yolo11_b1_mix_headkeep/atc_check.json
+  --keep-dtype models/configs/candidates/yolo11_head_keep_dtype.cfg \
+  --check-report "reports/model_admission/$TIER/torchsig_yolo11_b1_mix_headkeep/atc_check.json"
 ```
 
 该方案没有使用 `force_fp32`。官方 CANN 文档说明默认 ATC 精度模式为 `force_fp16`，
@@ -255,7 +263,7 @@ PySide6 SDR 工作区与 CLI 共享同一个服务。ARM CPU 保留 CU8 解码�
 共享入口为 `python -m time_frequency_dashboard.rtl_sdr_npu_inference`，其板端封装为
 `bash scripts/run_rtl_sdr_npu_inference.sh`，支持 `rtl`、`cu8` 和 `synthetic`。PySide6 SDR
 工作区通过同一个 `RtlSdrService` 运行这条路径。CPU 负责 CU8 解码；raw-IQ 分类模型使用逐窗口去直流/归一化，频谱检测模型使用与
-`gr-spectrumdetect` 一致的 FFTW Blackman 频谱图；输出后处理按任务产生 Top-K 或经预测类别分组 NMS 的检测框。
+`gr-spectrumdetect` 一致的 FFTW Blackman 频谱图；输出后处理按任务产生 Top-K 或经统一 NMS 的信号候选框。
 NPU 只负责已准入 OM。队列有界，满载时丢弃最旧批次，并在 JSONL 中记录采集序号、IQ 偏移、
 模型版本、后端、置信度、推理/端到端延迟和丢批数。`end_to_end_ms` 从当前批次的主机读取/生成
 开始，到输出校验和相应后处理完成；`post_capture_pipeline_ms` 从主机收齐该批 IQ 到同一终点。
@@ -319,7 +327,9 @@ FFTW forward、功率、每图峰值归一化、fftshift+垂直翻转、dB min-m
 1 秒独立 CU8 对照显示：请求 40 dB（驱动量化到 40.2 dB）无端点削顶、I/Q 标准差约 21.3；请求
 45 dB（43.9 dB）已约 0.35% 削顶。该对照仅用于选择增益，不能与别轮 JSONL 的处理时延混合。
 
-最终验收使用固定请求增益 40.2 dB、中心频率 100 MHz、采样率 2.048 MS/s、PPM 0、
+以下为旧版解码程序的板端实测记录。仓库保留了摘要，未附原始 CU8 和逐批记录，不能仅用仓库文件重算分位数。当前单类后处理采用统一 NMS，旧数据不能用于说明新版的框数或后处理耗时。
+
+当时验收使用固定请求增益 40.2 dB、中心频率 100 MHz、采样率 2.048 MS/s、PPM 0、
 `--rf-input-context antenna_connected`、队列容量 4 连续运行 600.145 s。它完成 1,170/1,170 批次、
 零丢批；后采集流水线 P50/P95/max 为 **252.440/255.858/282.768 ms**，均小于 512 ms 固定窗口，
 因此短时窗口检查和“已接天线、至少十分钟”的连续管线规则均为 true。逐批 NPU 边界

@@ -9,7 +9,7 @@ the historical helper names as compatibility imports for scripts and tests.
 from __future__ import annotations
 
 import argparse
-from .model.paths import runtime_dir
+from .model.paths import torchsig_dir
 from pathlib import Path
 import threading
 from typing import Any
@@ -189,7 +189,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", choices=("rtl", "cu8", "synthetic"), default="rtl")
     parser.add_argument("--manifest", type=Path)
     parser.add_argument(
-        "--models-dir", type=Path, default=runtime_dir() / "torchsig"
+        "--models-dir", type=Path, default=torchsig_dir()
     )
     parser.add_argument("--input-cu8", type=Path)
     parser.add_argument("--sample-rate", type=float)

@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 
-from .paths import CASE, SOC, iq_target
+from .paths import CASE, SOC, conversion_target
 from .rtl_iq_spectrum_numpy_reference import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_SAMPLE_RATE_HZ,
@@ -50,7 +50,7 @@ def main() -> int:
         sample_rate_hz=args.sample_rate,
     )
     if not args.skip_atc:
-        args.soc_version, target = iq_target(args.soc_version)
+        args.soc_version, target = conversion_target(args.soc_version, args.output_dir)
     output_dir = args.output_dir or CASE / "models" / "onnx"
     output_dir.mkdir(parents=True, exist_ok=True)
     model_stem = f"rtl_iq_dft_{int(args.sample_rate / 1_000)}ksps_b{args.batch_size}_n{args.window_samples}"

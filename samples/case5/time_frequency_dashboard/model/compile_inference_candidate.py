@@ -13,6 +13,7 @@ import subprocess
 import onnx
 
 from .cann_metadata import cann_version
+from .paths import SOC, conversion_target
 from .safe_json import write_new_json
 
 
@@ -43,7 +44,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input-shape", type=parse_shape, required=True)
     parser.add_argument("--output-prefix", type=Path)
     parser.add_argument("--input-name", default="input_tensor")
-    parser.add_argument("--soc-version", default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=tuple(SOC.values()))
     parser.add_argument(
         "--precision-mode",
         choices=("force_fp16", "allow_mix_precision", "allow_fp32_to_fp16"),
@@ -72,9 +73,10 @@ def main() -> int:
     atc = shutil.which("atc")
     if atc is None:
         raise RuntimeError("atc is unavailable; source the CANN environment first")
-    output_prefix = (args.output_prefix or onnx_path.with_suffix("")).resolve()
-    om_path = output_prefix.with_suffix(".om")
-    evidence_path = output_prefix.with_suffix(".atc.json")
+    args.soc_version, target = conversion_target(args.soc_version, args.output_prefix)
+    output_prefix = (args.output_prefix or target / "candidates" / onnx_path.stem).resolve()
+    om_path = Path(f"{output_prefix}.om")
+    evidence_path = Path(f"{output_prefix}.atc.json")
     if om_path == onnx_path or evidence_path == onnx_path:
         raise ValueError("--output-prefix must not overwrite the ONNX input")
     if om_path.exists():
@@ -85,8 +87,6 @@ def main() -> int:
         character in args.input_name for character in ":,\r\n"
     ):
         raise ValueError("input-name must be a non-empty ATC input identifier")
-    if not isinstance(args.soc_version, str) or not args.soc_version.strip():
-        raise ValueError("soc-version must be non-empty")
     output_prefix.parent.mkdir(parents=True, exist_ok=True)
     command = [
         atc,

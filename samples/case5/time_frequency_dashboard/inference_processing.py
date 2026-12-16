@@ -116,6 +116,10 @@ def _box_iou(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
     return intersection_area / np.maximum(box_area + boxes_area - intersection_area, 1.0e-12)
 
 
+# 两套 TorchSig OM 均由此 ONNX 转换。51 个评分通道仅表示导出布局。
+TORCHSIG_SINGLE_CLASS_SHA256 = "d7852423994f50de929d23c58fc62e3b9d0acc9781b67ff7b1b7ccfef5deb067"
+
+
 def decode_yolo_detections(
     output: np.ndarray,
     class_names: Sequence[str],
@@ -123,8 +127,9 @@ def decode_yolo_detections(
     confidence_threshold: float,
     iou_threshold: float,
     max_detections: int,
+    single_class: bool = False,
 ) -> list[dict[str, Any]]:
-    """Decode a YOLO11 export without embedded NMS and run class-aware CPU NMS."""
+    """Decode YOLO11 and suppress overlaps within each supervised class."""
     if isinstance(max_detections, bool) or not isinstance(max_detections, int) or max_detections <= 0:
         raise ValueError("max_detections must be a positive integer")
     for value, label in (
@@ -159,8 +164,12 @@ def decode_yolo_detections(
         )
     boxes_xywh = values[:, :4]
     class_scores = values[:, 4 : 4 + max(len(class_names), 1)]
-    class_indices = np.argmax(class_scores, axis=1)
-    scores = class_scores[np.arange(class_scores.shape[0]), class_indices]
+    scores = np.max(class_scores, axis=1)
+    if single_class:
+        class_indices = np.zeros(len(scores), dtype=np.intp)
+        class_names = ("信号候选区域",)
+    else:
+        class_indices = np.argmax(class_scores, axis=1)
     selected = np.flatnonzero(scores >= confidence_threshold)
     if selected.size == 0:
         return []
@@ -183,7 +192,8 @@ def decode_yolo_detections(
     for class_index in np.unique(class_indices):
         remaining = np.flatnonzero(class_indices == class_index)
         remaining = remaining[np.argsort(scores[remaining])[::-1]]
-        while remaining.size and len(keep) < max_detections:
+        limit = len(keep) + max_detections
+        while remaining.size and len(keep) < limit:
             current = int(remaining[0])
             keep.append(current)
             if remaining.size == 1:

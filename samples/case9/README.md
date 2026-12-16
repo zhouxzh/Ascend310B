@@ -19,6 +19,8 @@ flowchart LR
     acl --> npu2["当前Ascend NPU"]
 ```
 
+可在启动 MindSpore 工作进程前设置 `ASCEND_EDGE_CHAT_MIN_AVAILABLE_MIB_LOAD` 和 `ASCEND_EDGE_CHAT_MIN_AVAILABLE_MIB_GENERATE`，分别指定加载模型和生成回答前所需的系统可用内存下限（MiB）。未设置或为 0 时跳过对应检查。两项下限应根据本板实测峰值确定。系统的 `MemAvailable` 不能代替 NPU 内存检查，也不能保证运行中不会耗尽内存。
+
 ## 教材模型下载来源
 
 在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。

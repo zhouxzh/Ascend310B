@@ -48,6 +48,13 @@ class SelectBackendRequest(BaseModel):
     model: Optional[str] = Field(default=None, min_length=1, max_length=160)
 
 
+def _exit_message(name: str, code: int) -> str:
+    message = f"{name}已退出，退出码为 {code}"
+    if code in (-9, 137):
+        message += "。请核对内核日志中的进程号和内存不足记录，也可能是外部终止"
+    return message
+
+
 class BackendSupervisor:
     def __init__(self, *, catalog_path: Path, acl_catalog_path: Path, candidate_data_dir: Path) -> None:
         self.catalog_path = catalog_path
@@ -186,7 +193,7 @@ class BackendSupervisor:
         last_error = ""
         while asyncio.get_running_loop().time() < deadline:
             if process.returncode is not None:
-                raise SupervisorError("目标后端提前退出，退出码为 %s" % process.returncode)
+                raise SupervisorError(_exit_message("推理进程", process.returncode))
             try:
                 health = await self._health(url)
                 if health.get("ready") is True and health.get("healthy") is True:
@@ -218,11 +225,15 @@ class BackendSupervisor:
             environment=environment,
             name="gateway-" + backend,
         )
+        # Register ownership before polling so select() can clean up on timeout or cancellation.
+        self._gateway = process
         deadline = asyncio.get_running_loop().time() + 30.0
         last_error = ""
         while asyncio.get_running_loop().time() < deadline:
             if process.returncode is not None:
-                raise SupervisorError("gateway 提前退出，退出码为 %s" % process.returncode)
+                raise SupervisorError(_exit_message("网关", process.returncode))
+            if self._worker is not None and self._worker.returncode is not None:
+                raise SupervisorError(_exit_message("推理进程", self._worker.returncode))
             try:
                 health = await self._health(_GATEWAY_URL)
                 if health.get("status") == "ok":
@@ -289,6 +300,9 @@ class BackendSupervisor:
                 self._worker = await self._spawn(worker_command, environment=worker_environment, name="worker-" + backend)
                 await self._wait_worker(backend, selected_model, self._worker)
                 self._gateway = await self._start_gateway(backend)
+            except asyncio.CancelledError:
+                await self._stop_children()
+                raise
             except Exception as exc:
                 await self._stop_children()
                 self._last_error = str(exc)
@@ -300,12 +314,19 @@ class BackendSupervisor:
             return self.status()
 
     def status(self) -> Mapping[str, Any]:
+        error = self._last_error
+        ready = bool(self._backend and self._worker is not None and self._gateway is not None)
+        for name, process in (("推理进程", self._worker), ("网关", self._gateway)):
+            if process is not None and process.returncode is not None:
+                ready = False
+                error = _exit_message(name, process.returncode)
+                break
         return {
-            "ready": bool(self._backend and self._worker is not None and self._gateway is not None),
+            "ready": ready,
             "backend": self._backend or None,
             "model": self._model or None,
             "started_at": self._started_at or None,
-            "last_error": self._last_error or None,
+            "last_error": error or None,
             "backends": self.public_backends(),
         }
 
@@ -325,7 +346,8 @@ def create_app(supervisor: BackendSupervisor) -> FastAPI:
     @app.get("/health")
     async def health(request: Request) -> Mapping[str, Any]:
         require_loopback(request)
-        return {"status": "ready", **supervisor.status()}
+        state = supervisor.status()
+        return {"status": "ready" if state["ready"] else "not_ready", **state}
 
     @app.get("/api/status")
     async def status(request: Request) -> Mapping[str, Any]:

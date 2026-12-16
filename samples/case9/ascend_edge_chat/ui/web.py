@@ -3363,7 +3363,7 @@ def create_text_chat_app(
         active_profile = str(active_profile_state["value"])
         supervisor = await backend_snapshot() if supervisor_enabled else None
         active_backend = supervisor.get("backend") if supervisor else None
-        if supervisor_enabled and active_backend not in {"mindspore", "acl-static-kv"}:
+        if supervisor_enabled and (not supervisor.get("ready") or active_backend not in {"mindspore", "acl-static-kv"}):
             return {
                 "managed": False,
                 "mode": "backend-supervisor",

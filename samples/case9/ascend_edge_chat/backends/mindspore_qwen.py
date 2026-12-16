@@ -778,6 +778,37 @@ def _tensor_length(value: Any) -> int:
     return len(_to_list(value))
 
 
+def _check_host_memory(stage: str) -> None:
+    # Host MemAvailable and the device's accounted HBM measure different pools.
+    key = "ASCEND_EDGE_CHAT_MIN_AVAILABLE_MIB_" + stage
+    raw = os.environ.get(key)
+    if not raw:
+        return
+    if not raw.isascii() or not raw.isdecimal():
+        raise ProviderUnavailable(f"{key} 必须为非负整数")
+    minimum = int(raw)
+    if not minimum:
+        return
+    try:
+        info = Path("/proc/meminfo").read_text(encoding="ascii")
+        match = re.search(r"^MemAvailable:\s+(\d+)\s+kB$", info, re.M)
+        if not match:
+            raise ValueError("MemAvailable")
+        available = int(match.group(1)) // 1024
+    except (OSError, ValueError) as exc:
+        raise ProviderUnavailable("无法核对系统可用内存 MemAvailable") from exc
+    if available < minimum:
+        raise ProviderUnavailable(
+            f"{stage} 系统可用内存 {available} MiB，低于设置的 {minimum} MiB，请先释放内存"
+        )
+
+
+def _generation_error(exc: BaseException) -> str:
+    if isinstance(exc, MemoryError) or re.search(r"alloc failed|out of memory", str(exc), re.I):
+        return "内存分配失败，请检查系统和 NPU 可用内存，缩短上下文或切换较小模型。%s" % exc
+    return str(exc)
+
+
 def _decode(tokenizer: Any, token_ids: Sequence[int]) -> str:
     try:
         result = tokenizer.decode(list(token_ids), skip_special_tokens=True)
@@ -786,6 +817,21 @@ def _decode(tokenizer: Any, token_ids: Sequence[int]) -> str:
     if result is None:
         return ""
     return str(result)
+
+
+def _completion_text(tokenizer, ids, reason):
+    text = _decode(tokenizer, ids)
+    # Only trim an incomplete UTF-8 suffix at the generation limit. Confirm
+    # the prefix by decoding whole tokens rather than deleting interior text.
+    if reason == "length" and text.endswith("\ufffd"):
+        prefix = text.rstrip("\ufffd")
+        for n in range(1, min(len(ids), 3) + 1):
+            if _decode(tokenizer, ids[:-n]) == prefix:
+                text = prefix
+                break
+    if "\ufffd" in text:
+        raise ProviderUnavailable("生成文本包含不可解码字符，请检查分词器版本及生成结果")
+    return text
 
 
 def _completion_ids(
@@ -985,6 +1031,7 @@ class MindSporeChatProvider:
             self._validate_tokenizer()
             return
         try:
+            _check_host_memory("LOAD")
             if self._model_loader is not None or self._tokenizer_loader is not None:
                 self.tokenizer = self._load_with_callback(self._tokenizer_loader, "tokenizer")
                 self.model = self._load_with_callback(self._model_loader, "model")
@@ -1028,8 +1075,8 @@ class MindSporeChatProvider:
             raise
         except Exception as exc:
             self._healthy = False
-            self._last_error = str(exc)
-            raise ProviderUnavailable("failed to load MindSpore chat model: %s" % exc) from exc
+            self._last_error = _generation_error(exc)
+            raise ProviderUnavailable("failed to load MindSpore chat model: %s" % self._last_error) from exc
 
     def _configure_model_after_load(self) -> None:
         """Apply optional profile-specific model hooks after loading."""
@@ -1465,6 +1512,7 @@ class MindSporeChatProvider:
             raise ProviderRequestError("max_tokens must be an integer")
         if max_tokens < 1 or max_tokens > MAX_MAX_TOKENS:
             raise ProviderRequestError("max_tokens must be between 1 and %d" % MAX_MAX_TOKENS)
+        _check_host_memory("GENERATE")
         input_ids = self._input_ids(messages)
         prompt_tokens = _tensor_length(input_ids)
         if prompt_tokens + max_tokens > self.context_length:
@@ -1567,10 +1615,10 @@ class MindSporeChatProvider:
                     if not thread.is_alive() and self._generation_thread is thread:
                         self._generation_thread = None
             if kind == "error":
-                self._fail_closed(str(value))
+                self._fail_closed(_generation_error(value))
                 if isinstance(value, ProviderError):
                     raise value
-                raise ProviderUnavailable("MindSpore generation failed: %s" % value) from value
+                raise ProviderUnavailable("MindSpore generation failed: %s" % _generation_error(value)) from value
             try:
                 self._check_output_placement(value)
                 generated_ids = _completion_ids(value, input_ids, prompt_tokens, max_tokens)
@@ -1580,7 +1628,6 @@ class MindSporeChatProvider:
             eos = self.eos_token_id
             if eos is not None and eos in generated_ids:
                 generated_ids = generated_ids[: generated_ids.index(eos) + 1]
-            text = _decode(self.tokenizer, generated_ids)
             completion_tokens = len(generated_ids)
             finish_reason = (
                 "stop"
@@ -1588,6 +1635,7 @@ class MindSporeChatProvider:
                 or len(generated_ids) < max_tokens
                 else "length"
             )
+            text = _completion_text(self.tokenizer, generated_ids, finish_reason)
             self._last_prompt_tokens = prompt_tokens
             self._last_completion_tokens = completion_tokens
             self._last_finish_reason = finish_reason
@@ -1636,6 +1684,7 @@ class MindSporeChatProvider:
             )
             self._start_generation_thread(thread)
             accumulated = ""
+            pending_decode = False
             count = 0
             started = time.monotonic()
             iterator_queue: "queue.Queue[Tuple[str, Any]]" = queue.Queue(maxsize=1)
@@ -1731,8 +1780,11 @@ class MindSporeChatProvider:
                     piece = event_value
                     if piece is None:
                         continue
-                    accumulated += str(piece)
                     count += 1
+                    if pending_decode or "\ufffd" in str(piece):
+                        pending_decode = True
+                        continue
+                    accumulated += str(piece)
                     self._last_prompt_tokens = prompt_tokens
                     self._last_completion_tokens = count
                     yield accumulated, count
@@ -1757,10 +1809,10 @@ class MindSporeChatProvider:
                 except queue.Empty:
                     result_kind, result_value = "result", None
                 if result_kind == "error":
-                    self._fail_closed(str(result_value))
+                    self._fail_closed(_generation_error(result_value))
                     if isinstance(result_value, ProviderError):
                         raise result_value
-                    raise ProviderUnavailable("MindSpore streaming failed: %s" % result_value)
+                    raise ProviderUnavailable("MindSpore streaming failed: %s" % _generation_error(result_value))
                 # TextIteratorStreamer yields text fragments, not token IDs.
                 # Prefer the completed sequence for usage and finish_reason;
                 # retain the fragment count only for old builds that return no
@@ -1787,6 +1839,14 @@ class MindSporeChatProvider:
                 else:
                     self._last_finish_reason = "length" if count >= max_tokens else "stop"
                 self._last_completion_tokens = count
+                if pending_decode:
+                    if result_value is None:
+                        raise ProviderUnavailable("生成文本解码不完整，未收到最终 token 序列")
+                    final = _completion_text(self.tokenizer, generated, self._last_finish_reason)
+                    if not final.startswith(accumulated):
+                        raise ProviderUnavailable("最终解码与已发送文字不一致")
+                    if final != accumulated:
+                        yield final, count
             except ProviderError:
                 self.cancel()
                 raise

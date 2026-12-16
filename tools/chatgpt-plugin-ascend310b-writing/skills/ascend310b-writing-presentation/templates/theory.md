@@ -17,7 +17,7 @@ footer: "{{教材全名}}"
 
 ## {{学完能解释的现象}}
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html">对应教材</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html">对应教材</a></div>
 
 <!--
 {{开场时请学生回忆的具体情境}}
@@ -33,7 +33,7 @@ footer: "{{教材全名}}"
 
 > {{请学生先预测的结果}}
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
 
 <!--
 {{两种可能的回答及各自依据}}
@@ -47,7 +47,7 @@ footer: "{{教材全名}}"
 
 {{连接上一节与本节的疑问}}
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
 
 <!--
 {{指出已有知识在哪里不够用}}
@@ -63,7 +63,7 @@ footer: "{{教材全名}}"
 
 {{引导读者沿一条路径读图}}
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
 
 <!--
 {{讲解起点、转折和容易读反的箭头}}
@@ -79,7 +79,7 @@ footer: "{{教材全名}}"
 
 **{{解释结果的含义与适用范围}}**
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
 
 <!--
 {{指出哪一步依赖前面的假设}}
@@ -95,7 +95,7 @@ footer: "{{教材全名}}"
 
 > {{要求学生解释预测依据的问题}}
 
-<div class="source"><a href="https://310b.cn/book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
+<div class="source"><a href="../book/chapter{{编号}}.html#{{对应小节锚点}}">{{对应小节标题}}</a></div>
 
 <!--
 {{预期回答和可能推翻该回答的反例}}

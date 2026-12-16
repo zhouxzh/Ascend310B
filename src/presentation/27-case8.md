@@ -17,7 +17,7 @@ footer: "案例 8：实时手势识别"
 
 ## 从一张握拳图到浏览器里的实时检测框
 
-<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html">案例教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case8">配套程序</a></div>
+<div class="source"><a href="../experiment/case8.html">案例教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case8">配套程序</a></div>
 
 <!--
 先让学生说出举手和握拳对应的不同任务，再看计分和浏览器收帧。
@@ -33,7 +33,7 @@ footer: "案例 8：实时手势识别"
 
 用框标出手的位置，用标签说明动作。要让课件只翻一页，还需要判断动作持续了多久。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#项目简介">图1　整图分类、手部定位与手势检测的输出</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#项目简介">图1　整图分类、手部定位与手势检测的输出</a></div>
 
 <!--
 先让学生举手，再换成两人同时举手。整图分类无法把每个动作定位到对应的手。本案例做到检测和显示，翻页控制作为扩展练习。
@@ -49,7 +49,7 @@ footer: "案例 8：实时手势识别"
 
 准备一块 8T 或 20T 开发板、配套电源和同一局域网的电脑。没有 USB 摄像头时可用公开图片和彩条视频。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#项目简介">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#项目简介">查看对应步骤与说明</a></div>
 
 <!--
 相机建议支持 MJPG、640×480 和 30 帧/秒。只让手进入取景范围，不采集或展示旁人。
@@ -78,7 +78,7 @@ footer: "案例 8：实时手势识别"
 
 先用轻量的 n 模型。识别动作选 `gestures`，统计手的数量选 `hands`。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#模型与数据集">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#模型与数据集">查看对应步骤与说明</a></div>
 
 <!--
 标签项数来自导出文件，不能推断定位模型有多少种动作识别能力。索引 3 在两份标签表中分别对应 point 与 right_holy。
@@ -94,7 +94,7 @@ footer: "案例 8：实时手势识别"
 
 输入为 640 × 640 的图像。主干提取特征，融合网络交换信息，检测头预测位置和类别。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-yolov10n-architecture">图2　YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-yolov10n-architecture">图2　YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头</a></div>
 
 <!--
 沿图从上到下读。三路输出的通道数是 64、128、256。x 模型相应为 320、640、640。
@@ -110,7 +110,7 @@ footer: "案例 8：实时手势识别"
 
 一只宽 40 像素的手，在 P3、P4、P5 上分别约占 5 格、2.5 格和 1.25 格。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#主干网络怎样保留手指细节">图3　主干网络的三个特征尺度</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#主干网络怎样保留手指细节">图3　主干网络的三个特征尺度</a></div>
 
 <!--
 三层步幅分别为 8、16、32。让学生说出哪一层更容易保留指缝信息。
@@ -126,7 +126,7 @@ footer: "案例 8：实时手势识别"
 
 沿短路径保留局部细节，再把各个瓶颈块的输出拼接起来，用 1 × 1 卷积混合通道。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#主干网络怎样保留手指细节">图4　C2f的通道拆分、瓶颈块与拼接</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#主干网络怎样保留手指细节">图4　C2f的通道拆分、瓶颈块与拼接</a></div>
 
 <!--
 图中示范两个瓶颈块。请数一数参与最后一次拼接的分支。
@@ -142,7 +142,7 @@ footer: "案例 8：实时手势识别"
 
 逐点卷积先混合通道，逐通道卷积再以步幅 2 缩小空间尺寸。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#主干网络怎样保留手指细节">图5　SCDown的逐点卷积与逐通道下采样</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#主干网络怎样保留手指细节">图5　SCDown的逐点卷积与逐通道下采样</a></div>
 
 <!--
 比较 P3 与 P4 的高度、宽度和通道数。主干末端的 SPPF 汇集不同范围的信息，PSA 只在部分通道计算注意力。
@@ -158,7 +158,7 @@ footer: "案例 8：实时手势识别"
 
 FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节传回低分辨率特征图。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#特征融合怎样兼顾远近两只手">图6　主干特征与双向特征融合</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#特征融合怎样兼顾远近两只手">图6　主干特征与双向特征融合</a></div>
 
 <!--
 从绿色节点追踪三条送往检测头的路径。上采样和下采样后才能拼接对应尺度的特征。
@@ -174,7 +174,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 一对多分支让更多位置参与学习。一对一分支为每个目标选择一个位置，减少重复预测。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#为什么训练时有两个检测分支">图7　一对多与一对一分支的训练和导出</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#为什么训练时有两个检测分支">图7　一对多与一对一分支的训练和导出</a></div>
 
 <!--
 部署图保留一对一分支。模型可以直接输出候选，网页另外执行了统一 NMS。
@@ -190,7 +190,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 每行依次记录两个角的坐标、分数和类别索引。300 是输出容量，画面中的手通常远少于这个数。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#一个检测框怎样生成">图8　三个尺度的分类和边框回归</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#一个检测框怎样生成">图8　三个尺度的分类和边框回归</a></div>
 
 <!--
 80² + 40² + 20² = 8400。回归分支将每条边的 16 个离散值归一化并加权求和。Top-K 选出得分靠前的候选。
@@ -206,7 +206,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 先减去顶部的 140 行补边，再除以缩放系数 0.5。模型中的 (160, 230) 对应原图的 (320, 180)。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#把检测框画回原图">图9　原图到模型输入和坐标逆变换</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#把检测框画回原图">图9　原图到模型输入和坐标逆变换</a></div>
 
 <!--
 原图先缩到 640×360。若直接乘 2，纵坐标会偏下 280 像素。两个角都要恢复并限制在原图内。
@@ -232,7 +232,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 两个不同标签的框，IoU 约为 0.68。阈值取 0.45 时，统一 NMS 只留下高分框。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#重叠的两个框为何少了一个">图10　两个不同类别重叠框的抑制结果</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#重叠的两个框为何少了一个">图10　两个不同类别重叠框的抑制结果</a></div>
 
 <!--
 两个 100×100 的框在两个方向各错开 10 像素。交集 8100，并集 11900。按类别抑制时两个框都会保留。
@@ -248,7 +248,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 8T 轻量手势模型的最高分从 0.9441 变为 0.9434，标签仍是 `fist`。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#同一张图转换前后会得到什么结果">图11　两种芯片上四个模型与ONNX的最高分偏差</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#同一张图转换前后会得到什么结果">图11　两种芯片上四个模型与ONNX的最高分偏差</a></div>
 
 <!--
 每个模型在两板各测六张公开图片，最高分标签均与对应 ONNX 一致。图中比较最高分绝对差的均值，不能作为检测精度。
@@ -268,7 +268,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 网页默认统一 NMS。调整 IoU 阈值和切换抑制方式是两种实验。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-hagrid">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-hagrid">查看对应步骤与说明</a></div>
 
 <!--
 本例来自 8T 的 YOLOv10n_gestures。网页可以调阈值，三种策略在离线脚本中对照。
@@ -284,7 +284,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 官方 test 每类固定抽 10 张，共 340 张。轻量模型使用统一 NMS，找回 408 个标注中的 406 个。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-hagrid">图12　双板手势模型在三种后处理下的精度对照</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-hagrid">图12　双板手势模型在三种后处理下的精度对照</a></div>
 
 <!--
 精确率为 406/413，即 98.31%，召回率为 406/408，即 99.51%。两板独立计算，结果一致。mAP50–95 对十档匹配阈值求均值。
@@ -300,7 +300,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 同一组图有 408 个手势框、478 个单手框。x_hands 加入 NMS 后，误检由 13 个降到 7 个。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-hagrid-hands">图13　双板手部定位模型在三种后处理下的精度对照</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-hagrid-hands">图13　双板手部定位模型在三种后处理下的精度对照</a></div>
 
 <!--
 双手比心作为动作标一个框，按手定位时标两个。手部定位合并为单类，统一与按类别抑制结果相同。
@@ -316,7 +316,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 左图预测为张掌，但 IoU 只有 0.459，未达到 0.50。右下图两只手都握拳，模型只认对一只。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-predictions">图14　张掌、剪刀和握拳的人工标注与模型预测</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-predictions">图14　张掌、剪刀和握拳的人工标注与模型预测</a></div>
 
 <!--
 蓝色实线为 8T 轻量手势模型预测，橙色虚线为标注。图源 rock-paper-scissors-2，CC BY 4.0，采用 Xuban 整理版的第 46、84、90 张验证图，叠加标注和预测后组合。原始数据 https://universe.roboflow.com/rock-paper-scissors-2/rock-paper-scissors-bwev7 ，署名许可 https://creativecommons.org/licenses/by/4.0/ 。
@@ -332,7 +332,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 100 张图中有 160 个标注。轻量模型报出 14 个三类预测，12 个匹配，精确率 85.71%，召回率 7.50%。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-accuracy">图15　四个模型在两块开发板上的精确率、召回率与平均精度均值</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-accuracy">图15　四个模型在两块开发板上的精确率、召回率与平均精度均值</a></div>
 
 <!--
 只改变抑制方式后匹配数从 12 到 13。只将输入顺时针转 90 度，再恢复框坐标，匹配数增至 33。应检查拍摄方向、标签映射和标注范围。
@@ -348,7 +348,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 轻量手势模型的中位耗时为 8T 28.38 ms、20T 24.05 ms。大型模型分别为 220.97 ms 和 166.86 ms。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-latency">图16　四个模型在两块板上的推理耗时中位数</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-latency">图16　四个模型在两块板上的推理耗时中位数</a></div>
 
 <!--
 两块板使用各自原生 OM、CANN 8.0.0、全零 FP32 输入。预热 5 次，3 组各 20 次。计时包含 infer 内的数据搬运。
@@ -364,7 +364,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 每帧间隔约 33.3 ms。轻量手势模型的 P95 为 8T 28.51 ms、20T 24.69 ms。还要给采集、绘制和编码留时间。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-latency">图17　四个模型在两块板上的推理耗时第95百分位数</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-latency">图17　四个模型在两块板上的推理耗时第95百分位数</a></div>
 
 <!--
 P95 只反映模型调用。显示帧率和检测更新频率取决于完整程序。请学生比较中位数与较慢的调用。
@@ -390,7 +390,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 推理线程取新帧，绘图线程使用最近的检测结果。手移动很快时，检测框可能暂时落在手的后面。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#系统流程">图18　从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#系统流程">图18　从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放</a></div>
 
 <!--
 采集、推理和渲染可以独立运行。CPU libx264 和 CANN VENC 只改变编码路径，手势检测都在 NPU 上完成。
@@ -405,7 +405,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 > 先只读列出芯片、ascend 环境、CANN、模型和相机节点。确认后计时 20 次，采集 60 帧。只返回数字和错误，不保存或上传相机画面。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#用chatgpt或dsh准备实验">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#用chatgpt或dsh准备实验">查看对应步骤与说明</a></div>
 
 <!--
 不修改系统权限，不停止其他进程，不替换编码器。若已有服务，使用现有地址，避免重复启动。
@@ -421,7 +421,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 8T 对应 310B4，20T 对应 310B1。两套 OM 分开存放。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-convert">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-convert">查看对应步骤与说明</a></div>
 
 <!--
 下载和启动都在同一案例目录执行。模型同名不等于芯片相同。
@@ -443,7 +443,7 @@ python scripts/download_models.py --check
 
 手动转换时加 `--onnx` 下载源模型。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-download">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-download">查看对应步骤与说明</a></div>
 
 <!--
 固定 HF 版本 b1a498e2af91da8e44aec6e7569d3c5ac743190f。默认使用 HF Mirror。脚本按固定清单检查大小和 SHA-256，--check 可离线使用。
@@ -459,7 +459,7 @@ python scripts/download_models.py --check
 
 只在目标板执行 ATC。转换前检查芯片和输入名称，另用空目录，避免覆盖已下载的 OM。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-convert">图24　同一份ONNX分别编译为两种芯片的原生OM</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-convert">图24　同一份ONNX分别编译为两种芯片的原生OM</a></div>
 
 <!--
 8T 使用 Ascend310B4，20T 使用 Ascend310B1。转换后核对输出文件并运行同一张握拳图。
@@ -481,7 +481,7 @@ python scripts/download_models.py --check
 
 检查 Python 来自 ascend 环境，并找到同名前缀的 OM、标签和元数据。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-env">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-env">查看对应步骤与说明</a></div>
 
 <!--
 课程使用 Python 3.9.25。后续命令沿用这个终端。若无法导入 acl，先确认同一终端已加载 CANN。
@@ -519,7 +519,7 @@ python scripts/infer_om_camera.py \
 
 这次快速检查只有 20 次。复现前面的 P50 和 P95 时，要按三组各 20 次重新计时。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#om-推理">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#om-推理">查看对应步骤与说明</a></div>
 
 <!--
 模型无法加载时先查目标芯片与 CANN。全零输入只能检查推理能否运行及其耗时。
@@ -540,7 +540,7 @@ python scripts/infer_om_camera.py \
 
 若框的位置合理而类别总是错位，先检查同名标签表。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#om-推理">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#om-推理">查看对应步骤与说明</a></div>
 
 <!--
 使用 MediaPipe 的公开 fist.jpg。不要用一张图的置信度代替验证集的精确率。
@@ -561,7 +561,7 @@ fuser /dev/video0
 
 同一只摄像头重新插拔后编号可能变化。8T 曾使用 `/dev/video2`。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#摄像头权限">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#摄像头权限">查看对应步骤与说明</a></div>
 
 <!--
 不要对所有用户开放设备权限。若管理员调整 video 组，重新登录后检查当前会话权限。MJPG 是 JPEG 压缩帧，YUYV 是未压缩像素。
@@ -581,7 +581,7 @@ python scripts/infer_om_camera.py \
 
 8T 本次未读到首帧。单图推理已成功，先检查 USB、设备节点和采集格式。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#src-experiment-case8-board-evidence">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#src-experiment-case8-board-evidence">查看对应步骤与说明</a></div>
 
 <!--
 读到 Processed 60 frames 后还要查看推理次数。异步模式可能跳帧，不保存画面。无摄像头时继续彩条实验。
@@ -613,7 +613,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 保持终端开启，在电脑浏览器打开服务打印的开发板地址和端口。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-bars">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-bars">查看对应步骤与说明</a></div>
 
 <!--
 需要带 drawtext 的 FFmpeg。已有服务时不要重复启动。端口通常从 8080 开始。网页点击开始前用 pattern.avi 替换设备名。
@@ -629,7 +629,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 「摄像头」填 `pattern.avi`，选择 OpenCV、640 × 480、30 fps 和 CPU libx264，再点「开始」。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-bars">图19　8T通过H.264传送合成视频时的运行页面</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-bars">图19　8T通过H.264传送合成视频时的运行页面</a></div>
 
 <!--
 选择 YOLOv10n_gestures.om。用合成视频保护隐私。Peer 应为 connected，左下角帧号和 NPU 耗时持续更新。
@@ -645,7 +645,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 彩条中没有手，检测目标为 0 符合预期。核对实际画面尺寸和推理耗时，再点「停止」。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#case8-bars">图20　20T上使用彩条回放核对采集和推理状态</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#case8-bars">图20　20T上使用彩条回放核对采集和推理状态</a></div>
 
 <!--
 两板都在 CPU libx264 模式下收到 640×480 视频。文件的实际编码可以是 FMP4。瞬时 FPS 与推理次数不同。
@@ -661,7 +661,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 结束时点「停止」释放设备。「清空」只清除日志。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#webrtc-推流">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#webrtc-推流">查看对应步骤与说明</a></div>
 
 <!--
 MJPG 须由相机支持，DVPP JPEGD 需要 MJPG 输入。摄像头不可用时不要将彩条回放记为真实相机成功。
@@ -677,7 +677,7 @@ MJPG 须由相机支持，DVPP JPEGD 需要 MJPG 输入。摄像头不可用时�
 
 两板在本次环境中创建 VENC 通道时返回 507018。点「停止」，只改为 CPU libx264 再试。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#src-experiment-case8-board-evidence">图21　硬件视频编码通道初始化失败时的网页日志</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#src-experiment-case8-board-evidence">图21　硬件视频编码通道初始化失败时的网页日志</a></div>
 
 <!--
 CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停止，不会自行切换。手动选择 CPU 编码后仍由 NPU 做检测。
@@ -694,7 +694,7 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 切换系统版本、驱动或输入源时，分别记录设备、首条错误和实际使用的编码器。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#官方-atlas-开发板验证">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#官方-atlas-开发板验证">查看对应步骤与说明</a></div>
 
 <!--
 官方 Atlas 使用 Ubuntu 22.04.5，固件 7.8.0.5.216。香橙派 20241128 系统曾完成硬件编码，20250925 系统在 CANN 8.0 和 9.0 均出现过 507018 和 IOMMU 映射异常。不同环境的结果分开记录。
@@ -710,7 +710,7 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 最后回答：网页能打开、模型能推理、浏览器收到视频，分别要看什么？
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case8.html#实验练习">查看对应步骤与说明</a></div>
+<div class="source">教材：<a href="../experiment/case8.html#实验练习">查看对应步骤与说明</a></div>
 
 <!--
 提交算力、模型、输入来源、推理次数与耗时、Peer 状态、实际编码器。不要提交私人相机画面。没有相机时只记录单图和彩条。

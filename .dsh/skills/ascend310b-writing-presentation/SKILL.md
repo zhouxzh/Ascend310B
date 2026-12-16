@@ -27,18 +27,12 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 ## 发布链接规则
 
-只要课件会发布到 GitHub Pages，课件中的导航就必须指向发布后的目标，而不是仓库构建目录里的相对 Markdown：
+教材与放映版随同一份源码发布到 `github` 和 `310b`。两个站点各自打开同站教材，共用同一份 Marp HTML。
 
-| 导航 | 必须使用 | 示例 |
-| --- | --- | --- |
-| 对应教材/案例 | GitHub Pages HTML | `https://310b.cn/experiment/case9.html` |
-| 配套代码/样例 | GitHub 仓库目录 | `https://github.com/zhouxzh/Ascend310B/tree/main/samples/case9` |
-
-- 已发布课件禁止使用 `../experiment/*.md`、`../book/*.md` 或本地 checkout 路径作为教材导航。
-- 理论章节对应 `/book/chapterN.html`，实践案例对应 `/experiment/caseN.html`；不要把所有页面都链接到站点首页。
-- 教材锚点可以附加到 Pages URL；样例目录应链接到对应 `samples/<name>/`，不要链接到本机文件。
-- 每次改动生成源后，重新运行 `pnpm run docs:slides`，并用真实浏览器检查外链和页面裁切。
-- 生成 HTML 后抽查：教材链接应出现 `310b.cn/`，样例链接应出现 `github.com/zhouxzh/Ascend310B/tree/main/samples/`，不得残留本地相对的目标链接。
+- 在 `src/presentation/` 中用 `../book/chapter2.html`、`../experiment/case3.html#src-experiment-case3-om-timing`、`../appendix/appendix1.html`。同目录课件用 `./22-case3.html`。
+- 站内链接保留小节锚点，不写域名、根路径、项目名前缀、本机目录或教材的 `.md` 路径。原始图片按素材文件相对路径引用，公开下载链接也要兼容子目录。
+- GitHub 源码、HF 资源和论文保留完整外部地址，例如 `https://github.com/zhouxzh/Ascend310B/tree/main/samples/case3`。
+- 更新目录运行 `pnpm docs:slides:index:write`，更新放映版运行 `pnpm docs:slides`。发布前运行 `pnpm docs:build:all`，分别用 `pnpm docs:preview:github` 和 `pnpm docs:preview:310b` 检查目录、课件、教材锚点和页面裁切。
 
 ## 共同要求
 

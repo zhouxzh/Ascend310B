@@ -37,7 +37,7 @@ footer: "附录 2：Ubuntu 教程"
 
 > 本讲步骤：使用命令 → 管理权限 → 配置网络 → 远程连接 → 排查故障
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
 
 <!--
 
@@ -60,7 +60,7 @@ footer: "附录 2：Ubuntu 教程"
 - 脚本或排障会话可以使用严格模式：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 2. Ubuntu 与 Linux 基础</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 2. Ubuntu 与 Linux 基础</div>
 
 <!--
 
@@ -76,7 +76,7 @@ footer: "附录 2：Ubuntu 教程"
 - realpath 和 readlink -f 适合在复制、删除、挂载和部署前确认符号链接真实指向。路径中包含空格时，变量和参数应使用双引号：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 3. 文件系统、路径与常用命令</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 3. 文件系统、路径与常用命令</div>
 
 <!--
 
@@ -92,7 +92,7 @@ footer: "附录 2：Ubuntu 教程"
 - 每组权限包含读 r、写 w、执行 x：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 4. 用户、组、权限、sudo 与安全删除</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 4. 用户、组、权限、sudo 与安全删除</div>
 
 <!--
 
@@ -108,7 +108,7 @@ footer: "附录 2：Ubuntu 教程"
 - 不要为了通过文档示例而重复安装或升级 CANN 相关包。板端已经验证过的 CANN、驱动和 Python 环境应保持原样，变更前先建立回滚方案。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 6. APT、换源、Conda、pip 与 Python 路径</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 6. APT、换源、Conda、pip 与 Python 路径</div>
 
 <!--
 
@@ -124,7 +124,7 @@ footer: "附录 2：Ubuntu 教程"
 - 在 Wi-Fi 选项卡中设置：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 7. 网络、静态 IP、WiFi、热点与同网段检查</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 7. 网络、静态 IP、WiFi、热点与同网段检查</div>
 
 <!--
 
@@ -147,7 +147,7 @@ footer: "附录 2：Ubuntu 教程"
 - 先连接板端 WiFi 或有线网络，再检查同网段和可达性：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 8. SSH 远程命令行控制</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 8. SSH 远程命令行控制</div>
 
 <!--
 
@@ -163,7 +163,7 @@ footer: "附录 2：Ubuntu 教程"
 - exportfs -v 查看当前导出，systemctl status 查看服务状态。修改 /etc/exports 后通常需要重新加载或重启服务。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 10. NFS、SCP 与 rsync</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 10. NFS、SCP 与 rsync</div>
 
 <!--
 
@@ -179,7 +179,7 @@ footer: "附录 2：Ubuntu 教程"
 - 转换完成后检查文件存在、字节数和摘要：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 13. CANN、PyACL、NPU、ATC 与 OM</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 13. CANN、PyACL、NPU、ATC 与 OM</div>
 
 <!--
 
@@ -195,7 +195,7 @@ footer: "附录 2：Ubuntu 教程"
 - 音频设备编号和名称必须以当前板端输出为准。aplay -l 只列出播放设备，arecord -l 列出采集设备。播放测试会改变音量或产生声音，执行前确认扬声器、耳机和实验环境。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 14. 板端设备、服务、日志、测试与结论范围</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 14. 板端设备、服务、日志、测试与结论范围</div>
 
 <!--
 
@@ -211,7 +211,7 @@ footer: "附录 2：Ubuntu 教程"
 - rsync --delete 同步到未确认的远端目录，它可能删除模型、数据和报告。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 15. 故障排查与禁止命令模式</div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 15. 故障排查与禁止命令模式</div>
 
 <!--
 
@@ -229,7 +229,7 @@ footer: "附录 2：Ubuntu 教程"
 
 > 下一讲：进入 Python 编程基础。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

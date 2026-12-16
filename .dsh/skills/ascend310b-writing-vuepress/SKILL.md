@@ -28,7 +28,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 不改：
 
-- `src/.vuepress/dist/`、`.temp/`、`.cache/`
+- `dist/github/`、`dist/310b/`、`src/.vuepress/dist/`、`.temp/`、`.cache/`
 - `src/presentation/NN-*.md`（Marp 源，走 `ascend310b-writing-presentation`）
 - 案例/理论正文（走 case/theory skill）
 - 根目录 `docs/`：只供维护者使用，不属于学生教程，绝不纳入 VuePress 页面、navbar 或 sidebar，也不在本 skill 中改写为教材。
@@ -38,11 +38,11 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 当前站点必须保持：
 
 ```text
-base: /
+base: 由 scripts/site-config.mjs 选择，github 使用 /Ascend310B/，310b 使用 /
 lang: zh-CN
 title: 昇腾310B实战
 theme: vuepress-theme-hope
-hostname: https://310b.cn
+hostname: 从同一站点配置读取，不在正文、导航或模板中固定
 repo: zhouxzh/Ascend310B
 docsDir: src
 ```
@@ -72,7 +72,7 @@ title: 案例 9：智能聊天机器人
 - 原图自然宽度不应超过实际渲染宽度的 2.5 倍；超过 3 倍时浏览器审核失败，必须重做图片或拆图。
 - 不要用超大的图片再靠 CSS/主题缩到正文宽度。先按目标内容列生成，避免文字、箭头和细线被缩小到不可读。
 - 代码块必须有语言标记。
-- 内部跳转用仓库相对 Markdown 路径；已发布课件里的“对应教材”用 GitHub Pages HTML。
+- 教材用相对 Markdown 链接，例如 `../experiment/case3.md`。Marp 用 `../experiment/case3.html`，课件目录用 `./22-case3.html`。保留锚点，不写域名或站点前缀。GitHub 源码、HF 和论文仍用完整外链。
 - frontmatter 只写 VuePress/theme-hope 支持的字段。
 
 新增页面时跨职责一次改全：源 Markdown 的案例内容由 `ascend310b-writing-case`、理论/附录内容由 `ascend310b-writing-theory` 编写；本 skill 在页面接入中只负责 VuePress 元数据、对应 README 导航索引、`sidebar.ts` 和必要的 `navbar.ts`，不代写正文或决定教学结构。冻结名表仅在用户明确要求新增或改名时按仓库规则同步，不能为了站点接入擅改冻结名。
@@ -84,24 +84,30 @@ title: 案例 9：智能聊天机器人
 3. 新增/改名页面时，由 case/theory skill 完成正文；本 skill 同步页面元数据、sidebar 和 README 导航索引，并核对经用户授权的冻结名变更。
 4. 运行或复用 `pnpm run docs:dev`，打开对应本地 URL。
 5. 运行 `node scripts/check_page_layout.mjs --url <URL>`。
-6. 用 `pnpm docs:build` 验证静态构建；成功不等于人工通过，`human-review: pending` 只记在外部任务或审查元数据中，不写进学生可见正文、导航文案或页面 frontmatter。
+6. 用 `pnpm docs:build:all` 验证双站，分别运行 `pnpm docs:preview:github` 和 `pnpm docs:preview:310b`，核查两站首页、侧栏、教材、放映版往返和站点地图；成功不等于人工通过，`human-review: pending` 只记在外部任务或审查元数据中，不写进学生可见正文、导航文案或页面 frontmatter。
 7. 推送前运行 `ascend310b_writing_push_check`，推送后运行 `ascend310b_writing_ci`。
 
 ## 本地网页与人工校验
 
 站点外壳改动必须让用户在浏览器里看首页、侧栏、目标路由和移动宽度。HMR、HTTP 200 和自动审计不能代替这次检查。
 
+## 双站构建与发布
+
+- `pnpm docs:build:github` 生成 `dist/github/`，预览入口为 `http://127.0.0.1:8181/Ascend310B/`。
+- `pnpm docs:build:310b` 生成 `dist/310b/`，预览入口为 `http://127.0.0.1:8182/`。
+- `pnpm docs:build` 保留原单站构建。GitHub Actions 只发布 `github`。`310b` 使用独立部署配置，未经用户明确授权不推送或部署。
+
 ## 路由与资源
 
 - 页面链接使用仓库内相对路径，不用裸 URL 代替内部链接。
-- `public/` 资源路径以站点 `base` `/` 和正式域名 `https://310b.cn/` 为基准。
+- VuePress 公共资源按站点 base 解析。两站共用的 public 目录不放 CNAME。配置以 github、310b 为标识，不使用云服务商名称。
 - 移动、改名页面后同步检查图片和课件 HTML 路径。
 - 链接到生成物、截图或报告时，确认 CI 新检出中仍然存在。
 - 页面出现在 sidebar 之前，先在对应 README 登记。
 
 ## 停止条件
 
-- 改了 `base`、hostname、repo 或 docsDir，却没有同步 Pages/CI。
+- 改了 `base`、hostname、repo 或 docsDir，却没有同步双站构建、预览与 Pages CI。
 - 手改了 generated presentation sidebar 或 `dist/`。
 - 把 Marp 源编进 VuePress 页面，或把案例正文写进站点配置 skill。
 - 页面不在 sidebar 或对应 README 中。

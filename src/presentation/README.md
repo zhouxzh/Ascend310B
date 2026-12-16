@@ -6,7 +6,7 @@ editLink: false
 
 本目录提供与《昇腾310B实战》正文一一对应的教学课件。理论教程 10 章、实践案例 9 个、附录 10 份各自拥有独立 Marp 放映文件。
 
-课件的编号、冻结标题、源文件、样例路径、制作状态和构建输出只在一处维护：[catalog.mjs](./catalog.mjs)。侧栏、构建脚本和检查脚本都读取这份清单。
+课件的编号、冻结标题、源文件、样例路径、制作状态和构建输出统一在 [catalog.mjs](https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/catalog.mjs) 中维护。侧栏、构建脚本和检查脚本都读取这份清单。
 
 ## 课件目录
 
@@ -17,16 +17,16 @@ editLink: false
 
 | 单元 | 状态 | 放映版 |
 |---|---|---|
-| 第1章：昇腾310B边缘计算基础 | 可用 | [打开放映版](https://310b.cn/presentation/10-chapter1.html) |
-| 第2章：CANN软件栈核心组件解析 | 可用 | [打开放映版](https://310b.cn/presentation/11-chapter2.html) |
-| 第3章：昇腾PyTorch扩展迁移基础 | 可用 | [打开放映版](https://310b.cn/presentation/12-chapter3.html) |
-| 第4章：PyACL应用开发基础 | 可用 | [打开放映版](https://310b.cn/presentation/13-chapter4.html) |
-| 第5章：MindSpore开发基础 | 可用 | [打开放映版](https://310b.cn/presentation/14-chapter5.html) |
-| 第6章：DVPP视频处理基础 | 可用 | [打开放映版](https://310b.cn/presentation/15-chapter6.html) |
-| 第7章：算子开发实战 | 可用 | [打开放映版](https://310b.cn/presentation/16-chapter7.html) |
-| 第8章：性能分析与优化 | 可用 | [打开放映版](https://310b.cn/presentation/17-chapter8.html) |
-| 第9章：模型量化案例教学 | 可用 | [打开放映版](https://310b.cn/presentation/18-chapter9.html) |
-| 第10章：AI项目交付闭环 | 可用 | [打开放映版](https://310b.cn/presentation/19-chapter10.html) |
+| 第1章：昇腾310B边缘计算基础 | 可用 | [打开放映版](./10-chapter1.html) |
+| 第2章：CANN软件栈核心组件解析 | 可用 | [打开放映版](./11-chapter2.html) |
+| 第3章：昇腾PyTorch扩展迁移基础 | 可用 | [打开放映版](./12-chapter3.html) |
+| 第4章：PyACL应用开发基础 | 可用 | [打开放映版](./13-chapter4.html) |
+| 第5章：MindSpore开发基础 | 可用 | [打开放映版](./14-chapter5.html) |
+| 第6章：DVPP视频处理基础 | 可用 | [打开放映版](./15-chapter6.html) |
+| 第7章：算子开发实战 | 可用 | [打开放映版](./16-chapter7.html) |
+| 第8章：性能分析与优化 | 可用 | [打开放映版](./17-chapter8.html) |
+| 第9章：模型量化案例教学 | 可用 | [打开放映版](./18-chapter9.html) |
+| 第10章：AI项目交付闭环 | 可用 | [打开放映版](./19-chapter10.html) |
 
 ### 案例课件
 
@@ -34,15 +34,15 @@ editLink: false
 
 | 单元 | 状态 | 放映版 |
 |---|---|---|
-| 案例 1：智能考勤机 | 可用 | [打开放映版](https://310b.cn/presentation/20-case1.html) |
-| 案例 2：目标跟踪检测 | 可用 | [打开放映版](https://310b.cn/presentation/21-case2.html) |
-| 案例 3：智能电子琴 | 可用 | [打开放映版](https://310b.cn/presentation/22-case3.html) |
-| 案例 4：掌纹识别 | 可用 | [打开放映版](https://310b.cn/presentation/23-case4.html) |
-| 案例 5：智能数据采集分析仪 | 可用 | [打开放映版](https://310b.cn/presentation/24-case5.html) |
-| 案例 6：智能小车 | 可用 | [打开放映版](https://310b.cn/presentation/25-case6.html) |
-| 案例 7：智能相册 | 可用 | [打开放映版](https://310b.cn/presentation/26-case7.html) |
-| 案例 8：实时手势识别 | 可用 | [打开放映版](https://310b.cn/presentation/27-case8.html) |
-| 案例 9：智能聊天机器人 | 可用 | [打开放映版](https://310b.cn/presentation/28-case9.html) |
+| 案例 1：智能考勤机 | 可用 | [打开放映版](./20-case1.html) |
+| 案例 2：目标跟踪检测 | 可用 | [打开放映版](./21-case2.html) |
+| 案例 3：智能电子琴 | 可用 | [打开放映版](./22-case3.html) |
+| 案例 4：掌纹识别 | 可用 | [打开放映版](./23-case4.html) |
+| 案例 5：智能数据采集分析仪 | 可用 | [打开放映版](./24-case5.html) |
+| 案例 6：智能小车 | 可用 | [打开放映版](./25-case6.html) |
+| 案例 7：智能相册 | 可用 | [打开放映版](./26-case7.html) |
+| 案例 8：实时手势识别 | 可用 | [打开放映版](./27-case8.html) |
+| 案例 9：智能聊天机器人 | 可用 | [打开放映版](./28-case9.html) |
 
 ### 附录课件
 
@@ -50,16 +50,16 @@ editLink: false
 
 | 单元 | 状态 | 放映版 |
 |---|---|---|
-| 附录 1：开发板环境 | 可用 | [打开放映版](https://310b.cn/presentation/30-appendix1.html) |
-| 附录 2：Ubuntu 教程 | 可用 | [打开放映版](https://310b.cn/presentation/31-appendix2.html) |
-| 附录 3：Python 基础 | 可用 | [打开放映版](https://310b.cn/presentation/32-appendix3.html) |
-| 附录 4：Vibe Coding 基础 | 可用 | [打开放映版](https://310b.cn/presentation/33-appendix4.html) |
-| 附录 5：昇腾310B写作插件 | 可用 | [打开放映版](https://310b.cn/presentation/34-appendix5.html) |
-| 附录 6：昇腾310B调试插件 | 可用 | [打开放映版](https://310b.cn/presentation/35-appendix6.html) |
-| 附录 7：ROS2 基础 | 可用 | [打开放映版](https://310b.cn/presentation/36-appendix7.html) |
-| 附录 8：工具箱与 FAQ | 可用 | [打开放映版](https://310b.cn/presentation/37-appendix8.html) |
-| 附录 9：CANN 升级 | 可用 | [打开放映版](https://310b.cn/presentation/38-appendix9.html) |
-| 附录 10：实验异常解析 | 可用 | [打开放映版](https://310b.cn/presentation/39-appendix10.html) |
+| 附录 1：开发板环境 | 可用 | [打开放映版](./30-appendix1.html) |
+| 附录 2：Ubuntu 教程 | 可用 | [打开放映版](./31-appendix2.html) |
+| 附录 3：Python 基础 | 可用 | [打开放映版](./32-appendix3.html) |
+| 附录 4：Vibe Coding 基础 | 可用 | [打开放映版](./33-appendix4.html) |
+| 附录 5：昇腾310B写作插件 | 可用 | [打开放映版](./34-appendix5.html) |
+| 附录 6：昇腾310B调试插件 | 可用 | [打开放映版](./35-appendix6.html) |
+| 附录 7：ROS2 基础 | 可用 | [打开放映版](./36-appendix7.html) |
+| 附录 8：工具箱与 FAQ | 可用 | [打开放映版](./37-appendix8.html) |
+| 附录 9：CANN 升级 | 可用 | [打开放映版](./38-appendix9.html) |
+| 附录 10：实验异常解析 | 可用 | [打开放映版](./39-appendix10.html) |
 <!-- END GENERATED PRESENTATION INDEX -->
 
 ## 当前制作状态

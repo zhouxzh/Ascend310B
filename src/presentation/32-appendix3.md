@@ -39,7 +39,7 @@ footer: "附录 3：Python 基础"
 
 > 本讲步骤：处理数据 → 编写控制流 → 组织函数 → 读写文件 → 调试验证
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
 
 <!--
 
@@ -62,7 +62,7 @@ footer: "附录 3：Python 基础"
 - 模型文件大小经常需要在字节和 MiB 之间换算。/ 是普通除法，// 是向下取整，% 是取余数，round() 控制显示精度。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1. 数据、类型与容器</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1. 数据、类型与容器</div>
 
 <!--
 
@@ -78,7 +78,7 @@ footer: "附录 3：Python 基础"
 - 模型清单由多个字段组成，每个字段用一个键和对应的值表示。dict 保存键值对，适合描述一个模型条目。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.3 列表与元组</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.3 列表与元组</div>
 
 <!--
 
@@ -94,7 +94,7 @@ footer: "附录 3：Python 基础"
 - 需要知道模型清单中出现过哪些精度模式时，用 set 去重。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.4 字典</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.4 字典</div>
 
 <!--
 
@@ -110,7 +110,7 @@ footer: "附录 3：Python 基础"
 - for 循环依次取出列表中的元素，重复执行缩进块。累加前先设置 total = 0，这个初始值必须写在循环外。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 2. 控制流</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 2. 控制流</div>
 
 <!--
 
@@ -126,7 +126,7 @@ footer: "附录 3：Python 基础"
 - 默认参数让调用更简洁，同时允许按名字覆盖默认值。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3. 函数与模型清单</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3. 函数与模型清单</div>
 
 <!--
 
@@ -149,7 +149,7 @@ footer: "附录 3：Python 基础"
 - 子主题：3.8 class 与 self
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3.7 dataclass</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3.7 dataclass</div>
 
 <!--
 
@@ -165,7 +165,7 @@ footer: "附录 3：Python 基础"
 - None 表示没有有效数值。统计前应先检查它，不要把 None 当成 0。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4. 文件、JSON、命令行与异步</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4. 文件、JSON、命令行与异步</div>
 
 <!--
 
@@ -181,7 +181,7 @@ footer: "附录 3：Python 基础"
 - argparse 用来解析命令行参数，样例脚本中常用来接收模型 ID、精度和路径。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4.3 json.loads 与 json.dumps</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4.3 json.loads 与 json.dumps</div>
 
 <!--
 
@@ -197,7 +197,7 @@ footer: "附录 3：Python 基础"
 - py_compile 只检查语法，不运行板端逻辑。昇腾 310B 的 CANN、ATC 和 ACL 检查仍应在真实开发板上完成。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 5. 调试与验证</div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 5. 调试与验证</div>
 
 <!--
 
@@ -215,7 +215,7 @@ footer: "附录 3：Python 基础"
 
 > 下一讲：进入 Vibe Coding 与 DSH。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

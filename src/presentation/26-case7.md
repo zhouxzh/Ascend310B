@@ -17,7 +17,7 @@ footer: "案例 7：智能相册"
 
 ## 从一句“海边的日落”找到一张照片
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html">案例教材</a> · <a style="font-size:16px;color:inherit" href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case7">配套程序</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html">案例教材</a> · <a style="font-size:16px;color:inherit" href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case7">配套程序</a></div>
 
 <!--
 先请学生描述一张记不清文件名的照片。课上用三张合成图验证搜索，避免投影私人相册。
@@ -39,7 +39,7 @@ footer: "案例 7：智能相册"
 
 先预测一下，输入“海边的日落”和 `sunset by the sea` 时，哪一步会用到不同的模型？
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#从几千张照片中找出海边的日落">从几千张照片中找出海边的日落</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#从几千张照片中找出海边的日落">从几千张照片中找出海边的日落</a></div>
 
 <!--
 先让学生预测三次查询会用到几个模型。讲完原理后回到这个问题，用页面上的模型标识和检索排名验证。
@@ -55,7 +55,7 @@ footer: "案例 7：智能相册"
 
 从 ResNet50 的图像特征讲到 CLIP 的图文配对。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#神经网络怎样表示照片和文字">神经网络怎样表示照片和文字</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#神经网络怎样表示照片和文字">神经网络怎样表示照片和文字</a></div>
 
 <!--
 先沿图像分支走一遍，再考虑文字怎么接入。让学生分别记住网络的输入、汇总特征的位置和输出维度。
@@ -75,7 +75,7 @@ footer: "案例 7：智能相册"
 
 参考图与图库照片用同一模型编码，归一化后在独立索引中查找近邻。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#resnet50-经典相似图">以图搜图</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#一张照片怎样变成-2048-个数">2048 维特征</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#神经网络怎样表示照片和文字">网络原理</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#resnet50-经典相似图">以图搜图</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#一张照片怎样变成-2048-个数">2048 维特征</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#神经网络怎样表示照片和文字">网络原理</a></div>
 
 <!--
 相册使用 ImageNet 预训练的 ResNet50，保留全局平均池化后的向量。它可以找相似图片，没有文本编码器。 教材图1。
@@ -92,7 +92,7 @@ footer: "案例 7：智能相册"
 
 尺寸不变时直接传递输入。降采样时，捷径也要调整分辨率和通道数。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#残差块的两条路径怎样相加">残差块的两条路径怎样相加</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#残差块的两条路径怎样相加">残差块的两条路径怎样相加</a></div>
 
 <!--
 让学生读出下排两条分支的输出。主分支在 3×3 卷积中降采样，捷径用步幅 2 的 1×1 卷积，输出都为 28×28×512。 教材图3。
@@ -113,7 +113,7 @@ footer: "案例 7：智能相册"
 
 空间卷积只处理 64 个通道，恢复到 256 个通道后再与捷径相加。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#瓶颈块为什么先降维再升维">瓶颈块为什么先降维再升维</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#瓶颈块为什么先降维再升维">瓶颈块为什么先降维再升维</a></div>
 
 <!--
 请学生计算 256×64 加 9×64×64 再加 64×256。3×3 卷积只处理较窄的通道，最后恢复通道数，才能和捷径相加。 教材图4。
@@ -134,7 +134,7 @@ footer: "案例 7：智能相册"
 | 甲 | (0.8, 0.6) | 0.8 | 1 |
 | 乙 | (0.6, 0.8) | 0.6 | 2 |
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#clip-的共同向量空间">图文对齐</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#为什么能按相似度排序">相似度排序</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#clip-的共同向量空间">图文对齐</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#为什么能按相似度排序">相似度排序</a></div>
 
 <!--
 CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投影，在同一模型内归一化后用内积计算余弦相似度。 教材图5。
@@ -151,7 +151,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 训练时提高原始配对的相对得分。对角线标出了三对训练样本。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#图文配对怎样教会网络检索">图文配对怎样教会网络检索</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#图文配对怎样教会网络检索">图文配对怎样教会网络检索</a></div>
 
 <!--
 先指第一行，再指第一列。按行和按列分别计算交叉熵并取平均。未配对的照片也可能符合这句话，实际检索允许多个相关结果。 教材图6。
@@ -171,7 +171,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 把“海边的日落”改成“海边的日出”，哪些词元的上下文会改变？
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#transformer-怎样读懂一句话">Transformer 怎样读懂一句话</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#transformer-怎样读懂一句话">Transformer 怎样读懂一句话</a></div>
 
 <!--
 这是 MobileCLIP 的前置归一化结构。每个头用查询和键算出权重，再汇总值。两个加号都保留一条残差路径，可与图像的残差块对照。 教材图7。
@@ -191,7 +191,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 <figure><img src="../experiment/img7/chinese-clip-encoding.png" alt="Chinese-CLIP 编码结构" style="width:100%;max-height:176px"></figure>
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#mobileclip-s0-英文检索">MobileCLIP-S0</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#chinese-clip-rn50-中文检索">Chinese-CLIP RN50</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#mobileclip-s0-英文检索">MobileCLIP-S0</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#chinese-clip-rn50-中文检索">Chinese-CLIP RN50</a></div>
 
 <!--
 把英文查询 sunset by the sea 和一张照片分别代入。77 是固定序列长度，不能直接当作英文单词数。 教材图8。
@@ -208,7 +208,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编码文字。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#mci0-在哪里使用自注意力">图像编码器 MCi0</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#mct-从哪个位置取出句向量">文本编码器 MCt</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#mci0-在哪里使用自注意力">图像编码器 MCi0</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#mct-从哪个位置取出句向量">文本编码器 MCt</a></div>
 
 <!--
 前三阶段的 RepMixer 块混合相邻位置。图像末端平均池化后投影。MCt 在四层编码器前后各有一个 RepMixer，每层有 8 个注意力头，最终取结束标记。 教材图9。
@@ -224,7 +224,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 把批归一化折入卷积，将卷积核对齐后分别相加权重和偏置。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#训练时的多条分支怎样合并">训练时的多条分支怎样合并</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#训练时的多条分支怎样合并">训练时的多条分支怎样合并</a></div>
 
 <!--
 1×1 核放到 3×3 核中心，恒等映射也可写成中心为 1 的核。激活放在求和之后，不能跨过分支内的非线性激活随意合并。 教材图10。
@@ -240,7 +240,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 改进的 RN50 采用注意力池化。RBT3 取三层编码后的 [CLS] 向量再投影。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#改进的-rn50-怎样汇总画面">注意力池化</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#中文分支为什么取首位置">中文编码</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#改进的-rn50-怎样汇总画面">注意力池化</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#中文分支为什么取首位置">中文编码</a></div>
 
 <!--
 与普通 ResNet50 对照。三个 3×3 卷积和平均池化构成入口，末端给 49 个位置加一个均值位置。中文分支每层有 12 个头，隐藏宽度为 768。 教材图12。
@@ -256,7 +256,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 三个模型各存一份。按单精度计算，每张照片的三份向量合计 14 KiB。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#同一张照片该查哪个索引">索引选择</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#模型规模和图库占用怎样估算">存储估算</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#同一张照片该查哪个索引">索引选择</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#模型规模和图库占用怎样估算">存储估算</a></div>
 
 <!--
 512、1024、2048 维分别占 2、4、8 KiB。两个 RN50 的训练目标和池化方法不同，截短向量也无法共享索引。 教材图13。
@@ -272,7 +272,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 先看目标图排第几，再看每次编码要多久。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-model-results">神经网络的检索效果与推理性能</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-model-results">神经网络的检索效果与推理性能</a></div>
 
 <!--
 请学生分开记录图库大小、计时对象和板型。500 张图库的排名、三图课堂实验和转换误差各回答一个问题。
@@ -288,7 +288,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 500 张 COCO-CN 照片，中英文各查 20 次。前三名命中率分别为 95% 和 100%。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#在-500-张照片中能否找到目标">图库命中率</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-model-results">模型实测</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#在-500-张照片中能否找到目标">图库命中率</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-model-results">模型实测</a></div>
 
 <!--
 前 K 项里至少有一张相关照片算一次命中。中文从 16 次增至 19 次，英文从 18 次增至 20 次。每条查询影响 5 个百分点，不能据此给两种语言排优劣。 教材图14。
@@ -304,7 +304,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 第一次 8T 测量中，英文编码用时 12.57 ms，查找前三项只用 0.41 ms。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#_8t-上的图像和文本编码耗时">8T 上的图像和文本编码耗时</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#_8t-上的图像和文本编码耗时">8T 上的图像和文本编码耗时</a></div>
 
 <!--
 两次测量均来自 310B4。图中为 P50。第一次 MobileCLIP 图像编码为 55.90 ms，上传时提前完成这一步，搜索时可直接查已有向量。 教材图15。
@@ -320,7 +320,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#_8t-上的图像和文本编码耗时">8T 上的图像和文本编码耗时</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#_8t-上的图像和文本编码耗时">8T 上的图像和文本编码耗时</a></div>
 
 <!--
 与上一页对照同一个编码器。每次单线程预热 20 次，计时 3 轮，每轮 100 次。两组柱都来自 8T 的 500 张图库实验。 教材图16。
@@ -344,7 +344,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 **计数方法**　每个图像分支使用 3 张练习图和 4 张合成图。文本分支分别处理 1 条英文和 2 条中文，合计 3 × 7 + 1 + 2 = 24 对。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#用三张练习图复测两个板型">用三张练习图复测两个板型</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#用三张练习图复测两个板型">用三张练习图复测两个板型</a></div>
 
 <!--
 固定同一组 ONNX，板端均使用 CANN 8.0.0 和 Python 3.9.25。七张图包括三张练习图和四张固定种子的合成图。该门槛判断转换前后数值是否接近。
@@ -360,7 +360,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 英文编码 P50 为 8T 12.58 ms、20T 9.22 ms。图像编码的变化方向相反。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#用三张练习图复测两个板型">用三张练习图复测两个板型</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#用三张练习图复测两个板型">用三张练习图复测两个板型</a></div>
 
 <!--
 每对数字依次为 8T、20T。Chinese-CLIP 图像 P50 为 39.85、40.98 ms，中文为 12.01、8.02 ms。ResNet50 为 32.02、33.35 ms。单线程预热 20 次，随后每轮 100 次、共三轮。 教材图17。
@@ -378,7 +378,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 8T 选择 Ascend310B4，20T 选择 Ascend310B1。部署前核对芯片、编译目标和 OM 校验值。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#从训练权重到板端模型">从训练权重到板端模型</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#从训练权重到板端模型">从训练权重到板端模型</a></div>
 
 <!--
 从右侧箭头转到下排向左读。8T 对应 310B4，20T 对应 310B1。已有原生模型包时可跳过转换。文本输入是 int64 词元编号。 教材图18。
@@ -403,7 +403,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 **判断题**　两份向量几乎重合，就能保证每次都找到目标照片吗？请用前面的 500 张图库实验解释。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#选择性-fp32-fp16-与误差定位">选择性 FP32/FP16 与误差定位</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#选择性-fp32-fp16-与误差定位">选择性 FP32/FP16 与误差定位</a></div>
 
 <!--
 本页是输入范围诊断，和前面 24 对输出中的最低值分开读。允许部分算子采用 FP16，不代表输入输出都必须改成 FP16。
@@ -419,7 +419,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 候选方案依次检查向量误差、检索命中率和耗时。任一项未达标就保留原模型。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#选择性-fp32-fp16-与误差定位">选择性 FP32/FP16 与误差定位</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#选择性-fp32-fp16-与误差定位">选择性 FP32/FP16 与误差定位</a></div>
 
 <!--
 这是 8T 上的候选筛选规则。36 个输入均应达到 0.995，再查 500 张图库的英文召回率，最后检查 P50 是否不超过原来的 90%。不要把门槛当成已取得的提速。 教材图19。
@@ -435,7 +435,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 沿着上传、查询和显示三条路径，找出哪些数据可以复用。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#智能相册的程序架构">智能相册的程序架构</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#智能相册的程序架构">智能相册的程序架构</a></div>
 
 <!--
 请学生先指出手机和开发板各负责什么，再观察计算向量与显示照片之间的联系。
@@ -449,7 +449,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 <div class="split" style="grid-template-columns: 73% 1fr;gap:24px"><figure><img src="../experiment/img7/network-architecture-textbook.png" alt="局域网相册客户端、FastAPI、索引及NPU的连接关系" style="width:100%;max-height:465px"></figure><div><strong>浏览器</strong><p>上传、搜索和设置都访问 7860 端口。</p><strong>开发板</strong><p>NPU 编码，SQLite 存向量，FAISS 检索。</p><strong>网络相框</strong><p>主动请求当前照片，内容未变时复用缓存。</p></div></div>
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#网络结构与请求处理">网络连接</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#智能相册的程序架构">程序架构</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#网络结构与请求处理">网络连接</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#智能相册的程序架构">程序架构</a></div>
 
 <!--
 指明 FastAPI 服务的 7860 端口，HDMI 触摸屏与局域网终端的连接方式不同。课堂限可信局域网，避免暴露公网。 教材图23。
@@ -465,7 +465,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检索时相遇。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#照片入库和查询">照片入库和查询</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#照片入库和查询">照片入库和查询</a></div>
 
 <!--
 从一张图入库开始读图。文件哈希用于去重，照片编号用于把向量搜索结果关联回原图。向量和原图都按私人数据管理。 教材图21。
@@ -481,7 +481,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 查询中含中日韩字符时选 Chinese-CLIP。其余文字和图片默认选 MobileCLIP。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#自动路由">自动路由</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#自动路由">自动路由</a></div>
 
 <!--
 让学生预测中英文混合查询会走哪一条路径。手动指定时还要核对输入类型，ResNet50 只能接收图片。 教材图22。
@@ -502,7 +502,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 | 文件传输完成，仍在排队 | 用任务编号查看索引进度 |
 | 任务完成，照片数没增加 | 核对重复、跳过和新增数量 |
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#上传任务状态机">上传任务状态机</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#上传任务状态机">上传任务状态机</a></div>
 
 <!--
 虚线表示轮询。用 /api/jobs/{job_id} 读状态。completed 后查看重复和跳过数量，failed 时按任务编号定位错误。 教材图24。
@@ -522,7 +522,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 **再搜一句英文**　自动模式切换到 MobileCLIP。切换与编码共用一把锁。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#npu-运行时与串行资源管理">NPU 运行时与串行资源管理</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#npu-运行时与串行资源管理">NPU 运行时与串行资源管理</a></div>
 
 <!--
 模型管理器用同一把锁保护模型切换和编码。若在两次中文搜索之间又来了图片索引任务，第二次中文搜索也可能需要重新加载。 教材图25。
@@ -538,7 +538,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 默认按语义、日期和天气加权，优先选择最近 12 张显示记录之外的照片。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#智能选图怎样利用日期和天气">智能选图怎样利用日期和天气</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#智能选图怎样利用日期和天气">智能选图怎样利用日期和天气</a></div>
 
 <!--
 时间优先读 EXIF，缺失时用上传时间。新图没有兼容标签时天气项为零。全部照片都在记录中时，取完整排名的第一张。 教材图27。
@@ -558,7 +558,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 **重新排序**　图库、设置或天气变化会使队列失效。换图后浏览器再请求 JPEG。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#点「下一张」时是否需要重新计算">点「下一张」时是否需要重新计算</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#点「下一张」时是否需要重新计算">点「下一张」时是否需要重新计算</a></div>
 
 <!--
 切换照片与下载 JPEG 是两个阶段。语义查询出错时，日期与天气仍可参与选图，仅凭轮播正常无法判断 NPU 是否工作。 教材图28。
@@ -574,7 +574,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 用 ChatGPT 或 DSH 核对服务，再用三张练习图验证索引和排名。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#启动智能相册">用 ChatGPT 或 DSH 做 Vibe Coding 实验</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#启动智能相册">用 ChatGPT 或 DSH 做 Vibe Coding 实验</a></div>
 
 <!--
 课堂共用相册直接使用教师提供的网址。独立板才需要检查部署和启动条件。
@@ -597,7 +597,7 @@ cat models/.active-tier
 
 8T 与 20T 有各自的编码器。即使文件名相同，也要按本板目录和校验值选取。普通检索沿用默认模型。
 
-<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-native-release">在新开发板上部署原生模型</a></div>
+<div class="source"><a href="../experiment/case7.html#album-native-release">在新开发板上部署原生模型</a></div>
 
 ---
 
@@ -616,7 +616,7 @@ cat models/.active-tier
 
 已有服务就沿用。仅在服务未运行且 7860 端口空闲时启动。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#选择自己的实验环境">环境</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-native-release">部署</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#用-chatgpt-检查相册">ChatGPT</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#用-dsh-检查或启动相册">DSH</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#启动智能相册">实验</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#选择自己的实验环境">环境</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-native-release">部署</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#用-chatgpt-检查相册">ChatGPT</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#用-dsh-检查或启动相册">DSH</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#启动智能相册">实验</a></div>
 
 <!--
 从页脚打开原生模型部署步骤。模型标签 case7-native-v1.0.0，固定版本 39aca8ac556fcf4232a4d4222b97c58680239e06。GitHub 程序固定提交 9b7f87594a0bbbc9cd996572abbfe99a1052a860。核对 ascend 环境和 CANN，保留已有图库。
@@ -641,7 +641,7 @@ cat models/.active-tier
 
 **检查重复上传**　再次上传同一份 PNG，照片和向量计数都应保持不变。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-check">核对服务和模型</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-check">核对服务和模型</a></div>
 
 <!--
 前两项是服务和模型检查。真实编码还要结合上传后的向量增量与搜索结果。删去地址、凭据和私人文件名后再分享接口结果。
@@ -653,13 +653,13 @@ cat models/.active-tier
 
 ## 保存这三张原始练习图
 
-<div style="display:flex;gap:24px;justify-content:center"><a href="/experiment/img7/case7-warm.png"><img src="../.vuepress/public/experiment/img7/case7-warm.png" alt="红黄几何图形" style="width:325px;height:244px"></a><a href="/experiment/img7/case7-cool.png"><img src="../.vuepress/public/experiment/img7/case7-cool.png" alt="蓝绿几何图形" style="width:325px;height:244px"></a><a href="/experiment/img7/case7-mono.png"><img src="../.vuepress/public/experiment/img7/case7-mono.png" alt="黑白条纹" style="width:325px;height:244px"></a></div>
+<div style="display:flex;gap:24px;justify-content:center"><a href="../experiment/img7/case7-warm.png"><img src="../.vuepress/public/experiment/img7/case7-warm.png" alt="红黄几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/case7-cool.png"><img src="../.vuepress/public/experiment/img7/case7-cool.png" alt="蓝绿几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/case7-mono.png"><img src="../.vuepress/public/experiment/img7/case7-mono.png" alt="黑白条纹" style="width:325px;height:244px"></a></div>
 
 从左到右依次为红黄几何图形、蓝绿几何图形和黑白条纹。点击图片打开原始 PNG。
 
 三张图片均为 640 × 480。保留原始文件，后面将按文件哈希去重，并用宽度筛选验证空结果。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-upload">上传第一组图片</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-upload">上传第一组图片</a></div>
 
 <!--
 三张图均为 640×480。请保存原文件，截图和重新压缩会改变哈希。也可在教材对应小节下载。
@@ -673,7 +673,7 @@ cat models/.active-tier
 
 <div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-upload.png" alt="上传面板中的文件传输和 NPU 索引进度" style="width:100%;max-height:470px"></figure><ol><li>点「上传」，再点「选择照片」，选中三张练习图。</li><li>点「上传并建立 NPU 索引」。</li><li>依次观察「文件传输」和「NPU 索引」，等到「全部完成」。</li></ol></div>
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#从传输进度看到索引进度">从传输进度看到索引进度</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#从传输进度看到索引进度">从传输进度看到索引进度</a></div>
 
 <!--
 先看文件传输，再看 NPU 索引。等页面提示全部完成后再查数量。固定提交的提示文字略有不同，可直接比较索引统计。 教材图30。
@@ -689,7 +689,7 @@ cat models/.active-tier
 
 **再上传一次红黄图**　核对新增 0、重复 1。若使用共用相册，请比较上传前后的增量。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#从传输进度看到索引进度">从传输进度看到索引进度</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#从传输进度看到索引进度">从传输进度看到索引进度</a></div>
 
 <!--
 点一张缩略图设为当前照片。再读 /api/index/stats，对比 available_photos 和 embeddings_by_model。重复上传红黄图，观察新增 0、重复 1。 教材图31。
@@ -703,7 +703,7 @@ cat models/.active-tier
 
 <div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-search.png" alt="智能搜索中的查询词、模型选择和筛选条件" style="width:100%;max-height:470px"></figure><ol><li>点「搜索」，把「语义模型」设为「自动选择」。</li><li>在「搜索照片」输入“黄色和红色的几何图形”，点「开始 NPU 搜索」。</li><li>改搜 yellow and red geometric artwork，比较模型名称和首图。</li></ol></div>
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#分别用中文和英文找图">分别用中文和英文找图</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#分别用中文和英文找图">分别用中文和英文找图</a></div>
 
 <!--
 在「搜索照片」输入查询，点「开始 NPU 搜索」。记下模型标识、返回数量、首图和最高相关度。再输入 yellow and red geometric artwork 重复操作。 教材图33。
@@ -727,7 +727,7 @@ cat models/.active-tier
 
 **只改一个条件**　保留“黑白条纹”，把「最小宽度」改为 700，再点「开始 NPU 搜索」。三张图都只有 640 像素宽，两块板均返回空列表。清空限制再搜一次。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#分别用中文和英文找图">中英文检索</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#复核课堂三图实验">三图实测</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#分别用中文和英文找图">中英文检索</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#复核课堂三图实验">三图实测</a></div>
 
 <!--
 8T 和 20T 的首图和所列百分数一致。百分数是单次查询的相关度，不能当作 500 张图库上的召回率。请学生先预测换成黑白条纹后哪张应排第一。
@@ -751,7 +751,7 @@ cat models/.active-tier
 
 **换一张参考图**　在教材的只读示例中把 `target = "warm"` 改为 `target = "mono"`。先预测另外两张图的次序，再运行验证。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#用一张照片查找相似图">用一张照片查找相似图</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#用一张照片查找相似图">用一张照片查找相似图</a></div>
 
 <!--
 从页脚打开教材中的 SQLite 只读示例。可请 DSH 执行或用 ChatGPT 解释。已有向量无需重新编码，这与新上传一张查询图的接口计时不同。
@@ -765,7 +765,7 @@ cat models/.active-tier
 
 <div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-settings.png" alt="服务器设置中的换图间隔、远程网页刷新和重复抑制" style="width:100%;max-height:470px"></figure><ol><li>轻触主屏，点「下一张」或「上一张」。</li><li>点「暂停轮播」，等过一次换图间隔，再点「继续轮播」。</li><li>在独立实例将「重复抑制图片数」设为 2，点「保存配置」。记录四次换图后恢复原值。</li></ol></div>
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#观察换图和暂停">观察换图和暂停</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#观察换图和暂停">观察换图和暂停</a></div>
 
 <!--
 仅在独立实例修改设置。记下触摸屏自动换图、远程网页刷新和重复抑制图片数。将重复抑制图片数设为 2，点「保存配置」，记录连续四次文件名，最后恢复原设置。 教材图34。
@@ -781,7 +781,7 @@ cat models/.active-tier
 
 区分设备登记、主动取图和屏幕刷新。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#电子纸相框扩展实验">电子纸相框扩展实验</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#电子纸相框扩展实验">电子纸相框扩展实验</a></div>
 
 <!--
 没有相框的同学可直接进入程序测试。PhotoPainter 和 E1002 通过局域网取图，直连 E6 使用独立的帧格式。
@@ -799,7 +799,7 @@ cat models/.active-tier
 
 PhotoPainter 按 BOOT，E1002 按 Wake/Refresh。找不到时，输入当前 IP，点「读取并验证 IP」。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#在设备面板查看相框">配对</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#esp32-深度休眠后的唤醒与-310b-发现">唤醒与发现</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#电子纸相框扩展实验">相框扩展</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#在设备面板查看相框">配对</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#esp32-深度休眠后的唤醒与-310b-发现">唤醒与发现</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#电子纸相框扩展实验">相框扩展</a></div>
 
 <!--
 PhotoPainter 按 BOOT，E1002 按绿色 Wake/Refresh。未发现时输入当前 IPv4 并点「读取并验证 IP」。不要按同名主机或列表次序配对。 教材图36。
@@ -815,7 +815,7 @@ PhotoPainter 按 BOOT，E1002 按绿色 Wake/Refresh。未发现时输入当前 
 
 在「总览」核对最近拉图时间。设备休眠时不会取图，内容未变时可收到 304。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#esp32-与-photopainter">ESP32 与 PhotoPainter</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#esp32-与-photopainter">ESP32 与 PhotoPainter</a></div>
 
 <!--
 202/awaiting_pull 只表示登记完成。对照服务器请求记录、返回状态和屏幕画面，逐一确认。保持私有缓存策略，限可信局域网使用。 教材图35。
@@ -835,7 +835,7 @@ PhotoPainter 按 BOOT，E1002 按绿色 Wake/Refresh。未发现时输入当前 
 
 **E1002**　只接受横屏，补偿为 0°。服务器无需再把 JPEG 倒转一次。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#横竖屏图像方向">横竖屏图像方向</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#横竖屏图像方向">横竖屏图像方向</a></div>
 
 <!--
 PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受横屏，补偿为 0 度。固件负责物理补偿，避免再次旋转 JPEG。 教材图37。
@@ -855,7 +855,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 模拟运行可检查编码和命令顺序。实屏刷新还需核对驱动板与接线。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#e6-图像处理方法">E6 图像处理方法</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#e6-图像处理方法">E6 图像处理方法</a></div>
 
 <!--
 举例说明红 3 和蓝 5 组成 0x35。dry-run 检查编码与命令顺序，真实刷新另需确认驱动板、接线和面板。 教材图38。
@@ -871,7 +871,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 把已有向量检索、查询编码和接口返回分别计时。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#src-experiment-case7-board-evidence">相册程序的功能与性能测试</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#src-experiment-case7-board-evidence">相册程序的功能与性能测试</a></div>
 
 <!--
 请学生区分板内接口耗时和手机端从点击到看见照片的总时间。
@@ -887,7 +887,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 第一次英文、中文接口 P95 分别为 19.56、18.42 ms，第二次为 20.03、19.60 ms。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-api-timing">接口计时</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#src-experiment-case7-board-evidence">程序测试</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-api-timing">接口计时</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#src-experiment-case7-board-evidence">程序测试</a></div>
 
 <!--
 两次都是 310B4，图中以图搜图包含 MobileCLIP 图像编码。先让学生指出图例的两轮测量，避免误读成两块板。 教材图41。
@@ -903,7 +903,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 两块板查已有向量的 P50 都约为 0.20 ms。接口还要处理请求、编码和返回结果。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-api-timing">从搜索接口到浏览器显示</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-api-timing">从搜索接口到浏览器显示</a></div>
 
 <!--
 8T 和 20T 分别使用原生 OM。以图搜图 P50 为 34.70 和 36.17 ms，其中包含查询图片的 MobileCLIP 编码。各项单独计时，不能相加。 教材图42。
@@ -928,7 +928,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 **读表练习**　20T 的中文请求中，约 95% 在 14.91 ms 内返回。这个时间包含照片显示吗？
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#album-api-timing">从搜索接口到浏览器显示</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#album-api-timing">从搜索接口到浏览器显示</a></div>
 
 <!--
 表中保留两位小数，使用教材图42的原始数据。单线程预热 20 次，计时三轮，每轮 100 次。让学生从点击按钮开始另计一次等待时间，比较两个计时范围。
@@ -953,7 +953,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 用同一组照片复查，最后恢复轮播设置。
 
-<div class="source"><a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#实验练习与拓展">课堂练习</a> · <a style="font-size:16px;color:inherit" href="https://zhouxzh.github.io/Ascend310B/experiment/case7.html#让助手改进一次搜索体验">改进提示</a></div>
+<div class="source"><a style="font-size:16px;color:inherit" href="../experiment/case7.html#实验练习与拓展">课堂练习</a> · <a style="font-size:16px;color:inherit" href="../experiment/case7.html#让助手改进一次搜索体验">改进提示</a></div>
 
 <!--
 把模型、候选集合和计时范围说清楚。只在本地开发副本中修改提示，不改模型或排序。演示后恢复设置，保留图库和原有服务。

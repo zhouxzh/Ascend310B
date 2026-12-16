@@ -37,7 +37,7 @@ footer: "附录 1：开发板环境"
 
 > 本讲步骤：认识硬件 → 配置系统 → 检查网络 → 远程连接 → 验证环境
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 
@@ -59,7 +59,7 @@ footer: "附录 1：开发板环境"
 - 子主题：开发板硬件规格
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 昇腾310B开发板介绍</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 昇腾310B开发板介绍</div>
 
 <!--
 
@@ -75,7 +75,7 @@ footer: "附录 1：开发板环境"
 - 用于在电脑上读写TF卡以刷写系统镜像。建议选择USB 3.0速率的读卡器，以减少系统刷写的等待时间。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 配件准备</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 配件准备</div>
 
 <!--
 
@@ -91,7 +91,7 @@ footer: "附录 1：开发板环境"
 - #### Ubuntu
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 操作系统安装</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 操作系统安装</div>
 
 <!--
 
@@ -107,7 +107,7 @@ footer: "附录 1：开发板环境"
 - 将HDMI线连接至HDMI0接口（靠近USB 3.0接口的那个）。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 启动开发板</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 启动开发板</div>
 
 <!--
 
@@ -130,7 +130,7 @@ footer: "附录 1：开发板环境"
 - 如果不熟悉命令参数，也可以使用nmtui提供的终端图形界面连接WiFi：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 网络连接</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 网络连接</div>
 
 <!--
 
@@ -146,7 +146,7 @@ footer: "附录 1：开发板环境"
 - 使用SSH客户端连接
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 远程连接 (SSH)</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 远程连接 (SSH)</div>
 
 <!--
 
@@ -162,7 +162,7 @@ footer: "附录 1：开发板环境"
 - 如果能看到类似以下的输出，说明NPU工作正常：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 验证开发环境</div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 验证开发环境</div>
 
 <!--
 
@@ -180,7 +180,7 @@ footer: "附录 1：开发板环境"
 
 > 下一讲：进入 Ubuntu 与 Linux 基础操作。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

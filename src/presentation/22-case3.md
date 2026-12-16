@@ -18,7 +18,7 @@ footer: "案例 3：智能电子琴"
 ## 神经网络控制量，CPU 合成声音
 
 
-<div class="source">依据：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html">src/experiment/case3.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/README.md"><code>samples/case3</code></a></div>
+<div class="source">依据：<a href="../experiment/case3.html">src/experiment/case3.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/README.md"><code>samples/case3</code></a></div>
 
 <!--
 本案例把实时演奏、MIDI文件渲染和麦克风音色转换分成三条链。神经网络只预测控制量，波形合成与设备路由在CPU侧完成。
@@ -37,7 +37,7 @@ footer: "案例 3：智能电子琴"
 
 > 为什么按键需要逐帧计算，渲染 MIDI 却要先读完整首曲子？
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html"><code>src/experiment/case3.md</code></a></div>
+<div class="source">教材：<a href="../experiment/case3.html"><code>src/experiment/case3.md</code></a></div>
 
 <!--
 
@@ -65,7 +65,7 @@ footer: "案例 3：智能电子琴"
 
 设备页只查看和测试资源，不参与音乐生成。三条链共享NPU与音频设备，但状态和验收协议不同。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-capabilities"><code>src/experiment/case3.md</code>「系统功能」</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-capabilities"><code>src/experiment/case3.md</code>「系统功能」</a></div>
 
 <!--
 先让学生建立三种任务模型。实时演奏关注毫秒级反馈，文件渲染关注整曲上下文，DDSP-VST关注实体音频双工链路。
@@ -127,7 +127,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 模型名称相近，不表示输入、状态或输出格式可以互相替代。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-model-comparison"><code>src/experiment/case3.md</code>「三套网络对比」</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-model-comparison"><code>src/experiment/case3.md</code>「三套网络对比」</a></div>
 
 <!--
 重点比较时间模型与上下文。MIDI-DDSP需要完整前后文，不能直接塞入4ms实时按键路径；DDSP-VST只处理单音输入。
@@ -147,7 +147,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 三套网络先导出 ONNX，在板端转换成对应算力的 OM，再逐帧核对输出。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-model-deployment"><code>src/experiment/case3.md</code></a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-model-deployment"><code>src/experiment/case3.md</code></a></div>
 
 <!--
 上游来源决定迁移方法。把循环状态显式化，并在连续多帧上对齐输出，是两类TFLite模型进入ONNX和OM前的关键。
@@ -250,7 +250,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/case3-runtime-boundary-textbook.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/case3-runtime-boundary.png"><code>src/experiment/img3/case3-runtime-boundary.png</code></a>；出处：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/case3-runtime-boundary.png"><code>src/experiment/img3/case3-runtime-boundary.png</code></a>；出处：<a href="../experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
 
 <!--
 左侧负责源码、固定revision、ONNX检查与前端构建；右侧负责ATC、OM、PyACL、音频和FastAPI。不要把CANN或实体音频操作搬到开发电脑。
@@ -268,7 +268,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 - 停止、异常和设备断开都释放模型、音频与MIDI资源。
 - 浏览器只提交目录ID和有界参数，服务端解析真实路径。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-resource-coordinator"><code>src/experiment/case3.md</code>.2、§7.4</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-resource-coordinator"><code>src/experiment/case3.md</code>.2、§7.4</a></div>
 
 <!--
 资源锁不是性能优化，而是正确性条件。多个任务同时打开OM或音频设备会产生无法归因的状态。
@@ -289,7 +289,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 客户端提交目录ID与有界参数，服务端负责真实模型和设备解析。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-api"><code>src/experiment/case3.md</code>.4</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-api"><code>src/experiment/case3.md</code>.4</a></div>
 
 <!--
 状态快照与事件流配合使用。断线恢复先读快照，再接续事件；浏览器永远不提交任意文件路径或设备命令。
@@ -310,7 +310,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 放大后开启自动跟随，曲中光标稳定在视窗约 30% 处。暂停、跳转和循环后再核对声音。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-canvas"><code>src/experiment/case3.md</code>.2</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-canvas"><code>src/experiment/case3.md</code>.2</a></div>
 
 <!--
 实时卷帘服务于现场反馈，文件卷帘服务于整曲定位。引擎和状态必须分开，否则刷新或回放会造成错误轨迹。
@@ -379,7 +379,7 @@ python scripts/run_webui.py
 - 设备丢失时明确停止，不静默切换到另一台设备。
 - 蓝牙延迟属于音频链路，不能归因于NPU推理。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-ui-midi-keyboard"><code>src/experiment/case3.md</code>.2、§9.10</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-ui-midi-keyboard"><code>src/experiment/case3.md</code>.2、§9.10</a></div>
 
 <!--
 设备路径必须显式。尤其PulseAudio monitor只是回放监视，不是麦克风；自动改路会破坏实验归因。
@@ -404,7 +404,7 @@ python scripts/run_webui.py
 - 历史派生图：证明当时的功能布局，不冒充本轮音频、时延或模型验收。
 - 两组都不替代API、OM、音频设备和听感证据。
 
-<div class="source">本轮清单：`capture-manifest.json`；历史派生清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/historical-derivations.json"><code>historical-derivations.json</code></a>；教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
+<div class="source">本轮清单：`capture-manifest.json`；历史派生清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/historical-derivations.json"><code>historical-derivations.json</code></a>；教材：<a href="../experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
 
 
 先总说明再展示。学生必须把“界面可用”与“模型、音频、时延可用”分开，不能根据截图填写性能或音质结论。后续当前截图是唯一本轮8T证据，历史图不得改变这个边界。
@@ -482,7 +482,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 2. 调低输出音量，触屏按一个键。观察卷帘是否出现并结束一次音符事件。
 3. 确认所选扬声器有声音，记录非静音PCM、欠载与削波。无声时先核对输出设备、静音和会话。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-deploy">页面与状态接口</a> · <a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-acceptance-order">功能验收顺序</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-deploy">页面与状态接口</a> · <a href="../experiment/case3.html#src-experiment-case3-acceptance-order">功能验收顺序</a></div>
 
 <!--
 一次单音只验证触控、会话和发声链路。实体MIDI、整曲渲染和DDSP-VST双工需各自验证。
@@ -575,7 +575,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 电脑键盘与浏览器出声、MIDI 渲染播放、麦克风变声均已通过人工验收。
 
-<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-board-evidence">板端实测记录</a> · <a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-measured-results">长稳评价方法</a></div>
+<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-board-evidence">板端实测记录</a> · <a href="../experiment/case3.html#src-experiment-case3-measured-results">长稳评价方法</a></div>
 
 <!--
 四个证据层不能互相替代。尤其HTTP 200或页面动画不能证明OM推理和实体音频输出。
@@ -609,7 +609,7 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 - 日志不保留用户音频、模型路径和完整环境变量。
 - 发布截图时同时记录页面、视口和结论范围。
 
-<div class="source">AGENTS约束：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/AGENTS.md#documentation-workflow"><code>AGENTS.md</code>「Documentation workflow」</a>；教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code></a></div>
+<div class="source">AGENTS约束：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/AGENTS.md#documentation-workflow"><code>AGENTS.md</code>「Documentation workflow」</a>；教材：<a href="../experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code></a></div>
 
 <!--
 本轮截图隐藏系统状态条；历史图使用物理裁切/脱敏派生文件，原图不再直链。两类截图都没有真实音频内容；发布新增截图时仍要重新核对设备和隐私字段。
@@ -631,7 +631,7 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 
 如果卷帘出现了音符，扬声器却没有声音，你会先检查哪一项？
 
-<div class="source">作业：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case3.html#src-experiment-case3-reproduction"><code>src/experiment/case3.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md"><code>samples/case3/docs/02-webui.md</code></a></div>
+<div class="source">作业：<a href="../experiment/case3.html#src-experiment-case3-reproduction"><code>src/experiment/case3.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md"><code>samples/case3/docs/02-webui.md</code></a></div>
 
 <!--
 收尾再次强调“既有UI截图”标签。任何模型、音频或时延结论都需要本轮设备、命令、原始日志和对应验收协议。

@@ -38,7 +38,7 @@ footer: "附录 7：ROS2 基础"
 
 > 本讲步骤：理解通信模型 → 创建工作空间 → 使用工具 → 检查设备 → 说明限制
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
 
 <!--
 
@@ -61,7 +61,7 @@ footer: "附录 7：ROS2 基础"
 - 工具（Tools）：launch、调试、可视化、绘图、数据记录与回放等开发工具。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 1. 定位、DDS、去中心化发现与教材边界</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 1. 定位、DDS、去中心化发现与教材边界</div>
 
 <!--
 
@@ -77,7 +77,7 @@ footer: "附录 7：ROS2 基础"
 - package.xml 描述包名、版本、描述、维护者以及构建与运行依赖。下列内容取自教程的 Python 功能包示例：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 2. 工作空间、功能包与构建系统</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 2. 工作空间、功能包与构建系统</div>
 
 <!--
 
@@ -93,7 +93,7 @@ footer: "附录 7：ROS2 基础"
 - 把运行中的节点、话题、服务、动作与参数作为整体观察，就得到系统的计算图。计算图是排障的主要视角：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 3. 节点、通信模型、接口与计算图</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 3. 节点、通信模型、接口与计算图</div>
 
 <!--
 
@@ -109,7 +109,7 @@ footer: "附录 7：ROS2 基础"
 - dump 把节点参数写入文件，load 从文件把参数加载到节点。这一对命令常用于保存可复现的实验配置，把当前参数集作为记录的一部分留存。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 4. 命令行工具</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 4. 命令行工具</div>
 
 <!--
 
@@ -125,7 +125,7 @@ footer: "附录 7：ROS2 基础"
 - rviz2 是 ROS2 的数据可视化工具，用于把抽象数据以图形方式呈现。教程中的典型用法包括：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 5. rqt、rviz2 与 ros2 bag</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 5. rqt、rviz2 与 ros2 bag</div>
 
 <!--
 
@@ -148,7 +148,7 @@ footer: "附录 7：ROS2 基础"
 - 子主题：7.1 TF2 的作用
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 7. TF2 坐标变换与 URDF</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 7. TF2 坐标变换与 URDF</div>
 
 <!--
 
@@ -164,7 +164,7 @@ footer: "附录 7：ROS2 基础"
 - 雷达驱动的统一输出接口是 sensor_msgs/msg/LaserScan。厂商教程给出的确认流程是：先启动雷达，再读取话题，最后用 rviz2 可视化。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 8. 相机、雷达、IMU 与串口底盘接口</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 8. 相机、雷达、IMU 与串口底盘接口</div>
 
 <!--
 
@@ -180,7 +180,7 @@ footer: "附录 7：ROS2 基础"
 - ip addr 查看本机地址与子网掩码，ip route 查看路由，ping 确认基础可达性。三者的组合可以判断两台机器是否真正处于同一网段，而不只是“看起来在同一个网络里”。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 10. 多机通信与 ROS_DOMAIN_ID</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 10. 多机通信与 ROS_DOMAIN_ID</div>
 
 <!--
 
@@ -196,7 +196,7 @@ footer: "附录 7：ROS2 基础"
 - 板端系统发行版与所选 ROS2 发行版的官方支持列表匹配，且 Python 版本与运行时依赖不冲突。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 12. ROS2 与 310B 推理集成（proposed）</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 12. ROS2 与 310B 推理集成（proposed）</div>
 
 <!--
 
@@ -212,7 +212,7 @@ footer: "附录 7：ROS2 基础"
 - 参数：读取并修改一个节点的参数，用 ros2 param dump 保存参数文件，再用 ros2 param load 恢复，比较前后状态。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 13. 课堂练习与验收标准</div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 13. 课堂练习与验收标准</div>
 
 <!--
 
@@ -231,7 +231,7 @@ footer: "附录 7：ROS2 基础"
 
 > 下一讲：进入工具箱与 FAQ。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

@@ -37,7 +37,7 @@ footer: "附录 9：CANN 升级"
 
 > 本讲步骤：核对版本 → 查询配套关系 → 做升级前检查 → 升级 → 验收
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a></div>
 
 <!--
 
@@ -60,7 +60,7 @@ footer: "附录 9：CANN 升级"
 - 本附录不是“看到新版本就升级”的建议。若现有案例已经通过了模型转换、ACL 烟测和长稳测试，升级应被视为一次新的变更实验；只有在回归证据完整后，才可以把新环境写入案例的默认配置。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 本附录解决的问题</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 本附录解决的问题</div>
 
 <!--
 
@@ -76,7 +76,7 @@ footer: "附录 9：CANN 升级"
 - A：香橙派 AI Pro 8T：Ubuntu 22.04.3，20241128，310B4，驱动 23.0，B309，CANN 7.0
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 教程路线与已验证组合</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 教程路线与已验证组合</div>
 
 <!--
 
@@ -92,7 +92,7 @@ footer: "附录 9：CANN 升级"
 - 代表性模型或 API 在板端通过了运行时和任务级验证。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 软件栈中的版本层次</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 软件栈中的版本层次</div>
 
 <!--
 
@@ -106,7 +106,7 @@ footer: "附录 9：CANN 升级"
 - 先把输入、版本与命令固定下来，再判断结果是否可复现。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 官方配套查询的使用方法</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 官方配套查询的使用方法</div>
 
 <!--
 
@@ -122,7 +122,7 @@ footer: "附录 9：CANN 升级"
 - 至少保存：当前版本输出、安装包文件名和摘要、CANN 安装配置、服务启动参数、模型清单、环境变量、测试输入、原始日志和回滚顺序。模型、用户数据和个人信息不要复制到公开报告。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 升级前检查清单</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 升级前检查清单</div>
 
 <!--
 
@@ -145,7 +145,7 @@ footer: "附录 9：CANN 升级"
 - 驱动和固件已经在配套状态时，可以单独升级 CANN。对 .run 包，常见的检查顺序是“增加执行权限—校验安装包—升级”：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 共用安装与升级操作</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 共用安装与升级操作</div>
 
 <!--
 
@@ -161,7 +161,7 @@ footer: "附录 9：CANN 升级"
 - 对于支持该工具的 310B 驱动包，可进一步读取设备侧系统版本。命令的实际路径和参数应以当前驱动版本的升级指南为准：
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 升级后的统一验收顺序</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 升级后的统一验收顺序</div>
 
 <!--
 
@@ -176,7 +176,7 @@ footer: "附录 9：CANN 升级"
 - 子主题：失败时的最小记录
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 回退与故障处理</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 回退与故障处理</div>
 
 <!--
 
@@ -192,7 +192,7 @@ footer: "附录 9：CANN 升级"
 - 设备层：固件、驱动升级并重启，确认 npu-smi
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 面向本仓库案例的升级清单</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 面向本仓库案例的升级清单</div>
 
 <!--
 
@@ -206,7 +206,7 @@ footer: "附录 9：CANN 升级"
 - 先把输入、版本与命令固定下来，再判断结果是否可复现。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 版本记录模板</div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a> · 版本记录模板</div>
 
 <!--
 
@@ -224,7 +224,7 @@ footer: "附录 9：CANN 升级"
 
 > 下一讲：回到案例，按新版本重新验证关键链路。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix9.html"><code>src/appendix/appendix9.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

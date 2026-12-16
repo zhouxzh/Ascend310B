@@ -37,7 +37,7 @@ footer: "附录 8：工具箱与 FAQ"
 
 > 本讲步骤：查报错 → 用模板 → 做检查 → 查FAQ → 核对版本
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a></div>
 
 <!--
 
@@ -59,7 +59,7 @@ footer: "附录 8：工具箱与 FAQ"
 - 先把输入、版本与命令固定下来，再判断结果是否可复现。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 内容概览</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 内容概览</div>
 
 <!--
 
@@ -76,7 +76,7 @@ footer: "附录 8：工具箱与 FAQ"
 - 运行：OM 加载失败时先查版本、平台与文件完整性。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 常见报错速查</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 常见报错速查</div>
 
 <!--
 
@@ -92,7 +92,7 @@ footer: "附录 8：工具箱与 FAQ"
 - 子主题：INT8 量化（示例）
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 模型转换参数模板合集</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 模型转换参数模板合集</div>
 
 <!--
 
@@ -110,7 +110,7 @@ footer: "附录 8：工具箱与 FAQ"
 - [ ] 质量验证输出对齐、精度回退与失败边界
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 性能与质量 Checklist（执行勾项）</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 性能与质量 Checklist（执行勾项）</div>
 
 <!--
 
@@ -133,7 +133,7 @@ footer: "附录 8：工具箱与 FAQ"
 - ATC：模型转换/编译工具
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 术语表（扩展）</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 术语表（扩展）</div>
 
 <!--
 
@@ -149,7 +149,7 @@ footer: "附录 8：工具箱与 FAQ"
 - 如何减少内存占用？：启用内存池 + 减少中间冗余张量 + 固定 batch。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · FAQ</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · FAQ</div>
 
 <!--
 
@@ -165,7 +165,7 @@ footer: "附录 8：工具箱与 FAQ"
 - 在术语表补充 3 个任务相关术语（并验证唯一性）。
 
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 实践任务</div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a> · 实践任务</div>
 
 <!--
 
@@ -183,7 +183,7 @@ footer: "附录 8：工具箱与 FAQ"
 
 > 下一讲：进入 CANN 升级与版本配套。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a></div>
+<div class="source">教材：<a href="../appendix/appendix8.html"><code>src/appendix/appendix8.md</code></a></div>
 
 <!--
 用三句话收束；提醒学生把未验证项写成 untested 或 blocked。

@@ -70,7 +70,7 @@ footer: "附录 4：Vibe Coding 基础"
 
 要改动正在使用的开发板，先核对影响范围，保留可以恢复的版本。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+<div class="source">教材：<a href="../appendix/appendix4.html">附录 4</a></div>
 
 <!--
 授课提示：比较同一项修改在两种环境中的后果。
@@ -356,7 +356,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 请DSH和ChatGPT各自计算。先预测答案，再查程序中决定分母的几行。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+<div class="source">教材：<a href="../appendix/appendix4.html">附录 4</a></div>
 
 <!--
 授课提示：先让学生猜一猜36、30、25.7各是怎样算出来的。
@@ -372,7 +372,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 再想一步，七天全是零和七天全部空白，结果一样吗？
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+<div class="source">教材：<a href="../appendix/appendix4.html">附录 4</a></div>
 
 <!--
 授课提示：让学生给出能发现错误的另一组数据。
@@ -421,7 +421,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 把人纠错、复验的时间和选错设备的次数一起记下来。
 
-<div class="source">教材：<a href="https://310b.cn/appendix/appendix4.html">附录 4</a></div>
+<div class="source">教材：<a href="../appendix/appendix4.html">附录 4</a></div>
 
 <!--
 授课提示：讨论速度更快却更常选错设备是否值得。

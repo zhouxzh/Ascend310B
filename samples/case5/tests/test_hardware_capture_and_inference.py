@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from time_frequency_dashboard.acquisition import SigrokCapture
+from time_frequency_dashboard.model.paths import runtime_dir
 from time_frequency_dashboard.config import Case5Config
 from time_frequency_dashboard.npu import AnalysisService, AscendOmRunner
 from time_frequency_dashboard.processing import AnalysisWindow
@@ -24,9 +25,9 @@ def test_real_scope_capture_then_npu_inference():
 
     project_root = Path(__file__).resolve().parents[1]
     config = Case5Config()
-    om_path = project_root / "models/generated/npu_dft_1ms_10000_20khz.om"
+    om_path = runtime_dir() / "npu_dft_1ms_10000_20khz.om"
     if not om_path.is_file():
-        pytest.fail(f"OM model not found: {om_path}; run prepare_models.py first")
+        pytest.fail(f"OM model not found: {om_path}; run python scripts/download_models.py first")
 
     frames = []
     errors = []

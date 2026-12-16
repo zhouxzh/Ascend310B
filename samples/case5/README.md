@@ -168,7 +168,9 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-python -m time_frequency_dashboard.model.prepare_rtl_iq_model
+# 先下载本板模型，转换时自动核对 8T 或 20T
+python scripts/download_models.py --check || exit 1
+python -m time_frequency_dashboard.model.prepare_rtl_iq_model || exit 1
 python -m time_frequency_dashboard.model.verify_rtl_iq_model
 ```
 
@@ -176,7 +178,7 @@ python -m time_frequency_dashboard.model.verify_rtl_iq_model
 
 ### RTL-SDR 神经网络检测 OM
 
-正式实时入口只接受带来源、ONNX/OM SHA256、数值验证和窗口预算的 `accepted` manifest。现有候选、ONNX/ATC 命令、数值门槛及准入记录见 [07 异构处理与模型准入](docs/07_ascend310b_heterogeneous_signal_processing.md)。若 `models/generated/inference/` 下没有通过准入的 manifest，停止在这里，不要用未验证模型或 CPU fallback 启动真实检测。
+正式实时入口只接受带来源、ONNX/OM SHA256、数值验证和窗口预算的 `accepted` manifest。现有候选、ONNX/ATC 命令、数值门槛及准入记录见 [07 异构处理与模型准入](docs/07_ascend310b_heterogeneous_signal_processing.md)。若 `models/om/<算力>/torchsig/` 下没有通过准入的 manifest，停止在这里，不要用未验证模型或 CPU fallback 启动真实检测。
 
 当前推荐 OM 输入为 `[1,3,1024,1024]`，2.048 MS/s 下一个完整模型窗口为 0.512 s。它的训练配置使用单类信号区域监督；界面中显示的候选标签不构成 51 类调制识别能力或准确率声明。
 

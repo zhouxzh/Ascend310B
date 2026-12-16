@@ -515,6 +515,23 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
 
 ---
 
+<!-- _class: center -->
+
+## 先用已知单音检查 RTL-IQ 频谱
+
+在板端案例目录加载 ascend 和 CANN 环境。先检查本板模型，再转换并验证。
+
+```bash
+python scripts/download_models.py --check
+python -m time_frequency_dashboard.model.prepare_rtl_iq_model
+python -m time_frequency_dashboard.model.verify_rtl_iq_model
+```
+
+- 脚本自动识别 8T 或 20T。指定 --soc-version 时，型号必须与板端一致。
+- 双板测试中，两处峰值分别为 +128 kHz 和 −352 kHz。这里检查的是数字信号，经射频接收的信号还会受到天线和环境影响。
+
+---
+
 ## 同一份 IQ 的固定 DFT 延迟比较
 
 | 实现 | P50 | P95 |

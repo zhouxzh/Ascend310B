@@ -1,6 +1,6 @@
 """Export and compile the batched RTL-SDR IQ NPU spectrum model on Ascend 310B.
 
-Run only on the board after sourcing CANN and activating the existing ``base``
+Run only on the board after sourcing CANN and activating the existing ``ascend``
 environment.  This script does not install system or Python packages.
 """
 
@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 
+from .paths import CASE, SOC, iq_target
 from .rtl_iq_spectrum_numpy_reference import (
     DEFAULT_BATCH_SIZE,
     DEFAULT_SAMPLE_RATE_HZ,
@@ -32,11 +33,11 @@ def sha256(path: Path) -> str:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("models/generated"))
+    parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--sample-rate", type=float, default=DEFAULT_SAMPLE_RATE_HZ)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--window-samples", type=int, default=DEFAULT_WINDOW_SAMPLES)
-    parser.add_argument("--soc-version", default="Ascend310B4")
+    parser.add_argument("--soc-version", choices=tuple(SOC.values()))
     parser.add_argument("--skip-atc", action="store_true")
     return parser.parse_args()
 
@@ -48,7 +49,9 @@ def main() -> int:
         window_samples=args.window_samples,
         sample_rate_hz=args.sample_rate,
     )
-    output_dir = args.output_dir
+    if not args.skip_atc:
+        args.soc_version, target = iq_target(args.soc_version)
+    output_dir = args.output_dir or CASE / "models" / "onnx"
     output_dir.mkdir(parents=True, exist_ok=True)
     model_stem = f"rtl_iq_dft_{int(args.sample_rate / 1_000)}ksps_b{args.batch_size}_n{args.window_samples}"
     onnx_path = output_dir / f"{model_stem}.onnx"
@@ -71,6 +74,8 @@ def main() -> int:
     atc = shutil.which("atc")
     if atc is None:
         raise RuntimeError("atc is unavailable; source /usr/local/Ascend/ascend-toolkit/set_env.sh")
+    output_dir = args.output_dir or target
+    output_dir.mkdir(parents=True, exist_ok=True)
     output_prefix = output_dir / model_stem
     atc_command = [
         atc,

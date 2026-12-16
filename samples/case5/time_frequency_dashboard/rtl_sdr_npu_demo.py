@@ -13,6 +13,7 @@ before selecting ``--source rtl``.
 from __future__ import annotations
 
 import argparse
+from .model.paths import IQ_STEM, runtime_dir
 from datetime import datetime, timezone
 import json
 import os
@@ -37,7 +38,6 @@ from .model.rtl_iq_spectrum_numpy_reference import (
 from .npu import AscendOmRunner
 
 
-DEFAULT_OM_PATH = Path("models/generated/rtl_iq_dft_2048ksps_b16_n1024.om")
 EXPECTED_NPU_BACKEND = "NPU (Ascend 310B)"
 
 
@@ -239,7 +239,7 @@ def iter_iq_batches(
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=("rtl", "tone"), default="rtl")
-    parser.add_argument("--om", type=Path, default=DEFAULT_OM_PATH)
+    parser.add_argument("--om", type=Path, default=runtime_dir() / f"{IQ_STEM}.om")
     parser.add_argument("--sample-rate", type=float, default=DEFAULT_SAMPLE_RATE_HZ)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--window-samples", type=int, default=DEFAULT_WINDOW_SAMPLES)

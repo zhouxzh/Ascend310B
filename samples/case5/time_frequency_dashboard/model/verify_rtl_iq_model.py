@@ -7,6 +7,7 @@ OM.  The comparison is a validation baseline, not a runtime CPU fallback.
 from __future__ import annotations
 
 import argparse
+from .paths import CASE, IQ_STEM, runtime_dir
 from pathlib import Path
 
 import numpy as np
@@ -27,12 +28,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--onnx",
         type=Path,
-        default=Path("models/generated/rtl_iq_dft_2048ksps_b16_n1024.onnx"),
+        default=CASE / "models" / "onnx" / f"{IQ_STEM}.onnx",
     )
     parser.add_argument(
         "--om",
         type=Path,
-        default=Path("models/generated/rtl_iq_dft_2048ksps_b16_n1024.om"),
+        default=runtime_dir() / f"{IQ_STEM}.om",
     )
     parser.add_argument("--sample-rate", type=float, default=DEFAULT_SAMPLE_RATE_HZ)
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)

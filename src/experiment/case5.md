@@ -614,7 +614,7 @@ $$
 
 正式检测模型包含时频预处理、目标检测和模型准入，第一次接触时不容易判断错误来自哪一层。旧固定复数 DFT Demo 提供了一条更小的教学路径：先生成一个频率已知的复数正弦波，确认 OM 的峰值频点正确，再接入真实接收机。
 
-在开发板生成并验证模型：
+先按前面的步骤下载本板模型。转换脚本读取芯片型号，8T 对应 `Ascend310B4`，20T 对应 `Ascend310B1`。需要显式指定时，在转换命令末尾分别加 `--soc-version Ascend310B4` 或 `--soc-version Ascend310B1`。脚本会核对所选型号与实际设备，防止把另一块板的 OM 写到当前目录。
 
 ```bash
 cd "$CASE5_ROOT"
@@ -624,11 +624,12 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 
 command -v rtl_sdr
-python -m time_frequency_dashboard.model.prepare_rtl_iq_model
+python scripts/download_models.py --check || exit 1
+python -m time_frequency_dashboard.model.prepare_rtl_iq_model || exit 1
 python -m time_frequency_dashboard.model.verify_rtl_iq_model
 ```
 
-模型输入为 `[16,2,1024]`，一次推理覆盖 16 个窗口。采样率为 2.048 MS/s 时，单个 1024 点窗口为 0.5 ms，整个批次为 8 ms，频率间隔为 2 kHz。输出按照 `fftshift` 从 -1.024 MHz 排列到接近 +1.024 MHz。
+验证程序读取 `models/onnx/` 中的 ONNX 和 `models/om/8T/` 或 `models/om/20T/` 中的 OM。模型输入为 `[16,2,1024]`，一次推理覆盖 16 个窗口。采样率为 2.048 MS/s 时，单个 1024 点窗口为 0.5 ms，整个批次为 8 ms，频率间隔为 2 kHz。输出按照 `fftshift` 从 -1.024 MHz 排列到接近 +1.024 MHz。
 
 先运行不依赖天线和射频环境的合成测试：
 

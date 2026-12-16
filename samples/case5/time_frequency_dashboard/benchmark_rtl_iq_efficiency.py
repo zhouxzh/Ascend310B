@@ -12,6 +12,7 @@ Run only on the Ascend board with CANN sourced and Conda ``base`` activated.
 from __future__ import annotations
 
 import argparse
+from .model.paths import IQ_STEM, runtime_dir
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -36,7 +37,6 @@ from .npu import AscendOmRunner
 from .rtl_sdr_npu_demo import decode_rtl_sdr_cu8, generate_tone_iq, iter_iq_batches
 
 
-DEFAULT_OM_PATH = Path("models/generated/rtl_iq_dft_2048ksps_b16_n1024.om")
 
 
 def cpu_fft_periodogram_power(iq_batch: np.ndarray, *, hann: np.ndarray, normalization: float) -> np.ndarray:
@@ -216,7 +216,7 @@ def run_fftw_benchmark(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--om", type=Path, default=DEFAULT_OM_PATH)
+    parser.add_argument("--om", type=Path, default=runtime_dir() / f"{IQ_STEM}.om")
     parser.add_argument("--source", choices=("cu8", "tone"), default="cu8")
     parser.add_argument("--input-cu8", type=Path)
     parser.add_argument("--sample-rate", type=float, default=DEFAULT_SAMPLE_RATE_HZ)

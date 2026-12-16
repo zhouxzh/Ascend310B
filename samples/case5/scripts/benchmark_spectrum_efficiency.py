@@ -22,13 +22,14 @@ from typing import Any
 
 import numpy as np
 
+from time_frequency_dashboard.model.paths import runtime_dir
 from time_frequency_dashboard.config import Case5Config
 from time_frequency_dashboard.npu import AscendOmRunner
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--om", type=Path, default=Path("models/generated/npu_dft_1ms_10000_20khz.om"))
+    parser.add_argument("--om", type=Path, default=runtime_dir() / "npu_dft_1ms_10000_20khz.om")
     parser.add_argument("--iterations", type=int, default=300)
     parser.add_argument("--warmup", type=int, default=50)
     parser.add_argument("--output", type=Path, default=Path("data/benchmark_npu_dft_vs_fftw.json"))

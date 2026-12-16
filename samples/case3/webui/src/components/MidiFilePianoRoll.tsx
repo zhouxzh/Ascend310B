@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, LocateFixed, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { MidiPianoRoll } from '../types'
 
 const VOICE_COLORS = [
@@ -10,6 +10,7 @@ const VOICE_COLORS = [
 interface Props {
   data: MidiPianoRoll | null
   assignments?: Record<string, number> | null
+  audioRef?: React.RefObject<HTMLAudioElement | null>
   progress?: number | null
   playing?: boolean
   errorMessage?: string
@@ -38,6 +39,7 @@ function canvasContext(canvas: HTMLCanvasElement, size: Size) {
 export default function MidiFilePianoRoll({
   data,
   assignments,
+  audioRef,
   progress = null,
   playing = false,
   errorMessage,
@@ -50,22 +52,21 @@ export default function MidiFilePianoRoll({
   const gridRef = useRef<HTMLCanvasElement>(null)
   const notesRef = useRef<HTMLCanvasElement>(null)
   const playheadRef = useRef<HTMLCanvasElement>(null)
-  const animationRef = useRef<number | null>(null)
-  const displayProgressRef = useRef(0)
-  const targetProgressRef = useRef<number | null>(progress)
-  const progressSampleRef = useRef({ value: progress ?? 0, at: performance.now() })
-  const lastPaintRef = useRef(0)
+  const [cursor, setCursor] = useState(progress)
   const dragRef = useRef<{ x: number; start: number } | null>(null)
-  const wasPlayingRef = useRef(false)
+  const initialZoom = useRef(true)
   const [size, setSize] = useState<Size>({ width: 1, height: compact ? 196 : 230, ratio: 1 })
   const [zoom, setZoom] = useState(1)
-  const [viewStart, setViewStart] = useState(0)
+  const [manualStart, setViewStart] = useState(0)
   const [followPlayback, setFollowPlayback] = useState(true)
   const [collapsed, setCollapsed] = useState(() => window.matchMedia?.('(max-width: 600px)').matches ?? false)
 
   const duration = Math.max(0.001, data?.duration_seconds ?? 1)
   const visibleDuration = duration / zoom
   const maxViewStart = Math.max(0, duration - visibleDuration)
+  const viewStart = followPlayback && cursor != null
+    ? Math.max(0, Math.min(maxViewStart, cursor * duration - visibleDuration * 0.3))
+    : manualStart
   const pitchMin = Math.max(0, (data?.pitch_min ?? 60) - 2)
   const pitchMax = Math.min(127, (data?.pitch_max ?? 72) + 2)
   const pitchSpan = Math.max(1, pitchMax - pitchMin + 1)
@@ -115,7 +116,7 @@ export default function MidiFilePianoRoll({
     }
   }, [assignments, data])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = gridRef.current
     if (!canvas || collapsed) return
     const context = canvasContext(canvas, size)
@@ -176,7 +177,7 @@ export default function MidiFilePianoRoll({
     }
   }, [collapsed, data, geometry, keyboardWidth, pitchMax, pitchMin, pitchSpan, rollWidth, size, viewStart, visibleDuration])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = notesRef.current
     if (!canvas || collapsed) return
     const context = canvasContext(canvas, size)
@@ -239,63 +240,44 @@ export default function MidiFilePianoRoll({
     context.stroke()
   }, [activeVoiceId, collapsed, duration, geometry, indexedNotes, keyboardWidth, size])
 
-  useEffect(() => {
-    targetProgressRef.current = progress
-    progressSampleRef.current = { value: progress ?? 0, at: performance.now() }
-    if (progress == null) {
-      displayProgressRef.current = 0
-      paintPlayhead(null)
-      if (animationRef.current != null) cancelAnimationFrame(animationRef.current)
-      animationRef.current = null
-      return undefined
-    }
-    const animate = (timestamp: number) => {
-      const target = targetProgressRef.current
-      if (target == null) return
-      if (timestamp - lastPaintRef.current < 1000 / 30) {
-        animationRef.current = requestAnimationFrame(animate)
-        return
-      }
-      lastPaintRef.current = timestamp
-      const projected = playing
-        ? Math.min(1, progressSampleRef.current.value + (timestamp - progressSampleRef.current.at) / 1000 / duration)
-        : target
-      const current = displayProgressRef.current
-      const next = Math.abs(projected - current) < 0.0005 ? projected : current + (projected - current) * 0.24
-      displayProgressRef.current = next
-      paintPlayhead(next)
-      const playTime = next * duration
-      const playheadX = geometry.x(playTime)
-      if (followPlayback && zoom > 1 && (playheadX > size.width * 0.8 || playheadX < keyboardWidth)) {
-        setViewStart(Math.max(0, Math.min(maxViewStart, playTime - visibleDuration * 0.22)))
-      }
-      if ((playing && projected < 1) || Math.abs(next - projected) >= 0.0005) {
-        animationRef.current = requestAnimationFrame(animate)
-      } else {
-        animationRef.current = null
-      }
-    }
-    if (animationRef.current == null) animationRef.current = requestAnimationFrame(animate)
-    return () => {
-      if (animationRef.current != null) cancelAnimationFrame(animationRef.current)
-      animationRef.current = null
-    }
-  }, [duration, followPlayback, geometry, keyboardWidth, maxViewStart, paintPlayhead, playing, progress, size.width, visibleDuration, zoom])
+  // Keep all three layers on the same viewport for each paint.
+  useLayoutEffect(() => {
+    paintPlayhead(cursor)
+  }, [cursor, paintPlayhead])
 
-  useEffect(() => {
-    if (playing && !wasPlayingRef.current) {
-      setFollowPlayback(true)
-      if (zoom === 1) {
-        const nextZoom = 4
-        const nextVisible = duration / nextZoom
-        setZoom(nextZoom)
-        setViewStart(Math.max(0, Math.min(duration - nextVisible, displayProgressRef.current * duration - nextVisible * 0.22)))
-      }
+  useLayoutEffect(() => {
+    if (!playing || progress == null || collapsed) {
+      setCursor(progress)
+      return
     }
-    wasPlayingRef.current = playing
-  }, [duration, playing, zoom])
+    if (initialZoom.current) {
+      initialZoom.current = false
+      setZoom(4)
+    }
+    const start = performance.now()
+    let lastPaint = -Infinity
+    let frame: number
+    const animate = (now: number) => {
+      if (now - lastPaint >= 1000 / 30) {
+        lastPaint = now
+        const audio = audioRef?.current
+        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+          // The media clock also follows seeks, buffering and loops.
+          setCursor(audio.currentTime / audio.duration)
+        } else {
+          // Board playback only supplies periodic progress samples.
+          const projected = Math.min(1, progress + (now - start) / 1000 / duration)
+          setCursor(previous => Math.max(previous ?? 0, projected))
+        }
+      }
+      frame = requestAnimationFrame(animate)
+    }
+    animate(start)
+    return () => cancelAnimationFrame(frame)
+  }, [audioRef, collapsed, duration, playing, progress])
 
   function changeZoom(next: number) {
+    initialZoom.current = false
     const clamped = Math.max(1, Math.min(16, next))
     const center = viewStart + visibleDuration / 2
     const nextVisible = duration / clamped
@@ -306,11 +288,12 @@ export default function MidiFilePianoRoll({
   function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId)
     dragRef.current = { x: event.clientX, start: viewStart }
-    setFollowPlayback(false)
   }
 
   function pointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!dragRef.current || zoom <= 1) return
+    if (Math.abs(dragRef.current.x - event.clientX) <= 4 && followPlayback) return
+    setFollowPlayback(false)
     const delta = (dragRef.current.x - event.clientX) / Math.max(1, size.width) * visibleDuration
     setViewStart(Math.max(0, Math.min(maxViewStart, dragRef.current.start + delta)))
   }
@@ -343,8 +326,8 @@ export default function MidiFilePianoRoll({
           <button type="button" className="icon-button" title="缩小时间轴" onClick={() => changeZoom(zoom / 2)} disabled={zoom <= 1}><ZoomOut size={18} /></button>
           <output>{zoom.toFixed(0)}×</output>
           <button type="button" className="icon-button" title="放大时间轴" onClick={() => changeZoom(zoom * 2)} disabled={zoom >= 16}><ZoomIn size={18} /></button>
-          <button type="button" className={`icon-button ${followPlayback ? 'is-active' : ''}`} title={followPlayback ? '关闭自动跟随' : '开启自动跟随'} onClick={() => setFollowPlayback((value) => !value)}><LocateFixed size={18} /></button>
-          <button type="button" className="icon-button" title="显示完整曲目" onClick={() => { setZoom(1); setViewStart(0); setFollowPlayback(false) }}><Maximize2 size={18} /></button>
+          <button type="button" className={`icon-button ${followPlayback ? 'is-active' : ''}`} title={followPlayback ? '关闭自动跟随' : '开启自动跟随'} onClick={() => { setViewStart(viewStart); setFollowPlayback(!followPlayback) }}><LocateFixed size={18} /></button>
+          <button type="button" className="icon-button" title="显示完整曲目" onClick={() => { initialZoom.current = false; setZoom(1); setViewStart(0); setFollowPlayback(false) }}><Maximize2 size={18} /></button>
           <button type="button" className="icon-button roll-collapse" title={collapsed ? '展开卷帘' : '折叠卷帘'} onClick={() => setCollapsed((value) => !value)}>
             {collapsed ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
           </button>

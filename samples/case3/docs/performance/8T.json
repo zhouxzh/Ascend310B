@@ -1,0 +1,1434 @@
+{
+  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "tier": "8T",
+  "models": [
+    {
+      "path": "om/8T/07a4c4516908/extract_features_micro_force_fp16.om",
+      "sha256": "07a4c4516908f7ca9b9b097f484f8ffeabe3eca30c8933aae249f0ec8bc2bcbb",
+      "host_ms": [
+        9.339108,
+        9.415862,
+        9.424874
+      ],
+      "run_p50_ms": [
+        9.334409,
+        9.373577,
+        9.334388
+      ],
+      "device_ms": 9.536875,
+      "task_sum_ms": 9.3275,
+      "internal_wait_ms": 0.016153,
+      "tasks": 75,
+      "op_us": {
+        "Conv2D": 9056.0084,
+        "Cast": 57.245,
+        "Transpose": 40.2416,
+        "AutomaticBufferFusionOp": 37.6874,
+        "MaxPoolV3": 19.4384,
+        "TransData": 15.5918,
+        "MatMulV2": 14.4794,
+        "Add": 13.1204,
+        "Mul": 13.0864,
+        "ReduceMeanD": 8.5996,
+        "GatherV2": 7.5126,
+        "Sqrt": 6.5,
+        "Sub": 5.496,
+        "StridedSliceD": 4.9748,
+        "Abs": 3.354,
+        "LessEqual": 3.3498,
+        "GatherNd": 3.15,
+        "RealDiv": 3.0376,
+        "Less": 3.025,
+        "Greater": 3.0,
+        "ArgMaxV2": 2.8792,
+        "ReduceSumD": 2.6544,
+        "Square": 2.6334
+      },
+      "profile": "PROF_000001_20261216160122404_GMLCDICAMMDEMFHC"
+    },
+    {
+      "path": "om/8T/Bassoon_force_fp16.om",
+      "sha256": "92712fb9c3459d026e16529b7ec74418c08a0af05bfd511d56de620dad04364b",
+      "host_ms": [
+        0.410663,
+        0.432287,
+        0.478861
+      ],
+      "run_p50_ms": [
+        0.404226,
+        0.410632,
+        0.411464
+      ],
+      "device_ms": 0.467958,
+      "task_sum_ms": 0.369295,
+      "internal_wait_ms": 0.008031,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 233.0168,
+        "Add": 43.8534,
+        "AutomaticBufferFusionOp": 32.5254,
+        "Cast": 19.2464,
+        "ReduceMeanD": 16.1596,
+        "Sub": 10.8296,
+        "Mul": 5.1544,
+        "SplitVD": 3.1626,
+        "ReduceSumD": 2.6584,
+        "ConcatD": 2.542
+      },
+      "profile": "PROF_000001_20261216160122404_GMLCDICAMMDEMFHC"
+    },
+    {
+      "path": "om/8T/Bassoon_mixed_float16.om",
+      "sha256": "7775bcd3bf89bb383e18126758738de4254308b4103cded74457008e18bb34d7",
+      "host_ms": [
+        0.438174,
+        0.470258,
+        0.474191
+      ],
+      "run_p50_ms": [
+        0.437643,
+        0.439278,
+        0.440111
+      ],
+      "device_ms": 0.48275,
+      "task_sum_ms": 0.398875,
+      "internal_wait_ms": 0.008365,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 234.104,
+        "Add": 51.1754,
+        "AutomaticBufferFusionOp": 50.7836,
+        "Cast": 21.8036,
+        "ReduceMeanD": 16.0728,
+        "Sub": 10.9462,
+        "Mul": 5.1828,
+        "SplitVD": 3.1332,
+        "ConcatD": 2.9086,
+        "ReduceSumD": 2.7584
+      },
+      "profile": "PROF_000001_20261216160122404_GMLCDICAMMDEMFHC"
+    },
+    {
+      "path": "om/8T/Clarinet_force_fp16.om",
+      "sha256": "25c14defd8fa28ef1a5f6ccfeb1b751dac5a02fa5d5c446394d4a79ada2a65bc",
+      "host_ms": [
+        0.404235,
+        0.422479,
+        0.441073
+      ],
+      "run_p50_ms": [
+        0.404694,
+        0.404235,
+        0.403434
+      ],
+      "device_ms": 0.44075,
+      "task_sum_ms": 0.354561,
+      "internal_wait_ms": 0.00799,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 233.4,
+        "Add": 35.0994,
+        "AutomaticBufferFusionOp": 32.384,
+        "Cast": 19.2128,
+        "ReduceMeanD": 16.1968,
+        "Sub": 10.8086,
+        "Mul": 5.125,
+        "SplitVD": 3.1542,
+        "ReduceSumD": 2.6708,
+        "ConcatD": 2.55
+      },
+      "profile": "PROF_000001_20261216160122404_GMLCDICAMMDEMFHC"
+    },
+    {
+      "path": "om/8T/Clarinet_mixed_float16.om",
+      "sha256": "a7c38c346c9c389b0a5b45955a135a2423243ac1cce83c614dcf41dd112cb3b9",
+      "host_ms": [
+        0.457518,
+        0.488288,
+        0.505242
+      ],
+      "run_p50_ms": [
+        0.45783,
+        0.457726,
+        0.456882
+      ],
+      "device_ms": 0.462583,
+      "task_sum_ms": 0.386172,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 231.6344,
+        "AutomaticBufferFusionOp": 56.7262,
+        "Add": 43.896,
+        "Cast": 21.5164,
+        "ReduceMeanD": 16.0858,
+        "Sub": 10.6546,
+        "Mul": 5.1832,
+        "SplitVD": 3.2082,
+        "ConcatD": 2.917,
+        "ReduceSumD": 2.6166
+      },
+      "profile": "PROF_000001_20261216154419757_KRNFNGBOFNRANEOB"
+    },
+    {
+      "path": "om/8T/Flute_force_fp16.om",
+      "sha256": "a985a7b12c923ba832659be2fa2c8de3ba732f5eaf4f265de6928dfa3a836447",
+      "host_ms": [
+        0.406288,
+        0.434738,
+        0.446988
+      ],
+      "run_p50_ms": [
+        0.414444,
+        0.403204,
+        0.405558
+      ],
+      "device_ms": 0.431,
+      "task_sum_ms": 0.350067,
+      "internal_wait_ms": 0.008074,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.883,
+        "AutomaticBufferFusionOp": 32.359,
+        "Add": 30.825,
+        "Cast": 18.2302,
+        "ReduceMeanD": 16.2098,
+        "Sub": 10.717,
+        "Mul": 5.1292,
+        "SplitVD": 3.1418,
+        "ReduceSumD": 2.6626,
+        "ConcatD": 2.546
+      },
+      "profile": "PROF_000001_20261216154419757_KRNFNGBOFNRANEOB"
+    },
+    {
+      "path": "om/8T/Flute_mixed_float16.om",
+      "sha256": "2702e4aa5d7b4cb08367469ba4af015c82d0c6af25e094f5aa8640faa5114cce",
+      "host_ms": [
+        0.458872,
+        0.488814,
+        0.501044
+      ],
+      "run_p50_ms": [
+        0.460257,
+        0.458851,
+        0.458038
+      ],
+      "device_ms": 0.516792,
+      "task_sum_ms": 0.418273,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 231.575,
+        "AutomaticBufferFusionOp": 75.5376,
+        "Add": 56.8752,
+        "Cast": 21.5252,
+        "ReduceMeanD": 16.1108,
+        "Sub": 10.6468,
+        "Mul": 5.2124,
+        "SplitVD": 3.104,
+        "ConcatD": 2.9212,
+        "ReduceSumD": 2.6166
+      },
+      "profile": "PROF_000001_20261216154419757_KRNFNGBOFNRANEOB"
+    },
+    {
+      "path": "om/8T/Melodica_force_fp16.om",
+      "sha256": "cce10672c2a855511aae0b74eceec8f038a8f71cd76c75046222313cb9ab48c5",
+      "host_ms": [
+        0.416423,
+        0.435278,
+        0.447991
+      ],
+      "run_p50_ms": [
+        0.40858,
+        0.416162,
+        0.416777
+      ],
+      "device_ms": 0.425521,
+      "task_sum_ms": 0.350006,
+      "internal_wait_ms": 0.008094,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.9506,
+        "AutomaticBufferFusionOp": 32.3258,
+        "Add": 28.0458,
+        "Cast": 18.2426,
+        "ReduceMeanD": 16.2558,
+        "Sub": 10.6878,
+        "Mul": 5.1292,
+        "SplitVD": 3.1584,
+        "ReduceSumD": 2.6586,
+        "ConcatD": 2.5626
+      },
+      "profile": "PROF_000001_20261216154419757_KRNFNGBOFNRANEOB"
+    },
+    {
+      "path": "om/8T/Melodica_mixed_float16.om",
+      "sha256": "ac05d82f824bcdb3b05fdd012ef8e230ddbf97efee14eb02451a5376f2c85225",
+      "host_ms": [
+        0.437747,
+        0.468963,
+        0.478318
+      ],
+      "run_p50_ms": [
+        0.43759,
+        0.436944,
+        0.43858
+      ],
+      "device_ms": 0.530875,
+      "task_sum_ms": 0.434525,
+      "internal_wait_ms": 0.008344,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 231.3466,
+        "AutomaticBufferFusionOp": 86.8122,
+        "Add": 59.9584,
+        "Cast": 21.4868,
+        "ReduceMeanD": 16.1152,
+        "Sub": 10.6878,
+        "Mul": 5.1914,
+        "SplitVD": 3.1208,
+        "ConcatD": 2.9128,
+        "ReduceSumD": 2.6166
+      },
+      "profile": "PROF_000001_20261216154435701_BNGACBDOEHNAFKBC"
+    },
+    {
+      "path": "om/8T/Saxophone_force_fp16.om",
+      "sha256": "d9343ae39e7c63df5016c92e6f983f21cb39dcbe62386b2ee5ea76b12ca89d1f",
+      "host_ms": [
+        0.403674,
+        0.433902,
+        0.444397
+      ],
+      "run_p50_ms": [
+        0.403496,
+        0.40285,
+        0.406986
+      ],
+      "device_ms": 0.425792,
+      "task_sum_ms": 0.349879,
+      "internal_wait_ms": 0.008074,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.959,
+        "AutomaticBufferFusionOp": 32.3672,
+        "Add": 28.0,
+        "Cast": 18.1716,
+        "ReduceMeanD": 16.2174,
+        "Sub": 10.6626,
+        "Mul": 5.125,
+        "SplitVD": 3.1418,
+        "ReduceSumD": 2.646,
+        "ConcatD": 2.542
+      },
+      "profile": "PROF_000001_20261216154435701_BNGACBDOEHNAFKBC"
+    },
+    {
+      "path": "om/8T/Saxophone_mixed_float16.om",
+      "sha256": "9f4510f5307d985936d9bf56982cbf068b400a8f79b843c0aa16dd3f2c4bb2d1",
+      "host_ms": [
+        0.424736,
+        0.454884,
+        0.468364
+      ],
+      "run_p50_ms": [
+        0.436653,
+        0.424715,
+        0.423944
+      ],
+      "device_ms": 0.512021,
+      "task_sum_ms": 0.41792,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 231.537,
+        "AutomaticBufferFusionOp": 83.7798,
+        "Add": 47.1506,
+        "Cast": 21.5248,
+        "ReduceMeanD": 16.0854,
+        "Sub": 10.6752,
+        "Mul": 5.1912,
+        "SplitVD": 3.1334,
+        "ConcatD": 2.9254,
+        "ReduceSumD": 2.5998
+      },
+      "profile": "PROF_000001_20261216154435701_BNGACBDOEHNAFKBC"
+    },
+    {
+      "path": "om/8T/Sitar_force_fp16.om",
+      "sha256": "bd05554cdf5a0ab9751b07e5815aa708fb222b6675cd18eb3a3e88db0d93c34d",
+      "host_ms": [
+        0.402621,
+        0.430488,
+        0.436453
+      ],
+      "run_p50_ms": [
+        0.403288,
+        0.402559,
+        0.402506
+      ],
+      "device_ms": 0.431042,
+      "task_sum_ms": 0.349901,
+      "internal_wait_ms": 0.00799,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 231.0634,
+        "AutomaticBufferFusionOp": 32.3806,
+        "Add": 27.9544,
+        "Cast": 18.2758,
+        "ReduceMeanD": 16.2308,
+        "Sub": 10.646,
+        "Mul": 5.1166,
+        "SplitVD": 3.146,
+        "ReduceSumD": 2.6624,
+        "ConcatD": 2.5544
+      },
+      "profile": "PROF_000001_20261216154435701_BNGACBDOEHNAFKBC"
+    },
+    {
+      "path": "om/8T/Sitar_mixed_float16.om",
+      "sha256": "35d86d0ecf045b8b2e815d9880a06c6787c23100c35b737d013eb7ccf7aa5b79",
+      "host_ms": [
+        0.457174,
+        0.494682,
+        0.523968
+      ],
+      "run_p50_ms": [
+        0.457664,
+        0.456288,
+        0.457706
+      ],
+      "device_ms": 0.472187,
+      "task_sum_ms": 0.383585,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 239.275,
+        "AutomaticBufferFusionOp": 55.4368,
+        "Add": 29.9878,
+        "Cast": 22.4664,
+        "ReduceMeanD": 16.3394,
+        "Sub": 11.3544,
+        "Mul": 5.6582,
+        "SplitVD": 3.2582,
+        "ConcatD": 2.942,
+        "ReduceSumD": 2.6082
+      },
+      "profile": "PROF_000001_20261216154452489_IILAOKKOCGCROIOA"
+    },
+    {
+      "path": "om/8T/Trombone_force_fp16.om",
+      "sha256": "f53136570b84611fc87c832e825226de6af815c1fe5406ba45fcf79ef895cc60",
+      "host_ms": [
+        0.40336,
+        0.433104,
+        0.442109
+      ],
+      "run_p50_ms": [
+        0.404506,
+        0.40283,
+        0.403569
+      ],
+      "device_ms": 0.440521,
+      "task_sum_ms": 0.364209,
+      "internal_wait_ms": 0.008053,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 239.3582,
+        "AutomaticBufferFusionOp": 34.0,
+        "Add": 33.1578,
+        "Cast": 18.501,
+        "ReduceMeanD": 16.4596,
+        "Sub": 11.4296,
+        "Mul": 5.4914,
+        "SplitVD": 3.1418,
+        "ReduceSumD": 3.0334,
+        "ConcatD": 2.5544
+      },
+      "profile": "PROF_000001_20261216154452489_IILAOKKOCGCROIOA"
+    },
+    {
+      "path": "om/8T/Trombone_mixed_float16.om",
+      "sha256": "76213fd3b157ea89a5d5fe4decbb890367a903bd6813d42afb80e2d52b1be6d7",
+      "host_ms": [
+        0.449048,
+        0.482728,
+        0.496671
+      ],
+      "run_p50_ms": [
+        0.451372,
+        0.439319,
+        0.445518
+      ],
+      "device_ms": 0.483854,
+      "task_sum_ms": 0.382565,
+      "internal_wait_ms": 0.008428,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 239.283,
+        "AutomaticBufferFusionOp": 55.1882,
+        "Add": 29.6294,
+        "Cast": 22.2246,
+        "ReduceMeanD": 16.352,
+        "Sub": 11.4506,
+        "Mul": 5.5582,
+        "SplitVD": 3.275,
+        "ConcatD": 2.9212,
+        "ReduceSumD": 2.5998
+      },
+      "profile": "PROF_000001_20261216154452489_IILAOKKOCGCROIOA"
+    },
+    {
+      "path": "om/8T/Trumpet_force_fp16.om",
+      "sha256": "d0ff7b1e3005522bb2bd4898f386fdcd0ff06ad08f253e9d7deef5fd8727c106",
+      "host_ms": [
+        0.403069,
+        0.419271,
+        0.427763
+      ],
+      "run_p50_ms": [
+        0.403277,
+        0.403485,
+        0.40237
+      ],
+      "device_ms": 0.440583,
+      "task_sum_ms": 0.36246,
+      "internal_wait_ms": 0.008073,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 238.2464,
+        "AutomaticBufferFusionOp": 33.7714,
+        "Add": 30.1952,
+        "Cast": 18.4676,
+        "ReduceMeanD": 16.5596,
+        "Sub": 11.4546,
+        "Mul": 5.4582,
+        "SplitVD": 3.1376,
+        "ReduceSumD": 2.6792,
+        "ConcatD": 2.5584
+      },
+      "profile": "PROF_000001_20261216154452489_IILAOKKOCGCROIOA"
+    },
+    {
+      "path": "om/8T/Trumpet_mixed_float16.om",
+      "sha256": "d036ab3c8c55f26ed8b701dfc59b18344f8a284b89978294a14d1e75ad2ec680",
+      "host_ms": [
+        0.425944,
+        0.458408,
+        0.478034
+      ],
+      "run_p50_ms": [
+        0.433663,
+        0.42534,
+        0.425622
+      ],
+      "device_ms": 0.462479,
+      "task_sum_ms": 0.368563,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 230.295,
+        "Add": 47.125,
+        "AutomaticBufferFusionOp": 35.3384,
+        "Cast": 21.3782,
+        "ReduceMeanD": 16.0308,
+        "Sub": 10.6004,
+        "Mul": 5.1618,
+        "SplitVD": 3.1794,
+        "ConcatD": 2.9086,
+        "ReduceSumD": 2.5956
+      },
+      "profile": "PROF_000001_20261216154508342_DLBIJFQODCIOMNGB"
+    },
+    {
+      "path": "om/8T/Tuba_force_fp16.om",
+      "sha256": "d355e8ac87f6423103d4d6cea11f2ad07c16c8de02ebafba53de0bc6df53f9bd",
+      "host_ms": [
+        0.410663,
+        0.43344,
+        0.460211
+      ],
+      "run_p50_ms": [
+        0.409392,
+        0.411007,
+        0.414464
+      ],
+      "device_ms": 0.446313,
+      "task_sum_ms": 0.364897,
+      "internal_wait_ms": 0.008052,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.321,
+        "Add": 40.603,
+        "AutomaticBufferFusionOp": 32.2514,
+        "Cast": 18.1678,
+        "ReduceMeanD": 16.1344,
+        "Sub": 10.65,
+        "Mul": 5.104,
+        "SplitVD": 3.1584,
+        "ReduceSumD": 2.646,
+        "ConcatD": 2.546
+      },
+      "profile": "PROF_000001_20261216154508342_DLBIJFQODCIOMNGB"
+    },
+    {
+      "path": "om/8T/Tuba_mixed_float16.om",
+      "sha256": "c28451a9cbac1d06fb5ce3fad764548e795e018947522fe852868ff7a293c68b",
+      "host_ms": [
+        0.425246,
+        0.459499,
+        0.481717
+      ],
+      "run_p50_ms": [
+        0.427778,
+        0.425226,
+        0.424622
+      ],
+      "device_ms": 0.495437,
+      "task_sum_ms": 0.384314,
+      "internal_wait_ms": 0.008344,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 230.4042,
+        "Add": 53.2342,
+        "AutomaticBufferFusionOp": 50.9504,
+        "Cast": 21.4074,
+        "ReduceMeanD": 16.023,
+        "Sub": 10.6296,
+        "Mul": 5.1622,
+        "SplitVD": 3.2086,
+        "ConcatD": 2.9044,
+        "ReduceSumD": 2.5872
+      },
+      "profile": "PROF_000001_20261216154508342_DLBIJFQODCIOMNGB"
+    },
+    {
+      "path": "om/8T/Violin_force_fp16.om",
+      "sha256": "8846b462ca391e776e423fe7a156e4b5af2abcfeb94fada8004e4185748e7327",
+      "host_ms": [
+        0.411528,
+        0.431341,
+        0.455512
+      ],
+      "run_p50_ms": [
+        0.415236,
+        0.410788,
+        0.411443
+      ],
+      "device_ms": 0.450229,
+      "task_sum_ms": 0.364793,
+      "internal_wait_ms": 0.008032,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.3918,
+        "Add": 37.3702,
+        "AutomaticBufferFusionOp": 32.4294,
+        "Cast": 18.1764,
+        "ReduceMeanD": 16.1386,
+        "Sub": 10.6792,
+        "Mul": 5.0872,
+        "SplitVD": 3.1626,
+        "ReduceSumD": 2.6544,
+        "ConcatD": 2.5378
+      },
+      "profile": "PROF_000001_20261216154508342_DLBIJFQODCIOMNGB"
+    },
+    {
+      "path": "om/8T/Violin_mixed_float16.om",
+      "sha256": "ad03f404012ddbadc0a98272615d25eaaac135a2766d4430f631fbb5554bd41a",
+      "host_ms": [
+        0.439632,
+        0.481106,
+        0.487094
+      ],
+      "run_p50_ms": [
+        0.438851,
+        0.440486,
+        0.452403
+      ],
+      "device_ms": 0.522708,
+      "task_sum_ms": 0.430817,
+      "internal_wait_ms": 0.008386,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 231.6502,
+        "AutomaticBufferFusionOp": 73.038,
+        "Add": 56.8052,
+        "Cast": 21.5414,
+        "ReduceMeanD": 16.1028,
+        "Sub": 10.7094,
+        "Mul": 5.1998,
+        "SplitVD": 3.1626,
+        "ConcatD": 2.9212,
+        "ReduceSumD": 2.6292
+      },
+      "profile": "PROF_000001_20261216154524249_FBCDNHJBQQAFLMCB"
+    },
+    {
+      "path": "om/8T/Vowels_force_fp16.om",
+      "sha256": "1eacec75da017c5076bb3e70d8e2481a53cbb939c4867b97f3cc8aa51a534d3a",
+      "host_ms": [
+        0.398538,
+        0.426774,
+        0.430692
+      ],
+      "run_p50_ms": [
+        0.399256,
+        0.397714,
+        0.398038
+      ],
+      "device_ms": 0.430896,
+      "task_sum_ms": 0.350361,
+      "internal_wait_ms": 0.008032,
+      "tasks": 45,
+      "op_us": {
+        "BatchMatMulV2": 230.8296,
+        "AutomaticBufferFusionOp": 32.4172,
+        "Add": 31.2792,
+        "Cast": 18.2554,
+        "ReduceMeanD": 16.2764,
+        "Sub": 10.713,
+        "Mul": 5.1292,
+        "SplitVD": 3.146,
+        "ReduceSumD": 2.6586,
+        "ConcatD": 2.55
+      },
+      "profile": "PROF_000001_20261216154524249_FBCDNHJBQQAFLMCB"
+    },
+    {
+      "path": "om/8T/Vowels_mixed_float16.om",
+      "sha256": "462a7576ee65eb15a8e58f044cafef2ab70789c0c87db6810215d5a59aba3aed",
+      "host_ms": [
+        0.447746,
+        0.489833,
+        0.505786
+      ],
+      "run_p50_ms": [
+        0.450663,
+        0.446716,
+        0.447268
+      ],
+      "device_ms": 0.484146,
+      "task_sum_ms": 0.383795,
+      "internal_wait_ms": 0.008365,
+      "tasks": 46,
+      "op_us": {
+        "BatchMatMulV2": 230.5458,
+        "Add": 46.9594,
+        "AutomaticBufferFusionOp": 41.5886,
+        "Cast": 21.4202,
+        "ReduceMeanD": 16.0692,
+        "Sub": 10.6174,
+        "Mul": 5.1706,
+        "SplitVD": 3.125,
+        "ConcatD": 2.9212,
+        "ReduceSumD": 2.6082
+      },
+      "profile": "PROF_000001_20261216154524249_FBCDNHJBQQAFLMCB"
+    },
+    {
+      "path": "om/8T/ddsp_vst_feature_mixed_float16.om",
+      "sha256": "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4",
+      "host_ms": [
+        9.333804,
+        9.409484,
+        9.433706
+      ],
+      "run_p50_ms": [
+        9.325616,
+        9.334169,
+        9.344805
+      ],
+      "device_ms": 9.408563,
+      "task_sum_ms": 9.300791,
+      "internal_wait_ms": 0.015241,
+      "tasks": 67,
+      "op_us": {
+        "Conv2D": 9048.3744,
+        "AutomaticBufferFusionOp": 42.413,
+        "Transpose": 40.5792,
+        "Cast": 39.274,
+        "MaxPoolV3": 19.2624,
+        "TransData": 16.275,
+        "MatMulV2": 14.3958,
+        "Mul": 12.9994,
+        "ReduceMeanD": 8.8176,
+        "GatherV2": 8.042,
+        "Add": 7.9042,
+        "Sub": 5.9034,
+        "StridedSliceD": 4.9204,
+        "Sqrt": 3.6712,
+        "RealDiv": 3.5956,
+        "Abs": 3.333,
+        "LessEqual": 3.2212,
+        "GatherNd": 3.1332,
+        "Less": 3.0418,
+        "Square": 3.0252,
+        "Greater": 3.0,
+        "ArgMaxV2": 2.9126,
+        "ReduceSumD": 2.5746
+      },
+      "profile": "PROF_000001_20261216154524249_FBCDNHJBQQAFLMCB"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_backward_notes32_origin.om",
+      "sha256": "525a9dfe251d97256cf83fdb2ea0b414132a6711603100a598a0f871c6b49a5f",
+      "host_ms": [
+        1.613129,
+        1.659647,
+        1.671303
+      ],
+      "run_p50_ms": [
+        1.6139,
+        1.613754,
+        1.607473
+      ],
+      "device_ms": 1.974187,
+      "task_sum_ms": 1.693971,
+      "internal_wait_ms": 0.052089,
+      "tasks": 231,
+      "op_us": {
+        "MatMulV2": 1175.1824,
+        "Add": 305.2416,
+        "StridedSliceD": 102.6916,
+        "Mul": 86.3102,
+        "GatherV2": 12.7668,
+        "ConcatD": 12.1418,
+        "Tile": 2.6208
+      },
+      "profile": "PROF_000001_20261216154544236_HPIIINNFERPEBGGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_context_forward_notes32_origin.om",
+      "sha256": "ee617261872a79c9cb6cf4eedfed2b1ccafe8dbc224ab3fdce3ace8dfd6905a2",
+      "host_ms": [
+        1.605546,
+        1.649356,
+        1.66206
+      ],
+      "run_p50_ms": [
+        1.607942,
+        1.605358,
+        1.604359
+      ],
+      "device_ms": 1.849458,
+      "task_sum_ms": 1.692764,
+      "internal_wait_ms": 0.051942,
+      "tasks": 231,
+      "op_us": {
+        "MatMulV2": 1171.0824,
+        "Add": 311.9484,
+        "StridedSliceD": 101.5954,
+        "Mul": 86.3308,
+        "GatherV2": 12.317,
+        "ConcatD": 12.054,
+        "Tile": 2.6376
+      },
+      "profile": "PROF_000001_20261216154544236_HPIIINNFERPEBGGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_expression_decode_notes32_origin.om",
+      "sha256": "252be8ee63bc4457c7967957ad8bd24ee9c1a808997d6bff22dcf9fc8bd84145",
+      "host_ms": [
+        5.625766,
+        5.734838,
+        5.758597
+      ],
+      "run_p50_ms": [
+        5.680122,
+        5.608912,
+        5.595588
+      ],
+      "device_ms": 7.060021,
+      "task_sum_ms": 6.614846,
+      "internal_wait_ms": 0.304596,
+      "tasks": 1569,
+      "op_us": {
+        "MatMulV2": 2383.1728,
+        "Add": 1236.435,
+        "BatchMatMulV2": 544.1452,
+        "AutomaticBufferFusionOp": 341.3216,
+        "ReduceMeanD": 339.6858,
+        "Mul": 331.0626,
+        "RealDiv": 254.4136,
+        "Sub": 248.8976,
+        "Cast": 246.6804,
+        "SquareSumV1": 170.105,
+        "ReduceProd": 167.234,
+        "StridedSliceD": 162.576,
+        "Equal": 98.6706,
+        "ConcatD": 96.399
+      },
+      "profile": "PROF_000001_20261216154544236_HPIIINNFERPEBGGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_backward_frames64_origin.om",
+      "sha256": "cd18efa9d3af61b0ec7b4fcbe5715f72de949cac0342702b330bffd716920f76",
+      "host_ms": [
+        8.408237,
+        8.613081,
+        8.74911
+      ],
+      "run_p50_ms": [
+        8.511395,
+        8.383008,
+        8.347258
+      ],
+      "device_ms": 8.603854,
+      "task_sum_ms": 8.399732,
+      "internal_wait_ms": 0.108962,
+      "tasks": 450,
+      "op_us": {
+        "MatMulV2": 7360.6078,
+        "Add": 693.0396,
+        "Mul": 166.5726,
+        "StridedSliceD": 161.3212,
+        "ConcatD": 24.246
+      },
+      "profile": "PROF_000001_20261216154544236_HPIIINNFERPEBGGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_context_forward_frames64_origin.om",
+      "sha256": "71e02189c603002897ecdf21884b4a3840db51766446e80ac60b2ca0312f58b3",
+      "host_ms": [
+        8.219192,
+        8.546026,
+        8.57434
+      ],
+      "run_p50_ms": [
+        8.487999,
+        8.184994,
+        8.157816
+      ],
+      "device_ms": 8.753417,
+      "task_sum_ms": 8.568371,
+      "internal_wait_ms": 0.095024,
+      "tasks": 450,
+      "op_us": {
+        "MatMulV2": 7421.2846,
+        "Add": 800.109,
+        "Mul": 166.8764,
+        "StridedSliceD": 164.343,
+        "ConcatD": 13.7416
+      },
+      "profile": "PROF_000001_20261216155551681_IGAEREAMNDICCOLA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_f0_decode_frames64_origin.om",
+      "sha256": "24d20ff7535e8fdd8bff595c0570d37339e168d0176149a043eea61c1119c254",
+      "host_ms": [
+        45.131754,
+        45.640269,
+        45.756463
+      ],
+      "run_p50_ms": [
+        44.868022,
+        45.157797,
+        45.285194
+      ],
+      "device_ms": 45.655583,
+      "task_sum_ms": 44.759335,
+      "internal_wait_ms": 0.708563,
+      "tasks": 2763,
+      "op_us": {
+        "MatMulV2": 26246.3934,
+        "Cumsum": 5202.0174,
+        "TopK": 3355.2368,
+        "Add": 2687.454,
+        "BatchMatMulV2": 1671.0036,
+        "Cast": 1090.6146,
+        "AutomaticBufferFusionOp": 877.1322,
+        "Mul": 744.7508,
+        "StridedSliceD": 580.4362,
+        "Less": 527.6432,
+        "ReduceMeanD": 354.0316,
+        "ConcatD": 305.5566,
+        "SoftmaxV2": 238.3726,
+        "OneHotD": 236.6556,
+        "RealDiv": 227.5238,
+        "ArgMaxV2": 208.4702,
+        "Sub": 194.7954,
+        "MemSet": 8.8834,
+        "Equal": 3.3668
+      },
+      "profile": "PROF_000001_20261216155551681_IGAEREAMNDICCOLA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_precondition_frames64_origin.om",
+      "sha256": "76b4f2ab56d6bf46a4cfde37d03d2c3e5ec05bd630bcfda28d878d47b7125cf6",
+      "host_ms": [
+        1.665662,
+        1.845091,
+        2.185158
+      ],
+      "run_p50_ms": [
+        1.660662,
+        1.66011,
+        1.731069
+      ],
+      "device_ms": 1.735021,
+      "task_sum_ms": 1.638744,
+      "internal_wait_ms": 0.012402,
+      "tasks": 69,
+      "op_us": {
+        "BatchMatMulV2": 886.4664,
+        "Add": 221.192,
+        "AutomaticBufferFusionOp": 139.7286,
+        "Mul": 101.237,
+        "Sub": 97.5458,
+        "SquareSumV1": 57.0078,
+        "ReduceMeanD": 56.987,
+        "ConcatD": 26.8126,
+        "Cast": 18.5648,
+        "ReduceProd": 13.4546,
+        "RealDiv": 13.2566,
+        "TileD": 5.5752,
+        "GatherV2": 3.933
+      },
+      "profile": "PROF_000001_20261216155551681_IGAEREAMNDICCOLA"
+    },
+    {
+      "path": "om/8T/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/midi_ddsp_v2_synthesis_timbre_frames65536_origin.om",
+      "sha256": "2b18cb5f3665aba4c7ee9f2578e1b600eea3c9cb73ada074626bc8bd2ef5b1a6",
+      "host_ms": [
+        3401.18928,
+        3403.804638,
+        3404.535737
+      ],
+      "run_p50_ms": [
+        3401.385039,
+        3401.042895,
+        3401.145798
+      ],
+      "device_ms": 3342.399104,
+      "task_sum_ms": 3341.986287,
+      "internal_wait_ms": 0.203941,
+      "tasks": 306,
+      "op_us": {
+        "TransData": 818944.8592,
+        "Transpose": 594729.891,
+        "Mul": 423202.7382,
+        "Reciprocal": 393360.117,
+        "RealDiv": 379540.6412,
+        "Conv2D": 339661.1406,
+        "ReduceSumD": 222957.9376,
+        "StridedSliceD": 60900.4202,
+        "Add": 37060.1306,
+        "ConcatD": 35063.7752,
+        "BatchMatMulV2": 26898.4874,
+        "AutomaticBufferFusionOp": 9666.0624,
+        "Less": 80.1042,
+        "Cast": 34.9044
+      },
+      "profile": "PROF_000001_20261216155551681_IGAEREAMNDICCOLA"
+    },
+    {
+      "path": "om/8T/midi_ddsp_expression_notes32_force_fp16.om",
+      "sha256": "79269c3ac5faba9876f7d6bd7b1e933b639ac2e3231c16ae202f8280795f4d4c",
+      "host_ms": [
+        6.15192,
+        6.183888,
+        6.219068
+      ],
+      "run_p50_ms": [
+        6.127868,
+        6.162274,
+        6.155024
+      ],
+      "device_ms": 7.57025,
+      "task_sum_ms": 7.006633,
+      "internal_wait_ms": 0.447638,
+      "tasks": 1588,
+      "op_us": {
+        "DynamicGRUV2": 2561.756,
+        "TransData": 661.2958,
+        "Add": 596.6032,
+        "Cast": 516.2738,
+        "BatchMatMulV2": 383.2658,
+        "ReduceMeanD": 338.0144,
+        "AutomaticBufferFusionOp": 335.8226,
+        "Sub": 261.019,
+        "RealDiv": 247.439,
+        "SquareSumV1": 175.0718,
+        "StridedSliceD": 171.6706,
+        "Mul": 167.6098,
+        "ReduceProd": 167.6042,
+        "ReverseSequence": 117.6794,
+        "ConcatD": 103.6952,
+        "Equal": 98.5006,
+        "ExpandD": 84.1858,
+        "GatherV2": 10.3168,
+        "MemSet": 5.4294,
+        "Tile": 2.5
+      },
+      "profile": "PROF_000001_20261216155812980_NELEKAQMRAODOAGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp_expression_notes32_mixed_float16.om",
+      "sha256": "101bef14694fa0e98dcb3e42aed7ede423fbf2a4e44e0cbb067004ca996d3f22",
+      "host_ms": [
+        6.997714,
+        7.029928,
+        7.066944
+      ],
+      "run_p50_ms": [
+        6.975974,
+        7.004194,
+        6.995078
+      ],
+      "device_ms": 8.803688,
+      "task_sum_ms": 8.159006,
+      "internal_wait_ms": 0.482457,
+      "tasks": 2034,
+      "op_us": {
+        "DynamicGRUV2": 2555.5588,
+        "Cast": 1434.3008,
+        "Add": 667.8296,
+        "TransData": 663.1068,
+        "Sub": 411.1104,
+        "BatchMatMulV2": 381.736,
+        "ReduceMeanD": 339.6068,
+        "Mul": 260.5964,
+        "RealDiv": 258.086,
+        "AutomaticBufferFusionOp": 255.7042,
+        "SquareSumV1": 169.8492,
+        "ReduceProd": 167.1722,
+        "StridedSliceD": 164.7926,
+        "ReverseSequence": 123.2416,
+        "ConcatD": 109.495,
+        "Equal": 98.5064,
+        "ExpandD": 86.5874,
+        "GatherV2": 11.7166,
+        "MemSet": 5.4332,
+        "Tile": 2.5662
+      },
+      "profile": "PROF_000001_20261216155812980_NELEKAQMRAODOAGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp_synthesis_params_frames64_force_fp16.om",
+      "sha256": "117a58b90716791f0566d68f02f73ed4c996bcf1e740fc830b95d1495ae84478",
+      "host_ms": [
+        32.567752,
+        32.976886,
+        33.021982
+      ],
+      "run_p50_ms": [
+        32.334832,
+        32.764558,
+        32.634711
+      ],
+      "device_ms": 35.236312,
+      "task_sum_ms": 34.274884,
+      "internal_wait_ms": 0.861805,
+      "tasks": 2811,
+      "op_us": {
+        "DynamicGRUV2Hidden": 7413.0906,
+        "DynamicGRUV2": 6213.9178,
+        "Cumsum": 5289.5066,
+        "BatchMatMulV2": 3361.1034,
+        "Multinomial": 1980.9578,
+        "TransData": 1797.7916,
+        "Cast": 1211.5968,
+        "Add": 1132.4246,
+        "Less": 959.9534,
+        "Mul": 865.0084,
+        "ReduceMeanD": 557.949,
+        "AutomaticBufferFusionOp": 547.9766,
+        "Sub": 367.8208,
+        "Transpose": 328.6236,
+        "TopKD": 301.6106,
+        "ConcatD": 297.1482,
+        "RealDiv": 295.2386,
+        "ReverseSequence": 291.7376,
+        "SoftmaxV2": 228.6036,
+        "OneHotD": 226.0334,
+        "Conv2D": 219.251,
+        "StridedSliceD": 180.9266,
+        "SquareSumV1": 50.1538,
+        "PadV3": 47.3126,
+        "ArgMaxV2": 35.1792,
+        "ReduceSumD": 17.4544,
+        "Equal": 14.317,
+        "ReduceProd": 13.2824,
+        "MemSet": 12.9708,
+        "ExpandD": 12.8126,
+        "SplitVD": 8.2958,
+        "ReduceMaxD": 7.2792,
+        "Greater": 7.0668,
+        "TileD": 3.4998,
+        "GatherV2": 3.492
+      },
+      "profile": "PROF_000001_20261216155812980_NELEKAQMRAODOAGA"
+    },
+    {
+      "path": "om/8T/midi_ddsp_synthesis_params_frames64_mixed_float16.om",
+      "sha256": "adb45467ebcd3ba95e08552fe50b0d1c69bec21a8385399b7a7741d59e205650",
+      "host_ms": [
+        33.413254,
+        33.945301,
+        34.301113
+      ],
+      "run_p50_ms": [
+        33.500996,
+        33.399441,
+        33.379244
+      ],
+      "device_ms": 36.933563,
+      "task_sum_ms": 36.002584,
+      "internal_wait_ms": 0.827986,
+      "tasks": 3098,
+      "op_us": {
+        "DynamicGRUV2Hidden": 7508.1066,
+        "DynamicGRUV2": 6250.3268,
+        "Cumsum": 5307.358,
+        "BatchMatMulV2": 3239.1572,
+        "Cast": 2635.371,
+        "TransData": 2302.4196,
+        "Multinomial": 1923.3414,
+        "Add": 970.8194,
+        "Less": 893.085,
+        "AutomaticBufferFusionOp": 751.947,
+        "ReduceMeanD": 604.571,
+        "Mul": 499.1668,
+        "Sub": 429.5438,
+        "TopKD": 376.1448,
+        "Transpose": 344.3672,
+        "ConcatD": 316.0878,
+        "ReverseSequence": 304.1666,
+        "RealDiv": 298.0286,
+        "SoftmaxV2": 230.37,
+        "Conv2D": 221.0222,
+        "OneHotD": 214.1834,
+        "StridedSliceD": 183.3028,
+        "SquareSumV1": 56.7872,
+        "PadV3": 45.5,
+        "ArgMaxV2": 44.6084,
+        "ReduceSumD": 17.2918,
+        "Greater": 14.5204,
+        "ReduceProd": 14.2838,
+        "Equal": 14.2246,
+        "MemSet": 13.7334,
+        "ExpandD": 12.5626,
+        "ReduceMaxD": 12.2164,
+        "SplitVD": 8.2708,
+        "TileD": 5.6166,
+        "GatherV2": 3.9252
+      },
+      "profile": "PROF_000001_20261216155812980_NELEKAQMRAODOAGA"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_fdn_128_96-gru-unrolled-fp32-origin.om",
+      "sha256": "18cb4ede6fc0baf63216b2da101c3b5d6662cf5863c2c1439df45e8bfc1c5b8a",
+      "host_ms": [
+        0.470434,
+        0.488484,
+        0.504312
+      ],
+      "run_p50_ms": [
+        0.470247,
+        0.470237,
+        0.470654
+      ],
+      "device_ms": 0.557896,
+      "task_sum_ms": 0.4668,
+      "internal_wait_ms": 0.023382,
+      "tasks": 96,
+      "op_us": {
+        "BatchMatMulV2": 238.1856,
+        "LeakyRelu": 51.6362,
+        "Transpose": 31.9288,
+        "SplitVD": 26.2666,
+        "Sigmoid": 17.0214,
+        "ExpandD": 12.8828,
+        "GatherV2": 10.8916,
+        "ConcatD": 10.8624,
+        "AutomaticBufferFusionOp": 8.5994,
+        "Mul": 8.5218,
+        "Tanh": 7.7544,
+        "LayerNorm": 6.4838,
+        "Add": 5.796,
+        "StridedSliceD": 5.4622,
+        "RealDiv": 5.2706,
+        "TileD": 5.1624,
+        "Exp": 3.5252,
+        "Sub": 2.6082,
+        "Cast": 2.5708,
+        "Muls": 2.5378
+      },
+      "profile": "PROF_000001_20261216160107942_FOPFJQDLMDFERDCC"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_film_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "sha256": "beb951e6b718ec93b73d05b3aa5b22ecbc2ed90f4ea84d6ce6f7883ebf88f938",
+      "host_ms": [
+        0.521624,
+        0.543369,
+        0.581422
+      ],
+      "run_p50_ms": [
+        0.519415,
+        0.523218,
+        0.521238
+      ],
+      "device_ms": 0.599625,
+      "task_sum_ms": 0.504606,
+      "internal_wait_ms": 0.023048,
+      "tasks": 97,
+      "op_us": {
+        "BatchMatMulV2": 229.4554,
+        "LeakyRelu": 51.6942,
+        "GatherV2": 37.2954,
+        "Transpose": 31.7208,
+        "Mul": 28.6002,
+        "SplitVD": 28.5166,
+        "Sigmoid": 17.0092,
+        "ExpandD": 12.7242,
+        "ConcatD": 10.8708,
+        "AutomaticBufferFusionOp": 8.591,
+        "Tanh": 7.7834,
+        "LayerNorm": 6.7082,
+        "Add": 5.7958,
+        "StridedSliceD": 5.4706,
+        "RealDiv": 5.1796,
+        "TileD": 5.1626,
+        "Exp": 3.5378,
+        "Sub": 2.679,
+        "Muls": 2.554,
+        "Cast": 2.5
+      },
+      "profile": "PROF_000001_20261216160107942_FOPFJQDLMDFERDCC"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_96_64-gru-unrolled-fp32-origin.om",
+      "sha256": "076037072323b764b0ef32cf23ad1b9c25205e4954c366fe37852739db052af9",
+      "host_ms": [
+        0.42733,
+        0.451221,
+        0.475302
+      ],
+      "run_p50_ms": [
+        0.429424,
+        0.427413,
+        0.42657
+      ],
+      "device_ms": 0.481,
+      "task_sum_ms": 0.382707,
+      "internal_wait_ms": 0.014931,
+      "tasks": 60,
+      "op_us": {
+        "BatchMatMulV2": 171.0044,
+        "GatherV2": 37.1544,
+        "Mul": 32.1832,
+        "Transpose": 30.3836,
+        "SplitVD": 26.0916,
+        "Sigmoid": 16.9754,
+        "ConcatD": 16.6714,
+        "LayerNorm": 10.3958,
+        "ExpandD": 10.2122,
+        "LeakyRelu": 10.1662,
+        "Tanh": 7.7918,
+        "TileD": 5.2626,
+        "AutomaticBufferFusionOp": 3.1334,
+        "Muls": 3.0584,
+        "RealDiv": 2.675,
+        "ReduceSumD": 2.625,
+        "Cast": 2.5704,
+        "Sub": 2.521
+      },
+      "profile": "PROF_000001_20261216160107942_FOPFJQDLMDFERDCC"
+    },
+    {
+      "path": "om/8T/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/models/ddsp_piano_gru_ir_fullwet_96_64-gru-unrolled-fp32-origin.om",
+      "sha256": "aa98db33d24a6a82ea7b65638ee3b367842c2cf18f02b75ecfae4e82bf242bbc",
+      "host_ms": [
+        0.428966,
+        0.458539,
+        0.492259
+      ],
+      "run_p50_ms": [
+        0.425372,
+        0.432392,
+        0.428258
+      ],
+      "device_ms": 0.483896,
+      "task_sum_ms": 0.382087,
+      "internal_wait_ms": 0.014866,
+      "tasks": 60,
+      "op_us": {
+        "BatchMatMulV2": 169.4464,
+        "GatherV2": 37.2712,
+        "Mul": 31.879,
+        "Transpose": 30.3252,
+        "SplitVD": 26.1376,
+        "Sigmoid": 17.0126,
+        "ConcatD": 16.6796,
+        "LayerNorm": 10.404,
+        "ExpandD": 10.254,
+        "LeakyRelu": 10.1332,
+        "Tanh": 7.7792,
+        "TileD": 5.221,
+        "AutomaticBufferFusionOp": 3.1124,
+        "Muls": 3.0916,
+        "RealDiv": 2.6586,
+        "ReduceSumD": 2.6334,
+        "Cast": 2.5622,
+        "Sub": 2.5376
+      },
+      "profile": "PROF_000001_20261216160107942_FOPFJQDLMDFERDCC"
+    }
+  ],
+  "midi": {
+    "midi_ddsp_v2_expression_context_forward_notes32": {
+      "count": 2,
+      "mean": 2.095087500038062,
+      "p95": 2.2385371499694884,
+      "max": 2.254475999961869
+    },
+    "midi_ddsp_v2_expression_context_backward_notes32": {
+      "count": 2,
+      "mean": 2.0711489999030164,
+      "p95": 2.16009150001355,
+      "max": 2.1699740000258316
+    },
+    "midi_ddsp_v2_expression_decode_notes32": {
+      "count": 2,
+      "mean": 10.15683750028984,
+      "p95": 13.811967450192242,
+      "max": 14.218093000181398
+    },
+    "midi_ddsp_v2_synthesis_precondition_frames64": {
+      "count": 43,
+      "mean": 2.041708162810104,
+      "p95": 2.061117699895476,
+      "max": 2.3966230000951327
+    },
+    "midi_ddsp_v2_synthesis_context_forward_frames64": {
+      "count": 43,
+      "mean": 8.628146209302095,
+      "p95": 8.75272209987088,
+      "max": 8.926273999804835
+    },
+    "midi_ddsp_v2_synthesis_context_backward_frames64": {
+      "count": 43,
+      "mean": 8.761003534895872,
+      "p95": 8.845100899998215,
+      "max": 9.035442999902443
+    },
+    "midi_ddsp_v2_synthesis_f0_decode_frames64": {
+      "count": 43,
+      "mean": 44.006019860452675,
+      "p95": 43.92458480001551,
+      "max": 67.5683829999798
+    },
+    "midi_ddsp_v2_synthesis_timbre_frames65536": {
+      "count": 1,
+      "mean": 3615.2738160003537,
+      "p95": 3615.2738160003537,
+      "max": 3615.2738160003537
+    }
+  },
+  "render_s": 16.257606354000018,
+  "audio_s": 12.936
+}

@@ -34,6 +34,16 @@ function fixture(noteCount = 2): MidiPianoRoll {
 }
 
 describe('MidiFilePianoRoll', () => {
+  it('keeps the chosen zoom and follow mode after resuming', () => {
+    const data = fixture()
+    const { rerender } = render(<MidiFilePianoRoll data={data} progress={0.2} playing />)
+    fireEvent.click(screen.getByTitle('显示完整曲目'))
+    rerender(<MidiFilePianoRoll data={data} progress={0.2} />)
+    rerender(<MidiFilePianoRoll data={data} progress={0.2} playing />)
+    expect(screen.getByText('1×')).toBeVisible()
+    expect(screen.getByTitle('开启自动跟随')).toBeVisible()
+  })
+
   it('draws large files into three canvas layers without note DOM nodes', () => {
     const { container } = render(<MidiFilePianoRoll data={fixture(10_000)} />)
     expect(screen.getByText('10000 音符 · 1 声部')).toBeVisible()

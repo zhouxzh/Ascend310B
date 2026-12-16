@@ -4,6 +4,57 @@
 
 本页集中保存 8T、8T2 和 20T 上的模型转换、精度、速度及跨 SoC 兼容性实测记录。
 
+## 双板 OM 单独计时与整曲渲染
+
+先打开[全部 64 个 OM 的测速表](performance/ddsp.csv)，按文件名查找 P50、P95、P99 与 msprof 设备侧中位数。`top_op_type` 按同类任务的平均累计耗时选出，`top_op_total_us_per_iteration` 以微秒为单位。
+
+[8T 明细](performance/8T.json)和 [20T 明细](performance/20T.json)按相对路径列出每个 OM 的 SHA-256、分位数及算子耗时。两板都使用驱动 25.2.0、CANN 8.0.0、Python 3.9.25 和同一份[模型清单](../models/manifest.json)。采集时两板的 npu-smi 健康状态均为 Alarm，电子琴服务已关闭。8T 的 40 个模型中，除两板都有的 24 种网络外，还包括 11 个 FP16 Control、1 个 FP16 Feature 和 4 个早期 MIDI-DDSP 模型。早期版本不参与原生双板对照。
+
+### 计时范围
+
+- `host_ms` 依次为 P50、P95、P99，单位为毫秒。预先在设备上分配输入、输出缓冲区并清零。预热 10 次后连续执行 150 次，按顺序分成三组，每组 50 次的中位数见 `run_p50_ms`。计时从调用 `acl.mdl.execute` 前开始，到 `acl.rt.synchronize_device` 返回时结束。模型加载、音频处理、数据上传和结果回读均不计入。循环状态输入保持为零。
+- `device_ms` 是另一次 msprof 采集中设备迭代耗时的中位数。按模型 ID 区分每组四个模型，各自去掉前 10 次预热，取后 5 次的 `Iteration Time(us)` 并换算为毫秒。采集会引入开销，不能用两组中位数相减估算主机开销。
+- `tasks` 是每次执行的任务记录条数。`op_us` 按 OP Type 汇总一次执行中各类任务的平均累计时长，单位为微秒。用任务开始时刻和迭代结束时刻划分归属，再核对模型 ID 与各次任务数。任务可能并行，累计时间与设备迭代时间可有差异。
+- `task_sum_ms` 与 `internal_wait_ms` 分别为每次迭代内任务执行时间之和、任务等待时间之和的中位数。等待时间取自 `Task Wait Time(us)`，排除每次迭代的首条任务，避免计入上一次调用结束后的间隔。三项中位数分别计算，不能要求精确相加。
+- `midi` 记录实际渲染时各组件调用 `runner.infer` 的次数、平均值、P95 和最大值，时间单位为毫秒。占比按各组件的调用次数乘以平均耗时，再除以八个组件累计耗时之和。`render_s` 是整曲渲染秒数，另含模型加载和数字信号处理等工作。`audio_s` 是输出 WAV 时长。
+
+### 在板上复测
+
+从 `~/Ascend310B/samples/case3` 启动。先激活 ascend 和 CANN，确认其他任务没有占用 NPU。全量实验需要清单中本档位的所有 OM。默认下载仅包含运行所需的文件，缺少实验件时可先用 `python scripts/download_models.py --all` 补齐双板资源，注意预留空间。每次采集使用新目录。
+
+```bash
+(
+  set -eo pipefail
+  export PYTHONNOUSERSITE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+  python scripts/download_models.py
+  python scripts/download_models.py --check
+  python scripts/download_datasets.py
+  python scripts/download_datasets.py --check
+  tier=$(cat models/.active-tier)
+  case "$tier" in 8T) n=40 ;; 20T) n=24 ;; *) exit 1 ;; esac
+  mkdir -p reports
+  root="$PWD/reports/perf-$(date +%Y%m%d-%H%M%S)"
+  mkdir "$root"
+  npu-smi info > "$root/system.txt"
+  for ((i=0; i<n; i+=4)); do
+    out="$root/$i"
+    mkdir "$out"
+    python tools/benchmark_ddsp_om.py base "$i" "$((i+4))" "$out/base.jsonl"
+    msprof --output="$out" --task-time=on --model-execution=on --type=text \
+      --application="python $PWD/tools/benchmark_ddsp_om.py prof $i $((i+4)) $out/prof.jsonl"
+    test -s "$out/prof.jsonl"
+  done
+  m="models/om/$tier"
+  python midi_ddsp_realtime.py --midi datasets/ddsp-test.mid \
+    --model-bundle "$m/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json" \
+    --reverb-ir "$m/midi_ddsp_reverb_ir.npz" --instrument-id 0 --seed 1201103 \
+    --render-only --output "$root/midi.wav" --report "$root/midi.json"
+  python tools/summarize_ddsp_om.py "$root"
+)
+```
+
+本次板端工作目录为 `reports/perf-1216v1/`。首批 msprof 将数字参数展开为路径，采集程序未执行推理。修正下标解析后在 `first/` 单独补采，用 `0/retry` 指向它，保留首批有效基线。两板的测试 MIDI 文件 SHA-256 均为 `1eae8cd39f73e45e57d481a8f35edd35c5edcee0a10ed926242b8712f9371489`。电脑端在案例目录运行 `python tools/plot_ddsp_performance.py` 即可用归档的两份明细重画教程插图。默认字体为微软雅黑，可通过 `CASE3_FONT` 指定本机中文字体。
+
 ## Ascend 8T 混合精度实测
 
 在 Orange Pi AI Pro 8T 上使用以下环境重新转换同一个 `Violin.onnx`：

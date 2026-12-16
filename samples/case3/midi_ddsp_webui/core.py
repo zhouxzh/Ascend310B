@@ -116,8 +116,13 @@ def scan_midi_files() -> list[dict[str, object]]:
         if folder.is_dir():
             files.extend(folder.glob("*.mid"))
             files.extend(folder.glob("*.midi"))
+    # Keep the original library ID when the classroom track is already installed.
+    demo = ROOT / "datasets" / "ddsp-test.mid"
+    if demo.is_file() and not demo.is_symlink() and demo.resolve().parent == ROOT.resolve() / "datasets":
+        if not any(p.name == demo.name and midi_file_sha256(p) == midi_file_sha256(demo) for p in files):
+            files.append(demo)
     result = []
-    for path in sorted(set(files), key=lambda item: item.name.lower()):
+    for path in sorted(set(files), key=lambda item: (item.name.lower(), str(item))):
         item: dict[str, object] = {
             "id": _file_id("midi", path),
             "name": path.name,

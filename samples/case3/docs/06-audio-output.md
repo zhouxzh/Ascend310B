@@ -74,7 +74,7 @@ RIFF/WAVE、PCM、16-bit、48000 Hz、单声道、无压缩
 
 ```bash
 file /opt/opi_test/audio/tianlu.wav
-file ~/Documents/case3/reports/audio-fixtures/*.wav
+file ~/Ascend310B/samples/case3/reports/audio-fixtures/*.wav
 ```
 
 仓库中的 WAV 夹具由脚本生成，不提交二进制文件：
@@ -230,7 +230,7 @@ card 1: Amplif [Meizu HiFi DAC Headphone Amplif], device 0: USB Audio
 重启或重新插拔后变化，因此优先使用 ALSA card ID，而不是固定数字编号：
 
 ```bash
-cd ~/Documents/case3/reports/audio-fixtures
+cd ~/Ascend310B/samples/case3/reports/audio-fixtures
 aplay -Dplughw:CARD=Amplif,DEV=0 speaker-test-stereo.wav
 ```
 
@@ -282,7 +282,7 @@ amixer -c Device get PCM
 使用稳定的 ALSA card ID 设置音量并播放：
 
 ```bash
-cd ~/Documents/case3/reports/audio-fixtures
+cd ~/Ascend310B/samples/case3/reports/audio-fixtures
 
 # 建议先从 30% 开始，确认声音正常后再提高
 amixer -c Device set PCM 30% unmute
@@ -311,7 +311,7 @@ amixer -c Device set PCM unmute
 pactl list short sinks
 pactl set-sink-volume @DEFAULT_SINK@ 50%
 aplay -D pulse \
-  ~/Documents/case3/reports/audio-fixtures/speaker-test-stereo.wav
+  ~/Ascend310B/samples/case3/reports/audio-fixtures/speaker-test-stereo.wav
 ```
 
 如果默认输出后来发生变化，可以显式设置 M25 对应的 sink：
@@ -431,7 +431,7 @@ Stream parameters are 48000Hz, S16_LE, 2 channels
 出声。后续需要播放 case3 的 WAV 素材时，可以使用同一个 ALSA 设备名：
 
 ```bash
-cd ~/Documents/case3/reports/audio-fixtures
+cd ~/Ascend310B/samples/case3/reports/audio-fixtures
 aplay -Dplughw:CARD=Pro,DEV=0 speaker-test-stereo.wav
 ```
 
@@ -573,7 +573,7 @@ RIFF/WAVE、PCM、16-bit、48000 Hz、单声道
 推荐测试命令：
 
 ```bash
-cd ~/Documents/case3/reports/audio-fixtures
+cd ~/Ascend310B/samples/case3/reports/audio-fixtures
 amixer set Playback 10
 amixer set Deviceid 2
 aplay -Dhw:ascend310b speaker-test-mono.wav

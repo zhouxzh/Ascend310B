@@ -4,6 +4,7 @@ import { artifactUrl } from '../api'
 import type { Artifact } from '../types'
 
 interface Props {
+  audioRef?: React.RefObject<HTMLAudioElement | null>
   artifact?: Artifact
   onPlayingChange: (playing: boolean) => void
   onProgress: (progress: number | null) => void
@@ -14,8 +15,9 @@ function formatTime(value: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-export default function MidiAudioTransport({ artifact, onPlayingChange, onProgress }: Props) {
-  const audioRef = useRef<HTMLAudioElement>(null)
+export default function MidiAudioTransport({ audioRef: externalAudioRef, artifact, onPlayingChange, onProgress }: Props) {
+  const internalAudioRef = useRef<HTMLAudioElement>(null)
+  const audioRef = externalAudioRef ?? internalAudioRef
   const [playing, setPlaying] = useState(false)
   const [ready, setReady] = useState(false)
   const [looping, setLooping] = useState(false)
@@ -30,8 +32,8 @@ export default function MidiAudioTransport({ artifact, onPlayingChange, onProgre
     setDuration(0)
     setError('')
     onPlayingChange(false)
-    onProgress(artifact ? 0 : null)
-  }, [artifact, onPlayingChange, onProgress])
+    onProgress(artifact?.id ? 0 : null)
+  }, [artifact?.id, onPlayingChange, onProgress])
 
   function syncTime(audio: HTMLAudioElement) {
     const nextDuration = Number.isFinite(audio.duration) ? audio.duration : 0
@@ -95,7 +97,8 @@ export default function MidiAudioTransport({ artifact, onPlayingChange, onProgre
           setPlaying(true)
           onPlayingChange(true)
         }}
-        onPause={() => {
+        onPause={(event) => {
+          syncTime(event.currentTarget)
           setPlaying(false)
           onPlayingChange(false)
         }}

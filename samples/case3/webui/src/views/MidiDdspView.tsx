@@ -294,6 +294,7 @@ export default function MidiDdspView({ catalog, audioDevices, jobs, onRefresh }:
   const [pianoRollError, setPianoRollError] = useState('')
   const [activeRollVoiceId, setActiveRollVoiceId] = useState<string | null>(null)
   const [playbackTarget, setPlaybackTarget] = useState<'browser' | 'board'>('board')
+  const browserAudioRef = useRef<HTMLAudioElement>(null)
   const [browserPlaybackProgress, setBrowserPlaybackProgress] = useState<number | null>(null)
   const [browserPlaying, setBrowserPlaying] = useState(false)
   const [playbackGain, setPlaybackGain] = useState(0)
@@ -759,6 +760,7 @@ export default function MidiDdspView({ catalog, audioDevices, jobs, onRefresh }:
                 <MidiFilePianoRoll
                     data={pianoRoll}
                     assignments={selectedVersion?.voice_instruments}
+                    audioRef={playbackTarget === 'browser' ? browserAudioRef : undefined}
                     progress={playbackTarget === 'browser'
                       ? browserPlaybackProgress
                       : activePlaybackSourceId === selectedVersion?.render_id ? playbackProgress : null}
@@ -771,6 +773,7 @@ export default function MidiDdspView({ catalog, audioDevices, jobs, onRefresh }:
                     onVoiceSelect={selectRollVoice}
                     transport={playbackTarget === 'browser' ? (
                       <MidiAudioTransport
+                        audioRef={browserAudioRef}
                         artifact={selectedVersion?.available ? selectedRecording.artifact : undefined}
                         onProgress={setBrowserPlaybackProgress}
                         onPlayingChange={setBrowserPlaying}

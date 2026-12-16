@@ -36,7 +36,7 @@
 
 ### 最小配置 {#src-experiment-case3-minimum-bom}
 
-最小配置用于完成触控演奏、浏览器操作和基本声音输出。
+第一次试奏只需开发板、同一局域网内的电脑、普通键盘和电脑扬声器或耳机。触摸屏、实体 MIDI 键盘和麦克风按实验选配。
 
 准备一块具备 CANN、PyACL 和对应 SoC 的 OM 支持的 Ascend 310B 开发板，配套使用符合板卡说明的电源和启动存储。让开发电脑和开发板接入同一可信局域网，以便构建、部署和访问网页。
 
@@ -56,32 +56,6 @@
 
 - **无线或线路输出**。蓝牙音箱先在开发板配对，再确认 PulseAudio 中出现 A2DP sink。低延迟验收使用有线输出。USB DAC 或声卡插上后，确认它能被枚举为可用输出。
 - **麦克风和踏板**。独立麦克风可改善单音输入的信噪比，选择实体 capture source。延音踏板需由 MIDI 控制器上报标准 CC64。
-
-## 系统总体架构与完整流程 {#src-experiment-case3-system-architecture}
-
-### 三条业务链 {#src-experiment-case3-three-flows}
-
-![实时钢琴、MIDI文件渲染和麦克风音色转换](./img3/case3-three-workflows-textbook.png){#fig:case3-three-workflows width=540px .center}
-
-*图1　实时钢琴、离线 MIDI 渲染与麦克风音色转换。*
-
-三条链路共享 NPU 和音频设备，但采用不同的时间模型。Piano-DDSP 每 `4 ms` 更新一次控制量；MIDI-DDSP 利用完整乐曲上下文离线生成 WAV；DDSP-VST 每 `20 ms` 处理一帧音高和响度控制。因此，三条链路需要分别设计状态管理、调度和缓冲策略。
-
-### 硬件连接 {#src-experiment-case3-hardware-connection}
-
-![Ascend 310B开发板与触摸屏、MIDI和音频设备的接线](./img3/case3-hardware-connections-textbook.png){#fig:case3-hardware-connections width=540px .center}
-
-*图2　智能电子琴的硬件连接。*
-
-应按设备标识选择输入输出。程序不会在摄像头或音箱断开后静默切换到其他设备，也不会把 PulseAudio 输出监听源用作麦克风输入。显式路由可以避免意外回放系统声音、产生反馈或将测试信号发送到错误的音频设备。
-
-### 开发电脑与开发板的分工 {#src-experiment-case3-runtime-boundary}
-
-![开发电脑和开发板的职责及部署路径](./img3/case3-runtime-boundary-textbook.png){#fig:case3-runtime-boundary width=540px .center}
-
-*图3　开发电脑与开发板的职责。*
-
-在开发电脑编辑源码、运行普通 Python 单元测试，用 npm 安装依赖、测试并构建前端，也可下载并校验发布模型。将校验后的模型和构建产物部署到开发板，再在板端执行 ATC 转换、PyACL 和 OM 推理，用 `npu-smi` 查看设备，并检查 PulseAudio 实体路由和实际听音。
 
 ## DDSP 原理 {#src-experiment-case3-ddsp-theory}
 
@@ -137,7 +111,7 @@ $$
 
 ![DDSP低速控制量、谐波噪声合成与音频输出](./img3/case3-ddsp-synthesis-flow-textbook.png){#fig:case3-ddsp-synthesis-flow width=540px .center}
 
-*图4　DDSP 控制量与音频合成。*
+*图1　DDSP 控制量与音频合成。*
 
 ### 参数如何改变听感 {#src-experiment-case3-perception}
 
@@ -161,7 +135,7 @@ $$
 
 ![Piano-DDSP的全局上下文、逐声部状态与CPU音频合成](./img3/case3-piano-ddsp-architecture-textbook.png){#fig:case3-piano-ddsp-architecture width=540px .center}
 
-*图5　Piano-DDSP 的复音控制网络。*
+*图2　Piano-DDSP 的复音控制网络。*
 
 #### 训练策略 {#src-experiment-case3-piano-ddsp-training}
 
@@ -195,7 +169,7 @@ PyTorch 控制网络按固定批量、单控制帧导出 FP32 ONNX。模型读�
 
 ![MIDI-DDSP的符号表情、帧级合成与逐声部混音](./img3/case3-midi-ddsp-architecture-textbook.png){#fig:case3-midi-ddsp-architecture width=540px .center}
 
-*图6　MIDI-DDSP 的表情与合成网络。*
+*图3　MIDI-DDSP 的表情与合成网络。*
 
 MIDI-DDSP 为已知完整乐曲的离线层级模型，不是物理 MIDI 键盘的低延迟模型。Expression Generator 先从最长 `32` 个 note/rest token 的上下文预测 `6` 维表情控制：`volume`、`vol_fluc`、`vibrato`、`brightness`、`attack` 和 `vol_peak_pos`。Synthesis Generator 再用 `64` 帧窗口、`250 Hz` 控制率生成音频控制量。[MIDI-DDSP 论文][ref-midi-ddsp-paper]和[官方仓库][ref-midi-ddsp-repo]解释了这种符号控制与音色合成的层级结构。
 
@@ -213,7 +187,7 @@ DDSP-VST Effect 参考[上游 DDSP-VST 实现][ref-ddsp-vst]。其计算过程�
 
 ![DDSP-VST的Feature与Control网络、GRU回路及音频DSP](./img3/case3-ddsp-vst-architecture-textbook.png){#fig:case3-ddsp-vst-architecture width=540px .center}
 
-*图7　DDSP-VST 的 Feature 和 Control 网络。*
+*图4　DDSP-VST 的 Feature 和 Control 网络。*
 
 1. **Feature OM** 每次读取 `float32[1024]` 音频窗口，在 16 kHz 下每隔 320 个采样更新一次，即 50 Hz。它输出 `f0_scaled[1]`、`pw_scaled[1]`、`f0_hz[1]` 和 `pw_db[1]`。
 2. **Control OM** 每 20 ms 读取 `state[512]` 及两个缩放后的特征，输出 `amplitude[1]`、`harmonics[60]`、`noise_amps[65]` 和下一帧的 `state_out[512]`。
@@ -226,25 +200,7 @@ Control 模型覆盖巴松、单簧管、长笛、口风琴、萨克斯、西塔
 - **MIDI-DDSP**用于整曲渲染，以 250 Hz 生成控制量。模型可以利用整首乐曲的前后文，CPU 再将各单音声部混成 WAV。
 - **DDSP-VST**用于实时单音变声，以 50 Hz 更新控制量，结合滑动音频窗口和前一帧状态。三条链路的 NPU 与 CPU 分工见[模型链路对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#模型链路对照)。
 
-## 模型转换与 Ascend 部署 {#src-experiment-case3-model-deployment}
-
-在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
-
-```bash
-cd ~/Ascend310B/samples/case3 || exit 1
-source /usr/local/miniconda3/etc/profile.d/conda.sh
-conda activate ascend
-export PYTHONNOUSERSITE=1
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/download_models.py &&
-python scripts/download_models.py --check
-```
-
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
-
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
-
-Piano-DDSP 的四份验证记录随本板模型下载。程序根据 `models/.active-tier` 选择算力。
+## 模型转换与数值验证 {#src-experiment-case3-model-deployment}
 
 ### 两类模型来源 {#src-experiment-case3-model-download}
 
@@ -274,7 +230,7 @@ MIDI-DDSP 的转换更为复杂。Expression Generator 与 Synthesis Generator �
 
 ![模型来源校验、ONNX验证、板端ATC转换与OM发布](./img3/case3-model-deployment-pipeline-textbook.png){#fig:case3-model-deployment-pipeline width=540px .center}
 
-*图8　从 ONNX 验证到 OM 发布。*
+*图5　从 ONNX 验证到 OM 发布。*
 
 ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、形状和数据类型，再由与开发板匹配的 CANN 工具链转换为 OM；ATC 参数及目标芯片配置应以 [Ascend CANN 官方文档][ref-ascend]为准。精度模式不是孤立的编译选项，而会改变循环状态和声学控制量的数值行为，因此不同网络应依据参考误差与实时预算分别确定，不能仅以转换成功或模型文件大小作为选择标准。
 
@@ -291,6 +247,95 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 三套模型在板端统一用 PyACL 调用 OM。如果输入输出的张量规格不匹配、循环状态有误或音频设备不可用，程序会结束会话并释放资源。ONNX 和 TFLite 用于对照输出数值，性能测试在板端运行 OM 并检查完整的音频流程。
 
+### 转换后，音色参数会变多少 {#src-experiment-case3-precision}
+
+以 8T 上的 DDSP-VST 小提琴 Control 为例。让每个模型把自己的 GRU 状态传给下一帧，逐帧与 ONNX Runtime 的 FP32 输出比较。用归一化均方根误差（NRMSE）衡量偏差，数值越小，越接近参考输出。
+
+从 FP16 改用混合精度后，幅度误差从 0.1803% 降至 0.0646%，有效谐波幅度误差从 0.2326% 降至 0.0880%，噪声系数误差从 0.3515% 降至 0.1916%，GRU 状态误差从 0.1840% 降至 0.0880%。幅度影响响度，谐波与噪声的比例影响音色。要判断差别能否听出来，还需在相同音量下试听。
+
+## 三套网络的板端实测 {#src-experiment-case3-model-results}
+
+### 相同输入下的双板表现 {#src-experiment-case3-native-310b1-results}
+
+**表1　8T 与 20T 原生 OM 实测对照**
+
+| 链路 | 指标 | 8T（310B4） | 20T（310B1） |
+| --- | --- | ---: | ---: |
+| Piano-DDSP | 单帧 P95（ms） | 1.060 | 0.882 |
+| | 单帧 P99（ms） | 1.098 | 1.028 |
+| MIDI-DDSP | 整曲渲染（s） | 16.339 | 16.015 |
+| DDSP-VST | Feature P95（ms） | 10.144 | 5.228 |
+| | Control P95（ms） | 1.008 | 0.796 |
+| | 双模型同帧 P95（ms） | 11.137 | 5.976 |
+
+两块板生成的 WAV 均为 12.936 秒。20T 的 WAV 实测 PCM16 峰值为 2316。
+
+两块板使用相同计时脚本，OpenMP 和 OpenBLAS 均为 1 个线程。Piano-DDSP 使用 FiLM-FDN 模型做闭环测试，输入 MIDI 音高 60、力度 96，预热 30 帧后计时 1,000 帧，末帧基频均为 261.626 Hz。MIDI-DDSP 用同一份 30 音符的 `ddsp-test.mid`，以小提琴音色、48 kHz 和随机种子 `1201103` 在各板渲染一次。DDSP-VST 以 16 kHz 的 440 Hz 数字单音驱动 Feature＋Violin Control 闭环，预热 30 帧后计时 300 帧，两板基频中位数均为 440.702 Hz。
+
+440.702 Hz 与输入的 440 Hz 相差 0.702 Hz，反映了这段数字单音的音高估计偏差。计算模型转换误差时，比较的是相同输入下 OM 和参考模型的输出。
+
+早期模型测量、双板兼容试运行及首次启动检查见[历史实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/10-benchmark-results.md#case-3-历史板端实测)。
+
+### 钢琴控制网络与变声音色的单次耗时 {#src-experiment-case3-om-timing}
+
+这次在 8T 上测了 40 个 OM，在 20T 上测了 24 个。两板共有 24 种对应模型。8T 另外测了 12 个 FP16 变声模型和 4 个早期 MIDI-DDSP 模型，详见[64 个 OM 的计时明细](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/performance/ddsp.csv)。下面只比较两板都有的版本。
+
+弹下一个琴键，控制网络要在下一个控制周期到来前给出合成参数。换一种网络，这一步要花多长时间？图6和图7把每个 OM 单独取出，输入缓冲区和循环状态都置零。预热 10 次后连续执行 150 次，按顺序分为三组，每组 50 次，每次等设备完成再停止计时。这里测的是一次模型调用，表1的闭环测试还要把本帧的状态送入下一帧。
+
+![四种钢琴控制网络在两块板上的单次执行耗时](./img3/case3-piano-performance.png)
+
+*图6　Piano-DDSP 四种控制网络的单次执行耗时 P95*
+
+比较两个 GRU 版本，同一块板上的两组柱子很接近。再看 FiLM 的两个版本，20T 上采用反馈延迟网络（FDN）时为 0.346 ms，换成全湿声冲激响应（IR）版本后为 0.763 ms。这两种模型的结构和训练目标都有差别。选用音色时还要试听起音、延音和混响，单看推理耗时无法判断音质。
+
+![十一种混合精度音色控制模型的双板耗时](./img3/case3-vst-performance.png)
+
+*图7　DDSP-VST 十一种混合精度 Control 模型的单次执行耗时 P95*
+
+麦克风变声时，Feature 先估计音高等特征，Control 再根据这些特征生成音色参数。图7只比较后一步。11 种音色在两块板上的 P95 都低于 0.5 ms，而共用的 Feature 在 8T 和 20T 上分别约为 9.41 ms 和 4.52 ms。遇到变声断续时，先检查特征提取和音频缓冲，再看切换音色是否有影响。判断能否赶上 20 ms 控制周期，应看表1中同一帧连续执行两个模型的结果。
+
+### 一首 MIDI 曲子的时间花在哪里 {#src-experiment-case3-midi-components}
+
+用表1的曲目、音色和随机种子再各渲染一次，两块板都生成了 12.936 秒的音频。8T 用时 16.258 秒，20T 用时 15.993 秒。要找出最值得优化的组件，可以把每个组件的平均调用耗时乘以调用次数，再比较累计值。
+
+![同一首曲子中八个 MIDI-DDSP 组件各自的推理耗时占比](./img3/case3-midi-performance.png)
+
+*图8　渲染同一首曲子时，八个 MIDI-DDSP 组件的推理耗时占比*
+
+以 20T 为例，基频解码调用了 43 次，平均每次 31.65 ms，合计约 1.36 秒。音色预测只调用一次，却要处理长度为 65,536 帧的固定输入，耗时约 4.05 秒。图8的分母是八个组件的累计推理时间，8T 为 6.37 秒，20T 为 5.81 秒。整曲渲染还包括加载模型、合成声音和写入 WAV 等工作。
+
+![长序列音色预测的设备迭代、执行和等待时间](./img3/case3-timbre-performance.png)
+
+*图9　msprof 记录的音色预测模型单次迭代耗时与任务间等待时间*
+
+为什么 20T 渲染整曲略快，单独做音色预测却更慢？回到固定零输入，用 msprof 在预热后记录 5 次迭代。图9中，20T 每次迭代内各项任务的执行时间累计约 2.13 秒，比 8T 的 3.34 秒短。但 20T 的任务间等待累计约 1.69 秒，8T 只有约 0.20 毫秒。把等待也算进去，就能解释这次设备迭代耗时的差异。要判断等待由什么引起，还需检查相邻任务的依赖和调度。
+
+## 系统总体架构与完整流程 {#src-experiment-case3-system-architecture}
+
+### 三条业务链 {#src-experiment-case3-three-flows}
+
+![实时钢琴、MIDI文件渲染和麦克风音色转换](./img3/case3-three-workflows-textbook.png){#fig:case3-three-workflows width=540px .center}
+
+*图10　实时钢琴、离线 MIDI 渲染与麦克风音色转换。*
+
+三条链路共享 NPU 和音频设备，但采用不同的时间模型。Piano-DDSP 每 `4 ms` 更新一次控制量；MIDI-DDSP 利用完整乐曲上下文离线生成 WAV；DDSP-VST 每 `20 ms` 处理一帧音高和响度控制。因此，三条链路需要分别设计状态管理、调度和缓冲策略。
+
+### 硬件连接 {#src-experiment-case3-hardware-connection}
+
+![Ascend 310B开发板与触摸屏、MIDI和音频设备的接线](./img3/case3-hardware-connections-textbook.png){#fig:case3-hardware-connections width=540px .center}
+
+*图11　智能电子琴的硬件连接。*
+
+应按设备标识选择输入输出。程序不会在摄像头或音箱断开后静默切换到其他设备，也不会把 PulseAudio 输出监听源用作麦克风输入。显式路由可以避免意外回放系统声音、产生反馈或将测试信号发送到错误的音频设备。
+
+### 开发电脑与开发板的分工 {#src-experiment-case3-runtime-boundary}
+
+![开发电脑和开发板的职责及部署路径](./img3/case3-runtime-boundary-textbook.png){#fig:case3-runtime-boundary width=540px .center}
+
+*图12　开发电脑与开发板的职责。*
+
+在开发电脑编辑源码、运行普通 Python 单元测试，用 npm 安装依赖、测试并构建前端，也可下载并校验发布模型。将校验后的模型和构建产物部署到开发板，再在板端执行 ATC 转换、PyACL 和 OM 推理，用 `npu-smi` 查看设备，并检查 PulseAudio 实体路由和实际听音。
+
 ## 后端设计 {#src-experiment-case3-backend}
 
 ### 服务分层与作业模型 {#src-experiment-case3-fastapi}
@@ -299,7 +344,7 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 ![FastAPI后端的控制、互斥、执行、事件与存储](./img3/case3-backend-architecture-textbook.png){#fig:case3-backend-architecture width=540px .center}
 
-*图9　FastAPI 后端与音频资源协调。*
+*图13　FastAPI 后端与音频资源协调。*
 
 MIDI-DDSP 渲染采用异步作业模型。输入 MIDI、声部分配、模型选择与合成参数共同确定一次渲染上下文，输出 WAV 与任务元数据构成可追溯的结果版本。关系数据库只承担索引和检索功能，原始 MIDI、音频产物及其元数据仍是实验记录的主体；这种安排既支持同一乐曲的多方案比较，也避免界面状态成为唯一的数据来源。
 
@@ -327,7 +372,7 @@ Effect 的固定链路为：`48 kHz 双声道摄像头输入 -> 单声道 -> 16 
 
 ![DDSP-VST实时效果会话的启动、失败和有序停止](./img3/case3-ddsp-vst-sequence-textbook.png){#fig:case3-ddsp-vst-sequence width=540px .center}
 
-*图10　DDSP-VST 会话的启动与停止。*
+*图14　DDSP-VST 会话的启动与停止。*
 
 ### 查询、命令与实时事件 {#src-experiment-case3-api}
 
@@ -361,162 +406,11 @@ Effect 的固定链路为：`48 kHz 双声道摄像头输入 -> 单声道 -> 16 
 
 移动布局将高频工作流保留在可达位置，并处理浏览器安全区；桌面布局则强调横向比较和键盘焦点。所有布局都应避免文档级横向滚动、控件重叠和状态跳动，同时保留页签的键盘切换、屏幕阅读器可读的控件名称和清晰的焦点顺序。由此，界面可以适应不同显示设备，而不把案例能力绑定到某一分辨率或物理尺寸。
 
-## 逐页界面与操作说明 {#src-experiment-case3-ui-guide}
-
-本节截图用于说明界面和操作。更新的演奏、音频库与音色转换画面取自8T开发板。板端地址、音色和外设随课堂配置变化。判断NPU是否能运行时，结合设备可见性、模型加载状态和OM推理结果。
-
-### 实时演奏 / 触摸屏 {#src-experiment-case3-ui-touch}
-
-![实时演奏工作区的触摸屏模式](./img3/case3-ui-touch-performance.png){width=760px .center}
-
-*图11　实时演奏工作区的触摸屏模式*
-
-1. 在「实时演奏」选「触摸屏」，设置音色与音频输出，点「开始演奏」。
-2. 点按屏幕琴键，确认声音和卷帘音符同步出现。用「八度」调整音域，演奏结束后点「停止」。
-
-### 实时演奏 / MIDI 键盘 {#src-experiment-case3-ui-midi-keyboard}
-
-![实时演奏工作区的 MIDI 键盘模式](./img3/case3-ui-midi-keyboard.png){width=760px .center}
-
-*图12　实时演奏工作区的 MIDI 键盘模式*
-
-1. 把实体 MIDI 键盘接到开发板。在「实时演奏」选「MIDI 键盘」，选择对应的输入端口和音频输出。
-2. 点「开始演奏」，在实体键盘上弹几次轻音和重音，核对屏幕高亮和卷帘。换端口前先点「停止」。
-
-### 实时演奏 / 电脑键盘 {#src-experiment-case3-ui-computer-keyboard}
-
-![电脑键盘模式选中当前浏览器，钢琴上显示双排键位和重叠音](./img3/case3-ui-computer-keyboard.png){width=760px .center}
-
-*图13　电脑键盘模式与浏览器音频输出*
-
-电脑与开发板连在同一个局域网时，可以用电脑的键盘和扬声器完成首次试奏。
-
-1. 在电脑浏览器打开开发板的工作台地址。进入「实时演奏」，选择「电脑键盘」。
-2. 将「音频输出」设为「当前浏览器」，低音量起步，点击「开始演奏」。
-3. 按`Z`弹C4。依次按`M`、`,`、`.`、`/`，应听到B4、C5、D5、E5，并看到卷帘上出现四个音符。完成后点「停止」。
-
-| 音域 | 白键 | 黑键 |
-| --- | --- | --- |
-| C4至B4 | `Z X C V B N M` | `S D G H J` |
-| C5至C6 | `Q W E R T Y U I` | `2 3 5 6 7` |
-| 下排延伸至E5 | `,`弹C5，`.`弹D5，`/`弹E5 | 通过上排演奏 |
-
-重叠键`Q`与`,`、`W`与`.`、`E`与`/`分别对应同一个音。同时按住一对键只发一个音，松开最后一个键时才停音。`←`和`→`移动八度，按住空格延音。把焦点从参数输入框移回演奏区后再弹奏。最初的音域为C4至C6，后续会沿用浏览器保存的音域。
-
-### MIDI-DDSP 音频库 {#src-experiment-case3-ui-library}
-
-![MIDI-DDSP 音频库页面](./img3/case3-ui-midi-ddsp-library.png){width=760px .center}
-
-*图14　MIDI-DDSP 音频库页面*
-
-1. 在「音频库」选择曲目和渲染版本。库中没有 WAV 时，先到「新建渲染」生成一份。
-2. 在「播放位置」选择「当前浏览器」，等音频加载后点「浏览器播放」，查看卷帘光标是否随播放推进。
-
-### MIDI-DDSP 新建渲染 {#src-experiment-case3-ui-render}
-
-没有现成的 MIDI 文件时，可以从[电子琴练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case3)取 `ddsp-test.mid`。这段小提琴旋律只有一个声部，共 30 个音符。包内还有 440 Hz 单音 WAV，可用独立设备播放，供后面的麦克风变声练习使用。
-
-![MIDI-DDSP新建渲染页面](./img3/case3-ui-midi-ddsp-render.png){width=760px .center}
-
-*图15　MIDI-DDSP 新建渲染页面*
-
-1. 打开「新建渲染」，选择已有曲目或上传 `.mid`、`.midi` 文件，检查卷帘中的声部分配和每个声部的音色。
-2. 选定模型包后点「开始渲染」。完成后可下载 WAV，也可到「音频库」选择新版本播放。
-
-<!-- pdf-page-break -->
-
-### DDSP-VST 音色 {#src-experiment-case3-ui-vst-tone}
-
-![DDSP-VST 音色页面](./img3/case3-ui-ddsp-vst-tone.png){width=760px .center}
-
-*图16　DDSP-VST 音色页面（选择 USB 摄像头麦克风和「当前浏览器」）*
-
-1. 停止实时演奏后进入「DDSP-VST」，选择开发板识别的实体麦克风，例如 `USB CAMERA Analog Stereo`。选好音色和「当前浏览器」或板端音箱，点「启动」。
-2. 安静等待校准完成，再用独立声源播放稳定的单音，听取转换结果。结束时点「停止」。若「输入」为空，到「设备」检查麦克风。
-
-### DDSP-VST 输入门 {#src-experiment-case3-ui-vst-gate}
-
-![DDSP-VST 输入门页面](./img3/case3-ui-ddsp-vst-gate.png){width=760px .center}
-
-*图17　DDSP-VST 输入门页面*
-
-1. 在变声运行时打开「输入门」，保持安静并点「重新校准」，等待界面显示底噪和门限。
-2. 用稳定单音试验输入门。底噪触发时提高开启门限，轻声被截断时适当降低门限。门在阈值附近频繁开关时可调大迟滞。
-
-### DDSP-VST 效果 {#src-experiment-case3-ui-vst-effects}
-
-```{=latex}
-\Needspace{.50\textheight}
-```
-
-![DDSP-VST 效果页面](./img3/case3-ui-ddsp-vst-effects.png){width=760px .center}
-
-*图18　DDSP-VST 效果页面*
-
-1. 在「效果」从默认的 `-18 dB` 输出增益开始试听。默认混响为 0，可逐步调高并听尾音变化。
-2. 若出现「安全静音」，点「停止」，检查输入电平和增益后再试。
-
-<!-- pdf-page-break -->
-
-### 设备概览 {#src-experiment-case3-ui-device-overview}
-
-<!-- pdf-figure-here -->
-
-![设备概览页面](./img3/case3-ui-devices-overview.png)
-
-*图19　设备概览页面*
-
-<!-- pdf-page-break -->
-
-1. 打开「设备概览」，确认开发板在线、可见 NPU，所需的 OM 模型已列出。
-2. 按实验检查音频输出、实体麦克风或 MIDI 端口。选好设备后，回到对应工作区实际试奏或播放。
-
-### 音频输出与扬声器测试 {#src-experiment-case3-ui-audio-output}
-
-![音频输出与扬声器测试页面](./img3/case3-ui-devices-audio-output.png)
-
-*图20　音频输出与扬声器测试页面*
-
-1. 在「设备」页选择音频输出，设定测试声道，并从较低增益开始。
-2. 点「开始测试」，听选定声道是否发声，同时观察左右声道电平。需要提前结束时点「立即停止」。
-
-### 音频输入与麦克风测试 {#src-experiment-case3-ui-audio-input}
-
-![音频输入与麦克风测试页面](./img3/case3-ui-devices-audio-input.png)
-
-*图21　音频输入与麦克风测试页面*
-
-1. 在「设备」页选择标为 `CAPTURE` 的实体麦克风，设定时长并点「开始输入测试」。
-2. 讲话并观察实时电平与峰值是否变化。需要提前结束时点「立即停止」。
-
-### MIDI 设备 {#src-experiment-case3-ui-midi-device}
-
-![MIDI 设备页面](./img3/case3-ui-devices-midi.png)
-
-*图22　MIDI 设备页面*
-
-1. 把 MIDI 键盘接到开发板，在「设备」页打开「MIDI」页签，核对设备型号、键数和输入端口。
-2. 拔插后刷新设备清单。确认端口可用后，回到「实时演奏」选择该端口试弹。
-
-### 运行环境 {#src-experiment-case3-ui-runtime}
-
-![运行环境页面](./img3/case3-ui-devices-runtime.png)
-
-*图23　运行环境页面*
-
-<!-- pdf-page-break -->
-
-1. 打开「运行环境」，确认服务使用 `ascend`，Python 版本为 3.9.25，运行依赖已找到。
-2. 核对 OM 资产和目标板型。若显示 NPU 警告，结合模型加载与实际推理结果判断。
-
-### 布局验收场景 {#src-experiment-case3-viewport-matrix}
-
-1. **横向触摸屏和桌面**。检查完整导航及并排区域。触摸屏上实际点按琴键，确认无裁切及滚动冲突。桌面上确认参数区无重叠，Canvas 和表格无横向溢出。
-2. **平板、窄窗口和手机**。缩窄页面检查控制组换行、次要信息折叠、页签及文字完整、触控间距合适。手机上再确认核心命令可达，安全区正常，页面无横向滚动。
-
 ## 从零复现实验 {#src-experiment-case3-reproduction}
 
 ### 接线与启动检查 {#src-experiment-case3-bringup}
+
+只用电脑键盘和浏览器时，直接接通网络和电源，执行 `ip -4 address` 查找板端局域网地址。使用外设时，再按以下步骤接线和检查。
 
 1. 断电状态连接开发板电源、启动存储、HDMI 屏幕和 USB 触控线。
 2. 连接音频输出、摄像头或独立麦克风以及 MIDI 键盘；高功耗 USB 设备较多时使用合规的独立供电 Hub。
@@ -534,40 +428,39 @@ cat /proc/asound/seq/clients
 
 在 `pactl list short sources` 中，麦克风应显示为实体 capture source。名称以 `.monitor` 结尾的条目是输出回放监视源，不能用于 DDSP-VST 或麦克风输入测试。
 
-### 开发电脑准备与本地测试 {#src-experiment-case3-local-setup}
+### 在开发板准备模型和课堂曲目 {#src-experiment-case3-board-setup}
 
-```powershell
-# 从 Ascend310 仓库根目录执行
-cd samples\case3
-python -m pip install -r requirements.txt
-python -m pytest -q
+在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。在电脑和板端分别进入仓库，运行 `git rev-parse HEAD`，确认两端都是课程指定的同一提交。已有仓库先用 `git status --short` 检查并保留本地改动。
 
-cd webui
-npm ci
-npm run test
-npm run build
-npm run test:e2e
+```bash
+cd ~/Ascend310B/samples/case3 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python -m pip install -r requirements.txt || exit 1
+python scripts/download_models.py && python scripts/download_models.py --check || exit 1
+python scripts/download_datasets.py && python scripts/download_datasets.py --check || exit 1
 ```
 
-各 npm 命令的职责不同：
+脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-1. 首次准备环境、缺少 `node_modules` 或锁文件变化后，用 `npm ci` 按锁文件安装依赖。
-2. 修改前端逻辑、组件或相关样式后，用 `npm run test` 跑 Vitest。前端源码变化后执行 `npm run build`，完成 TypeScript 检查并生成部署用的 `webui/dist`。
-3. 发布前，或工作流、响应式布局、Canvas 有变化时，运行 `npm run test:e2e` 检查生产页面。
+数据脚本会解出 `datasets/ddsp-test.mid`。这首曲子有 30 个音符，后面用它练习渲染。
 
-开发板不安装 Node 或 npm，也不运行 Vite 生产服务器。它只接收开发电脑生成的 `webui/dist/`。
-
-### 模型准备与转换检查 {#src-experiment-case3-prepare-models}
-
-Piano-DDSP 使用作者训练并验证的 ONNX。MIDI-DDSP 和 DDSP-VST 使用从上游 TFLite 转换并做过数值对照的 ONNX。运行 ATC 前，核对模型版本、输入输出张量和参考结果，确认三者属于同一个模型和音色。
-
-ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成，开发电脑不安装或模拟 CANN。各模型族的输入形状、循环状态和精度判据不同，应依据[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)与[Piano-DDSP 模型说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)执行，并保留足以复核图变换和数值对照的实验记录。
+Piano-DDSP 的四份验证记录随本板模型下载。程序根据 `models/.active-tier` 选择算力。
 
 ### 工作台部署与启动 {#src-experiment-case3-deploy}
 
-1. 在开发电脑构建与板端提交一致的 `webui/dist`，同步到开发板的 `~/Ascend310B/samples/case3/webui/dist`。
-2. 在案例目录按前文下载模型，确认 `python scripts/download_models.py --check` 通过。
-3. 在开发板启动工作台。电脑浏览器打开日志中的局域网地址（端口 `8765`），选择电脑键盘和当前浏览器试奏。
+在开发电脑的仓库根目录执行以下命令。把 `ascend8t` 换成指向目标板的 SSH 别名或 `HwHiAiUser@开发板地址`。先确认旧工作台已停止。
+
+```powershell
+cd samples\case3
+python tools/deploy_webui.py ascend8t
+```
+
+脚本在电脑上安装依赖、运行测试、构建页面。开发板核对提交和文件校验值后切换前端，旧版留在 `reports/`。只想检查传输时追加 `--check-only`，此次不会切换页面。
+
+回到开发板终端，执行下面的启动命令。电脑浏览器打开日志中的局域网地址（端口 `8765`），选择电脑键盘和当前浏览器试奏。
 
 ```bash
 cd ~/Ascend310B/samples/case3 || exit 1
@@ -576,10 +469,179 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python scripts/download_models.py --check || exit 1
+python scripts/check_webui_env.py || exit 1
 python scripts/run_webui.py
 ```
 
 8T 与 20T 模型下载和校验、依赖安装及启动检查的命令见[工程部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#工作台部署)。
+
+### 用 ChatGPT 或 DSH 辅助排查 {#src-experiment-case3-vibe}
+
+在 ChatGPT 中附上终端输出，或在案例目录中打开 DSH。先检查版本、模型和页面，再根据报错决定如何处理。可使用下面的提问。
+
+> 请区分电脑和开发板的命令。比较两端的 `git rev-parse HEAD`，在板端检查 `python scripts/download_models.py --check` 和 `python scripts/check_webui_env.py`。服务启动后，在板端用 `curl -fsS http://127.0.0.1:8765/api/v1/status` 查看状态。指出最先失败的一步和验证方法，先不要重装或重启。
+
+模型检查读取本地清单和文件，环境检查核对 Python、CANN 和前端入口。状态接口能响应后，仍需按键试听。
+
+## 逐页界面与操作说明 {#src-experiment-case3-ui-guide}
+
+本节截图用于说明界面和操作。更新的演奏、音频库与音色转换画面取自8T开发板。板端地址、音色和外设随课堂配置变化。判断NPU是否能运行时，结合设备可见性、模型加载状态和OM推理结果。
+
+### 实时演奏 / 触摸屏 {#src-experiment-case3-ui-touch}
+
+![实时演奏工作区的触摸屏模式](./img3/case3-ui-touch-performance.png){width=760px .center}
+
+*图15　实时演奏工作区的触摸屏模式*
+
+1. 在「实时演奏」选「触摸屏」，设置音色与音频输出，点「开始演奏」。
+2. 点按屏幕琴键，确认声音和卷帘音符同步出现。用「八度」调整音域，演奏结束后点「停止」。
+
+### 实时演奏 / MIDI 键盘 {#src-experiment-case3-ui-midi-keyboard}
+
+![实时演奏工作区的 MIDI 键盘模式](./img3/case3-ui-midi-keyboard.png){width=760px .center}
+
+*图16　实时演奏工作区的 MIDI 键盘模式*
+
+1. 把实体 MIDI 键盘接到开发板。在「实时演奏」选「MIDI 键盘」，选择对应的输入端口和音频输出。
+2. 点「开始演奏」，在实体键盘上弹几次轻音和重音，核对屏幕高亮和卷帘。换端口前先点「停止」。
+
+### 实时演奏 / 电脑键盘 {#src-experiment-case3-ui-computer-keyboard}
+
+![电脑键盘模式选中当前浏览器，钢琴上显示双排键位和重叠音](./img3/case3-ui-computer-keyboard.png){width=760px .center}
+
+*图17　电脑键盘模式与浏览器音频输出*
+
+电脑与开发板连在同一个局域网时，可以用电脑的键盘和扬声器完成首次试奏。
+
+1. 在电脑浏览器打开开发板的工作台地址。进入「实时演奏」，选择「电脑键盘」。
+2. 将「音频输出」设为「当前浏览器」，低音量起步，点击「开始演奏」。
+3. 按`Z`弹C4。依次按`M`、`,`、`.`、`/`，应听到B4、C5、D5、E5，并看到卷帘上出现四个音符。完成后点「停止」。
+
+**表2　电脑键盘音域与键位**
+
+| 音域 | 白键 | 黑键 |
+| --- | --- | --- |
+| C4至B4 | `Z X C V B N M` | `S D G H J` |
+| C5至C6 | `Q W E R T Y U I` | `2 3 5 6 7` |
+| 下排延伸至E5 | `,`弹C5，`.`弹D5，`/`弹E5 | 通过上排演奏 |
+
+重叠键`Q`与`,`、`W`与`.`、`E`与`/`分别对应同一个音。同时按住一对键只发一个音，松开最后一个键时才停音。`←`和`→`移动八度，按住空格延音。把焦点从参数输入框移回演奏区后再弹奏。最初的音域为C4至C6，后续会沿用浏览器保存的音域。
+
+### MIDI-DDSP 音频库 {#src-experiment-case3-ui-library}
+
+![MIDI-DDSP 音频库页面](./img3/case3-ui-midi-ddsp-library.png){width=760px .center}
+
+*图18　MIDI-DDSP 音频库页面*
+
+1. 在「音频库」选择曲目和渲染版本。库中没有 WAV 时，先到「新建渲染」生成一份。
+2. 在「播放位置」选择「当前浏览器」，等音频加载后点「浏览器播放」，查看卷帘光标是否随播放推进。
+3. 在放大视图开启自动跟随。进入曲中后，光标应稳定在视窗左侧约三成处，音符向左移动。暂停、拖动播放位置再继续，检查声音与光标是否同步。曲首和曲尾受时间轴边界限制，光标会移动。
+
+### MIDI-DDSP 新建渲染 {#src-experiment-case3-ui-render}
+
+没有现成的 MIDI 文件时，可以从[电子琴练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case3)取 `ddsp-test.mid`。这段小提琴旋律只有一个声部，共 30 个音符。包内还有 440 Hz 单音 WAV，可用独立设备播放，供后面的麦克风变声练习使用。
+
+![MIDI-DDSP新建渲染页面](./img3/case3-ui-midi-ddsp-render.png){width=760px .center}
+
+*图19　MIDI-DDSP 新建渲染页面*
+
+1. 打开「新建渲染」，选择 `ddsp-test.mid`，或上传 `.mid`、`.midi` 文件，检查卷帘中的声部分配和每个声部的音色。
+2. 选定模型包后点「开始渲染」。完成后可下载 WAV，也可到「音频库」选择新版本播放。
+
+<!-- pdf-page-break -->
+
+### DDSP-VST 音色 {#src-experiment-case3-ui-vst-tone}
+
+![DDSP-VST 音色页面](./img3/case3-ui-ddsp-vst-tone.png){width=760px .center}
+
+*图20　DDSP-VST 音色页面（选择 USB 摄像头麦克风和「当前浏览器」）*
+
+1. 停止实时演奏后进入「DDSP-VST」，选择开发板识别的实体麦克风，例如 `USB CAMERA Analog Stereo`。选好音色和「当前浏览器」或板端音箱，点「启动」。
+2. 安静等待校准完成，再用独立声源播放稳定的单音，听取转换结果。结束时点「停止」。若「输入」为空，到「设备」检查麦克风。
+
+### DDSP-VST 输入门 {#src-experiment-case3-ui-vst-gate}
+
+![DDSP-VST 输入门页面](./img3/case3-ui-ddsp-vst-gate.png){width=760px .center}
+
+*图21　DDSP-VST 输入门页面*
+
+1. 在变声运行时打开「输入门」，保持安静并点「重新校准」，等待界面显示底噪和门限。
+2. 用稳定单音试验输入门。底噪触发时提高开启门限，轻声被截断时适当降低门限。门在阈值附近频繁开关时可调大迟滞。
+
+### DDSP-VST 效果 {#src-experiment-case3-ui-vst-effects}
+
+```{=latex}
+\Needspace{.50\textheight}
+```
+
+![DDSP-VST 效果页面](./img3/case3-ui-ddsp-vst-effects.png){width=760px .center}
+
+*图22　DDSP-VST 效果页面*
+
+1. 在「效果」从默认的 `-18 dB` 输出增益开始试听。默认混响为 0，可逐步调高并听尾音变化。
+2. 若出现「安全静音」，点「停止」，检查输入电平和增益后再试。
+
+<!-- pdf-page-break -->
+
+### 设备概览 {#src-experiment-case3-ui-device-overview}
+
+<!-- pdf-figure-here -->
+
+![设备概览页面](./img3/case3-ui-devices-overview.png)
+
+*图23　设备概览页面*
+
+<!-- pdf-page-break -->
+
+1. 打开「设备概览」，确认开发板在线、可见 NPU，所需的 OM 模型已列出。
+2. 按实验检查音频输出、实体麦克风或 MIDI 端口。选好设备后，回到对应工作区实际试奏或播放。
+
+### 音频输出与扬声器测试 {#src-experiment-case3-ui-audio-output}
+
+![音频输出与扬声器测试页面](./img3/case3-ui-devices-audio-output.png)
+
+*图24　音频输出与扬声器测试页面*
+
+1. 在「设备」页选择音频输出，设定测试声道，并从较低增益开始。
+2. 点「开始测试」，听选定声道是否发声，同时观察左右声道电平。需要提前结束时点「立即停止」。
+
+### 音频输入与麦克风测试 {#src-experiment-case3-ui-audio-input}
+
+![音频输入与麦克风测试页面](./img3/case3-ui-devices-audio-input.png)
+
+*图25　音频输入与麦克风测试页面*
+
+1. 在「设备」页选择标为 `CAPTURE` 的实体麦克风，设定时长并点「开始输入测试」。
+2. 讲话并观察实时电平与峰值是否变化。需要提前结束时点「立即停止」。
+
+### MIDI 设备 {#src-experiment-case3-ui-midi-device}
+
+![MIDI 设备页面](./img3/case3-ui-devices-midi.png)
+
+*图26　MIDI 设备页面*
+
+1. 把 MIDI 键盘接到开发板，在「设备」页打开「MIDI」页签，核对设备型号、键数和输入端口。
+2. 拔插后刷新设备清单。确认端口可用后，回到「实时演奏」选择该端口试弹。
+
+### 运行环境 {#src-experiment-case3-ui-runtime}
+
+![运行环境页面](./img3/case3-ui-devices-runtime.png)
+
+*图27　运行环境页面*
+
+<!-- pdf-page-break -->
+
+1. 打开「运行环境」，确认服务使用 `ascend`，Python 版本为 3.9.25，运行依赖已找到。
+2. 核对 OM 资产和目标板型。若显示 NPU 警告，结合模型加载与实际推理结果判断。
+
+### 布局验收场景 {#src-experiment-case3-viewport-matrix}
+
+1. **横向触摸屏和桌面**。检查完整导航及并排区域。触摸屏上实际点按琴键，确认无裁切及滚动冲突。桌面上确认参数区无重叠，Canvas 和表格无横向溢出。
+2. **平板、窄窗口和手机**。缩窄页面检查控制组换行、次要信息折叠、页签及文字完整、触控间距合适。手机上再确认核心命令可达，安全区正常，页面无横向滚动。
+
+## 板端实测记录 {#src-experiment-case3-board-evidence}
+
+Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏览器出声、MIDI-DDSP 渲染与播放、DDSP-VST 麦克风变声，均已通过。
 
 ### 功能验收顺序 {#src-experiment-case3-acceptance-order}
 
@@ -590,6 +652,13 @@ python scripts/run_webui.py
 5. **DDSP-VST**：停止钢琴会话，选择实体麦克风与输出位置，点「启动」。安静等待校准，再以独立单音声源测试音色。
 
 真实音频验收至少记录推理耗时、队列延迟、总延迟、PCM 非零、削波、capture overflow 和 playback underrun。仅有 HTTP 200 不能证明发声正确。
+
+### 实测中容易遇到的问题 {#src-experiment-case3-board-lessons}
+
+- **卷帘有音符，电脑却没声音。** 先确认「音频输出」选的是「当前浏览器」，再检查浏览器标签页是否静音。电脑键盘支持双排和重叠音，可依次按 `M`、`,`、`.`、`/`，一边听 B4 至 E5 是否连续发声，一边看卷帘是否同步。这一步把键盘输入和声音输出都检查到了。
+- **MIDI 渲染结束后，还要确认所选版本能播放。** 两块板都用同一首 MIDI 生成了 12.936 秒的 WAV。课堂复测时，到「音频库」选刚生成的版本，把「播放位置」设为「当前浏览器」，点击「浏览器播放」后核对声音和卷帘光标。表里的 16 秒左右是整曲渲染耗时。
+- **麦克风有输入，但变声断续或被环境声触发。** 选开发板识别的 USB 摄像头麦克风，在安静时重新校准输入门，再用稳定单音试听。底噪触发时调高开启门限，轻声被截断时适当调低。双板数字单音测试中，两板估计出的基频中位数同为 440.702 Hz，双模型同帧 P95 均低于 20 ms 控制周期。课堂复测麦克风、输入门和浏览器出声时，还需要实际试听。
+- **20T 转换迟迟没有生成 OM。** DDSP-VST Feature 首次转换在 120 秒被外层时限终止。用同一份 ONNX 放宽时限后，ATC 在约 4 分钟后完成，生成的原生 OM 也通过了板端推理初检。自行转换时，遇到类似现象先看 ATC 日志和退出原因。课堂部署可直接下载并校验已经发布的原生模型包。详见 [OM 转换复查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#20t-原生-om-转换超时复查)。
 
 ## 性能评价与故障排查 {#src-experiment-case3-results}
 
@@ -624,35 +693,34 @@ python scripts/run_webui.py
 
 本地测试不得运行 PyACL、ATC、OM 推理或 `npu-smi`；这些结果必须来自真实 Ascend 310B。
 
-## 板端实测记录 {#src-experiment-case3-board-evidence}
+### 扩展实验：在开发电脑修改并测试前端 {#src-experiment-case3-local-setup}
 
-Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏览器出声、MIDI-DDSP 渲染与播放、DDSP-VST 麦克风变声，均已通过。
+```powershell
+# 从 Ascend310B 仓库根目录执行
+cd samples\case3
+python -m pip install -r requirements.txt
+python -m pytest -q
 
-### 20T 原生包部署后的双板复测 {#src-experiment-case3-native-310b1-results}
+cd webui
+npm ci
+npm run test
+npm run build
+npm run test:e2e
+```
 
-**表2　8T 与 20T 原生 OM 实测对照**
+各 npm 命令的职责不同：
 
-| 链路 | 指标 | 8T（310B4） | 20T（310B1） |
-| --- | --- | ---: | ---: |
-| Piano-DDSP | 单帧 P95（ms） | 1.060 | 0.882 |
-| | 单帧 P99（ms） | 1.098 | 1.028 |
-| MIDI-DDSP | 整曲渲染（s） | 16.339 | 16.015 |
-| DDSP-VST | Feature P95（ms） | 10.144 | 5.228 |
-| | Control P95（ms） | 1.008 | 0.796 |
-| | 双模型同帧 P95（ms） | 11.137 | 5.976 |
+1. 首次准备环境、缺少 `node_modules` 或锁文件变化后，用 `npm ci` 按锁文件安装依赖。
+2. 修改前端逻辑、组件或相关样式后，用 `npm run test` 跑 Vitest。前端源码变化后执行 `npm run build`，完成 TypeScript 检查并生成部署用的 `webui/dist`。
+3. 发布前，或工作流、响应式布局、Canvas 有变化时，运行 `npm run test:e2e` 检查生产页面。
 
-两块板生成的 WAV 均为 12.936 秒。20T 的 WAV 实测 PCM16 峰值为 2316。
+开发板不安装 Node 或 npm，也不运行 Vite 生产服务器。它只接收开发电脑生成的 `webui/dist/`。
 
-两块板使用相同计时脚本，OpenMP 和 OpenBLAS 均为 1 个线程。Piano-DDSP 使用 FiLM-FDN 模型做闭环测试，输入 MIDI 音高 60、力度 96，预热 30 帧后计时 1,000 帧，末帧基频均为 261.626 Hz。MIDI-DDSP 用同一份 30 音符的 `ddsp-test.mid`，以小提琴音色、48 kHz 和随机种子 `1201103` 在各板渲染一次。DDSP-VST 以 16 kHz 的 440 Hz 数字单音驱动 Feature＋Violin Control 闭环，预热 30 帧后计时 300 帧，两板基频中位数均为 440.702 Hz。
+### 模型准备与转换检查 {#src-experiment-case3-prepare-models}
 
-### 实测中容易遇到的问题 {#src-experiment-case3-board-lessons}
+Piano-DDSP 使用作者训练并验证的 ONNX。MIDI-DDSP 和 DDSP-VST 使用从上游 TFLite 转换并做过数值对照的 ONNX。运行 ATC 前，核对模型版本、输入输出张量和参考结果，确认三者属于同一个模型和音色。
 
-- **卷帘有音符，电脑却没声音。** 先确认「音频输出」选的是「当前浏览器」，再检查浏览器标签页是否静音。电脑键盘支持双排和重叠音，可依次按 `M`、`,`、`.`、`/`，一边听 B4 至 E5 是否连续发声，一边看卷帘是否同步。这一步把键盘输入和声音输出都检查到了。
-- **MIDI 渲染结束后，还要确认所选版本能播放。** 两块板都用同一首 MIDI 生成了 12.936 秒的 WAV。课堂复测时，到「音频库」选刚生成的版本，把「播放位置」设为「当前浏览器」，点击「浏览器播放」后核对声音和卷帘光标。表里的 16 秒左右是整曲渲染耗时。
-- **麦克风有输入，但变声断续或被环境声触发。** 选开发板识别的 USB 摄像头麦克风，在安静时重新校准输入门，再用稳定单音试听。底噪触发时调高开启门限，轻声被截断时适当调低。双板数字单音测试中，两板估计出的基频中位数同为 440.702 Hz，双模型同帧 P95 均低于 20 ms 控制周期。课堂复测麦克风、输入门和浏览器出声时，还需要实际试听。
-- **20T 转换迟迟没有生成 OM。** DDSP-VST Feature 首次转换在 120 秒被外层时限终止。用同一份 ONNX 放宽时限后，ATC 在约 4 分钟后完成，生成的原生 OM 也通过了板端推理初检。自行转换时，遇到类似现象先看 ATC 日志和退出原因。课堂部署可直接下载并校验已经发布的原生模型包。详见 [OM 转换复查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#20t-原生-om-转换超时复查)。
-
-早期模型测量、双板兼容试运行及首次启动检查见[历史实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/10-benchmark-results.md#case-3-历史板端实测)。
+ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成，开发电脑不安装或模拟 CANN。各模型族的输入形状、循环状态和精度判据不同，应依据[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)与[Piano-DDSP 模型说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)执行，并保留足以复核图变换和数值对照的实验记录。
 
 ## 系统分层、总结与参考资料 {#src-experiment-case3-code-and-references}
 

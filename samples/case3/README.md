@@ -1,7 +1,7 @@
 # 案例 3：智能电子琴
 
 本目录包含 Ascend 310B 智能电子琴案例的可运行程序、Web 工作台、已发布模型下载工具和
-板端验证脚本。系统接收触控钢琴、实体 MIDI、MIDI 文件或实体麦克风输入，
+板端验证脚本。系统接收电脑键盘、触控钢琴、实体 MIDI、MIDI 文件或实体麦克风输入，
 使用 PyACL 调用 OM 模型，并通过已连接的 USB、蓝牙或板载音频设备播放。
 
 详细设计、板端记录和操作步骤见 [docs/](docs/README.md)。
@@ -38,15 +38,21 @@ DDSP-VST Effect 只接受真实 PulseAudio `capture`，不会把输出 `monitor`
 前端在开发电脑构建，开发板只运行 Python 服务和 `webui/dist/`。板端日常启动：
 
 ```bash
-cd /home/HwHiAiUser/Documents/case3
+cd ~/Ascend310B/samples/case3 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python scripts/run_webui.py
 ```
 
 在 Ascend 板上检测不到 `acl` 时，启动程序会使用现有
-`/usr/local/Ascend/ascend-toolkit/set_env.sh` 和 Conda `base` 重新执行自身；该过程
+`/usr/local/Ascend/ascend-toolkit/set_env.sh` 和 Conda `ascend` 重新执行自身；该过程
 只设置当前服务进程的环境，不修改 shell 启动文件。随后程序打印本机和局域网访问
 地址，默认监听 `0.0.0.0:8765`。安装依赖、全屏启动、逐页操作、12 张实机截图、构建、
 同步和接口索引统一见 [WebUI 操作、部署与 API](docs/02-webui.md)。
+
+电脑试奏时在「实时演奏」选择「电脑键盘」和「当前浏览器」，开始演奏后按 `Z`。在「新建渲染」可选下载到 `datasets/` 的 `ddsp-test.mid`，渲染后在「音频库」选择「当前浏览器」并点「浏览器播放」。
 
 ### 板载触摸屏全屏打开
 
@@ -78,9 +84,7 @@ firefox --kiosk http://127.0.0.1:8765
 - `requirements.txt`：唯一的本地/板端 Python 依赖入口，包含运行时、ONNX/OM 校验和 pytest。
 - PyACL 由 CANN 提供，`ais_bench` 由开发板现有基准环境提供，不从 PyPI 安装。
 
-Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `base`。部署脚本只在该已有环境中
-执行 `python -m pip install -r requirements.txt` 与 pytest 验证；不安装 Node/npm，不修改
-音频服务、系统配置或 shell 启动文件。
+Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `ascend`。首次在板端激活环境后执行 `python -m pip install -r requirements.txt`。前端由电脑构建并同步，详见[工作台部署](docs/03-om-deployment.md#工作台部署)。
 
 ## 模型与板端命令
 
@@ -103,7 +107,7 @@ Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manife
 
 ### Piano-DDSP 模型与板端转换
 
-仅转换 ONNX 时，给上述两条命令都加上 `--onnx`。
+只下载和校验 ONNX 时，给上述两条模型命令都加上 `--onnx`。以下是旧版训练工程的手动转换示例，依赖另行准备的 `models/piano_ddsp/` 源模型与 `reference-10000.npz`。使用已发布 OM 时跳过本节。
 
 仅在 Ascend 310B 板端激活已有环境后转换；脚本在非 ARM/无 ATC 环境会直接拒绝：
 
@@ -152,7 +156,7 @@ case3/
 ├── scripts/                    # 板端启动和只读环境检查入口
 ├── tools/                      # 发布模型下载、ATC、部署、验证和报告工具
 ├── tests/                      # 不调用 Ascend 硬件的本地测试
-├── models/                     # 模型、日志和校验清单（仅 README 提交）
+├── models/                     # 模型和校验清单（模型文件不提交）
 ├── reports/                    # 精度、性能和 Web 任务报告（不提交）
 ├── midi/                       # MIDI 曲库、MuseScore 工程和确定性测试夹具
 ├── midi_wav/                   # MIDI 曲库对应的单/双声道试听音频
@@ -168,17 +172,9 @@ case3/
 前端琴键比例和快捷键标签的第三方来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 根目录模块包含当前 Web 后端公共代码及历史验证 CLI；用户入口统一为
-`scripts/run_webui.py`。`scripts/` 只保存板端启动和只读环境检查入口。
+`scripts/run_webui.py`。`scripts/` 提供启动、环境检查、模型与课堂数据下载入口。
 
-`models/om/` 保存 DDSP-VST OM 和原版混响 IR。stateful v2 的
-batch `1/2/4/8` 共 32 个相互匹配组件统一放入
-`models/midi_ddsp/bundles/<bundle-id>/`，由 manifest 锁定，
-浏览器不能分别组合 Expression 与 Synthesis 文件。混响 checkpoint 含 20 组 IR，
-产品只展示论文支持的乐器 ID 0-12。
-MIDI-DDSP bundle 固定使用 `precision_mode_v2=origin`；GRU 已展开为基础算子。
-Ascend 20T 已验证可以运行 8T 生成的同一批 OM，因此不保留按开发板重复的模型副本。
-Piano-DDSP 的 ONNX 发布位于 `models/piano_ddsp/model-suite-v1.0.1/`，板端 OM 位于
-`models/piano_ddsp/bundles/<bundle-id>/`；`active-bundle.json` 只切换指针，不覆盖旧 bundle。
+程序按 `models/.active-tier` 读取 `models/om/8T/` 或 `models/om/20T/` 下的原生模型。文件和校验值以 `models/manifest.json` 为准。MIDI-DDSP 的 Expression 和 Synthesis 由同一份清单配对，浏览器不能任意组合。混响 checkpoint 含 20 组 IR，页面展示论文支持的乐器 ID 0–12。早期跨板兼容性测试见[板端实测记录](docs/10-benchmark-results.md)。
 
 ## 测试
 
@@ -225,7 +221,7 @@ npm run test:e2e
 ```
 
 本地测试使用模拟设备，不替代板端 OM 加载、NPU 推理、真实 MIDI 输入或声卡试听。
-在已激活 CANN 和 Conda `base` 的 Ascend 310B 板端可运行：
+在已激活 CANN 和 Conda `ascend` 的 Ascend 310B 板端可运行：
 
 ```bash
 python tools/validate_webui_runtime.py

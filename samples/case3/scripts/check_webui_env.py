@@ -41,11 +41,13 @@ REQUIRED_MODULES = (
 def main() -> int:
     failures: list[str] = []
 
-    if os.environ.get("CONDA_DEFAULT_ENV") != "base":
-        failures.append("CONDA_DEFAULT_ENV must be base")
+    if os.environ.get("CONDA_DEFAULT_ENV") != "ascend":
+        failures.append("CONDA_DEFAULT_ENV must be ascend")
     else:
         print(f"[OK] conda environment: {os.environ['CONDA_DEFAULT_ENV']}")
 
+    if os.environ.get("PYTHONNOUSERSITE") != "1" or not sys.flags.no_user_site:
+        failures.append("Set PYTHONNOUSERSITE=1 before starting Python")
     print(f"[OK] Python: {sys.version.split()[0]} ({sys.executable})")
 
     pip = subprocess.run(

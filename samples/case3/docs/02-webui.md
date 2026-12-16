@@ -45,14 +45,15 @@ flowchart LR
 
 ## 启动、访问与全屏
 
-开发板使用既有 Conda `base` 和 CANN 环境，不回退到系统 Python，不安装 Node/npm，也不
+开发板使用既有 Conda `ascend` 和 CANN 环境，不回退到系统 Python，不安装 Node/npm，也不
 运行 Vite 或第二个 Web 服务。首次部署或 `requirements.txt` 变更后执行：
 
 ```bash
+cd ~/Ascend310B/samples/case3 || exit 1
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-cd /home/HwHiAiUser/Documents/case3
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python -m pip install -r requirements.txt
 python -c "import pytest; print(pytest.__version__)"
 python scripts/check_webui_env.py
@@ -61,7 +62,11 @@ python scripts/check_webui_env.py
 日常启动只使用仓库脚本：
 
 ```bash
-cd /home/HwHiAiUser/Documents/case3
+cd ~/Ascend310B/samples/case3 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python scripts/run_webui.py
 ```
 
@@ -260,7 +265,7 @@ MIDI-DDSP 先把已有 MIDI 渲染为完整 WAV，再播放或下载，不承担
 | :--- | :--- | :--- |
 | 摘要 | Python、依赖、模型和 NPU 应有明确文字状态 | 依赖通过不替代声卡、OM 和听音验收 |
 | NPU | 保留 `Health Alarm`，结合真实 OM 任务判断 | 已知 Alarm 不是自动推理失败 |
-| 运行依赖 | 检查 FastAPI、音频、MIDI 和 ACL | 板端只允许部署脚本规定的 requirements pip 安装 |
+| 运行依赖 | 检查 FastAPI、音频、MIDI 和 ACL | 在 ascend 环境按 requirements.txt 安装 |
 | 模型与解释器 | 检查 OM 类型、精度、大小和 Python 路径 | 不使用系统 Python，也不在板端运行 Node/npm |
 
 ## 前后端结构
@@ -299,23 +304,21 @@ npm run build
 npm run test:e2e
 ```
 
-回到 `case3` 根目录后运行部署脚本：
+在开发电脑的 `samples/case3` 下执行以下命令。把 `ascend8t` 换成已配置的 SSH 别名或 `HwHiAiUser@开发板地址`。
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools/deploy_midi_ddsp_webui.ps1 `
-  -SshTarget ascend8t `
-  -RemoteRoot /home/HwHiAiUser/Documents/case3
+python tools/deploy_webui.py ascend8t
 ```
 
-脚本在本地生成 `webui/dist`，同步完整后端、vendored `partitura` 和静态资源到 staging，
-校验 SHA256 后原子切换 `dist`，并只重启原 `scripts/run_webui.py` 对应的 `8765` 服务。同步
-不得删除板端 `midi/`、`midi_wav/`、任务、转换日志、模型、校验清单或报告。
+脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `reports/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
 
-部署后至少验证首页和状态接口，再核对 WebSocket、进程 PID、静态资源哈希与真实设备流程：
+Windows 也可执行 `.\tools\deploy_midi_ddsp_webui.ps1 -SshTarget ascend8t`。旧部署方式见[历史脚本](https://github.com/zhouxzh/Ascend310B/blob/22b27da16ec22b3f81f49a4032afc39527d0bd3a/samples/case3/tools/deploy_midi_ddsp_webui.ps1)。
+
+在板端启动后至少验证首页和状态接口，再核对 WebSocket、进程 PID、静态资源哈希与真实设备流程：
 
 ```powershell
-Invoke-WebRequest http://192.168.1.90:8765/ -UseBasicParsing
-Invoke-RestMethod http://192.168.1.90:8765/api/v1/status
+Invoke-WebRequest http://<开发板IP>:8765/ -UseBasicParsing
+Invoke-RestMethod http://<开发板IP>:8765/api/v1/status
 ```
 
 ## API 索引

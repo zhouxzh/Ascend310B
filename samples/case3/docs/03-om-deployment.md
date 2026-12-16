@@ -23,7 +23,17 @@ Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manife
 
 ## 工作台部署
 
-首次在开发板克隆完整仓库，进入 `~/Ascend310B/samples/case3`。用 `git rev-parse HEAD` 确认开发电脑和板端提交一致，再同步本地构建的 `webui/dist`。两种算力使用同一组命令，下载时自动识别芯片。
+首次在开发板克隆完整仓库，进入 `~/Ascend310B/samples/case3`。用 `git rev-parse HEAD` 确认开发电脑和板端提交一致，再同步本地构建的 `webui/dist`。
+
+在开发电脑的 `samples/case3` 下执行以下命令。把 `ascend8t` 换成已配置的 SSH 别名或 `HwHiAiUser@开发板地址`。
+
+```powershell
+python tools/deploy_webui.py ascend8t
+```
+
+脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `reports/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
+
+以下命令在开发板运行，下载时自动识别芯片。每一步成功后再继续。
 
 ```bash
 cd ~/Ascend310B/samples/case3 || exit 1
@@ -33,6 +43,8 @@ export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python scripts/download_models.py
 python scripts/download_models.py --check
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
 python -m pip install -r requirements.txt
 python -m pytest -q
 python scripts/check_webui_env.py
@@ -101,7 +113,7 @@ soc_version=Ascend310B1
 在开发板的 case3 目录中运行：
 
 ```bash
-cd ~/Documents/case3
+cd ~/Ascend310B/samples/case3
 bash tools/convert_onnx_to_om.sh
 ```
 
@@ -226,7 +238,7 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
-cd ~/Documents/case3
+cd ~/Ascend310B/samples/case3
 python tools/compare_onnx_om_precision.py om \
   --om models/om/Violin.om \
   --reference reports/Violin_onnx_reference_1024.npz \

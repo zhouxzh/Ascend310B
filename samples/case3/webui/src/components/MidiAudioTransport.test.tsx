@@ -3,6 +3,23 @@ import { vi } from 'vitest'
 import MidiAudioTransport from './MidiAudioTransport'
 
 describe('MidiAudioTransport', () => {
+  it('keeps playing when polling returns the same artifact in a new object', () => {
+    const props = { onProgress: vi.fn(), onPlayingChange: vi.fn() }
+    const artifact = { id: 'a', name: 'a.wav', size_bytes: 1024 }
+    const { container, rerender } = render(<MidiAudioTransport {...props} artifact={artifact} />)
+    const audio = container.querySelector('audio')!
+    Object.defineProperty(audio, 'duration', { configurable: true, value: 20 })
+    audio.currentTime = 5
+    fireEvent.loadedMetadata(audio)
+    fireEvent.play(audio)
+    rerender(<MidiAudioTransport {...props} artifact={{ ...artifact }} />)
+    expect(props.onProgress).toHaveBeenLastCalledWith(0.25)
+    expect(screen.getByTitle('暂停浏览器播放')).toBeEnabled()
+    rerender(<MidiAudioTransport {...props} artifact={{ ...artifact, id: 'b' }} />)
+    expect(props.onProgress).toHaveBeenLastCalledWith(0)
+    expect(screen.getByTitle('浏览器播放')).toBeDisabled()
+  })
+
   it('forwards browser playback time to the piano roll without a waveform', async () => {
     const onProgress = vi.fn()
     const onPlayingChange = vi.fn()

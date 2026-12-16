@@ -11,35 +11,40 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_deployment_syncs_the_vendored_partitura_package_recursively() -> None:
-    deployment = (ROOT / "tools" / "deploy_midi_ddsp_webui.ps1").read_text(encoding="utf-8")
-    assert 'Copy-Tree "midi_ddsp_webui"' in deployment
-    assert "top-level *.py glob" in deployment
-    assert (ROOT / "midi_ddsp_webui" / "vendor" / "partitura" / "__init__.py").is_file()
-    assert (ROOT / "midi_ddsp_webui" / "vendor" / "partitura" / "NOTICE.md").is_file()
+def test_workbench_includes_vendored_partitura():
+    vendor = ROOT / "midi_ddsp_webui/vendor/partitura"
+    assert (vendor / "__init__.py").is_file()
+    assert (vendor / "NOTICE.md").is_file()
 
 
-def test_deployment_stages_hashes_and_switches_the_frontend_atomically() -> None:
-    deployment = (ROOT / "tools" / "deploy_midi_ddsp_webui.ps1").read_text(encoding="utf-8")
-    assert "sha256sum -c .case3-sha256s" in deployment
-    assert "dist-releases" in deployment
-    assert "mv -Tf" in deployment
-    assert ".dist-rollback-" in deployment
+def test_classroom_midi_is_visible_without_duplicate_entries(tmp_path, monkeypatch):
+    from midi_ddsp_webui import core
+    import mido
 
-
-def test_deployment_includes_the_verified_ddsp_vst_feature_runtime() -> None:
-    deployment = (ROOT / "tools" / "deploy_midi_ddsp_webui.ps1").read_text(encoding="utf-8")
-    assert '$DdspVstFeatureModel = Join-Path $ProjectRoot "models/om/ddsp_vst_feature_mixed_float16.om"' in deployment
-    assert 'Invoke-Transfer "Copy DDSP-VST Feature OM"' in deployment
-    assert 'Invoke-Transfer "Copy DDSP-VST Control OM $($Model.Name)"' in deployment
-    assert '"models/manifests/SHA256SUMS.txt"' in deployment
-    assert "a1973830eca98111642dcb331e0a1a163f7a664d871e6d15f40fdc70f9b98db4" in (
-        ROOT / "midi_ddsp_webui" / "ddsp_vst_effect.py"
-    ).read_text(encoding="utf-8")
+    monkeypatch.setattr(core, "ROOT", tmp_path)
+    monkeypatch.setattr(core, "UPLOAD_ROOT", tmp_path / "uploads")
+    demo = tmp_path / "datasets/ddsp-test.mid"
+    demo.parent.mkdir()
+    midi = mido.MidiFile()
+    track = midi.add_track()
+    track.append(mido.Message("note_on", note=60, velocity=80))
+    track.append(mido.Message("note_off", note=60, time=480))
+    midi.save(demo)
+    (item,) = core.scan_midi_files()
+    assert item["note_count"] == 1 and not item["uploaded"]
+    library = tmp_path / "midi/ddsp-test.mid"
+    library.parent.mkdir()
+    library.write_bytes(demo.read_bytes())
+    (item,) = core.scan_midi_files()
+    assert Path(item["path"]) == library.resolve()
+    track.append(mido.Message("note_on", note=63, velocity=80))
+    midi.save(library)
+    assert len(core.scan_midi_files()) == 2
 
 
 @pytest.mark.skipif(
-    os.environ.get("CASE3_REQUIRE_BOARD_ASSETS") != "1" and not (ROOT / "models/.active-tier").exists(),
+    os.environ.get("CASE3_REQUIRE_BOARD_ASSETS") != "1"
+    and not (ROOT / "models/.active-tier").exists(),
     reason="ignored board runtime assets are checked only in an explicit board-asset job",
 )
 def test_installed_ddsp_vst_feature_runtime_matches_the_manifest() -> None:
@@ -50,28 +55,98 @@ def test_installed_ddsp_vst_feature_runtime_matches_the_manifest() -> None:
     tiers = [OM_ROOT.name] if OM_ROOT.name in ("8T", "20T") else ["8T", "20T"]
     for tier in tiers:
         name = f"om/{tier}/ddsp_vst_feature_mixed_float16.om"
-        row, = [item for item in files if item["path"] == name]
+        (row,) = [item for item in files if item["path"] == name]
         assert row["tier"] == tier
         feature = models / name
         assert feature.stat().st_size == row["bytes"]
         assert hashlib.sha256(feature.read_bytes()).hexdigest() == row["sha256"]
 
 
-def test_deployment_uses_the_complete_v101_piano_bundle_atomically() -> None:
-    deployment = (ROOT / "tools" / "deploy_midi_ddsp_webui.ps1").read_text(encoding="utf-8")
-    assert '$PianoReleaseId = "model-suite-v1.0.1"' in deployment
-    assert '$PianoBundleId = "model-suite-v1.0.1-gru-unrolled-fp32-origin"' in deployment
-    assert "1a4a2500ae357577a4a6f7378c28d54235f543663b9b69cc3cf5938929c458d7" in deployment
-    assert "Refusing to overwrite an existing Piano-DDSP bundle" in deployment
-    assert ".active-bundle-" in deployment
+@pytest.mark.parametrize("tier", ["8T", "20T"])
+def test_runtime_manifest_covers_both_bundles_and_control_models(tier):
+    rows = json.loads((ROOT / "models/manifest.json").read_bytes())["files"]
+    names = [
+        r["path"]
+        for r in rows
+        if r["role"] == "runtime"
+        and r["path"].startswith(f"om/{tier}/")
+        and r["path"].endswith(".om")
+    ]
+    assert sum("/piano_ddsp/" in name for name in names) == 4
+    assert sum("/midi_ddsp/" in name for name in names) == 8
+    assert f"om/{tier}/ddsp_vst_feature_mixed_float16.om" in names
+    controls = {
+        Path(name).stem.removesuffix("_mixed_float16")
+        for name in names
+        if name.endswith("_mixed_float16.om") and Path(name).name[0].isupper()
+    }
+    assert controls == {
+        "Bassoon",
+        "Clarinet",
+        "Flute",
+        "Melodica",
+        "Saxophone",
+        "Sitar",
+        "Trombone",
+        "Trumpet",
+        "Tuba",
+        "Violin",
+        "Vowels",
+    }
 
 
-def test_deployment_builds_the_first_midi_ddsp_bundle_on_the_board() -> None:
-    deployment = (ROOT / "tools" / "deploy_midi_ddsp_webui.ps1").read_text(encoding="utf-8")
-    assert 'Copy-Tree "models/midi_ddsp/stateful_v2_batched/onnx"' in deployment
-    assert "VOICE_BATCH_SIZES=1 bash tools/convert_midi_ddsp_stateful_bundle.sh" in deployment
-    assert "TE_PARALLEL_COMPILER=1 OMP_NUM_THREADS=1 MULTI_THREAD_COMPILE=0" in deployment
-    assert "MIDI-DDSP bundle conversion did not produce" in deployment
+def test_frontend_switch_preserves_previous_bundle(tmp_path, monkeypatch):
+    import base64
+    import io
+    import sys
+    from tools import deploy_webui
+
+    monkeypatch.chdir(tmp_path)
+    current = tmp_path / "webui/dist"
+    current.mkdir(parents=True)
+    (current / "index.html").write_text("old")
+    request = dict(
+        root=str(tmp_path),
+        revision="abc",
+        check_only=False,
+        files={
+            "index.html": [
+                hashlib.sha256(b"new").hexdigest(),
+                base64.b64encode(b"new").decode(),
+            ]
+        },
+    )
+    import subprocess
+    import ctypes
+
+    monkeypatch.setattr(
+        subprocess,
+        "check_output",
+        lambda cmd, **opts: "abc" if cmd[0] == "git" else b"",
+    )
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: None)
+
+    class Exchange:
+        def renameat2(self, fd1, src, fd2, dst, flags):
+            assert flags == 2
+            old, new = Path(os.fsdecode(src)), Path(os.fsdecode(dst))
+            temp = tmp_path / "saved"
+            old.rename(temp)
+            new.rename(old)
+            temp.rename(new)
+            return 0
+
+    monkeypatch.setattr(ctypes, "CDLL", lambda *args, **kwargs: Exchange())
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
+    deploy_webui.install()
+    assert (current / "index.html").read_text() == "new"
+    (original,) = (tmp_path / "reports").glob("*/dist/index.html")
+    assert original.read_text() == "old"
+    request["files"]["index.html"][0] = "invalid"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
+    with pytest.raises(SystemExit, match="SHA-256"):
+        deploy_webui.install()
+    assert (current / "index.html").read_text() == "new"
 
 
 def test_requirements_keep_runtime_validation_without_export_stack() -> None:

@@ -59,22 +59,30 @@ class AclRuntime:
         self.context = None
         self.stream = None
         self._initialized = False
-        self._init()
+        self._device_set = False
+        try:
+            self._init()
+        except BaseException:
+            self.release()
+            raise
 
     def _init(self):
         ret = self.acl.init()
         if ret not in (0, ACL_ALREADY_INITIALIZED):
             _check_ret(ret, "acl.init")
-        self._initialized = True
+        self._initialized = ret == 0
 
         ret = self.acl.rt.set_device(self.device_id)
         _check_ret(ret, "acl.rt.set_device")
 
-        self.context, ret = self.acl.rt.create_context(self.device_id)
+        self._device_set = True
+        context, ret = self.acl.rt.create_context(self.device_id)
         _check_ret(ret, "acl.rt.create_context")
+        self.context = context
 
-        self.stream, ret = self.acl.rt.create_stream()
+        stream, ret = self.acl.rt.create_stream()
         _check_ret(ret, "acl.rt.create_stream")
+        self.stream = stream
 
     def set_context(self):
         if self.context is not None and hasattr(self.acl.rt, "set_context"):
@@ -91,7 +99,8 @@ class AclRuntime:
             self.context = None
 
         if self._initialized and self.finalize_on_release:
-            self.acl.rt.reset_device(self.device_id)
+            if self._device_set:
+                self.acl.rt.reset_device(self.device_id)
             self.acl.finalize()
         self._initialized = False
 
@@ -120,8 +129,9 @@ class AclModel:
 
     def _load_model(self):
         self.runtime.set_context()
-        self.model_id, ret = self.acl.mdl.load_from_file(self.model_path)
+        model_id, ret = self.acl.mdl.load_from_file(self.model_path)
         _check_ret(ret, f"acl.mdl.load_from_file {self.model_path}")
+        self.model_id = model_id
 
         self.model_desc = self.acl.mdl.create_desc()
         ret = self.acl.mdl.get_desc(self.model_desc, self.model_id)
@@ -148,6 +158,8 @@ class AclModel:
     def _prepare_io_buffers(self):
         self.input_dataset = self.acl.mdl.create_dataset()
         self.output_dataset = self.acl.mdl.create_dataset()
+        if self.input_dataset is None or self.output_dataset is None:
+            raise RuntimeError("acl.mdl.create_dataset failed")
 
         input_num = self.acl.mdl.get_num_inputs(self.model_desc)
         output_num = self.acl.mdl.get_num_outputs(self.model_desc)
@@ -157,13 +169,13 @@ class AclModel:
             input_ptr, ret = self.acl.rt.malloc(input_size, ACL_MEM_MALLOC_HUGE_FIRST)
             _check_ret(ret, f"acl.rt.malloc input[{index}]")
 
+            item = {"ptr": input_ptr, "size": input_size, "buffer": None}
+            self.input_buffers.append(item)
             input_buffer = self.acl.create_data_buffer(input_ptr, input_size)
             if input_buffer is None:
                 raise RuntimeError(f"acl.create_data_buffer input[{index}] failed")
-            ret = self.acl.mdl.add_dataset_buffer(self.input_dataset, input_buffer)
-            _check_ret(ret, f"acl.mdl.add_dataset_buffer input[{index}]")
-
-            self.input_buffers.append({"ptr": input_ptr, "size": input_size, "buffer": input_buffer})
+            item["buffer"] = input_buffer
+            _check_ret(self.acl.mdl.add_dataset_buffer(self.input_dataset, input_buffer), f"add input buffer[{index}]")
             self.input_shapes.append(self._get_input_shape(index))
 
         for index in range(output_num):
@@ -171,13 +183,13 @@ class AclModel:
             output_ptr, ret = self.acl.rt.malloc(output_size, ACL_MEM_MALLOC_HUGE_FIRST)
             _check_ret(ret, f"acl.rt.malloc output[{index}]")
 
+            item = {"ptr": output_ptr, "size": output_size, "buffer": None}
+            self.output_buffers.append(item)
             output_buffer = self.acl.create_data_buffer(output_ptr, output_size)
             if output_buffer is None:
                 raise RuntimeError(f"acl.create_data_buffer output[{index}] failed")
-            ret = self.acl.mdl.add_dataset_buffer(self.output_dataset, output_buffer)
-            _check_ret(ret, f"acl.mdl.add_dataset_buffer output[{index}]")
-
-            self.output_buffers.append({"ptr": output_ptr, "size": output_size, "buffer": output_buffer})
+            item["buffer"] = output_buffer
+            _check_ret(self.acl.mdl.add_dataset_buffer(self.output_dataset, output_buffer), f"add output buffer[{index}]")
             self.output_shapes.append(self._get_output_shape(index))
 
     def _prepare_input_bytes(self, input_array, input_size):
@@ -201,6 +213,7 @@ class AclModel:
                 return np.float32
             if element_count * np.dtype(np.float16).itemsize == output_size:
                 return np.float16
+            raise ValueError(f"Output shape {output_shape} does not match {output_size} bytes")
 
         if output_size % np.dtype(np.float32).itemsize == 0:
             return np.float32
@@ -211,8 +224,10 @@ class AclModel:
     def infer(self, input_array):
         if not isinstance(input_array, np.ndarray):
             raise TypeError("input_array must be numpy.ndarray")
-        if not self.input_buffers:
-            raise RuntimeError("Model has no input buffers")
+        if len(self.input_buffers) != 1 or not self.output_buffers:
+            raise RuntimeError("Expected one YOLO input and at least one output")
+        if self.input_shapes[0] and tuple(input_array.shape) != self.input_shapes[0]:
+            raise ValueError(f"Unexpected YOLO input shape {input_array.shape}")
 
         self.runtime.set_context()
         first_input = self.input_buffers[0]

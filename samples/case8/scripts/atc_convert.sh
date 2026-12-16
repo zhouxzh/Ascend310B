@@ -13,8 +13,8 @@ Usage:
 Without arguments, converts every models/onnx/*.onnx file to a same-name .om file.
 
 Examples:
-  SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
-  SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh models/onnx/YOLOv10n_gestures.onnx
+  bash scripts/atc_convert.sh
+  bash scripts/atc_convert.sh models/onnx/YOLOv10n_gestures.onnx
 EOF
 }
 
@@ -79,6 +79,7 @@ convert_one() {
   echo "[ATC] soc_version: ${SOC_VERSION}"
   echo "[ATC] input_shape: ${input_name}:${input_dims}"
 
+  mkdir -p "$(dirname "$output_prefix")"
   atc \
     --framework=5 \
     --model="${onnx_model}" \
@@ -86,6 +87,7 @@ convert_one() {
     --input_format=NCHW \
     --input_shape="${input_name}:${input_dims}" \
     --soc_version="${SOC_VERSION}"
+  [[ -s "${output_prefix}.om" ]] || { echo "ATC 未生成非空 OM" >&2; return 1; }
 }
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
@@ -93,15 +95,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   exit 0
 fi
 
-if [[ -z "${SOC_VERSION:-}" ]]; then
-  tier="$(cd "$ROOT/.." && python -c 'from common.case_assets import detect_tier; print(detect_tier())')"
-  if [[ "$tier" == 8T ]]; then SOC_VERSION=Ascend310B4; else SOC_VERSION=Ascend310B1; fi
-fi
-case "$SOC_VERSION" in
-  Ascend310B4) tier=8T ;;
-  Ascend310B1) tier=20T ;;
-  *) echo "Unknown SoC: $SOC_VERSION" >&2; exit 1 ;;
-esac
+target="$(python3 "$ROOT/../common/case_assets.py" "$ROOT" --soc-version "${SOC_VERSION:-}" --output "${2:-}")"
+read -r tier SOC_VERSION <<< "$target"
 out="$ROOT/models/om/$tier"
 mkdir -p "$out"
 if [[ $# -eq 0 ]]; then

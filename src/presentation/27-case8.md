@@ -489,6 +489,24 @@ python scripts/download_models.py --check
 
 ---
 
+<!-- _class: center -->
+
+## 复现两组手势实验要下载哪些数据
+
+在 samples/case8 执行。只做单图推理时可跳过本页。
+
+```bash
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
+python scripts/download_datasets.py --subset rps100
+python scripts/download_datasets.py --subset rps100 --check
+```
+
+- HaGRIDv2 官方测试子集共 340 张。HF 提供索引，图片从原站获取。
+- 石头剪刀布包包含 100 张图和 160 个框，用于观察跨数据集表现。
+
+---
+
 ## 先关着摄像头，检查模型能不能运行
 
 ```bash

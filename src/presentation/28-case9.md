@@ -491,6 +491,23 @@ default_model=qwen1.5-0.5b-chat
 
 ---
 
+<!-- _class: center -->
+
+## 启动返回 409，先看哪两个数
+
+先确认错误指向模型加载前的内存余量，再比较以下数值。
+
+| 板端 | 并行测试时的余量 | 默认启动门槛 |
+|---|---:|---:|
+| 8T | 4702 MB | 6144 MB |
+| 20T | 7970 MB | 8192 MB |
+
+用 `npu-smi info` 和 `free -m` 查看占用。批量任务结束并释放文件缓存后，保持原门槛重试，两板均生成了中文回答。
+
+<div class="source"><a href="https://zhouxzh.github.io/Ascend310B/experiment/case9.html#case9-memory-check">启动时的内存检查</a></div>
+
+---
+
 ## 在网页上完成两轮对话
 
 1. 电脑打开 `http://<开发板地址>:7865/`。看不到侧栏时点「设置」。

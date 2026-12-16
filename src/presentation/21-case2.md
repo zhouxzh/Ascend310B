@@ -18,7 +18,7 @@ footer: "案例 2：目标跟踪检测"
 ## 检测看见目标，跟踪维持身份
 
 
-<div class="source">依据：<a href="https://310b.cn/experiment/case2.html">src/experiment/case2.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md"><code>samples/case2</code></a></div>
+<div class="source">依据：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html">src/experiment/case2.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md"><code>samples/case2</code></a></div>
 
 <!--
 本案例先做单帧检测，再把检测结果送入DeepSORT风格跟踪器。课程重点是职责边界、身份关联和各阶段的验证结果。
@@ -35,9 +35,9 @@ footer: "案例 2：目标跟踪检测"
 - 用同一协议设计基准与参数实验
 - 说明单帧截图的结论范围
 
-> 本讲步骤：检测目标 → 关联轨迹 → 设计基准 → 说明未验证项
+> 在同样的帧预算内，怎样减少漏检和轨迹中断？
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html"><code>src/experiment/case2.md</code></a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html"><code>src/experiment/case2.md</code></a></div>
 
 <!--
 
@@ -109,7 +109,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 检测质量直接约束跟踪上限，但跟踪ID不能从单张检测框推导。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h4"><code>src/experiment/case2.md</code>「目标跟踪对时序关联的要求」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h4"><code>src/experiment/case2.md</code>「目标跟踪对时序关联的要求」</a></div>
 
 <!--
 先用问题区分检测和跟踪。只有检测框没有时间关联，就不会产生稳定ID。
@@ -123,7 +123,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 ![案例2程序流程图](../experiment/img2/流程图.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/流程图.png"><code>src/experiment/img2/流程图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h1"><code>src/experiment/case2.md</code>「教程定位」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/流程图.png"><code>src/experiment/img2/流程图.png</code></a>；出处：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h1"><code>src/experiment/case2.md</code>「教程定位」</a></div>
 
 <!--
 按读取、预处理、NPU推理、解码、NMS、跟踪关联和绘制带读。检测入口和跟踪入口共享前半段，从检测结果转换后分叉。
@@ -137,7 +137,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 ![案例2检测跟踪流程](../experiment/img2/主线图.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/主线图.png"><code>src/experiment/img2/主线图.png</code></a>；出处：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「运行检测与跟踪」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img2/主线图.png"><code>src/experiment/img2/主线图.png</code></a>；出处：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「运行检测与跟踪」</a></div>
 
 <!--
 图中把检测模型、检测输出、轨迹预测、关联更新、轨迹生命周期和可视化串起来。每个环节都需要自己的验证证据。
@@ -155,7 +155,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 - 单阶段结构便于说明检测到跟踪的完整链路。
 - 仓库同时支持MobileNet和ResNet骨干。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h5"><code>src/experiment/case2.md</code>「MobileNet-SSD作为检测前端的依据」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h5"><code>src/experiment/case2.md</code>「MobileNet-SSD作为检测前端的依据」</a></div>
 
 <!--
 深度可分离卷积降低计算量，SSD多尺度检测兼顾大小目标。骨干模型选择需要在速度与表达能力之间取舍。
@@ -203,11 +203,96 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 推理成功只表示原始输出存在，解码和NMS才把它变成可用检测结果。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h28"><code>src/experiment/case2.md</code>「decoder.py如何体现SSD的核心思想」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h28"><code>src/experiment/case2.md</code>「decoder.py如何体现SSD的核心思想」</a></div>
 
 <!--
 重点解释先验框、偏移恢复、分数筛选和NMS。模型执行成功不等于检测框编号、类别或坐标一定正确。
 -->
+
+---
+
+<!-- _class: section -->
+
+# 02
+
+## 20 款检测器的双板实测
+
+---
+
+<!-- _class: center -->
+
+## 先确定要比较的图片和指标
+
+在开发板的 samples/case2 目录下载固定样本。
+
+```bash
+python scripts/download_datasets.py --subset coco500
+python scripts/download_datasets.py --subset coco500 --check
+```
+
+- COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。
+- AP50 和 AP75 分别要求框的交并比达到 0.50 和 0.75。
+- mAP 对 0.50 至 0.95 的十档阈值取平均。默认 32 张样本不含行人，不能替代这组数据。
+
+---
+
+<!-- _class: visual -->
+
+## 20 款检测器需要多少存储空间
+
+<img src="../experiment/img2/ssd-sizes.png" alt="20 款检测器需要多少存储空间" style="max-height:445px;max-width:100%;object-fit:contain">
+
+同一行比较 ONNX 和 OM。两板各有原生 OM，文件大小保留一位小数后相同。
+
+---
+
+<!-- _class: visual -->
+
+## 定位更严格时，哪些模型还能检出目标
+
+<img src="../experiment/img2/ssd-accuracy.png" alt="定位更严格时，哪些模型还能检出目标" style="max-height:445px;max-width:100%;object-fit:contain">
+
+同列颜色越深，得分越高。跨列比较请读数值。两板同款模型的三项指标一致。
+
+---
+
+<!-- _class: visual -->
+
+## 30 帧视频，每帧给模型留多少时间
+
+<img src="../experiment/img2/ssd-latency.png" alt="30 帧视频，每帧给模型留多少时间" style="max-height:445px;max-width:100%;object-fit:contain">
+
+msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧预算约 33.3 ms。
+
+---
+
+<!-- _class: visual -->
+
+## 计入数据拷贝后，每秒还能推理多少次
+
+<img src="../experiment/img2/ssd-fps.png" alt="计入数据拷贝后，每秒还能推理多少次" style="max-height:445px;max-width:100%;object-fit:contain">
+
+关闭 msprof，预热 20 次后测三组，每组 100 次。视频还要解码、跟踪和绘制。
+
+---
+
+<!-- _class: visual -->
+
+## 给检测器 20 ms，怎样选模型
+
+<img src="../experiment/img2/ssd-tradeoff.png" alt="给检测器 20 ms，怎样选模型" style="max-height:445px;max-width:100%;object-fit:contain">
+
+先看虚线左侧，再比较 mAP。8T 上 V3 Large 100 为 20.62%，V4 Hybrid Medium 为 23.49%。
+
+---
+
+<!-- _class: visual -->
+
+## 同一个网络，时间花在哪类算子上
+
+<img src="../experiment/img2/ssd-operators.png" alt="同一个网络，时间花在哪类算子上" style="max-height:445px;max-width:100%;object-fit:contain">
+
+各条表示不同算子的累计耗时占比。算子可能并行，不能相加推算整帧延迟。
 
 ---
 
@@ -221,7 +306,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 - 中心和尺寸平滑降低框抖动。
 - 类别约束阻止不同类别错误关联。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h17"><code>src/experiment/case2.md</code>「DeepSORT作为跟踪后端的选择依据」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h17"><code>src/experiment/case2.md</code>「DeepSORT作为跟踪后端的选择依据」</a></div>
 
 <!--
 本案例保留DeepSORT的运动预测、匹配和生命周期流程，但不包含外观ReID。长时间遮挡和身份重识别必须另行验证。
@@ -242,7 +327,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 预测降低搜索范围，全局匹配避免贪心算法在同一目标之间重复分配。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h45"><code>src/experiment/case2.md</code>「卡尔曼滤波在做什么」</a>、<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h49">「IOU+匈牙利算法」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h45"><code>src/experiment/case2.md</code>「卡尔曼滤波在做什么」</a>、<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h49">「IOU+匈牙利算法」</a></div>
 
 <!--
 卡尔曼滤波器提供预测，匈牙利算法在当前帧求全局匹配。匹配失败后，还要依据轨迹生命周期创建、保持或删除目标。
@@ -260,7 +345,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 - `pan ic`/停止需要清理状态。
 - 类别过滤减少无关框与后处理。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h56"><code>src/experiment/case2.md</code>「轨迹生命周期参数如何影响最终效果」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h56"><code>src/experiment/case2.md</code>「轨迹生命周期参数如何影响最终效果」</a></div>
 
 <!--
 轨迹生命周期是ID稳定的重要条件。参数没有通用最优值，应以目标速度、漏检率和遮挡时长设计实验。
@@ -278,7 +363,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 4. 跟踪器预测轨迹、关联检测框并更新状态。
 5. 绘制ID、类别、分数和拖尾；无界面时保存视频。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h20"><code>src/experiment/case2.md</code>「代码结构与总体流程」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h20"><code>src/experiment/case2.md</code>「代码结构与总体流程」</a></div>
 
 <!--
 detection_app和tracking_app共享检测前半段。跟踪验证必须包含检测输出转换、状态更新和ID可视化。
@@ -288,7 +373,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 <!-- _class: section -->
 
-# 02
+# 03
 
 ## 板端窗口与结论范围
 
@@ -364,7 +449,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 - 检测与跟踪实验使用相同后半段口径。
 - 保存原始JSON与视频，不只保留截图。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h64"><code>src/experiment/case2.md</code>「检测链路的性能拆分实验」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h64"><code>src/experiment/case2.md</code>「检测链路的性能拆分实验」</a></div>
 
 <!--
 先定义协议再运行性能测试。单帧窗口适合确认设备和可视链路，平均值、P95、FPS与长稳必须另做。
@@ -387,9 +472,9 @@ python scripts/tracking_app.py --device npu --source clip.mp4 \
 
 预期分别得到检测框和带ID的跟踪视频。记录遮挡前后的ID；发生断轨或换号时，记下帧位置。
 
-正文记录的8T和20T均生成了离线输出视频。本轮未验证检测和跟踪精度，也未使用真实摄像头输入。
+正文记录的8T和20T均生成了离线输出视频。COCO 子集评估单帧检测。跟踪效果还需使用带连续身份标注的视频。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h62">实验设计</a> · <a href="https://310b.cn/experiment/case2.html#src-experiment-case2-board-evidence">板端实测记录</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h62">实验设计</a> · <a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-board-evidence">板端实测记录</a></div>
 
 <!--
 输出应写在板端案例工作目录中。课件中的窗口截图属于另一份记录。
@@ -412,7 +497,7 @@ python scripts/tracking_app.py --device npu --source clip.mp4 \
 
 所有实验都要使用同一视频片段，并保留检测框和轨迹视频。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「实验设计」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h62"><code>src/experiment/case2.md</code>「实验设计」</a></div>
 
 <!--
 参数实验不能让模型、输入、分辨率和评测片段同时变化。否则无法判断ID变化来自哪个因素。
@@ -452,7 +537,7 @@ python scripts/tracking_app.py --device npu --source clip.mp4 \
 
 课堂交付：截图记录、检测视频、跟踪视频、参数表和原始指标；单帧截图不能替代后四项。
 
-<div class="source">教材：<a href="https://310b.cn/experiment/case2.html#src-experiment-case2-h58"><code>src/experiment/case2.md</code>「如何评价这个案例方案」</a></div>
+<div class="source">教材：<a href="https://zhouxzh.github.io/Ascend310B/experiment/case2.html#src-experiment-case2-h58"><code>src/experiment/case2.md</code>「如何评价这个案例方案」</a></div>
 
 <!--
 收尾按验收阶梯检查。本轮真实截图只能勾选单帧检测的一部分，连续检测、跟踪ID和性能仍需原始视频与报告。

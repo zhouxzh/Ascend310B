@@ -44,7 +44,7 @@ ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
 | `ascend310b-writing-markdown` | CommonMark/GFM、Markdownlint 和正文卫生 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-markdown/SKILL.md) |
 | `ascend310b-writing-dot` | Graphviz DOT 架构图、数据流图和程序流程图 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-dot/SKILL.md) |
 
-在仓库根目录运行 `npm run skills:sync` 和 `npm run skills:check`。项目写作技能取自 DSH 写作插件，并与 ChatGPT 写作插件保持一致；两个写作插件的核心代码和技能由 `tools/dsh-plugin-ascend310b-writing/test/parity.mjs` 校验。
+在仓库根目录运行 `npm run skills:sync` 和 `npm run skills:check`。项目写作技能取自 DSH 写作插件，并与 ChatGPT 写作插件保持一致；`tools/dsh-plugin-ascend310b-writing/test/parity.mjs` 校验两边的技能和工具名一致，不要求两个宿主的协议适配层或代码布局相同。
 
 Skill 命名规范：目录名与 frontmatter `name` 必须一致，并统一使用 `ascend310b-` 前缀；专项调试使用 `ascend310b-<domain>-debug`，因此摄像头、麦克风和喇叭固定为 `ascend310b-camera-debug`、`ascend310b-microphone-debug`、`ascend310b-speaker-debug`。不要只改目录、只改 frontmatter 或只改文档引用。
 

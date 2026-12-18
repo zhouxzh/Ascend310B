@@ -7,7 +7,7 @@
  */
 
 import { defineTool } from '@deepseek-ai/dsh-tools';
-import { invoke } from '../mcp/operations.js';
+import { invoke } from './operations.js';
 import { WRITING_TOOL_SPECS } from './tool-specs.js';
 
 export const name = 'dsh-plugin-ascend310b-writing';

@@ -93,11 +93,11 @@ git diff --check
 [`tools/`](tools/README.md) 存放与本教材配套的 Ascend 310B 调试和写作插件：
 
 - [`昇腾310B调试`](tools/dsh-plugin-ascend310b-debug/README.md)：只面向 Ascend 310B1/310B4，提供板端事实探测、版本配套判定、分层调试计划、样例索引和只读诊断命令。其他芯片会被标记为不适用。
-- [`昇腾310B写作`](tools/dsh-plugin-ascend310b-writing/README.md)：与 ChatGPT 写作插件共用 18 个技能、13 个工具和同一套核心实现，覆盖教材审计、文风检查、构建和框图审计。
+- [`昇腾310B写作`](tools/dsh-plugin-ascend310b-writing/README.md)：与 ChatGPT 写作插件保持相同的 18 个技能，并以 DSH 原生工具提供教材审计、文风检查、构建和框图审计等能力。
 
 调试插件通过仓库根目录的 `node tools/install-dsh-plugins.mjs --profile desktop` 打包安装：安装器会生成带内容哈希的 tarball、调用 `dsh plugin add`，并核对安装版本和文件内容；不要手工复制或软链源码目录。源码审核记录在 [`installation-audit.md`](tools/dsh-plugin-ascend310b-debug/docs/installation-audit.md)。
 
-写作插件源码位于 [`tools/dsh-plugin-ascend310b-writing`](tools/dsh-plugin-ascend310b-writing/README.md)，与 [`tools/chatgpt-plugin-ascend310b-writing`](tools/chatgpt-plugin-ascend310b-writing/README.md) 共用相同的 18 个技能、13 个工具名称及核心实现。运行 `npm run skills:sync` 和 `npm run skills:check` 可同步/校验项目级技能副本。配套项目级 skills 已提交在 [`.dsh/skills/`](.dsh/skills/)：`ascend310b-cann-development` 负责 310B 程序开发、CANN 合同和板端验收，`ascend310b-case-testing` 负责从 GitHub commit 与 Hugging Face revision 重建案例，`ascend310b-debug` 负责故障定位；写作侧按 `ascend310b-writing-theory`（理论章节）、`ascend310b-writing-case`（面向初学者的案例教材）、`ascend310b-writing-presentation`（Marp 课件）、`ascend310b-writing-docs`（仓库/案例 docs）、`ascend310b-code-docs`（源码 API/docstring）、`ascend310b-writing-academic`（学术论证）、`ascend310b-curriculum-planning`（教材计划）、`ascend310b-writing-vuepress`、`ascend310b-writing-latex`、`ascend310b-writing-markdown` 和 `ascend310b-writing-dot` 分工。
+写作插件源码位于 [`tools/dsh-plugin-ascend310b-writing`](tools/dsh-plugin-ascend310b-writing/README.md)，与 [`tools/chatgpt-plugin-ascend310b-writing`](tools/chatgpt-plugin-ascend310b-writing/README.md) 保持相同的 18 个技能。DSH 侧使用原生 Host 工具，不带 MCP 服务端；ChatGPT 侧通过 MCP 暴露对应工具。运行 `npm run skills:sync` 和 `npm run skills:check` 可同步/校验项目级技能副本。配套项目级 skills 已提交在 [`.dsh/skills/`](.dsh/skills/)：`ascend310b-cann-development` 负责 310B 程序开发、CANN 合同和板端验收，`ascend310b-case-testing` 负责从 GitHub commit 与 Hugging Face revision 重建案例，`ascend310b-debug` 负责故障定位；写作侧按 `ascend310b-writing-theory`（理论章节）、`ascend310b-writing-case`（面向初学者的案例教材）、`ascend310b-writing-presentation`（Marp 课件）、`ascend310b-writing-docs`（仓库/案例 docs）、`ascend310b-code-docs`（源码 API/docstring）、`ascend310b-writing-academic`（学术论证）、`ascend310b-curriculum-planning`（教材计划）、`ascend310b-writing-vuepress`、`ascend310b-writing-latex`、`ascend310b-writing-markdown` 和 `ascend310b-writing-dot` 分工。
 
 ## 案例运行原则
 

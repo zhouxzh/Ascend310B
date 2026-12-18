@@ -5,26 +5,26 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PARTS, auditLearnerRecord, auditRepo, progressReport, resolveSettings, sortFindings } from '../lib/book/audit-core.js';
+import { PARTS, auditLearnerRecord, auditRepo, progressReport, resolveSettings, sortFindings } from './book/audit-core.js';
 import {
   collectArtifactFindings, collectAssetFindings, collectCommitFindings,
   collectFrozenNameFindings, collectLatexChapterFindings, collectRenderFindings,
   describeCommit, describeFrozenNames, evaluatePushGate
-} from '../lib/book/checks.js';
-import { diagnose } from '../lib/book/doctor.js';
-import { collectVuepressFindings } from '../lib/book/vuepress.js';
-import { collectCodeFindings } from '../lib/book/code.js';
-import { collectCodeDocs } from '../lib/book/code-docs.js';
-import { collectDeckFindings } from '../lib/book/deck.js';
-import { collectSiteFindings, describeSite } from '../lib/book/site.js';
-import { collectFigureFindings, describeFigures } from '../lib/book/figures.js';
-import { collectDeckWebFindings, describeDeckWeb } from '../lib/book/deck-web.js';
-import { collectDeckRenderFindings } from '../lib/book/deck-render.js';
-import { collectPageLayoutFindings } from '../lib/book/page-layout.js';
-import { collectCiStatus } from '../lib/book/ci.js';
-import { collectCoursewareFindings } from '../lib/book/courseware.js';
-import { analyzeStyle, formatStyle } from '../lib/book/style.js';
-import { planBuild, resolveBuildEnvironment, runBuild } from '../lib/book/build.js';
+} from './book/checks.js';
+import { diagnose } from './book/doctor.js';
+import { collectVuepressFindings } from './book/vuepress.js';
+import { collectCodeFindings } from './book/code.js';
+import { collectCodeDocs } from './book/code-docs.js';
+import { collectDeckFindings } from './book/deck.js';
+import { collectSiteFindings, describeSite } from './book/site.js';
+import { collectFigureFindings, describeFigures } from './book/figures.js';
+import { collectDeckWebFindings, describeDeckWeb } from './book/deck-web.js';
+import { collectDeckRenderFindings } from './book/deck-render.js';
+import { collectPageLayoutFindings } from './book/page-layout.js';
+import { collectCiStatus } from './book/ci.js';
+import { collectCoursewareFindings } from './book/courseware.js';
+import { analyzeStyle, formatStyle } from './book/style.js';
+import { planBuild, resolveBuildEnvironment, runBuild } from './book/build.js';
 
 const scopes = new Set(['all', ...PARTS.map((part) => part.key)]);
 const jobs = new Map();

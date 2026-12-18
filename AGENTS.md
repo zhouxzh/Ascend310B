@@ -21,13 +21,14 @@ documentation, generated material, or board assets.
 | `latex/` | Generated LaTeX/PDF outputs | Generated; do not hand-edit |
 | `notebook/` | Auxiliary learning materials | Source notebooks/scripts |
 | `tools/dsh-plugin-ascend310b-debug/` | DSH plugin for Ascend 310B board diagnosis and controlled execution | Node ESM source; machine-local helpers stay outside this repository |
-| `tools/dsh-plugin-ascend310b-writing/` | DSH writing plugin mirroring the ChatGPT/Codex Ascend 310B writing plugin | Node ESM Host adapter plus shared writing engine and skills |
+| `tools/dsh-plugin-ascend310b-writing/` | DSH native writing plugin for Ascend 310B | Node ESM Host tools and shared writing skills; no MCP server |
 | `tmp/` | The only repository-local temporary working directory | Tracked `README.md`; generated contents ignored |
 
 The DSH writing plugin is bundled under `tools/dsh-plugin-ascend310b-writing/`.
 It and the ChatGPT/Codex plugin under `tools/chatgpt-plugin-ascend310b-writing/`
-share the same writing engine, skills and tool names. Project-level DSH skill
-snapshots live under `.dsh/skills/`.
+share the same writing skills. DSH exposes its own native Host tools, whereas
+the ChatGPT/Codex plugin uses MCP; they do not need identical file layouts or
+protocol adapters. Project-level DSH skill snapshots live under `.dsh/skills/`.
 
 ## Root docs contract
 

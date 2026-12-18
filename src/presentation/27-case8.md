@@ -90,7 +90,7 @@ footer: "案例 8：实时手势识别"
 
 ## YOLOv10n 在三个尺度上找手
 
-<figure><img src="../experiment/img8/case8-yolov10n-gestures-textbook.png" alt="YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头" style="width:100%;max-height:400px;object-fit:contain"></figure>
+<figure><img src="../experiment/img8/yolov10n-gestures-textbook.png" alt="YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
 输入为 640 × 640 的图像。主干提取特征，融合网络交换信息，检测头预测位置和类别。
 
@@ -386,7 +386,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 ## 浏览器收到的画面经过了哪些步骤？
 
-<figure><img src="../experiment/img8/case8-webrtc-flow-textbook.png" alt="从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放" style="width:100%;max-height:400px;object-fit:contain"></figure>
+<figure><img src="../experiment/img8/webrtc-flow-textbook.png" alt="从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
 推理线程取新帧，绘图线程使用最近的检测结果。手移动很快时，检测框可能暂时落在手的后面。
 

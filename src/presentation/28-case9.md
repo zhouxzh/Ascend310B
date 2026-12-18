@@ -77,7 +77,7 @@ footer: "案例 9：智能聊天机器人"
 
 ## Qwen怎样从编号选出下一个词元？
 
-<figure><img src="../experiment/img9/case9-qwen-model-textbook.png" alt="图1　Qwen 的整体结构" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/qwen-model-textbook.png" alt="图1　Qwen 的整体结构" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 嵌入层把编号换成向量。经过24层解码块后，语言模型头为151936个候选词元打分。本例每步选得分最高的一项。
 
@@ -93,7 +93,7 @@ footer: "案例 9：智能聊天机器人"
 
 ## 一个解码块怎样利用前面的词？
 
-<figure><img src="../experiment/img9/case9-qwen-decoder-textbook.png" alt="图2　因果自注意力与残差连接" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/qwen-decoder-textbook.png" alt="图2　因果自注意力与残差连接" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 因果掩码挡住未来位置，旋转位置编码保留位置信息。注意力汇集上下文，SwiGLU前馈网络变换各位置的向量。
 
@@ -158,7 +158,7 @@ footer: "案例 9：智能聊天机器人"
 
 ## 20T上多生成64个词元要多久？
 
-<figure><img src="../experiment/img9/case9-length.png" alt="图3　20T 强制生成的请求总耗时" style="width:100%;max-height:350px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/length.png" alt="图3　20T 强制生成的请求总耗时" style="width:100%;max-height:350px;object-fit:contain"></figure>
 
 Qwen2-1.5B改用匹配的ChatML模板后，三次都到达长度上限，每多写64个词元约多用79秒。请求256时进程提前退出。
 
@@ -192,7 +192,7 @@ Qwen2-1.5B改用匹配的ChatML模板后，三次都到达长度上限，每多�
 
 ## 只比较都回答「北京」的五款模型
 
-<figure><img src="../experiment/img9/case9-short-boards.png" alt="图4　双板中文短问答耗时" style="width:100%;max-height:390px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/short-boards.png" alt="图4　双板中文短问答耗时" style="width:100%;max-height:390px;object-fit:contain"></figure>
 
 两栏都从发出请求算起，单位为秒。左栏到首段文字出现，右栏到整次请求结束。每次都生成2个词元。
 
@@ -230,7 +230,7 @@ dmesg -T | grep -i 'out of memory: killed process' | tail
 
 ## 中文停在半句，先检查结束原因
 
-<figure><img src="../experiment/img9/case9-long-boards.png" alt="图5　生成 128 个词元的耗时" style="width:100%;max-height:248px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/long-boards.png" alt="图5　生成 128 个词元的耗时" style="width:100%;max-height:248px;object-fit:contain"></figure>
 
 请模型写五百字介绍太阳能发电。两板各测一次，启动后不预热。首段分别等了11.77秒和10.77秒，全文都停在「由于自由电子和空穴之间的」。
 
@@ -294,7 +294,7 @@ Qwen2.5-1.5B-Instruct，超时300秒。8T用时259.39秒，20T用时180.09秒，
 
 ## 网页把问题交给谁？
 
-<figure><img src="../experiment/img9/case9_system_architecture.png" alt="图6　网页、网关和推理后端" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/system_architecture.png" alt="图6　网页、网关和推理后端" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 电脑通过 SSH 转发访问 7865。网页服务带着密钥访问本机网关7861。管理进程7863负责切换模型，每次只运行一个推理后端。
 
@@ -431,7 +431,7 @@ grep '^ASCEND_EDGE_CHAT_PROFILE=' .env
 
 ## 下载了权重，为什么还不能开始聊天？
 
-<figure><img src="../experiment/img9/case9_artifact_verification.png" alt="图7　下载与离线导入的校验步骤" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/artifact_verification.png" alt="图7　下载与离线导入的校验步骤" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 默认模型共有7个文件。权重决定网络参数，配置描述模型和生成方式，分词器负责文字与编号之间的转换。
 
@@ -527,7 +527,7 @@ default_model=qwen1.5-0.5b-chat
 
 ## 20T网页示例：从哪里确认当前模型？
 
-<figure><img src="../experiment/img9/case9-board-20t-ui.png" alt="图8　20T 网页示例" style="width:100%;max-height:394px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/board-20t-ui.png" alt="图8　20T 网页示例" style="width:100%;max-height:394px;object-fit:contain"></figure>
 
 图中选的是Qwen2-0.5B-Instruct。切换后先核对「开发板信息」中的模型名，再发下一条消息。
 
@@ -543,7 +543,7 @@ default_model=qwen1.5-0.5b-chat
 
 ## 8T独立版为什么不能切换模型？
 
-<figure><img src="../experiment/img9/case9-board-8t-ui.png" alt="图9　8T 静态 KV 独立版" style="width:100%;max-height:394px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/board-8t-ui.png" alt="图9　8T 静态 KV 独立版" style="width:100%;max-height:394px;object-fit:contain"></figure>
 
 图中是固定使用PyACL的独立版。按本讲步骤启动的8T默认使用MindSpore，网页只列出已配置的模型。
 
@@ -683,7 +683,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 ## 麦克风接在电脑，还是接在开发板？
 
-<figure><img src="../experiment/img9/case9-voice.png" alt="图10　两种录放音方式" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/voice.png" alt="图10　两种录放音方式" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 浏览器模式由电脑录放音，需要安全上下文和录音权限。板端模式由开发板访问声卡，网页只显示状态和文字。
 
@@ -699,7 +699,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 ## 怎样防止机器人听到自己的回答？
 
-<figure><img src="../experiment/img9/case9-turn.png" alt="图11　半双工语音问答" style="width:100%;max-height:372px;object-fit:contain"></figure>
+<figure><img src="../experiment/img9/turn.png" alt="图11　半双工语音问答" style="width:100%;max-height:372px;object-fit:contain"></figure>
 
 播放前暂停收音，等回声消退再恢复。用同一句话分别连贯地读、停顿后再读，观察静音等待时间怎样影响断句。
 

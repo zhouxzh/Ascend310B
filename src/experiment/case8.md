@@ -41,7 +41,7 @@
 
 沿图2从上往下读。主干网络逐级缩小特征图。中间的特征融合网络让不同尺度交换信息。检测头在每个位置预测框和类别。图中按通道数、高度、宽度标记特征张量，省略了批次维度。
 
-![YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头](img8/case8-yolov10n-gestures-textbook.png){#fig:case8-yolov10n-gestures width=485px .center}
+![YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头](img8/yolov10n-gestures-textbook.png){#fig:case8-yolov10n-gestures width=485px .center}
 
 *图2　HaGRID YOLOv10n手势模型的推理结构*
 
@@ -252,7 +252,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图18从上往下展示一帧图像的处理过程。绘图后按网页所选的编码器走其中一条路径。从USB摄像头读到的原图保留给绘图线程。供模型使用的副本先等比缩放、补边，再将蓝绿红通道（BGR）调换为红绿蓝（RGB），像素值除以255，最后按批次、通道、高、宽（NCHW）排列成 `1×3×640×640` 的张量。摄像头分辨率可以改变，网页无法改变已编译模型的输入尺寸。
 
-![从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放](img8/case8-webrtc-flow-textbook.png){#fig:case8-webrtc-flow width=485px .center}
+![从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放](img8/webrtc-flow-textbook.png){#fig:case8-webrtc-flow width=485px .center}
 
 *图18　实时手势识别与WebRTC推流。两种H.264编码方式共用同一条NPU推理路径。*
 
@@ -451,11 +451,11 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 图22和图23保留了较早的双板页面。比较图19和图20，找出能证明视频已送达的两个变化。请观察Peer和画面尺寸。
 
-![8T版实时手势识别页面](img8/case8-board-8t-ui.png){#fig:case8-idle-8t width=535px .center}
+![8T版实时手势识别页面](img8/board-8t-ui.png){#fig:case8-idle-8t width=535px .center}
 
 *图22　8T服务启动后的页面*
 
-![20T版实时手势识别页面](img8/case8-board-20t-ui.png){#fig:case8-idle-20t width=535px .center}
+![20T版实时手势识别页面](img8/board-20t-ui.png){#fig:case8-idle-20t width=535px .center}
 
 *图23　20T服务启动后的页面*
 

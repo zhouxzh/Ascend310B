@@ -602,7 +602,7 @@ python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
 
 将这三张合成图分别保存到电脑或手机。三张图均为 640 × 480 像素，适合练习上传和搜索。也可以换成自己拍摄的、内容差异明显的照片。
 
-[红黄几何图形](./img7/case7-warm.png) · [蓝绿几何图形](./img7/case7-cool.png) · [黑白条纹](./img7/case7-mono.png)
+[红黄几何图形](./img7/warm.png) · [蓝绿几何图形](./img7/cool.png) · [黑白条纹](./img7/mono.png)
 
 以下截图取自两块开发板运行的相册。图中只使用上面的三张练习图。请直接保存原始 PNG，截图或重新压缩会改变文件内容。已有这三张图的课堂实例可以直接用它们搜索，重复上传不会新增照片。
 
@@ -890,11 +890,11 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 这次启动检查使用空图库。两块板都能加载三个模型并打开页面，电子纸采用 `dry-run`，只准备输出数据。表中 Python 3.9.2 是这次检查记录的版本，课堂操作使用前文的 `ascend` 环境（Python 3.9.25）。下面的照片入库和查询来自另一次有图片的实验。
 
-![8T 版智能相册页面](./img7/case7-board-8t-ui.png){#fig:case7_board_8t width=500px .center}
+![8T 版智能相册页面](./img7/board-8t-ui.png){#fig:case7_board_8t width=500px .center}
 
 *图39　8T 版智能相册页面*
 
-![20T 版智能相册页面](./img7/case7-board-20t-ui.png){#fig:case7_board_20t width=500px .center}
+![20T 版智能相册页面](./img7/board-20t-ui.png){#fig:case7_board_20t width=500px .center}
 
 *图40　20T 版智能相册页面*
 

@@ -99,7 +99,7 @@ footer: "案例 1：智能考勤机"
 
 ## MobileFaceNet怎样生成512维特征
 
-![MobileFaceNet的下采样、残差阶段和特征输出](../experiment/img1/case1-face-encoder.png)
+![MobileFaceNet的下采样、残差阶段和特征输出](../experiment/img1/face-encoder.png)
 
 <div class="source">案例1正文图2。卷积和残差块逐层提取特征，特征图经线性投影得到512维向量。</div>
 
@@ -155,7 +155,7 @@ footer: "案例 1：智能考勤机"
 
 ## 考勤程序怎样调用两个模型
 
-![考勤请求进入统一队列，经过人脸检测、特征提取与条件分支](../experiment/img1/case1_flow.png)
+![考勤请求进入统一队列，经过人脸检测、特征提取与条件分支](../experiment/img1/flow.png)
 
 <div class="source">案例1正文图3。顺着请求、推理队列和考勤分支阅读。</div>
 
@@ -191,9 +191,9 @@ footer: "案例 1：智能考勤机"
 
 ## 从用户登记到核对今日考勤
 
-![浏览器中的用户登记、手动打卡和记录核对流程](../experiment/img1/case1_flow_simple.png)
+![浏览器中的用户登记、手动打卡和记录核对流程](../experiment/img1/flow_simple.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/case1_flow_simple.png"><code>src/experiment/img1/case1_flow_simple.png</code></a>；出处：<a href="../experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/flow_simple.png"><code>src/experiment/img1/flow_simple.png</code></a>；出处：<a href="../experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
 
 <!--
 按用户管理、手动打卡、今日最近记录的顺序演示。匹配失败时，请学生先核对用户是否已登记，再更换图像重试。

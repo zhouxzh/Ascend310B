@@ -109,11 +109,11 @@
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img1/case1_flow_simple.png"
+      "file": "src/experiment/img1/flow_simple.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img1/case1_flow.png"
+      "file": "src/experiment/img1/flow.png"
     },
     {
       "rule": "image-too-wide",

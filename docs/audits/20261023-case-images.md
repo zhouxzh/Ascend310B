@@ -79,7 +79,7 @@ fail：case1、case2、case3、case5、case7、case8
 
 ## DOT 画布与来源
 
-- case1：`case1_flow.dot`、`case1_flow_simple.dot` 没有 `size`。
+- case1：`flow.dot`、`flow_simple.dot` 没有 `size`。
 - case2：`流程图.dot`、`主线图.dot` 没有 `size`。
 - case5：
   - `hantek-acquisition-flow.dot`：`7.4,9.0!`、180 dpi，约 1332×1620。
@@ -93,11 +93,11 @@ fail：case1、case2、case3、case5、case7、case8
 
 ## 引用与重复
 
-- case1：`case1-board-8t-home.png` 与 `case1-board-20t-home.png` SHA-256 相同。
+- case1：`board-8t-home.png` 与 `board-20t-home.png` SHA-256 相同。
 - case4：5 张 `palmprint-ui-react-*` 图没有被 Markdown/HTML 引用；只有 evaluation 图在课件中使用。
 - case5：`hantek-dashboard.png` 未被引用，正文使用的是 `hantek-dashboard-1920x1080.png`。
 - case6：`board-8t-ui.png` 与 `board-20t-ui.png` SHA-256 相同。
-- case7：`case7-board-8t-ui.png` 与 `case7-board-20t-ui.png` SHA-256 相同。
+- case7：`board-8t-ui.png` 与 `board-20t-ui.png` SHA-256 相同。
 - case8：`yolov10_architecture/backbone/neck/overview` 四张 PNG 及其 DOT 未被任何正文引用。
 
 相同字节不代表图片尺寸错误，但当文件名声称来自 8T 和 20T 时，它不能作为两次独立采集的证据。
@@ -106,8 +106,8 @@ fail：case1、case2、case3、case5、case7、case8
 
 ### case1
 
-- `case1_flow_simple.png`：`3452×3571`，网页显示约 550 px，缩放 6.28×。
-- `case1_flow.png`：`3927×2474`，网页显示 764 px，缩放 5.14×。
+- `flow_simple.png`：`3452×3571`，网页显示约 550 px，缩放 6.28×。
+- `flow.png`：`3927×2474`，网页显示 764 px，缩放 5.14×。
 
 ### case2
 

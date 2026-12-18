@@ -30,7 +30,7 @@ def main():
     for spine in ax.spines.values():
         spine.set_visible(True)
     fig.tight_layout()
-    fig.savefig(HERE / "case9-length.png", dpi=240)
+    fig.savefig(HERE / "length.png", dpi=240)
     plt.close(fig)
 
 

@@ -10,7 +10,7 @@
 
 第一次体验手动打卡时，打开样例网页，先在「用户管理」登记一位测试用户，再到「考勤记录」上传或拍摄一张打卡照片。屏幕显示打卡成功后，核对当天记录中的姓名和时间。如果用户已经登记，可以直接打卡。
 
-![考勤机的用户登记、手动打卡与记录核对](img1/case1_flow_simple.png){#fig:case1-flow-simple width=100% .center}
+![考勤机的用户登记、手动打卡与记录核对](img1/flow_simple.png){#fig:case1-flow-simple width=100% .center}
 
 *图1　考勤机的用户登记、手动打卡与记录核对*
 
@@ -48,7 +48,7 @@
 
 **MobileFaceNet怎样描述一张脸。** 特征提取器处理裁剪后的人脸图像。残差块用逐通道卷积处理空间信息，用逐点卷积混合通道，再把局部特征汇成一个512维向量。样例将这个向量交给主机，以余弦相似度查询已登记的人脸。[MobileFaceNets论文](https://arxiv.org/abs/1804.07573)
 
-![人脸特征编码器与残差块结构](img1/case1-face-encoder.png){#fig:case1-face-encoder width=100% .center}
+![人脸特征编码器与残差块结构](img1/face-encoder.png){#fig:case1-face-encoder width=100% .center}
 
 *图2　人脸特征编码器与残差块结构*
 
@@ -149,7 +149,7 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 
 从图中的「启动」出发，可以看到摄像头和浏览器提交的任务在哪里进入同一个队列。算出相似度后，程序根据匹配结果和打卡方式，决定是写入记录、返回未匹配，还是先登记新用户再写入记录。
 
-![考勤服务的调度、识别与考勤分支](img1/case1_flow.png){#fig:case1-flow width=100% .center}
+![考勤服务的调度、识别与考勤分支](img1/flow.png){#fig:case1-flow width=100% .center}
 
 *图3　考勤服务的调度、识别与考勤分支*
 
@@ -350,11 +350,11 @@ curl -F 'image=@synthetic-face.jpg' \
 
 随后在20T/CANN 8.0板上用GitHub固定提交重新部署。两份ONNX从固定版本下载并校验，在目标板重新转换为OM。设备0运行检测和特征提取，分别返回0个人脸框和512维有限数值向量。健康接口报告模型和摄像头就绪，首页、前端资源与用户接口均返回HTTP 200。应用从`/dev/video0`的MJPEG流连续解码了3帧640×480图像。[20T公开源码部署与验收](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/10-20t-github-deployment.md)
 
-![8T版考勤机界面（摄像头接入前）](img1/case1-board-8t-home.png){#fig:case1-board-8t-home}
+![8T版考勤机界面（摄像头接入前）](img1/board-8t-home.png){#fig:case1-board-8t-home}
 
 *图4　8T版考勤机界面（摄像头接入前）*
 
-![20T版考勤机界面（摄像头接入前）](img1/case1-board-20t-home.png){#fig:case1-board-20t-home}
+![20T版考勤机界面（摄像头接入前）](img1/board-20t-home.png){#fig:case1-board-20t-home}
 
 *图5　20T版考勤机界面（摄像头接入前）*
 

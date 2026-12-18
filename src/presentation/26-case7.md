@@ -653,7 +653,7 @@ cat models/.active-tier
 
 ## 保存这三张原始练习图
 
-<div style="display:flex;gap:24px;justify-content:center"><a href="../experiment/img7/case7-warm.png"><img src="../.vuepress/public/experiment/img7/case7-warm.png" alt="红黄几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/case7-cool.png"><img src="../.vuepress/public/experiment/img7/case7-cool.png" alt="蓝绿几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/case7-mono.png"><img src="../.vuepress/public/experiment/img7/case7-mono.png" alt="黑白条纹" style="width:325px;height:244px"></a></div>
+<div style="display:flex;gap:24px;justify-content:center"><a href="../experiment/img7/warm.png"><img src="../.vuepress/public/experiment/img7/warm.png" alt="红黄几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/cool.png"><img src="../.vuepress/public/experiment/img7/cool.png" alt="蓝绿几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/mono.png"><img src="../.vuepress/public/experiment/img7/mono.png" alt="黑白条纹" style="width:325px;height:244px"></a></div>
 
 从左到右依次为红黄几何图形、蓝绿几何图形和黑白条纹。点击图片打开原始 PNG。
 

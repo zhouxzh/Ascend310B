@@ -1,0 +1,11 @@
+# Read-only frontier planning. Keep unknown cells non-traversable.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      rolling_window: false
+      track_unknown_space: true
+planner_server:
+  ros__parameters:
+    GridBased:
+      tolerance: 0.35
+      allow_unknown: false

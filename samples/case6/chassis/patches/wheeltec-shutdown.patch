@@ -1,0 +1,71 @@
+--- a/src/wheeltec_robot.cpp
++++ b/src/wheeltec_robot.cpp
+@@ -1,2 +1,15 @@
+ #include "turn_on_wheeltec_robot/wheeltec_robot.h"
++#include <atomic>
++#include <csignal>
++#include <rclcpp/executors/single_threaded_executor.hpp>
++
++namespace {
++static_assert(ATOMIC_BOOL_LOCK_FREE == 2, "Signal flag must be lock-free");
++std::atomic<bool> stop_requested{false};
++
++void request_stop(int)
++{
++  stop_requested.store(true, std::memory_order_relaxed);
++}
++}  // namespace
+ 
+@@ -10,6 +23,14 @@
+ {
+-  rclcpp::init(argc, argv); //ROS initializes and sets the node name //ROS初始化 并设置节点名称 
+-  turn_on_robot Robot_Control;//Instantiate an object //实例化一个对象
+-  Robot_Control.Control();//Loop through data collection and publish the topic //循环执行数据采集和发布话题等操作
+-  return 0;  
++  // Only the control thread may tear down ROS, after serial cleanup.
++  if (std::signal(SIGINT, request_stop) == SIG_ERR ||
++      std::signal(SIGTERM, request_stop) == SIG_ERR) {
++    return 1;
++  }
++  rclcpp::init(argc, argv, rclcpp::InitOptions(), rclcpp::SignalHandlerOptions::None);
++  {
++    turn_on_robot robot;
++    robot.Control();
++  }
++  rclcpp::shutdown();
++  return 0;
+ } 
+@@ -98,2 +119,3 @@
+ {
++  if (stop_requested.load()) return;
+   short  transition;  //intermediate variable //中间变量
+@@ -479,3 +501,5 @@
+   static uint8_t Last_Receive;
+-  Stm32_Serial.read(Receive_Data_Pr,sizeof(Receive_Data_Pr)); //Read the data sent by the lower computer through the serial port //通过串口读取下位机发送过来的数据
++  if (Stm32_Serial.read(Receive_Data_Pr, sizeof(Receive_Data_Pr)) != sizeof(Receive_Data_Pr)) {
++    return false;
++  }
+ 
+@@ -629,4 +653,6 @@
+ {
+-  _Last_Time = this->now();
+-  while(rclcpp::ok())
++  rclcpp::executors::SingleThreadedExecutor executor;
++  executor.add_node(this->get_node_base_interface());
++  _Last_Time = this->now();
++  while (!stop_requested.load() && rclcpp::ok())
+   {
+@@ -637,4 +663,5 @@
+                                                       //获取时间间隔，用于积分速度获得位移(里程)
+-          if (true == Get_Sensor_Data()) //The serial port reads and verifies the data sent by the lower computer, and then the data is converted to international units
+-                                        //通过串口读取并校验下位机发送过来的数据，然后数据转换为国际单位
++          const bool received = Get_Sensor_Data();
++          if (stop_requested.load() || !rclcpp::ok()) break;
++          if (received)
+           {
+@@ -682,3 +709,4 @@
+           }
+-          rclcpp::spin_some(this->get_node_base_interface());   //The loop waits for the callback function //循环等待回调函数
++          if (stop_requested.load() || !rclcpp::ok()) break;
++          executor.spin_some();
+       }

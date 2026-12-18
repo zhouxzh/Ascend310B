@@ -1,0 +1,77 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 36; 44; 55
+    Fixed Frame: map
+    Frame Rate: 20
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Live map
+      Enabled: true
+      Alpha: 1
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+        Depth: 1
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: Laser
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 5
+      Style: Flat Squares
+      Size (m): 0.027
+      Color Transformer: FlatColor
+      Color: 235; 72; 36
+      Value: true
+    - Class: rviz_default_plugins/RobotModel
+      Name: R550
+      Description Source: File
+      Description File: /viewer/r550.urdf
+      Visual Enabled: true
+      Collision Enabled: false
+      Alpha: 1
+      Enabled: true
+      Value: true
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Measure
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Top view
+      Target Frame: map
+      Angle: 0
+      Scale: 110
+      X: 0
+      Y: 0
+    Saved:
+      - Class: rviz_default_plugins/TopDownOrtho
+        Name: Follow R550
+        Target Frame: base_footprint
+        Scale: 360
+        Angle: 0
+        X: 0
+        Y: 0
+      - Class: rviz_default_plugins/TopDownOrtho
+        Name: Room
+        Target Frame: map
+        Scale: 75
+        Angle: 0
+        X: 0
+        Y: 0
+Window Geometry:
+  Width: 1180
+  Height: 800
+  X: 50
+  Y: 45

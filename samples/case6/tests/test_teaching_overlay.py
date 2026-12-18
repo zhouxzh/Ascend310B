@@ -15,8 +15,10 @@ def test_examples_only_show_course_image(monkeypatch, tmp_path):
     target.parent.mkdir()
     target.write_bytes(b"other")
     assert app.teaching_examples() == []
-    public = Path(__file__).resolve().parents[3] / "src/.vuepress/public/experiment/img6"
-    target.write_bytes((public / target.name).read_bytes())
+    course_image = Path(__file__).resolve().parents[1] / "datasets" / "case6-lane-demo-input.png"
+    if not course_image.is_file():
+        pytest.skip("course dataset image is not downloaded")
+    target.write_bytes(course_image.read_bytes())
     assert app.teaching_examples() == [str(target.resolve())]
 
 

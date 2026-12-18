@@ -1,0 +1,162 @@
+<?xml version="1.0"?>
+<!-- Display only. Axle origin, +X forward. No collision geometry or extra TF. -->
+<robot name="r550_top_lidar">
+  <material name="ink"><color rgba="0.055 0.095 0.16 1"/></material>
+  <material name="blue"><color rgba="0.015 0.35 0.88 1"/></material>
+  <material name="sky"><color rgba="0.04 0.78 1 1"/></material>
+  <material name="gold"><color rgba="1 0.63 0.02 1"/></material>
+  <material name="white"><color rgba="0.97 1 1 1"/></material>
+  <material name="rubber"><color rgba="0.035 0.04 0.06 1"/></material>
+  <material name="steel"><color rgba="0.42 0.55 0.66 1"/></material>
+  <link name="base_footprint">
+    <visual name="chassis">
+      <origin xyz="0.078 0 0.042" rpy="0 0 0"/>
+      <geometry><box size="0.254 0.122 0.026"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="caster">
+      <origin xyz="0.167 0 0.019" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.019" length="0.024"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="left_wheel">
+      <origin xyz="0 0.07975 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.029"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="left_hub">
+      <origin xyz="0 0.095 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.019" length="0.003"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="left_post_0.072">
+      <origin xyz="0.072 0.055 0.087" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="left_post_0.169">
+      <origin xyz="0.169 0.055 0.087" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="right_wheel">
+      <origin xyz="0 -0.079776 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.029"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="right_hub">
+      <origin xyz="0 -0.095 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.019" length="0.003"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="right_post_0.072">
+      <origin xyz="0.072 -0.055 0.087" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="right_post_0.169">
+      <origin xyz="0.169 -0.055 0.087" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="laser_base">
+      <origin xyz="0.121 0 0.13" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.046" length="0.018"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="scan_plane">
+      <origin xyz="0.121 0 0.15" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.041" length="0.022"/></geometry>
+      <material name="ink"/>
+    </visual>
+    <visual name="laser_cap">
+      <origin xyz="0.121 0 0.168" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.034" length="0.005"/></geometry>
+      <material name="ink"/>
+    </visual>
+  </link>
+  <link name="base_link">
+    <visual name="front_deck">
+      <origin xyz="0.137 0 0.055" rpy="0 0 0"/>
+      <geometry><box size="0.136 0.172 0.012"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="left_cap">
+      <origin xyz="0 0.097 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.011" length="0.003"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="left_rail">
+      <origin xyz="0.121 0.062 0.121" rpy="0 0 0"/>
+      <geometry><box size="0.131 0.008 0.009"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="right_cap">
+      <origin xyz="0 -0.097 0.035" rpy="1.57079633 0 0"/>
+      <geometry><cylinder radius="0.011" length="0.003"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="right_rail">
+      <origin xyz="0.121 -0.062 0.121" rpy="0 0 0"/>
+      <geometry><box size="0.131 0.008 0.009"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="electronics">
+      <origin xyz="0.012 0 0.072" rpy="0 0 0"/>
+      <geometry><box size="0.109 0.106 0.04"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="upper_deck">
+      <origin xyz="0.121 0 0.116" rpy="0 0 0"/>
+      <geometry><box size="0.136 0.14 0.009"/></geometry>
+      <material name="blue"/>
+    </visual>
+    <visual name="laser_center">
+      <origin xyz="0.121 0 0.172" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.012" length="0.004"/></geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+  <joint name="mount_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0"/>
+  </joint>
+  <link name="laser">
+    <visual name="left_headlight">
+      <origin xyz="0.0780 0.059 -0.0860" rpy="0 0 0"/>
+      <geometry><box size="0.012 0.034 0.008"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual name="left_arrow">
+      <origin xyz="-0.0860 0.017 -0.0540" rpy="0 0 -0.7"/>
+      <geometry><box size="0.061 0.014 0.005"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual name="right_headlight">
+      <origin xyz="0.0780 -0.059 -0.0860" rpy="0 0 0"/>
+      <geometry><box size="0.012 0.034 0.008"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual name="right_arrow">
+      <origin xyz="-0.0860 -0.017 -0.0540" rpy="0 0 0.7"/>
+      <geometry><box size="0.061 0.014 0.005"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual name="arrow_shaft">
+      <origin xyz="-0.1190 0 -0.0540" rpy="0 0 0"/>
+      <geometry><box size="0.092 0.015 0.005"/></geometry>
+      <material name="gold"/>
+    </visual>
+    <visual name="laser_rim">
+      <origin xyz="0.0000 0 0.0130" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.006"/></geometry>
+      <material name="gold"/>
+    </visual>
+  </link>
+  <joint name="mount_laser" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="laser"/>
+    <origin xyz="0.121 0 0.15"/>
+  </joint>
+</robot>

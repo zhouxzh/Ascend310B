@@ -1,26 +1,59 @@
 # 案例 6：智能小车
 
-本目录记录智能小车的视觉感知、R550 底盘接入和实车验证。快速运行入口见[案例说明](../README.md)。在香橙派 AIpro 8T 上复现环境时，先读[安装与编译记录](12-aipro-8t-ros2-install-and-build.md)，再按[实施计划](10-r550-aipro-8t-migration-plan.md)和[树莓派实车记录](11-r550-raspberry-pi-5-validation.md)安排硬件复测。
+本目录是案例 6 的工程文档索引。文档按功能和阅读顺序直接编号铺在 `docs/` 下，每篇独立记录一个主题；原先按实验时间平铺的 01–46 号流水记录已合并，保留可复用的接口、参数、标定和故障结论，逐轮原始日志留在板端报告目录。
 
-| 文档 | 内容 |
+运行入口和依赖见[案例 README](../README.md)；本文档面向工程复现和维护，学生教材正文见[案例 6：智能小车](../../../src/experiment/case6.md)。
+
+## 当前入口
+
+| 要做什么 | 先读 |
 | --- | --- |
-| [01-architecture.md](01-architecture.md) | 组件职责、数据流和信任边界 |
-| [02-lane-and-scene-pipeline.md](02-lane-and-scene-pipeline.md) | 车道线 CV 与 ResNet18 场景分类流水线 |
-| [03-model-conversion-and-npu.md](03-model-conversion-and-npu.md) | PTH、ONNX、ATC、OM 和 NPU 后端 |
-| [04-web-ui-and-operation.md](04-web-ui-and-operation.md) | Gradio 页面、参数、启动和停止 |
-| [05-validation-and-limitations.md](05-validation-and-limitations.md) | 本地检查、板端验收和证据边界 |
-| [06-troubleshooting.md](06-troubleshooting.md) | 统一测试问题台账 |
-| [07-review.md](07-review.md) | 输入合同、模型证据和部署边界审查 |
-| [08-r550-ros2.md](08-r550-ros2.md) | R550 差速底盘、雷达、建图与 Nav2 接入 |
-| [09-r550-source-comparison.md](09-r550-source-comparison.md) | 树莓派 5 与 Atlas 源码差异、香橙派 AIpro 8T 适配清单 |
-| [10-r550-aipro-8t-migration-plan.md](10-r550-aipro-8t-migration-plan.md) | 从系统盘点、串口接入到 Nav2、RRT 和视觉集成的实施顺序与验收条件 |
-| [11-r550-raspberry-pi-5-validation.md](11-r550-raspberry-pi-5-validation.md) | 树莓派 5 的雷达、直行、倒车、旋转、建图与单目标探索记录 |
-| [12-aipro-8t-ros2-install-and-build.md](12-aipro-8t-ros2-install-and-build.md) | 香橙派 8T 的 Humble、rosdep、Nav2、SLAM Toolbox、轮趣 11 包编译与故障排查 |
-| [13-r550-aipro-8t-motion-validation.md](13-r550-aipro-8t-motion-validation.md) | 8T 接车、雷达立柱回波、RViz2 建图、直行分段测量、左转启动延迟与停车后续转 |
-| [14-r550-debug-workflow.md](14-r550-debug-workflow.md) | 下一次调试从这里开始。选择记录通路，按首个停车原因排查，复盘起步延迟和停距 |
-| [15-r550-calibration-baseline.md](15-r550-calibration-baseline.md) | 8T 静止重复性、地图覆盖、板端数据与动态标定缺口 |
-| [16-r550-stop-response.md](16-r550-stop-response.md) | 免拆车回读轮速 PI 参数、悬空左右轮联测、虚拟串口计时和两版源码离线回放 |
-| [17-r550-debug-plan.md](17-r550-debug-plan.md) | 下一轮开发任务、悬空对照试验、速度环调整条件与落地验收 |
-| [18-r550-bench-validation.md](18-r550-bench-validation.md) | 独立控制程序、自动记录、四向悬空实测与停车后延迟起转 |
+| 复现当前纯激光雷达自动建图与导航 | [07-r550-native-navigation.md](07-r550-native-navigation.md) → [08-r550-pure-lidar-mapping.md](08-r550-pure-lidar-mapping.md) |
+| 接车、串口、驱动协议、安全门限与标定 | [06-r550-chassis-driver.md](06-r550-chassis-driver.md) |
+| 复现视觉感知、模型转换和 Gradio 页面 | [01-architecture.md](01-architecture.md) → [02-lane-and-scene-pipeline.md](02-lane-and-scene-pipeline.md) |
+| 查当前车载深度相机 | [05-r550-astra-s-rgbd-camera.md](05-r550-astra-s-rgbd-camera.md) |
+| 查验证结论、已知限制和发布前缺口 | [09-validation-and-limitations.md](09-validation-and-limitations.md) → [11-release-readiness.md](11-release-readiness.md) |
+| 查故障根因、修复和回归状态 | [10-troubleshooting.md](10-troubleshooting.md) |
+| 运行或维护测试 | [tests/README.md](../tests/README.md) |
 
-程序位置、职责和本地测试命令见[案例目录结构](../README.md#目录结构)。
+## 文档一览
+
+| 编号 | 文档 | 内容 |
+| --- | --- | --- |
+| 01 | [系统架构](01-architecture.md) | 视觉感知、NPU/CPU 后端与页面入口的整体关系 |
+| 02 | [车道线与场景分类流水线](02-lane-and-scene-pipeline.md) | OpenCV 车道线、ResNet18 场景分类与输入输出 |
+| 03 | [模型转换与 NPU 后端](03-model-conversion-and-npu.md) | ONNX/OM、ATC、后端选择和回退边界 |
+| 04 | [Web 页面与运行操作](04-web-ui-and-operation.md) | Gradio 页面、启动、上传与结果读取 |
+| 05 | [R550 的 Orbbec Astra S RGB-D 深度相机](05-r550-astra-s-rgbd-camera.md) | 车载相机识别、厂家标称规格、接口形态与未验证边界 |
+| 06 | [R550 差速底盘与自研驱动](06-r550-chassis-driver.md) | 硬件与串口、ROS 2 构建、驱动协议、安全状态机、标定与故障对照 |
+| 07 | [R550 原生导航与自动探索](07-r550-native-navigation.md) | 正式链路、生效配置、构建运行、停止与地图保存 |
+| 08 | [纯激光雷达房间建图实测与规划器能力](08-r550-pure-lidar-mapping.md) | SmacPlannerHybrid 能力、RPP/行为树/碰撞保护、本轮地图和雷达盲区 |
+| 09 | [验证与限制](09-validation-and-limitations.md) | 本地与 8T 板端验证、证据分层、当前限制 |
+| 10 | [测试与调试问题台账](10-troubleshooting.md) | 当前问题、已修复问题、计数口径和复测命令 |
+| 11 | [发布审查：纯激光雷达导航建图](11-release-readiness.md) | 发布结论、阻断项、安全范围和最小发布清单 |
+
+## 目录结构
+
+```text
+samples/case6/docs/
+├── README.md
+├── 01-architecture.md
+├── 02-lane-and-scene-pipeline.md
+├── 03-model-conversion-and-npu.md
+├── 04-web-ui-and-operation.md
+├── 05-r550-astra-s-rgbd-camera.md
+├── 06-r550-chassis-driver.md
+├── 07-r550-native-navigation.md
+├── 08-r550-pure-lidar-mapping.md
+├── 09-validation-and-limitations.md
+├── 10-troubleshooting.md
+├── 11-release-readiness.md
+└── images/
+    └── pure-lidar-map.png
+```
+
+## 说明与约定
+
+- 目标硬件事实以 8T 板端实测和当前源码为准；20T 的 ROS 底盘/导航未验证，不合并结论。
+- 代码工程文档使用简体中文，命令、路径、话题、日志原文和外部名称保留原样；最新发布状态以[发布审查](11-release-readiness.md)为准。
+- 新增当前故障先写进唯一的问题台账；原始日志、完整哈希和机器信息留在板端报告目录，不随仓库复制，也不散落在导读文档。

@@ -48,20 +48,20 @@ int main(int argc, char **argv) {
     int threshold=atoi(argv[3]), n=0, pwm=0;
     if (argc==5) {
         int wait=atoi(argv[4]);
-        for(int i=0; i<threshold; ++i) tick(.4f*TRACK/2);
+        for(int i=0; i<threshold; ++i) tick(RATE*TRACK/2);
         for(int i=0; i<wait; ++i) pwm=tick(0);
-        printf("%d,%d,",pwm,tick(.4f*TRACK/2));
+        printf("%d,%d,",pwm,tick(RATE*TRACK/2));
         n=1;
         while(MOTOR_B.Motor_Pwm<3000 && n<2000) {
-            tick(.4f*TRACK/2);
+            tick(RATE*TRACK/2);
             ++n;
         }
         if(MOTOR_B.Motor_Pwm<3000) puts("NA");
         else printf("%d\n",n);
         return 0;
     }
-    while(n < (threshold ? 2000 : 306)) {
-        pwm=tick(.4f*TRACK/2);
+    while(n < (threshold ? 2000 : TICKS)) {
+        pwm=tick(RATE*TRACK/2);
         ++n;
         if(threshold && pwm>=threshold) break;
     }
@@ -88,13 +88,14 @@ def source(archive):
     return rev, HEADER + f"#define REV {rev}\n#define TRACK {track}f\n" + functions + "\n" + MAIN
 
 
-def replay(archive, gains, restart=False):
+def replay(archive, gains, restart=False, rate=.4, ticks=306):
     rev, code = source(archive)
     root = Path(__file__).resolve().parents[3] / "tmp" / "r550-pi-replay"
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root) as folder:
         exe = Path(folder) / "replay"
-        subprocess.run(["gcc", "-std=c99", "-O0", "-x", "c", "-", "-o", exe],
+        subprocess.run(["gcc", "-std=c99", "-O0", f"-DRATE={rate}f",f"-DTICKS={ticks}",
+                        "-x", "c", "-", "-o", exe],
                        input=code, text=True, check=True, timeout=30, cwd=folder)
         for kp, ki in gains:
             # Fresh process for every trial so static PI state cannot leak across trials.
@@ -110,16 +111,21 @@ def replay(archive, gains, restart=False):
                 fields = subprocess.check_output(
                     [exe, str(kp), str(ki), str(threshold)], text=True, timeout=5
                 ).strip()
-                print(f"{rev}.0,{kp},{ki},{'PWM3000' if threshold else '306ticks'},{fields}")
+                label = 'PWM3000' if threshold else f'{ticks}ticks'
+                print(f"{rev}.0,{kp},{ki},{label},{fields}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archives", nargs="+", type=Path, help="C30D 原厂 GMR 压缩包")
+    parser.add_argument("--rate", type=float, choices=(.4,.5), default=.4, help="角速度目标 rad/s")
+    parser.add_argument("--ticks", type=int, default=306, help="固定发令周期数，默认 306")
     parser.add_argument("--restart", action="store_true", help="比较不同零目标间隔后的同向二次起步")
     parser.add_argument("--gains", type=int, nargs=2, metavar=("KP", "KI"),
                         help="额外回放一组整数增益，仅影响离线进程")
     args = parser.parse_args()
+    if not 1<=args.ticks<=2000 or (args.restart and args.ticks!=306):
+        parser.error("周期数应为 1 至 2000，重启回放使用预设周期")
     gains = [(300, 300), (600, 300), (300, 150), (300, 75), (300, 0), (600, 600)]
     if args.gains:
         if any(n < 0 or n > 65535 for n in args.gains):
@@ -133,7 +139,7 @@ def main():
         print("revision,kp,ki,condition,ticks,last_target_pwm,first_zero_pwm")
     for archive in args.archives:
         try:
-            replay(archive, gains, args.restart)
+            replay(archive, gains, args.restart, args.rate, args.ticks)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             parser.error(str(exc))
 

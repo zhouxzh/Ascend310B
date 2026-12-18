@@ -5,9 +5,11 @@
 
 ## 接入轮趣 R550 差速底盘
 
-复测前先看[底盘调试计划](docs/17-r550-debug-plan.md)和[单次动作调试与停车复盘](docs/14-r550-debug-workflow.md)。在本目录运行 `python3 -B diagnostics/r550_trace.py --demo` 可离线查看起步、零速和停稳摘要，不连接车辆。
+当前有人监护的纯激光雷达导航与建图入口是 [R550 原生导航与自动探索](docs/07-r550-native-navigation.md)；实测地图、规划器能力和边界见[纯激光雷达房间建图实测](docs/08-r550-pure-lidar-mapping.md)。硬件/串口、自研驱动、固定 Atlas 雷达工作空间、标定与安全门限集中在[R550 差速底盘与自研驱动](docs/06-r550-chassis-driver.md)。能否发布与已知缺口见[发布审查](docs/11-release-readiness.md)。
 
-由昇腾 310B 直接连接 STM32 和 M10P 时，按 [R550 的 ROS 2 接入步骤](docs/08-r550-ros2.md)准备轮趣 Atlas 源码。冷启动预检用 `python chassis/r550.py check`，已有建图会话时按[实车复核步骤](docs/13-r550-aipro-8t-motion-validation.md#下次接车如何复核)检查。视觉页面不会向底盘发送速度。
+原生导航的链路是 `native_room.py → Nav2/行为树 → 速度平滑 → 碰撞监控 → 自研驱动`；视觉页面和 Gradio 不在这条速度链上。不要与原厂驱动或其它进程同时占用底盘串口。默认只读检查，`--supervised` 才会使能电机，必须在封闭场地、有人监护并能立即切断驱动的条件下使用。
+
+自研驱动位于 `ros2/src/ascend_r550_driver/`，导航配置与固定版本 explore_lite 补丁位于 `ros2/src/ascend_r550_navigation/`。开发机可用 Docker 复现协议/PTY 测试：`wsl.exe -d Ubuntu -- bash samples/case6/scripts/test_r550_docker.sh`；板端构建按底盘文档执行 `build_room_driver.sh` 与 `build_room_explorer.sh`。旧的 trial/lite_room/tracking 分段入口不再作为当前导航方式。
 
 ## 下载并核对板端模型
 
@@ -42,12 +44,13 @@ case6/
 ├── chassis/                # 连接底盘及启动 ROS 2
 │   ├── r550.py             # 源码准备、冷启动预检、建图和导航
 │   └── r550_bench.py       # 单次悬空控制与自动记录，默认伪终端
+├── ros2/                   # 自研 ROS 2 底盘驱动工作空间
 ├── diagnostics/            # 观测和离线分析，不发运动指令
 │   ├── r550_trace.py       # 话题记录、单段动作和伪终端复盘
 │   ├── r550_pi_read.py     # 蓝牙回读、双通路记录和文件分析
 │   └── r550_pi_replay.py   # 原厂速度环函数离线回放
-├── tests/                  # 无需实车的单元测试
-├── docs/                   # 编号文档、调试计划和实测摘要
+├── tests/                  # 离线 pytest；hardware/ 为手动 ROS 驱动集成脚本
+├── docs/                   # 按功能分组的工程文档、问题台账和证据
 ├── config.py               # 配置常量
 ├── prepare_models.py       # ONNX 导出 & OM 转换
 ├── setup.sh                # 一键环境安装
@@ -57,19 +60,19 @@ case6/
 └── README.md
 ```
 
-新增运动控制和串口写入逻辑放入 `chassis/`，不得混入视觉页面或诊断采集器。单元测试集中在 `tests/`。开发机临时文件放仓库根目录 `tmp/` 下的任务子目录。板端原始记录留在对应工作空间的 `reports/`，不放入源码目录。
+新增运动控制和串口写入逻辑放入 `chassis/`，不得混入视觉页面或诊断采集器。离线测试集中在 `tests/`，硬件集成脚本放 `tests/hardware/`。开发机临时文件放仓库根目录 `tmp/` 下的任务子目录。板端原始记录留在对应工作空间的 `reports/`，不放入源码目录。
 
 在本目录执行离线检查，预检模块需要 PyYAML。
 
 ```bash
-python3 -B -m unittest discover -s tests
+python3 -B -m pytest -q tests
 python3 -B diagnostics/r550_trace.py --demo
 # Linux 或 WSL，默认仅写伪终端
 python3 -B -m chassis.r550_bench right
 python3 -B -m chassis.r550_bench forward --simulate-loss
 ```
 
-从案例目录用 `-m` 启动独立控制程序。本地模拟报告写入仓库 `tmp/case6-bench/`。板端运行条件、记录格式和四个方向的实测见[悬空控制与自动记录](docs/18-r550-bench-validation.md)。
+测试结构、C++ 选点测试和手工硬件脚本见 [tests/README.md](tests/README.md)。从案例目录用 `-m` 启动独立控制程序。本地模拟报告写入仓库 `tmp/case6-bench/`。
 
 ## 快速开始
 

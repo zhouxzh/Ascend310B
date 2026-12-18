@@ -20,6 +20,9 @@ PACKAGES = (
     "wheeltec_lidar_ros2/lslidar_ros2/lslidar_msgs",
 )
 CONFIG = Path("config/wheeltec_param.yaml")
+STOCK_DRIVER = "c96da6f956f3568f0ba2fe3de2c151c41127fe5a0b3f386f1213c5b3609ee55d"
+FIXED_DRIVER = "09fe5cdd31fd90fe33cb5c854d247a3c420e20fb4082182a459bcea82d5fcef6"
+OVERLAY = Path(__file__).resolve().parents[1] / "ros2_ws/install/turn_on_wheeltec_robot"
 DEVICES = (Path("/dev/wheeltec_controller"), Path("/dev/wheeltec_lidar"))
 
 
@@ -34,6 +37,23 @@ def check_config(path):
                           ("imu_mode", "stm32")):
         require(cfg.get(key) == expected, f"{path} 需要 {key}={expected}")
     require(cfg["x10"]["lidar_port"] == DEVICES[1].as_posix(), "M10P 串口不匹配")
+
+
+def apply_shutdown_fix(package):
+    """Patch only the reviewed Atlas version, without modifying the vendor ZIP."""
+    package = package.resolve()
+    source = package / "src/wheeltec_robot.cpp"
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    if digest == FIXED_DRIVER:
+        return
+    require(digest == STOCK_DRIVER, "底盘驱动源码版本不符，未应用退出补丁")
+    patch = Path(__file__).resolve().parent / "patches/wheeltec-shutdown.patch"
+    # Work on the extracted package even when it is nested inside the project repo.
+    subprocess.run(["git", "apply", "--no-index", "-"], cwd=package, check=True,
+                   env=dict(os.environ, GIT_CEILING_DIRECTORIES=str(package.parent)),
+                   input=patch.read_text(encoding="utf-8").encode("utf-8"))
+    require(hashlib.sha256(source.read_bytes()).hexdigest() == FIXED_DRIVER,
+            "修正后的底盘驱动校验失败")
 
 
 def prepare(archive, workspace):
@@ -57,6 +77,7 @@ def prepare(archive, workspace):
                 with source.open(item) as src, target.open("xb") as dst:
                     shutil.copyfileobj(src, dst)
     config = workspace / "src/turn_on_wheeltec_robot" / CONFIG
+    apply_shutdown_fix(workspace / "src/turn_on_wheeltec_robot")
     cfg = yaml.safe_load(config.read_text(encoding="utf-8"))
     require(cfg["car_mode"] == "mini_mec", "源码车型与基线不同")
     cfg["car_mode"] = "mini_diff"
@@ -87,6 +108,9 @@ def preflight():
                 f"串口不存在或不可读写 {device}")
     require(DEVICES[0].stat().st_rdev != DEVICES[1].stat().st_rdev, "两个串口重复")
     share = Path(ros("pkg", "prefix", "--share", "turn_on_wheeltec_robot"))
+    if OVERLAY.is_dir():
+        require(share.resolve() == (OVERLAY / "share/turn_on_wheeltec_robot").resolve(),
+                "尚未加载案例底盘驱动，请在案例目录执行 source ros2_ws/install/setup.bash")
     check_config(share / CONFIG)
     for package in ("lslidar_driver", "wheeltec_robot_urdf", "robot_localization",
                     "wheeltec_slam_toolbox", "slam_toolbox"):

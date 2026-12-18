@@ -1,0 +1,98 @@
+diff --git a/explore/src/costmap_client.cpp b/explore/src/costmap_client.cpp
+index ae2da83..1709811 100644
+--- a/explore/src/costmap_client.cpp
++++ b/explore/src/costmap_client.cpp
+@@ -227 +227,2 @@ geometry_msgs::msg::Pose Costmap2DClient::getRobotPose() const
+-  robot_pose.header.stamp = node_.now();
++  robot_pose.header.stamp = rclcpp::Time(0, 0, node_.get_clock()->get_clock_type());
++  robot_pose.pose.orientation.w = 1.0; empty_pose.orientation.w = 0.0;  // w=0 is the empty-pose sentinel
+@@ -234 +235,6 @@ geometry_msgs::msg::Pose Costmap2DClient::getRobotPose() const
+-                                tf2::durationFromSec(transform_tolerance_));
++                                tf2::durationFromSec(0.0));
++    const double age = (clk.now() - rclcpp::Time(robot_pose.header.stamp, clk.get_clock_type())).seconds();
++    if (!std::isfinite(age) || age < -0.30 || age > transform_tolerance_) {
++      RCLCPP_WARN_THROTTLE(node_.get_logger(), clk, 1000, "Skipping stale frontier pose %.3f", age);
++      return empty_pose;
++    }
+diff --git a/explore/src/explore.cpp b/explore/src/explore.cpp
+index d72fb18..e347a33 100644
+--- a/explore/src/explore.cpp
++++ b/explore/src/explore.cpp
+@@ -41,0 +42 @@
++#include "room_observation.hpp"
+@@ -232,0 +234,18 @@ void Explore::makePlan()
++  if (pose.orientation.w == 0.0 && pose.orientation.z == 0.0) return;
++  if (goal_active_) {
++    // Do not preempt an active Nav2 recovery, but do not let a stuck action
++    // block frontier selection forever either.
++    if (resuming_) {
++      resuming_ = false;
++    } else if (
++        (this->now() - last_progress_ > tf2::durationFromSec(progress_timeout_))) {
++      RCLCPP_WARN(logger_, "Goal made no progress before timeout; canceling and blacklisting.");
++      frontier_blacklist_.push_back(prev_goal_);
++      goal_active_ = false;
++      if (navigation_goal_handle_) {
++        move_base_client_->async_cancel_goal(navigation_goal_handle_);
++        navigation_goal_handle_.reset();
++      }
++    }
++    return;
++  }
+@@ -241,5 +260,2 @@ void Explore::makePlan()
+-    RCLCPP_WARN(logger_, "No frontiers found, stopping.");
+-    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
+-    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
+-    status_pub_->publish(status_msg);
+-    stop(true);
++    RCLCPP_WARN(logger_, "No frontiers found; pausing without a coverage claim.");
++    stop(false);
+@@ -254,6 +270,5 @@ void Explore::makePlan()
+-  // find non blacklisted frontier
+-  auto frontier =
+-      std::find_if_not(frontiers.begin(), frontiers.end(),
+-                       [this](const frontier_exploration::Frontier& f) {
+-                         return goalOnBlacklist(f.centroid);
+-                       });
++  geometry_msgs::msg::Point observation;
++  auto frontier = room_observation::select(*costmap_client_.getCostmap(), pose,
++      frontiers, observation, [this](const geometry_msgs::msg::Point &p) {
++        return goalOnBlacklist(p);
++      });
+@@ -261,5 +276,2 @@ void Explore::makePlan()
+-    RCLCPP_WARN(logger_, "All frontiers traversed/tried out, stopping.");
+-    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
+-    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
+-    status_pub_->publish(status_msg);
+-    stop(true);
++    RCLCPP_WARN(logger_, "No untried frontier has a known free observation pose.");
++    stop(false);  // Paused, not a claim of full coverage.
+@@ -279,11 +290,0 @@ void Explore::makePlan()
+-  // black list if we've made no progress for a long time
+-  if (goal_active_ &&
+-      (this->now() - last_progress_ >
+-       tf2::durationFromSec(progress_timeout_)) &&
+-      !resuming_) {
+-    frontier_blacklist_.push_back(target_position);
+-    RCLCPP_DEBUG(logger_, "Adding current goal to black list");
+-    makePlan();
+-    return;
+-  }
+-
+@@ -295,5 +295,0 @@ void Explore::makePlan()
+-  // we don't need to do anything if we still pursuing the same goal
+-  if (same_goal && goal_active_) {
+-    return;
+-  }
+-
+@@ -304,2 +300,6 @@ void Explore::makePlan()
+-  goal.pose.pose.position = target_position;
+-  goal.pose.pose.orientation.w = 1.;
++  goal.pose.pose.position = observation;
++  // Face the observation when issuing the goal. The RPP controller may still
++  // use a reverse arc where the geometry requires one.
++  const double yaw = std::atan2(observation.y - pose.position.y, observation.x - pose.position.x);
++  goal.pose.pose.orientation.z = std::sin(yaw / 2);
++  goal.pose.pose.orientation.w = std::cos(yaw / 2);
+@@ -318,0 +319 @@ void Explore::makePlan()
++          navigation_goal_handle_ = goal_handle;

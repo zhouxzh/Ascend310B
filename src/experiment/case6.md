@@ -122,7 +122,7 @@ bash setup.sh --soc-version Ascend310B1
 
 ### NPU 分类记录
 
-使用[同一版程序](https://github.com/zhouxzh/Ascend310B/tree/b6d6bb8da28e280917afccea116650dc19574546/samples/case6)和各自的原生 OM 再做一次检查，8T 与 20T 都将测试图送入 NPU 完成分类。复测使用 `ascend` 环境和 Python 3.9.25。早期环境矩阵中 8T 与 CANN 8 的组合曾标为待复测，阅读时要区分这两次记录。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-validation-and-limitations.md)
+使用[同一版程序](https://github.com/zhouxzh/Ascend310B/tree/b6d6bb8da28e280917afccea116650dc19574546/samples/case6)和各自的原生 OM 再做一次检查，8T 与 20T 都将测试图送入 NPU 完成分类。复测使用 `ascend` 环境和 Python 3.9.25。早期环境矩阵中 8T 与 CANN 8 的组合曾标为待复测，阅读时要区分这两次记录。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/09-validation-and-limitations.md)
 
 ## 手动转换和训练扩展 {#src-experiment-case6-h15}
 
@@ -155,7 +155,71 @@ python prepare_models.py --force --soc-version Ascend310B1
 
 道路图片能显示车道线，却不能单独告诉机器人车轮走了多远。R550 的 ROS 2 程序用轮式里程计估计位移，用 IMU 观察转动，再结合激光雷达扫描与地图估计位置。Gradio 页面独立运行，分类标签和车道线都不会发送给电机。
 
-阅读[底盘与导航记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/08-r550-ros2.md)，分别找出里程计与激光雷达提供的数据。原车直行目标为 8 cm，里程计记录约 11.4 cm。这个差异提醒我们，目标值和传感器估计值都不能替代独立测得的实际位移。本次双板分类测试没有驱动底盘。
+阅读[底盘与导航记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/06-r550-chassis-driver.md)，分别找出里程计与激光雷达提供的数据。原车直行目标为 8 cm，里程计记录约 11.4 cm。这个差异提醒我们，目标值和传感器估计值都不能替代独立测得的实际位移。本次双板分类测试没有驱动底盘。
+
+## 扩展：纯激光雷达自动建图与低矮障碍盲区 {#case6-lidar-mapping}
+
+2026-12-18，我们用 Orange Pi AI Pro 8T（Ascend310B4 / 8T，ROS 2 Humble）在房间里运行了一轮自主探索。底盘由轮式里程计、IMU 和 M10P 二维激光雷达定位；深度相机没有启动，也没有参与建图。这里的“纯激光雷达”是指**外部障碍感知只有激光雷达**，不是说建图不需要里程计和 IMU。
+
+![本次保存的纯激光雷达房间地图](img6/pure-lidar-map.png){#fig:case6-pure-lidar-map width=540px .center}
+
+*图4　2026-12-18 人工暂停时的房间占栅地图。白色为空闲，黑色为占用，灰色为未知。本图已知格只占 39.12%，不是全屋覆盖地图。*
+
+这次保存的地图是 284 × 219 格、分辨率约 0.04 m，共有 24328 个已知格（39.12%）、37868 个未知格。会话 `20261218-214657-native` 连续到达 5 个导航目标，没有目标失败、驱动撤使能或 TF 外推异常；操作者随后用 `native_room.py --stop` 人工暂停并保存地图。地图统计、保存口径和限制见[纯激光雷达建图实测](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/08-r550-pure-lidar-mapping.md)。
+
+### 自动建图链路里的模块 {#case6-lidar-map-stack}
+
+| 模块 | 本次承担的功能 |
+| --- | --- |
+| SLAM Toolbox | 在线异步建图，Ceres 求解；把 `/scan`、`map → odom_combined`、`odom_combined → base_footprint` 串成地图坐标链 |
+| EKF（robot_localization） | 25 Hz、二维模式，只融合 `/odom` 的线速度和 `/nav_imu` 的偏航角速度 |
+| 全局规划器 | `planner_server` 加载 `SmacPlannerHybrid`，输出满足最小转弯半径的全局路径 |
+| 控制器 | `RegulatedPurePursuitController` 沿路径给出线速度和角速度，并按弯道、障碍距离与碰撞预测降速 |
+| 速度平滑器 | 限制前进、倒车和偏航速度及加减速度，速度命令超时 0.2 s |
+| 碰撞监控器 | 当前只保留方向性的 `FootprintApproach`：用局部代价地图足迹沿运动方向预测 3 s 碰撞 |
+| 行为树 | 1 Hz 重规划、10 s 进度检查；恢复时等待 5 s、倒车 0.30 m、清除局部和全局代价地图 |
+| 探索器 | 固定提交的 `explore_lite` 加选点补丁；把边界上的已知空闲点作为观测目标，没有可用观测点时报告暂停 |
+| 底盘驱动 | 串口独占、唯一上游、速度/电压/陀螺/雷达新鲜度检查；撤销使能、命令超时或链路故障时写零速 |
+
+### SmacPlannerHybrid 规划器的能力 {#case6-lidar-map-planner}
+
+Nav2 的 `nav2_smac_planner` 包提供三个插件：`SmacPlannerHybrid`（Hybrid-A\*）、`SmacPlanner2D`（网格 A\*）和 `SmacPlannerLattice`（状态格）。本案例只使用 `SmacPlannerHybrid`。[官方说明](https://github.com/ros-navigation/navigation2/blob/humble/nav2_smac_planner/README.md)列出的能力及其在本案例的启用情况如下。
+
+| 规划器能力 | 本案例的取值或状态 |
+| --- | --- |
+| **带朝向的搜索** | 在 `(x, y, θ)` 状态空间做 Hybrid-A\*，输出带位姿的路径；`angle_quantization_bins` 设为 72 |
+| **运动模型选择** | `DUBIN` 只允许前进圆弧，`REEDS_SHEPP` 允许前进和倒车弧线/直线。最终使用 `REEDS_SHEPP`；`DUBIN` 在起点处没有可行路径，已回退 |
+| **运动学可行性** | `minimum_turning_radius: 0.40 m`；`reverse_penalty: 10.0` 提高倒车代价，让规划器优先前进转向，但狭窄处仍允许倒车 |
+| **足迹碰撞检查** | 使用非圆形机器人足迹、代价地图、`allow_unknown: false`；`tolerance: 0.40 m` 允许在目标附近取最近可行路径 |
+| **代价感知搜索** | 支持成本、非直线、换向、倒车、回看等惩罚项，让路径绕开高代价区域；本案例只显式调大了倒车惩罚 |
+| **搜索加速** | 支持解析扩展、运动模型查找表、多分辨率搜索/地图降采样、障碍启发式缓存。本案例启用解析扩展（最大 2.0 m）和 3.0 m 查找表，最大规划时间 2.0 s，未启用降采样 |
+| **路径平滑** | 自带平滑器可用；本案例设 `smooth_path: false`，由 RPP 控制器跟随搜索得到的路径 |
+| **输出与恢复** | 只负责全局路径；重规划频率、目标容差、恢复等待/倒车、清代价地图由 Nav2 的 `planner_server`、行为树和参数共同控制 |
+
+### 今天调试后落地的程序修改 {#case6-lidar-map-debug}
+
+| 本次修改 | 解决的问题 |
+| --- | --- |
+| 修正过期/失败位姿的哨兵 | Humble 的默认四元数 `w=1` 会让旧判断失效，机器人在 TF 失败时会被当成位于地图原点。现在 `empty_pose.w=0`，日志出现 `Skipping stale frontier pose` 时跳过选点 |
+| 修正换向保护 | 发出非零命令后立即作废“静止”计数，必须重新收到零速反馈才能倒车，避免首帧反馈前直接正转 → 反转 |
+| 修正串口部分写 | 失败时保存未完成帧的偏移，先补完当前帧再发零速，避免从帧头重发造成下位机失步 |
+| 检查驱动退出码 | `native_room.py` 不再忽略“零速未确认”的失败返回；子进程超时后有终止和强制结束兜底 |
+| 限定传感器与启动条件 | 扫描年龄统一按消息头时间戳计算；空 axis（悬空）模式陀螺阈值改为 1.65 rad/s；IMU 启动检查等待连续 60 帧稳定数据 |
+| 撤掉全向 `BodyStop`，保留方向性 `FootprintApproach` | 全向停车会被侧前方回波触发，同时又会挡住恢复动作 `BackUp`，导致“停下就再也起不来”。代价地图碰撞检查、RPP 碰撞预测和驱动保护仍保留 |
+| 放宽 TF 容忍并降低 SLAM 负载 | TF 容忍度提高到 2 s、`failure_tolerance` 提高到 2.5 s、控制器降到 10 Hz；SLAM 最小时间间隔 0.5 s、最小位移 0.06 m、地图更新 4 s |
+| 修正探索目标朝向 | 新目标朝向观测点；但为了通过窄角，RPP 仍允许倒车（`allow_reversing: true`），原地旋转仍关闭（`use_rotate_to_heading: false`）。当前实测有倒车弧线，不是“只前进”的规划器 |
+
+### 纯激光雷达方案看不到什么 {#case6-lidar-map-limits}
+
+- **低矮障碍物**：单层雷达扫描平面约高 0.15 m。鞋、拖鞋、袜子、线缆、门槛、玩具和宠物低于扫描平面且没有轮廓穿过该平面时，不会产生激光回波；地图不会标记它们，碰撞监控器也看不到。这是本方案最重要的安全边界。
+- **透明、反光和细薄物体**：玻璃门、镜子、黑色低反射表面、细椅脚和网状物可能漏检或产生多径回波。
+- **高度与语义缺失**：地图只有占用/空闲/未知三态二维栅格；没有桌面高度、悬空物、台阶、坑洞等三维信息，也不能识别人或动物。
+- **动态障碍**：不能预测行人或宠物轨迹；当前只保留方向性足迹预测，操作者必须能立即切断驱动。
+- **覆盖不等于完成**：未知格（灰色）不能当成空闲；39.12% 的已知格只是人工暂停时的部分地图，探索器没有报告 `exploration_complete`。
+- **定位依赖里程计和 IMU**：轮子打滑、碰撞、陀螺异常和 SLAM 求解延迟都会影响地图；本次调试中的多次目标失败就来自 TF 延迟。
+- **深度相机需要配套工作**：启动深度相机不会自动获得低矮障碍保护；还要标定内参和与雷达的外参、做时间同步与盲区融合。相机本身也受视野、光照和透明/黑色表面影响。
+
+在无人看管、有人或宠物走动、地面有低矮杂物、楼梯或跌落风险的场景中，不能只靠这套纯激光雷达方案保证安全。
 
 ## 对比练习 {#src-experiment-case6-h34}
 

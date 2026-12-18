@@ -1,0 +1,10 @@
+# Measured half width. Rear estimate = model rear + length discrepancy.
+# Retain nav.yaml padding. Turns are checked separately about the axle.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      footprint: "[[-0.070,-0.120],[-0.070,0.120],[0.287,0.120],[0.287,-0.120]]"
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      footprint: "[[-0.070,-0.120],[-0.070,0.120],[0.287,0.120],[0.287,-0.120]]"

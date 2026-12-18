@@ -48,7 +48,7 @@ ros2 run tf2_ros tf2_echo map base_footprint
 
 ## R550 的实测判读
 
-在仓库中优先查 `samples/case6/docs/` 下的 16、18、19、20 号工程记录。以下只适用于对应现场条件。
+在仓库中优先查 `samples/case6/docs/06-r550-chassis-driver.md`、`samples/case6/docs/07-r550-native-navigation.md`、`samples/case6/docs/08-r550-pure-lidar-mapping.md` 和 `samples/case6/docs/10-troubleshooting.md`。以下只适用于对应现场条件。
 
 - 已有隔离驱动、建图和代价地图时，按需用 `python -B -m diagnostics.r550_static 60` 采集。它不会启动驱动。检查 `issues` 之外的 `gyro_mean`、`yaw_change_deg`、原始速度和地图变化。150 ms 是本项目关键反馈间隔的复核线，不套用到低频电压或地图。静止均值约 2.266 rad/s 的历史异常即使数据连续也需拦截。
 - 悬空记录中时间以主机写入首帧零速为基准。分开报告首次轮速反馈、最后超阈值时间和持续静止。空值表示窗口内未观测到。历史右轮约 +0.676 s 才明显响应。BLE 和里程计共用编码器，需独立录像或下位机数据区分采样、传输、积分残留和机械因素。没有 STM32 收包时间时不要把主机时间当成接收确认。

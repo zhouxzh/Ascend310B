@@ -107,6 +107,7 @@ def analyze_bench(data):
         require(all(a[0] < b[0] for a, b in zip(series, series[1:])), "unordered samples")
     speeds = [tuple(r[1:]) if version == 2 else (0, r[1]) for r in writes]
     directions = {(0, 400): "left", (0, -400): "right", (32, 0): "forward", (-32, 0): "back"}
+    directions[(0, 500)] = "left-extended"
     require((0, 0) in speeds and speeds[0] in directions, "missing motion or stop")
     k = speeds.index((0, 0))
     require(all(v == speeds[0] for v in speeds[:k]) and
@@ -152,7 +153,7 @@ def analyze_bench(data):
                 estimated_abs_wheel_peaks_m_s=peaks, wheels_relative_to_zero=wheel_events)
 
 
-def read(node, observe=None, seconds=12, on_ready=None):
+def read(node, observe=None, seconds=12, on_ready=None, *, preflight_seconds=8):
     import dbus
     import dbus.mainloop.glib
     from gi.repository import GLib
@@ -237,7 +238,7 @@ def read(node, observe=None, seconds=12, on_ready=None):
                                 path=chars[0])
         channel.StartNotify()
         try:
-            gather(8)
+            gather(preflight_seconds)
             if observe:
                 idle()
                 verify(frames.items, imu, odom, volts, time.monotonic())

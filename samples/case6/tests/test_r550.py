@@ -30,6 +30,14 @@ class R550Tests(unittest.TestCase):
             r550.prepare(self.config, output)
         self.assertFalse(output.exists())
 
+    def test_reject_unknown_driver(self):
+        source = self.root / "src/wheeltec_robot.cpp"
+        source.parent.mkdir()
+        source.write_bytes(b"local changes")
+        with self.assertRaisesRegex(ValueError, "源码版本"):
+            r550.apply_shutdown_fix(self.root)
+        self.assertEqual(source.read_bytes(), b"local changes")
+
     def test_map_required_only_for_navigation(self):
         self.assertEqual(r550.launch_args("mapping", None)[0], "wheeltec_slam_toolbox")
         path = self.root / "room.yaml"
@@ -45,6 +53,9 @@ class R550Tests(unittest.TestCase):
     @patch("chassis.r550.os.access", return_value=True)
     @patch("chassis.r550.ros")
     def test_preflight(self, ros, access):
+        overlay = patch.object(r550, "OVERLAY", self.root / "missing")
+        overlay.start()
+        self.addCleanup(overlay.stop)
         first, second = Mock(), Mock()
         first.stat.return_value.st_rdev = second.stat.return_value.st_rdev = 1
         with patch.object(r550, "DEVICES", (first, second)):
@@ -58,6 +69,9 @@ class R550Tests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, topic):
                     r550.preflight()
             ros.side_effect = lambda *args: "" if args[0] == "topic" else str(self.root)
+            with patch.object(r550, "OVERLAY", self.root):
+                with self.assertRaisesRegex(ValueError, "尚未加载"):
+                    r550.preflight()
             r550.preflight()
 
 

@@ -1,0 +1,11 @@
+ascend_r550_driver:
+  ros__parameters:
+    port: /dev/wheeltec_controller
+    pty_control: false
+    trace_samples: false
+    odom_frame: odom
+    base_frame: base_footprint
+    imu_frame: gyro_link
+    linear_scale: 1.0
+    left_scale: 1.0
+    right_scale: 1.0

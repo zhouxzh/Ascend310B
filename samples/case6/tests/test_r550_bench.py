@@ -25,7 +25,7 @@ class Records(unittest.TestCase):
 
     def test_four_directions(self):
         for name, v, w in (("right", 0, -400), ("left", 0, 400),
-                           ("forward", 32, 0), ("back", -32, 0)):
+                           ("forward", 32, 0), ("back", -32, 0), ("left-extended", 0, 500)):
             with self.subTest(direction=name):
                 writes = [[.1, v, w]] + [[.3+i*.04, 0, 0] for i in range(35)]
                 trial = dict(writes=writes, stop=.299, dry=False, direction=name, errors=[])
@@ -43,6 +43,48 @@ class Records(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux pseudo-terminal required")
 class WriterTests(unittest.TestCase):
+    def test_paired_stage(self):
+        for v, stop in ((0., "wheel_onset"), (-.04, "missing_paired_feedback")):
+            odom = []
+            def check():
+                odom.append((time.monotonic(), (v, .5)))
+            result = bench.run("left-extended", time.sleep, check, odom, stage=1)
+            self.assertEqual(result["reason"], stop)
+            self.assertEqual(sum(not any(r[1:]) for r in result["writes"]), 35)
+        with self.assertRaisesRegex(RuntimeError, "invalid bench stage"):
+            bench.run("left-extended", time.sleep, check, odom, stage=61)
+
+    def test_minute_is_pty_only(self):
+        with patch.object(bench, "serial_fd") as op:
+            with self.assertRaisesRegex(RuntimeError, "requires a PTY"):
+                bench.run("left-extended", time.sleep, lambda: None, [], reader=123, minute_pty=True)
+            op.assert_not_called()
+
+    def test_extended_onset(self):
+        odom = []
+        def check():
+            if not odom:
+                odom.append((time.monotonic(), (0, .15)))
+        trial = bench.run("left-extended", time.sleep, check, odom)
+        self.assertEqual(trial["reason"], "wheel_onset")
+        self.assertGreaterEqual(trial["requested"] - trial["first_response"], .50)
+        self.assertTrue(all(row[1:] == [0, 500] for row in trial["writes"][:-35]))
+        self.assertTrue(all(row[1:] == [0, 0] for row in trial["writes"][-35:]))
+
+    def test_late_response_review(self):
+        wheel = dict(first_s=-.1, first_seen_after_zero=False, first_ble_s=.1)
+        wheels = dict(left=wheel, right=wheel.copy())
+        data = dict(trial=dict(writes=[[0, 0, 400], [1, 0, 0]]),
+                    summary=dict(bench=dict(motion_writes=1, wheels_relative_to_zero=wheels)),
+                    odom=[[1, 0, .3], [13, 0, 0]])
+        bench.review_motion(data)
+        self.assertNotIn("review_required", data)
+        wheels["right"].update(first_s=10.868, first_seen_after_zero=True, first_ble_s=None)
+        data["odom"][1:] = [[11.868, -.003, -.04], [12.97, 0, 0]]
+        bench.review_motion(data)
+        for issue in ("short post-stop", "right missing or late", "right missing BLE", "quiet interval"):
+            self.assertIn(issue, data["review_required"])
+
     def test_pty(self):
         cases = [("left", False), ("right", False), ("forward", False), ("back", False),
                  ("right", True)]
@@ -73,6 +115,15 @@ class WriterTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "ownership"):
                 bench.serial_fd(123)
             op.assert_not_called()
+
+    def test_protocol_limit(self):
+        for mm_s, expected in ((45, None), (46, "rate_limit"), (-45, None), (-46, "rate_limit")):
+            v = bench.struct.unpack("f", bench.struct.pack("f", mm_s / 1000))[0]
+            t = time.monotonic()
+            result = bench.fault([(t, (0, 0, 0))], [(t, (v, 0))], [(t, 11.6)],
+                                 [(t, b"{A")], {"imu": 0, "odom": 0}, [],
+                                 "forward" if mm_s > 0 else "back")
+            self.assertEqual(result, expected)
 
     def test_feedback_loss(self):
         t = time.monotonic()

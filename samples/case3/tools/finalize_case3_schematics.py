@@ -11,18 +11,18 @@ ROOT = Path(__file__).resolve().parents[3]
 IMAGE_ROOT = ROOT / "src" / "experiment" / "img3"
 
 HORIZONTAL = {
-    "case3-three-workflows.png",
-    "case3-hardware-connections.png",
-    "case3-runtime-boundary.png",
-    "case3-ddsp-synthesis-flow.png",
-    "case3-piano-ddsp-architecture.png",
-    "case3-ddsp-vst-architecture.png",
+    "three-workflows.png",
+    "hardware-connections.png",
+    "runtime-boundary.png",
+    "ddsp-synthesis-flow.png",
+    "piano-ddsp-architecture.png",
+    "ddsp-vst-architecture.png",
 }
 PORTRAIT = {
-    "case3-midi-ddsp-architecture.png",
-    "case3-model-deployment-pipeline.png",
-    "case3-backend-architecture.png",
-    "case3-ddsp-vst-sequence.png",
+    "midi-ddsp-architecture.png",
+    "model-deployment-pipeline.png",
+    "backend-architecture.png",
+    "ddsp-vst-sequence.png",
 }
 
 
@@ -93,7 +93,7 @@ def relabel_hardware_file(path: Path) -> None:
 def normalize(path: Path, target: tuple[int, int]) -> None:
     with Image.open(path) as source:
         image = source.convert("RGB")
-    if path.name == "case3-ddsp-synthesis-flow.png":
+    if path.name == "ddsp-synthesis-flow.png":
         connect_harmonic_distribution(image)
     if image.size != target:
         image.thumbnail(target, Image.Resampling.LANCZOS)

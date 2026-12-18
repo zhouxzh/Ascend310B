@@ -51,7 +51,7 @@ def main():
             else:
                 ax.bar_label(bars, fmt="%.2f", padding=2, fontsize=10)
     fig.tight_layout()
-    fig.savefig(Path(__file__).with_name("case5-torchsig-latency.png"), dpi=220)
+    fig.savefig(Path(__file__).with_name("torchsig-latency.png"), dpi=220)
 
 
 if __name__ == "__main__":

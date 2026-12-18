@@ -106,7 +106,7 @@ export HF_ENDPOINT=https://huggingface.co
 
 ## CH1 只接低压 CAL 输出
 
-<figure><img src="../experiment/img5/case5-hardware-connections-textbook.png" alt="教材图 1：Hantek 与 RTL-SDR 的硬件连接及安全边界" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/hardware-connections-textbook.png" alt="教材图 1：Hantek 与 RTL-SDR 的硬件连接及安全边界" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-hardware 。
@@ -141,7 +141,7 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 ## 连续的 10,000 点组成一个分析窗口
 
-<figure><img src="../experiment/img5/case5-hantek-acquisition-textbook.png" alt="Hantek桥接帧到固定分析窗口" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/hantek-acquisition-textbook.png" alt="Hantek桥接帧到固定分析窗口" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-window-assembly 。
@@ -158,7 +158,7 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 ## 固定 DFT OM 生成两通道功率谱
 
-<figure><img src="../experiment/img5/case5-hantek-om-textbook.png" alt="Hantek固定DFT从ONNX到OM" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/hantek-om-textbook.png" alt="Hantek固定DFT从ONNX到OM" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-dft-onnx 。
@@ -238,7 +238,7 @@ CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
 
 ## 用帧序号把频谱结果与原始会话对应起来
 
-<figure><img src="../experiment/img5/case5-session-trace-flow.png" alt="Hantek 分析记录经帧索引定位原始块" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/session-trace-flow.png" alt="Hantek 分析记录经帧索引定位原始块" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-session-trace 。
@@ -292,7 +292,7 @@ Hantek 每通道收到实值波形，RTL-SDR 每个样本是一对 I/Q。完整�
 <!-- _class: visual -->
 ## 时频像素必须绑定物理坐标
 
-<figure><img src="../experiment/img5/case5-iq-to-spectrogram-mapping-textbook.png" alt="RTL-SDR IQ到1024乘1024时频图的映射" style="width:100%;max-height:455px"></figure>
+<figure><img src="../experiment/img5/iq-to-spectrogram-mapping-textbook.png" alt="RTL-SDR IQ到1024乘1024时频图的映射" style="width:100%;max-height:455px"></figure>
 
 在 2.048 MS/s 下，1024 点一行覆盖 0.5 ms，完整 1024 行覆盖 0.512 s；每个频率 bin 为 2 kHz。
 
@@ -331,7 +331,7 @@ Hantek 每通道收到实值波形，RTL-SDR 每个样本是一对 I/Q。完整�
 
 ## YOLO11s 输出候选区域，不直接输出调制类别
 
-<figure><img src="../experiment/img5/case5-yolo11s-architecture-textbook.png" alt="YOLO11s时频目标检测网络结构" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/yolo11s-architecture-textbook.png" alt="YOLO11s时频目标检测网络结构" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-yolo-architecture 。
@@ -348,7 +348,7 @@ FPN/PAN 融合深浅层语义与定位信息。
 
 ## 从候选框找回信号出现的时间和频带
 
-<figure><img src="../experiment/img5/case5-yolo-detection-decode-flow-textbook.png" alt="YOLO11输出张量到时频检测事件的解码流程" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/yolo-detection-decode-flow-textbook.png" alt="YOLO11输出张量到时频检测事件的解码流程" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-yolo-decode 。
@@ -364,7 +364,7 @@ CPU 将输出转成候选行并解码框坐标。
 
 ## 一个窗口的推理能在 512 ms 内完成吗？
 
-<figure><img src="../experiment/img5/case5-torchsig-latency.png" alt="TorchSig YOLO11s 双板 CPU 与 NPU 单窗口耗时中位数及 NPU P95" style="width:100%;max-height:420px"></figure>
+<figure><img src="../experiment/img5/torchsig-latency.png" alt="TorchSig YOLO11s 双板 CPU 与 NPU 单窗口耗时中位数及 NPU P95" style="width:100%;max-height:420px"></figure>
 
 两块板的 NPU 推理 P95 均低于窗口时长。采集时还要检查排队和丢批。
 
@@ -380,7 +380,7 @@ CPU 将输出转成候选行并解码框坐标。
 
 ## RTL-SDR：CPU 生成时频图，NPU 检测
 
-<figure><img src="../experiment/img5/case5-rtl-service-flow-textbook.png" alt="RTL-SDR从CU8到OM检测与会话记录" style="width:100%;max-height:510px"></figure>
+<figure><img src="../experiment/img5/rtl-service-flow-textbook.png" alt="RTL-SDR从CU8到OM检测与会话记录" style="width:100%;max-height:510px"></figure>
 
 <!--
 教材配图与说明见 ../experiment/case5.html#src-experiment-case5-rtl-service 。

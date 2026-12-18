@@ -82,9 +82,9 @@ fail：case1、case2、case3、case5、case7、case8
 - case1：`case1_flow.dot`、`case1_flow_simple.dot` 没有 `size`。
 - case2：`流程图.dot`、`主线图.dot` 没有 `size`。
 - case5：
-  - `case5-hantek-acquisition-flow.dot`：`7.4,9.0!`、180 dpi，约 1332×1620。
-  - `case5-hantek-om-flow.dot`：`7.4,9.3!`、180 dpi，约 1332×1674。
-  - `case5-hardware-connections.dot`：`12.8,8!`、150 dpi，约 1920×1200。
+  - `hantek-acquisition-flow.dot`：`7.4,9.0!`、180 dpi，约 1332×1620。
+  - `hantek-om-flow.dot`：`7.4,9.3!`、180 dpi，约 1332×1674。
+  - `hardware-connections.dot`：`12.8,8!`、150 dpi，约 1920×1200。
   - 其余 9 个 DOT 没有 `size`。
 - case7：`network-architecture.dot`、`program-flow.dot` 没有 `size`。
 - case8：7 个 DOT 全部没有 `size`。
@@ -95,8 +95,8 @@ fail：case1、case2、case3、case5、case7、case8
 
 - case1：`case1-board-8t-home.png` 与 `case1-board-20t-home.png` SHA-256 相同。
 - case4：5 张 `palmprint-ui-react-*` 图没有被 Markdown/HTML 引用；只有 evaluation 图在课件中使用。
-- case5：`case5-hantek-dashboard.png` 未被引用，正文使用的是 `case5-hantek-dashboard-1920x1080.png`。
-- case6：`case6-board-8t-ui.png` 与 `case6-board-20t-ui.png` SHA-256 相同。
+- case5：`hantek-dashboard.png` 未被引用，正文使用的是 `hantek-dashboard-1920x1080.png`。
+- case6：`board-8t-ui.png` 与 `board-20t-ui.png` SHA-256 相同。
 - case7：`case7-board-8t-ui.png` 与 `case7-board-20t-ui.png` SHA-256 相同。
 - case8：`yolov10_architecture/backbone/neck/overview` 四张 PNG 及其 DOT 未被任何正文引用。
 
@@ -118,22 +118,22 @@ fail：case1、case2、case3、case5、case7、case8
 
 高度超过硬上限：
 
-- `case3-backend-architecture.png`：`1536×2048`
-- `case3-ddsp-vst-sequence.png`：`1536×2048`，另为 `1.31 MB`
-- `case3-midi-ddsp-architecture.png`：`1536×2048`
-- `case3-model-deployment-pipeline.png`：`1536×2048`
+- `backend-architecture.png`：`1536×2048`
+- `ddsp-vst-sequence.png`：`1536×2048`，另为 `1.31 MB`
+- `midi-ddsp-architecture.png`：`1536×2048`
+- `model-deployment-pipeline.png`：`1536×2048`
 
-其余 18 张为 `2048×1280` 或类似尺寸的 warning。`case3-ddsp-vst-architecture.png` 约 `1.13 MB`。
+其余 18 张为 `2048×1280` 或类似尺寸的 warning。`ddsp-vst-architecture.png` 约 `1.13 MB`。
 
 ### case5
 
 高度超过硬上限：
 
-- `case5-computation-boundary.png`：`1030×2031`
-- `case5-hantek-acquisition-flow.png`：`868×1620`
-- `case5-hantek-om-flow.png`：`893×1675`
-- `case5-model-admission-flow.png`：`1024×1642`
-- `case5-yolo-detection-decode-flow.png`：`1403×1901`
+- `computation-boundary.png`：`1030×2031`
+- `hantek-acquisition-flow.png`：`868×1620`
+- `hantek-om-flow.png`：`893×1675`
+- `model-admission-flow.png`：`1024×1642`
+- `yolo-detection-decode-flow.png`：`1403×1901`
 
 另有 10 条 warning，主要是 `1920×1080` 仪表盘截图和横向图。
 

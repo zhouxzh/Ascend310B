@@ -55,7 +55,7 @@ footer: "案例 6：智能小车"
 
 ## 同一张道路图像有两类输出
 
-<figure><img src="../experiment/img6/case6-perception-architecture.png" alt="道路图像分别进入 OpenCV 车道线检测和 ResNet18 场景分类" style="width:100%;max-height:470px"></figure>
+<figure><img src="../experiment/img6/perception-architecture.png" alt="道路图像分别进入 OpenCV 车道线检测和 ResNet18 场景分类" style="width:100%;max-height:470px"></figure>
 
 <!--
 左侧从图像几何结构找标线，右侧从图像特征生成场景分数。现场用静态图像演示。教材见 ../experiment/case6.html#src-experiment-case6-h1 。
@@ -67,7 +67,7 @@ footer: "案例 6：智能小车"
 
 ## OpenCV 从画面底部的边缘拟合车道线
 
-<figure><img src="../experiment/img6/case6-lane-detection.png" alt="从灰度图、Canny 边缘、底部矩形区域到车道线叠加" style="width:100%;max-height:470px"></figure>
+<figure><img src="../experiment/img6/lane-detection.png" alt="从灰度图、Canny 边缘、底部矩形区域到车道线叠加" style="width:100%;max-height:470px"></figure>
 
 <!--
 ROI 是感兴趣区域，默认取画面底部 40% 的全宽矩形。概率 Hough 找线段，再按斜率分左右、加权拟合。播放时可让学生先指出阴影和弯道会在哪一步造成干扰。教材见 ../experiment/case6.html#src-experiment-case6-h11 。
@@ -79,7 +79,7 @@ ROI 是感兴趣区域，默认取画面底部 40% 的全宽矩形。概率 Houg
 
 ## ResNet18 为五类道路场景打分
 
-<figure><img src="../experiment/img6/case6-scene-classification.png" alt="ResNet18 图像预处理、CPU 或 NPU 推理及五类场景输出" style="width:100%;max-height:430px"></figure>
+<figure><img src="../experiment/img6/scene-classification.png" alt="ResNet18 图像预处理、CPU 或 NPU 推理及五类场景输出" style="width:100%;max-height:430px"></figure>
 
 课堂基线的五类分类头随机初始化，分数用于检查输出。
 
@@ -148,9 +148,9 @@ python scripts/download_models.py --check && python app.py
 
 ## 用两条清晰标线检查车道线输出
 
-<figure><img src="../.vuepress/public/experiment/img6/case6-lane-demo-input.png" alt="课堂合成测试图，深色背景上有两条白色斜线" style="width:100%;max-height:390px"></figure>
+<figure><img src="../experiment/img6/lane-demo-input.png" alt="课堂合成测试图，深色背景上有两条白色斜线" style="width:100%;max-height:390px"></figure>
 
-在「道路感知」的「输入道路图像」上传[课堂测试图](../experiment/img6/case6-lane-demo-input.png)。上传会自动处理，重跑点「开始感知」。
+在「道路感知」的「输入道路图像」上传[课堂测试图](../experiment/img6/lane-demo-input.png)。上传会自动处理，重跑点「开始感知」。
 
 <!--
 这是教材同一张合成图。预期可观察左右标线和中间的绿色填充。合成图没有真实道路类别。
@@ -162,7 +162,7 @@ python scripts/download_models.py --check && python app.py
 
 ## 从叠加图和感知报告读取结果
 
-<figure><img src="../experiment/img6/case6-board-8t-ui.png" alt="Gradio 道路感知工作台，显示输入区、感知报告和车道线检测结果区" style="width:100%;max-height:435px"></figure>
+<figure><img src="../experiment/img6/board-8t-ui.png" alt="Gradio 道路感知工作台，显示输入区、感知报告和车道线检测结果区" style="width:100%;max-height:435px"></figure>
 
 在「车道线检测结果」看叠加图，在「感知结果」读车道状态与场景分数。
 

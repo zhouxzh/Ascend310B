@@ -67,7 +67,7 @@ ENTRIES = [
     },
     {
         "id": "case5-hantek-dashboard",
-        "source": "img5/case5-hantek-dashboard-1920x1080.png",
+        "source": "img5/hantek-dashboard-1920x1080.png",
         "output": "case5-hantek-dashboard-1920x1010.png",
         "crop_top": 80,
         "crop_bottom": 70,

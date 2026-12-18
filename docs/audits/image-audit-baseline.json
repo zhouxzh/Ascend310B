@@ -121,47 +121,47 @@
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img3/case3-backend-architecture.png"
+      "file": "src/experiment/img3/backend-architecture.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img3/case3-ddsp-vst-sequence.png"
+      "file": "src/experiment/img3/ddsp-vst-sequence.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img3/case3-midi-ddsp-architecture.png"
+      "file": "src/experiment/img3/midi-ddsp-architecture.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img3/case3-model-deployment-pipeline.png"
+      "file": "src/experiment/img3/model-deployment-pipeline.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img5/case5-computation-boundary.png"
+      "file": "src/experiment/img5/computation-boundary.png"
     },
     {
       "rule": "dot-canvas-too-large",
-      "file": "src/experiment/img5/case5-hantek-acquisition-flow.dot"
+      "file": "src/experiment/img5/hantek-acquisition-flow.dot"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img5/case5-hantek-acquisition-flow.png"
+      "file": "src/experiment/img5/hantek-acquisition-flow.png"
     },
     {
       "rule": "dot-canvas-too-large",
-      "file": "src/experiment/img5/case5-hantek-om-flow.dot"
+      "file": "src/experiment/img5/hantek-om-flow.dot"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img5/case5-hantek-om-flow.png"
+      "file": "src/experiment/img5/hantek-om-flow.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img5/case5-model-admission-flow.png"
+      "file": "src/experiment/img5/model-admission-flow.png"
     },
     {
       "rule": "image-too-wide",
-      "file": "src/experiment/img5/case5-yolo-detection-decode-flow.png"
+      "file": "src/experiment/img5/yolo-detection-decode-flow.png"
     },
     {
       "rule": "image-too-wide",

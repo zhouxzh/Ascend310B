@@ -77,7 +77,7 @@ footer: "案例 3：智能电子琴"
 
 ## DDSP 怎样合成声音
 
-<img src="../experiment/img3/case3-ddsp-synthesis-flow-textbook.png" alt="DDSP 怎样合成声音" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/ddsp-synthesis-flow-textbook.png" alt="DDSP 怎样合成声音" style="max-height:430px;max-width:100%;object-fit:contain">
 
 网络逐帧预测幅度、谐波和噪声，CPU 在音频采样率下合成波形。
 
@@ -87,7 +87,7 @@ footer: "案例 3：智能电子琴"
 
 ## Piano-DDSP 怎样同时演奏多个音符
 
-<img src="../experiment/img3/case3-piano-ddsp-architecture-textbook.png" alt="Piano-DDSP 怎样同时演奏多个音符" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/piano-ddsp-architecture-textbook.png" alt="Piano-DDSP 怎样同时演奏多个音符" style="max-height:430px;max-width:100%;object-fit:contain">
 
 每个声部保留自己的循环状态。松开琴键后，声音还会继续衰减。
 
@@ -97,7 +97,7 @@ footer: "案例 3：智能电子琴"
 
 ## MIDI-DDSP 怎样为乐谱加上表情
 
-<img src="../experiment/img3/case3-midi-ddsp-architecture-textbook.png" alt="MIDI-DDSP 怎样为乐谱加上表情" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/midi-ddsp-architecture-textbook.png" alt="MIDI-DDSP 怎样为乐谱加上表情" style="max-height:430px;max-width:100%;object-fit:contain">
 
 先利用整曲上下文预测演奏表情，再逐声部合成并混音。
 
@@ -107,7 +107,7 @@ footer: "案例 3：智能电子琴"
 
 ## DDSP-VST 怎样保留音高并改变音色
 
-<img src="../experiment/img3/case3-ddsp-vst-architecture-textbook.png" alt="DDSP-VST 怎样保留音高并改变音色" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/ddsp-vst-architecture-textbook.png" alt="DDSP-VST 怎样保留音高并改变音色" style="max-height:430px;max-width:100%;object-fit:contain">
 
 Feature 提取音高等特征，Control 结合上一帧状态预测目标音色。
 
@@ -200,7 +200,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 钢琴控制网络的单次执行耗时
 
-<img src="../experiment/img3/case3-piano-performance.png" alt="钢琴控制网络的单次执行耗时" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/piano-performance.png" alt="钢琴控制网络的单次执行耗时" style="max-height:430px;max-width:100%;object-fit:contain">
 
 固定零输入，预热 10 次，计时 150 次。这里不含音频合成和播放缓冲。
 
@@ -210,7 +210,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 切换音色会让变声跟不上吗
 
-<img src="../experiment/img3/case3-vst-performance.png" alt="切换音色会让变声跟不上吗" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/vst-performance.png" alt="切换音色会让变声跟不上吗" style="max-height:430px;max-width:100%;object-fit:contain">
 
 两板的 Control 耗时 P95 都低于 0.5 ms。还要为 Feature 和音频处理留出时间。
 
@@ -220,7 +220,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 渲染整首曲子，时间花在哪里
 
-<img src="../experiment/img3/case3-midi-performance.png" alt="渲染整首曲子，时间花在哪里" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/midi-performance.png" alt="渲染整首曲子，时间花在哪里" style="max-height:430px;max-width:100%;object-fit:contain">
 
 分母为八个组件的累计推理时间。20T 的音色预测只调用一次，就用了约 4.05 秒。
 
@@ -230,7 +230,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 用 msprof 分开看执行与等待
 
-<img src="../experiment/img3/case3-timbre-performance.png" alt="用 msprof 分开看执行与等待" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/timbre-performance.png" alt="用 msprof 分开看执行与等待" style="max-height:430px;max-width:100%;object-fit:contain">
 
 固定零输入下采集 5 次迭代。20T 音色预测的任务间等待累计约 1.69 秒。
 
@@ -248,9 +248,9 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 开发电脑与板端的职责边界
 
-![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/case3-runtime-boundary-textbook.png)
+![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/runtime-boundary-textbook.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/case3-runtime-boundary.png"><code>src/experiment/img3/case3-runtime-boundary.png</code></a>；出处：<a href="../experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
+<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/runtime-boundary.png"><code>src/experiment/img3/runtime-boundary.png</code></a>；出处：<a href="../experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
 
 <!--
 左侧负责源码、固定revision、ONNX检查与前端构建；右侧负责ATC、OM、PyACL、音频和FastAPI。不要把CANN或实体音频操作搬到开发电脑。
@@ -421,7 +421,7 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ## 电脑键盘与浏览器出声
 
-<img src="../experiment/img3/case3-ui-computer-keyboard.png" alt="电脑键盘与浏览器出声" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/ui-computer-keyboard.png" alt="电脑键盘与浏览器出声" style="max-height:430px;max-width:100%;object-fit:contain">
 
 选择「电脑键盘」和「当前浏览器」，点「开始演奏」。按 Z 弹出 C4。
 

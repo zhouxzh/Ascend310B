@@ -96,7 +96,7 @@ python scripts/download_models.py --check
 
 这张图把两条硬件路线放在同一页中，目的是先把接线关系和证据边界分开：左侧的 `CAL -> CH1` 是最小连通检查；Little Bee 只允许接入已确认隔离且适合该探头的单根绝缘导线，并由 CH2 接收；右侧的中心频率、增益和 PPM 只是 RTL-SDR 的运行配置。
 
-![Hantek 采集与 RTL-SDR 连接和安全边界](./img5/case5-hardware-connections-textbook.png){#fig:case5-hardware-connections width=540px .center}
+![Hantek 采集与 RTL-SDR 连接和安全边界](./img5/hardware-connections-textbook.png){#fig:case5-hardware-connections width=540px .center}
 
 *图1　两条实验路线的硬件连接与安全边界。这是教学结构图，不是实机验收照片；它特别标出 6022BE 的共地、非隔离输入，以及 `CAL`、接收配置分别能够和不能够证明什么。*
 
@@ -150,7 +150,7 @@ Hantek 主线固定为由驱动读回并与 OM 要求一致的 $f_s=1\,000\,000\
 
 这张图把公式变成一个可操作的设计关系：在采样率固定时，窗口点数同时决定等待时间和频率 bin 的间隔；把点数翻倍不会免费增加信息，而是把每次分析所需的样本和时间一并翻倍。
 
-![采样率、窗口长度、时间跨度和频率分辨率的关系](./img5/case5-sampling-window-resolution.png){#fig:case5-sampling-window-resolution width=540px .center}
+![采样率、窗口长度、时间跨度和频率分辨率的关系](./img5/sampling-window-resolution.png){#fig:case5-sampling-window-resolution width=540px .center}
 
 *图3　采样窗口的尺度取舍。Hantek 固定 DFT 使用 $f_s=1$ MS/s 和 $N=10\,000$ 固定为 10 ms 与 100 Hz；改变任一量都要求重新审查窗口预算和模型输入和输出要求。*
 
@@ -260,7 +260,7 @@ self.latest_statistics = (
 
 图4区分两种丢弃。帧无法接续时，拼窗器舍弃已有的未满窗口。分析来不及时，队列舍弃最旧的分析任务并保留新窗口。圆形接点A表示继续读帧，分析线程从队列取窗口执行OM。
 
-![Hantek采集帧校验、连续性检查、拼窗与提交分析的流程](./img5/case5-hantek-acquisition-textbook.png){#fig:case5-hantek-acquisition width=540px .center}
+![Hantek采集帧校验、连续性检查、拼窗与提交分析的流程](./img5/hantek-acquisition-textbook.png){#fig:case5-hantek-acquisition width=540px .center}
 
 *图4　Hantek采集与分析窗口形成流程。帧校验失败或序号重复、倒退时报告错误。有效帧累计到每通道10,000点后，程序逐通道去直流，形成`[1,2,10000]`并提交分析。*
 
@@ -299,7 +299,7 @@ nodes = [
 
 图5（a）先在板端用ATC生成OM，再把同一个测试窗口分别交给ONNX和OM，检查输出形状、有限值和误差。接点A表示将已验证的OM交给图5（b）中的`AscendOmRunner`加载。运行时，仪表盘每次只接收形状为`[1,2,201,1]`且全部为有限值的线性功率。
 
-![Hantek固定DFT的ONNX转OM、数值验证与运行时发布流程](./img5/case5-hantek-om-textbook.png){#fig:case5-hantek-om width=540px .center}
+![Hantek固定DFT的ONNX转OM、数值验证与运行时发布流程](./img5/hantek-om-textbook.png){#fig:case5-hantek-om width=540px .center}
 
 *图5　Hantek固定DFT的板端转换、验证与运行。初始化失败或OM推理报错时显示`NPU unavailable`。运行时发现输出形状有误时，报告形状错误并停止更新频谱和瀑布。开启会话记录时，有效的线性功率也写入`analysis.jsonl`。*
 
@@ -343,11 +343,11 @@ bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 
 在 Hantek 工作区点「连接」。确认波形页出现 CH1 的 CAL 方波，再切换到「频谱与瀑布」，确认顶部显示 `NPU (Ascend 310B)`，并在频谱中寻找约 1 kHz 的基频。观察后点「停止」，等会话写入结束。
 
-![Hantek CAL 方波在 Case 5 仪表盘中的实时显示](./img5/case5-hantek-dashboard-1920x1080.png)
+![Hantek CAL 方波在 Case 5 仪表盘中的实时显示](./img5/hantek-dashboard-1920x1080.png)
 
 *图6　Hantek 波形工作区，绿色状态块证明本次频谱后端为真实 `NPU (Ascend 310B)`；底部给出帧、USB 块、丢弃计数、延迟和会话目录。波形来自 CH1 的 `CAL`，不代表 Little Bee 的 CH2 幅相已标定。*
 
-![Hantek CAL 方波的 NPU DFT 频谱与瀑布](./img5/case5-hantek-spectrum-1920x1080.png)
+![Hantek CAL 方波的 NPU DFT 频谱与瀑布](./img5/hantek-spectrum-1920x1080.png)
 
 *图7　同一会话的频谱与瀑布页。上图和瀑布均由固定 DFT OM 的功率输出绘制，右侧色标显示的是相对 1 V² 的未校准 dB，不是 dBV、dBFS 或 dBm。图中的离散谱线说明方波谐波结构，不能单独用于估计探头带宽或精确幅值。*
 
@@ -401,7 +401,7 @@ RTL-SDR 的状态语义应单独阅读：初始化或 OM 文件和输入规格�
 
 这张图解决“一个漂亮的频谱图怎样被独立复核”的问题。它从结果记录反向回到原始帧，再让配置与会话完整性证据参与判断。
 
-![Hantek 分析结果到原始证据的追溯流程](./img5/case5-session-trace-flow.png){#fig:case5-session-trace-flow width=540px .center}
+![Hantek 分析结果到原始证据的追溯流程](./img5/session-trace-flow.png){#fig:case5-session-trace-flow width=540px .center}
 
 *图8　单条 Hantek 分析结果的追溯路径。`analysis.jsonl` 给出窗口范围和 OM 结果，`raw_index.jsonl` 定位原始块；`manifest.json` 约束采样率、探头和模型，`summary.json` 报告会话完整性。缺少任一环节时，不能声称该窗口完全可复核。*
 
@@ -440,13 +440,13 @@ $$
 
 这张对照图解决“为什么两类谱图的横轴范围不同”的问题。单边或双边显示首先由信号表示决定，不是 CPU 与 NPU 的性能选择；Hantek 与 RTL-SDR 的窗函数也分别由各自的模型输入和输出要求锁定。
 
-![实值波形的单边频谱与复数 IQ 的双边频谱对照](./img5/case5-real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=540px .center}
+![实值波形的单边频谱与复数 IQ 的双边频谱对照](./img5/real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=540px .center}
 
 *图9　实值与复数 IQ 的频谱表示。实值信号的负频率由共轭对称性决定；复数 IQ 保留中心频率两侧的独立频移。*
 
 这张图解决“像素与物理量怎样对应”的问题。它把一个模型图像还原为连续 IQ、时间行和频率 bin；图中的箭头是数据变换，不是神经网络层。
 
-![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](./img5/case5-iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=540px .center}
+![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](./img5/iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=540px .center}
 
 *图10　IQ 到时频图的映射。2.048 MS/s 下，1024 点的一行覆盖 0.5 ms，频率 bin 间隔为 2 kHz；纵轴经过 `fftshift` 和上下翻转，图像顶端对应中心频率上方约 $f_s/2$。这是当前实现的名义频率坐标，尚不构成射频频率标定。*
 
@@ -456,7 +456,7 @@ $$
 
 图11左侧是Hantek的固定DFT，右侧是RTL-SDR的YOLO11s检测。顺着任一列往下看，可以找到原始输入、CPU预处理、NPU上的OM运算和输出张量。固定DFT的系数由公式确定，YOLO11s的权重来自训练。
 
-![固定DFT与YOLO11s的输入、CPU预处理、NPU运算及输出对照](./img5/case5-computation-boundary.png){width=500px .center}
+![固定DFT与YOLO11s的输入、CPU预处理、NPU运算及输出对照](./img5/computation-boundary.png){width=500px .center}
 
 *图11　固定DFT与YOLO11s的计算流程。OM成功运行后，程序才显示NPU结果。初始化不可用时报告`NPU unavailable`，运行中出现推理错误时报告失败。*
 
@@ -541,7 +541,7 @@ $$
 
 这张图解决“`[1,55,21504]` 从哪里来”的问题。它是按输入和输出格式和上游 YOLO11s 架构整理的教学拓扑，而不是由图像生成模型猜测的网络示意。候选模型的输入输出规格见 [`candidate_catalog.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)，工件准入与数值复核过程见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md)。
 
-![TorchSig YOLO11s 时频目标检测网络结构](./img5/case5-yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=540px .center}
+![TorchSig YOLO11s 时频目标检测网络结构](./img5/yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=540px .center}
 
 *图12　当前 TorchSig YOLO11s 部署图的教学化结构。输入是 CPU 预处理后的时频图；Backbone 提取多尺度特征，FPN/PAN Neck 融合尺度，Detect Head 在 P3、P4、P5 上输出候选。图在 `output0` 处结束；阈值与 NMS 的 CPU 确定性后处理由图13 单独说明。它不是逐节点的可执行 ONNX 报告，也不构成模型准确率证据。*
 
@@ -588,7 +588,7 @@ $$
 
 这张图解决“神经网络输出后还发生了什么”的问题。ONNX 没有嵌入 NMS；OM 输出先在 CPU 上完成确定性的解码和抑制，才成为界面叠加框和 JSONL 记录。
 
-![YOLO11 输出张量到时频检测事件的解码流程](./img5/case5-yolo-detection-decode-flow-textbook.png){#fig:case5-yolo-detection-decode-flow width=540px .center}
+![YOLO11 输出张量到时频检测事件的解码流程](./img5/yolo-detection-decode-flow-textbook.png){#fig:case5-yolo-detection-decode-flow width=540px .center}
 
 *图13　每个候选框有 4 个位置参数和 51 个评分。取其中的最大评分，保留评分至少为 0.25 且宽高为正的框。所有候选框一起做 NMS，IoU 阈值为 0.70，最多保留 300 个框。*
 
@@ -598,7 +598,7 @@ $$
 
 采样率为 2.048 MS/s 时，每隔 512 ms 就有一个新的时频窗口。先让两块板处理同一份固定输入，看看模型能否跟上这个节奏。CPU 用 ONNX Runtime 运行同一份 ONNX，NPU 分别运行适配本板的 OM。每种后端预热 50 次，再计时 300 次。
 
-![TorchSig YOLO11s 双板单窗口推理耗时](./img5/case5-torchsig-latency.png){#fig:case5-torchsig-latency width=660px .center}
+![TorchSig YOLO11s 双板单窗口推理耗时](./img5/torchsig-latency.png){#fig:case5-torchsig-latency width=660px .center}
 
 *图14　TorchSig YOLO11s 单窗口推理耗时。左图比较中位数，右图用第 95 百分位数与窗口时长对照。*
 
@@ -669,7 +669,7 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 这张图解决“时频图和检测框分别在哪里计算”的问题。CPU 的 FFTW 只构造 manifest 规定的模型输入；神经网络检测必须来自 OM。
 
-![RTL-SDR 实时服务从 CU8 到 OM 检测与 JSONL 的流程](./img5/case5-rtl-service-flow-textbook.png){#fig:case5-rtl-service-flow width=540px .center}
+![RTL-SDR 实时服务从 CU8 到 OM 检测与 JSONL 的流程](./img5/rtl-service-flow-textbook.png){#fig:case5-rtl-service-flow width=540px .center}
 
 *图15　RTL-SDR 实时服务流程。原始 CU8 先归档并绑定 SHA256；输入队列积压时丢弃最旧待推理批次；FFTW 生成时频图后由 OM 执行检测。初始化失败时入口拒绝 NPU 运行；执行期输出异常则以失败记录终止本次 run，二者都不会改用 CPU 检测器。*
 
@@ -683,11 +683,11 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 图16和图17展示 8T 开发板上早期模型的一次真实短运行。运行选择已准入的 `torchsig-yolo11s-v1.1.0-b1` OM，记录中心频率 100 MHz、采样率 2.048 MS/s、手动增益 40.2 dB、`antenna_connected` 和 10 s 请求。服务将请求扩展为 20 个完整窗口；本次完成 20/20 批、推理队列丢批为 0，并对同一 CU8/JSONL 的只读 QC 报告端到端 P95 为 902.59 ms。该记录证明数据流与后端，不构成天线、频率轴、信号类别或检测准确率的计量结论。
 
-![RTL-SDR 真实 I/Q 与星座工作区](./img5/case5-sdr-iq-1920x1080.png)
+![RTL-SDR 真实 I/Q 与星座工作区](./img5/sdr-iq-1920x1080.png)
 
 *图16　RTL-SDR I/Q 与星座页，中间两图是已归档 CU8 解码后的未校准 I/Q 和显示用星座，右侧表是 OM 输出经确定性解码后的最近候选。顶部绿色块明确给出 `NPU (Ascend 310B)`；表中省略的长时间和频率值可由悬浮提示读取。*
 
-![RTL-SDR 真实时频检测工作区](./img5/case5-sdr-detection-1920x1080.png)
+![RTL-SDR 真实时频检测工作区](./img5/sdr-detection-1920x1080.png)
 
 *图17　RTL-SDR 时频检测页。灰度图是 CPU FFTW/Blackman 预处理后实际送入 OM 的 `[1,3,1024,1024]` 图像；绿色框来自 OM 神经网络输出的 CPU 确定性解码。为保证触摸屏可读性，界面保留全部框和结果表，但只标注一组不重叠的高置信度框。截图中的 `bpsk` 是旧版界面显示的通道名称，新版统一显示“信号候选区域”。旧标签，不能解释为已验证的 BPSK 识别或 51 类调制识别。名义 RF 轴尚未校准。*
 
@@ -710,7 +710,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 这张图区分“离线准入”与“在线连续运行证据”。前者证明一个固定模型输入和输出要求可部署，后者才说明在明确输入状态下的完整流水线没有超过窗口预算。
 
-![模型准入与连续流水线证据的流程](./img5/case5-model-admission-flow.png){#fig:case5-model-admission-flow width=540px .center}
+![模型准入与连续流水线证据的流程](./img5/model-admission-flow.png){#fig:case5-model-admission-flow width=540px .center}
 
 *图18　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
 

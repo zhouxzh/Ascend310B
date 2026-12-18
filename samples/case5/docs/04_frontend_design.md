@@ -57,10 +57,10 @@ PyQtGraph 的坐标轴刻度显式设为 13 px，检测框文字显式设为 14 
 
 2026-08-15 在 `ascend8t` 的 `1920x1080` 输出上获得以下界面证据：
 
-- [Hantek 波形页](../../../src/experiment/img5/case5-hantek-dashboard-1920x1080.png)：CH1 接 6022BE `CAL`，显示真实采集与 NPU DFT 状态。
-- [Hantek 频谱与瀑布页](../../../src/experiment/img5/case5-hantek-spectrum-1920x1080.png)：同一 `CAL` 采集的 OM 频谱显示。
-- [RTL-SDR I/Q 页](../../../src/experiment/img5/case5-sdr-iq-1920x1080.png)：真实 RTL-SDR 会话的 I/Q/星座状态。
-- [RTL-SDR 时频检测页](../../../src/experiment/img5/case5-sdr-detection-1920x1080.png)：CPU FFTW 模型输入与 NPU 检测状态。
+- [Hantek 波形页](../../../src/experiment/img5/hantek-dashboard-1920x1080.png)：CH1 接 6022BE `CAL`，显示真实采集与 NPU DFT 状态。
+- [Hantek 频谱与瀑布页](../../../src/experiment/img5/hantek-spectrum-1920x1080.png)：同一 `CAL` 采集的 OM 频谱显示。
+- [RTL-SDR I/Q 页](../../../src/experiment/img5/sdr-iq-1920x1080.png)：真实 RTL-SDR 会话的 I/Q/星座状态。
+- [RTL-SDR 时频检测页](../../../src/experiment/img5/sdr-detection-1920x1080.png)：CPU FFTW 模型输入与 NPU 检测状态。
 
 这些截图证明的是对应分辨率下的布局、实际后端和采集链路。`CAL` 图不证明 CH2 标定，真实无标签 IQ 图不证明调制类别、检测率或识别准确率。
 

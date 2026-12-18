@@ -122,7 +122,7 @@
     },
     {
       "id": "case5-hantek-dashboard",
-      "source": "src/experiment/img5/case5-hantek-dashboard-1920x1080.png",
+      "source": "src/experiment/img5/hantek-dashboard-1920x1080.png",
       "sourceSha256": "f4e663f1d2c201b692d11cf395a8d928603a8ec0faa3eae5a176c5ff860ddd70",
       "output": "src/presentation/screenshots/cases/historical/case5-hantek-dashboard-1920x1010.png",
       "outputSha256": "1b072d0d40e4b6839ad9335cf933f4e6d3368a16ca317ed5d6dfc8a157509d88",

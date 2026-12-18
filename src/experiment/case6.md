@@ -6,7 +6,7 @@
 
 实验结束后，你应能解释 CPU 和 NPU 各自做什么、用页面确认本次推理后端，并判断一张图上的车道线失败发生在哪个环节。页面输出仅用于课堂观察。
 
-![整车视觉感知系统的输入、处理与输出](img6/case6-perception-architecture.png){#fig:case6-perception-architecture width=540px .center}
+![整车视觉感知系统的输入、处理与输出](img6/perception-architecture.png){#fig:case6-perception-architecture width=540px .center}
 
 *图1　道路图像在 CPU 上提取车道线，在场景分类支路上执行 ResNet18。*
 
@@ -16,7 +16,7 @@
 
 OpenCV 先将图像转成灰度并用高斯滤波抑制噪声，再用 Canny 找到亮度变化明显的边缘。感兴趣区域（ROI）默认保留画面底部 40% 的全宽矩形。概率 Hough 变换从这些边缘找线段，程序按斜率分左右，并用线段长度加权拟合。两侧都找到时，页面会绘出标线和两线之间的绿色区域。
 
-![OpenCV车道线检测和叠加流程](img6/case6-lane-detection.png){#fig:case6-lane-detection width=540px .center}
+![OpenCV车道线检测和叠加流程](img6/lane-detection.png){#fig:case6-lane-detection width=540px .center}
 
 *图2　从边缘检测到左右车道线叠加。*
 
@@ -26,7 +26,7 @@ OpenCV 先将图像转成灰度并用高斯滤波抑制噪声，再用 Canny 找
 
 ResNet18 将图像特征变为五类场景的分数。类别顺序由代码定义，依次为高速公路、城市道路、交叉路口、停车场和隧道。模型输入为经过 ImageNet 归一化的 `1 × 3 × 224 × 224` 张量。程序可用 NPU 运行 OM，也可在 NPU 初始化失败时用 PyTorch 在 CPU 上运行。
 
-![ResNet18场景分类的预处理、后端选择及输出](img6/case6-scene-classification.png){#fig:case6-scene-classification width=540px .center}
+![ResNet18场景分类的预处理、后端选择及输出](img6/scene-classification.png){#fig:case6-scene-classification width=540px .center}
 
 *图3　场景分类的预处理、推理后端和输出。*
 
@@ -88,15 +88,15 @@ bash setup.sh --soc-version Ascend310B1
 
 ### 启动并上传测试图 {#src-experiment-case6-h24}
 
-如果已经下载[智能小车练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case6)，直接选用其中的 `case6-lane-demo-input.png`，与下方链接是同一张合成道路图。
+如果已经下载[智能小车练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case6)，直接选用其中的课堂道路测试图，与下方链接是同一张合成道路图。
 
 1. 在同一终端运行 `python app.py`。在电脑另开终端，把 `<开发板IP>` 换成实际地址，运行 `ssh -N -L 7860:127.0.0.1:7860 HwHiAiUser@<开发板IP>` 并保持连接。浏览器打开 `http://127.0.0.1:7860`。在开发板本机浏览时可跳过 SSH 转发。
-2. 在「道路感知」页签的「输入道路图像」上传[课堂测试图](./img6/case6-lane-demo-input.png)。这是一张只有两条清晰标线的合成图，用于检查处理流程。
+2. 在「道路感知」页签的「输入道路图像」上传[课堂测试图](img6/lane-demo-input.png)。这是一张只有两条清晰标线的合成图，用于检查处理流程。
 3. 上传后会自动处理。需要重跑时点「开始感知」。在「车道线检测结果」观察左右标线和绿色填充，在「感知结果」确认出现车道线状态和场景分类分数。合成图没有真实道路类别。
 4. 切换到「系统信息」，点「刷新」，核对显示的后端。如果显示 `CPU (PyTorch)`，仍可检查页面和车道线处理，但应回到启动终端查看 ACL 或 OM 的初始化日志。要确认 NPU 运行，系统信息应显示 NPU，且上传后的感知报告应成功返回并标出 NPU 后端。
 5. 实验结束后，在启动终端按 `Ctrl+C` 停止服务。
 
-![智能小车 Gradio 道路感知页面](img6/case6-board-8t-ui.png)
+![智能小车 Gradio 道路感知页面](img6/board-8t-ui.png)
 
 *图4　道路感知的页面布局。上传后在右侧读报告，在下方读车道线叠加图。*
 

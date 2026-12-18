@@ -534,10 +534,10 @@ Piano-DDSP 统计单帧 NPU 耗时，MIDI-DDSP 同时记录整曲渲染和组件
 
 首次启动检查确认两块板都能加载网页并返回状态接口响应。表中的依赖与音频设备状态均为首次启动检查的现场记录。
 
-![8T 版 MIDI-DDSP Studio 前端页面](../../../src/experiment/img3/case3-board-8t-ui.png)
+![8T 版 MIDI-DDSP Studio 前端页面](../../../src/experiment/img3/board-8t-ui.png)
 
 *8T 版 MIDI-DDSP Studio 前端页面*
 
-![20T 版 MIDI-DDSP Studio 前端页面](../../../src/experiment/img3/case3-board-20t-ui.png)
+![20T 版 MIDI-DDSP Studio 前端页面](../../../src/experiment/img3/board-20t-ui.png)
 
 *20T 版 MIDI-DDSP Studio 前端页面*

@@ -44,15 +44,17 @@ node tools/install-dsh-plugins.mjs --profile desktop
 
 安装完成后，在 `%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml` 中保留或更新本机 `dsh-plugin-ascend310b-debug` 配置块（**板卡地址只写在这里，不写进插件**）。如果已经有同 `id` 的插件行，只更新它的 `config`，不要重复添加：
 
+调用工具时 `target` 可以省略：默认目标在线时仍优先使用默认目标；默认目标离线时，插件对其它已配置 SSH 目标做只读端口探测，唯一在线时自动使用，多块在线时列出候选让你选，全部离线时报告网络不可达。显式传入的 `target` 仍按严格匹配处理。下面的 `example-8t` 只是配置示例，不代表本机实际 ID；实际可选 ID 来自 profile 的 `targets` 列表。
+
 ```yaml
 - id: dsh-plugin-ascend310b-debug
   name: dsh-plugin-ascend310b-debug
   config:
     repoRoot: <教材仓库根目录>
     sudoPassword: <默认 HwHiAiUser 密码>  # 仅 ascend_apt_install 使用；只放 profile
-    defaultTarget: board-8t
+    defaultTarget: example-8t
     targets:
-      - id: board-8t
+      - id: example-8t
         label: 开发板 1（8T / Ascend310B4）
         transport: ssh
         host: orangepiaipro.local       # 优先唯一主机名，不写固定 IP

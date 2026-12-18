@@ -485,7 +485,7 @@ export function resolveTarget(config, argument) {
 		if (requested === 'local') return { id: 'local', label: '本机（无 NPU）', transport: 'local', host: 'localhost' };
 		throw new Error(
 			`dsh-plugin-ascend310b-debug: 未配置目标 ${requested}。已配置：${[...table.keys()].join('、') || '（无）'}；` +
-				'也可以用 `local` 在本机执行（本机没有 NPU 运行时）。'
+				'如果不想指定板卡，可以省略 target 让插件先检查在线状态；也可以用 `local` 在本机执行（本机没有 NPU 运行时）。'
 		);
 	}
 	const fromEnv = process.env.DSH_ASCEND310B_TARGET;
@@ -525,7 +525,7 @@ function rememberSshIdentity(config, targetId, identityFile) {
  * HwHiAiUser account, and prove that BatchMode authentication now works.
  */
 async function provisionSshIdentity(config, { targetSelector, identityFile, dryRun = false, signal }) {
-	const target = resolveTarget(config, targetSelector);
+	const target = await resolveTargetForTool(config, targetSelector);
 	if (target.transport !== 'ssh') throw new Error('免密登录只适用于SSH开发板target。');
 	if (target.user !== 'HwHiAiUser') {
 		throw new Error(`开发板管理员账号不是HwHiAiUser（当前为${target.user ?? '未配置'}），不能按固定账号策略配置免密登录。`);
@@ -719,6 +719,64 @@ async function checkTargetLiveness(config, { targetIds = null, timeoutMs = 1500 
 		timeoutMs: effectiveTimeout,
 		...annotated
 	};
+}
+
+/**
+ * Resolve a tool call's target without making the caller know configured IDs.
+ *
+ * Explicit selectors and DSH_ASCEND310B_TARGET keep their strict meaning. When
+ * omitted, keep the configured default only if it is currently reachable;
+ * otherwise a single online configured board is selected. Multiple online
+ * candidates are never guessed between, and an all-offline result is reported
+ * as a network state rather than an unknown-target configuration error.
+ *
+ * @param {object} config - plugin configuration.
+ * @param {string} [requested] - explicit target selector from the tool call.
+ * @param {object} [options] - injectable liveness check for tests.
+ * @returns {Promise<object>} resolved target.
+ */
+async function resolveTargetForTool(config, requested, { liveness = checkTargetLiveness, timeoutMs = 1500 } = {}) {
+	const explicit = typeof requested === 'string' && requested.trim() !== '';
+	if (explicit) return resolveTarget(config, requested);
+	const fromEnv = process.env.DSH_ASCEND310B_TARGET;
+	if (typeof fromEnv === 'string' && fromEnv.trim() !== '') return resolveTarget(config, fromEnv.trim());
+
+	const table = targetTable(config);
+	const configured = [...table.values()].filter((target) => target.transport === 'ssh' && target.isConfigured === true);
+	const candidates = configured.length > 0
+		? configured
+		: [...table.values()].filter((target) => target.transport === 'ssh');
+	if (candidates.length === 0) return resolveTarget(config);
+	if (candidates.length === 1) return candidates[0];
+
+	const label = (target) => `${target.id}（${target.label}）`;
+	const defaultId = typeof config?.defaultTarget === 'string' ? config.defaultTarget.trim() : '';
+	const defaultTarget = defaultId !== '' ? table.get(defaultId) : undefined;
+	const checked = [];
+	const check = async (targets) => {
+		if (targets.length === 0) return;
+		const result = await liveness(config, { targetIds: targets.map((target) => target.id), timeoutMs });
+		checked.push(...result.targets);
+	};
+
+	if (defaultTarget !== undefined) {
+		await check([defaultTarget]);
+		if (checked[0]?.online === true) return defaultTarget;
+	}
+	const rest = candidates.filter((target) => target.id !== defaultTarget?.id);
+	await check(rest);
+	const online = candidates.filter((target) => checked.some((entry) => entry.id === target.id && entry.online === true));
+	if (online.length === 1) return online[0];
+	if (online.length > 1) {
+		throw new Error(
+			`dsh-plugin-ascend310b-debug: 未指定 target，检测到多块在线开发板：${online.map(label).join('、')}。` +
+				'请从这些目标中明确选择一块，避免把结果写到错误的板卡。'
+		);
+	}
+	throw new Error(
+		`dsh-plugin-ascend310b-debug: 未指定 target，且未检测到在线开发板（SSH 端口不可达）：${candidates.map(label).join('、')}。` +
+			'这不表示芯片不受支持；请检查板卡电源与网络，或先运行 ascend_discover。'
+	);
 }
 
 /**
@@ -1346,7 +1404,7 @@ async function runTask({ config, targetSelector, command, cwd, timeoutMs = 12000
 		};
 	}
 	const taskCommand = prepareTaskCommand(command, environment);
-	const target = resolveTarget(config, targetSelector);
+	const target = await resolveTargetForTool(config, targetSelector);
 	if (target.transport === 'local') {
 		return {
 			allowed: false,
@@ -1505,7 +1563,7 @@ async function runLockedPeripheralAction({ config, payload, normalized, ...optio
 		dryRun: payload.dryRun === true
 	});
 	if (payload.allowStateChange !== true || payload.dryRun === true) return operation();
-	const target = resolveTarget(config, payload.target);
+	const target = await resolveTargetForTool(config, payload.target);
 	const physicalIdentity = target.mac ?? target.discoveredId ?? target.id;
 	const key = peripheralLockKey(physicalIdentity, normalized);
 	return withPeripheralLock(key, () => operation(target.id));
@@ -1906,7 +1964,7 @@ async function collectEnvironment({ config, targetSelector, rawText, timeoutMs, 
 			transport: { ok: true, reason: '已解析用户提供的探测输出。', display: 'snapshot' }
 		};
 	}
-	const target = resolveTarget(config, targetSelector);
+	const target = await resolveTargetForTool(config, targetSelector);
 	const script = buildProbeScript();
 	let transport =
 		target.transport === 'local'
@@ -1929,7 +1987,7 @@ async function collectEnvironment({ config, targetSelector, rawText, timeoutMs, 
 
 /** Collect one category without running the full environment probe. */
 async function collectCategoryEnvironment({ config, targetSelector, script, label, timeoutMs = 30000, exec }) {
-	const target = resolveTarget(config, targetSelector);
+	const target = await resolveTargetForTool(config, targetSelector);
 	if (target.transport === 'local') throw new Error(`${label}刷新只允许已配置的 SSH 开发板。`);
 	const transport = await runRemoteScript({
 		script,
@@ -2956,7 +3014,7 @@ export function apply(ctx, config) {
 			},
 			async execute(args) {
 				const verdict = validateReadOnlyCommand(args.command);
-				const target = resolveTarget(config, args.target);
+				const target = await resolveTargetForTool(config, args.target);
 				if (target.transport === 'local') {
 					const reason = '只读板端诊断不允许 local target；local 会读取控制器主机上的用户文件和凭据。';
 					return {
@@ -3140,7 +3198,7 @@ export function apply(ctx, config) {
 			async execute(args) {
 				const packages = Array.isArray(args.packages) ? args.packages : [];
 				const validation = validateAptPackages(packages);
-				const target = resolveTarget(config, args.target);
+				const target = await resolveTargetForTool(config, args.target);
 				const update = args.update !== false;
 				if (!validation.ok) {
 					return {
@@ -3259,7 +3317,7 @@ export function apply(ctx, config) {
 			output: { schema: DOWNLOAD_SCHEMA, render: (_args, value) => [{ type: 'text', text: value.text }] },
 			async execute(args) {
 				try {
-					const target = resolveTarget(config, args.target);
+					const target = await resolveTargetForTool(config, args.target);
 					const workingDir = resolveTaskCwd(target, args.cwd);
 					const destination = resolveDownloadDestination(target, workingDir, args.destination);
 					const resolved = normalizeDownload({

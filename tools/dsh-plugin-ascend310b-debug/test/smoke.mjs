@@ -284,6 +284,77 @@ try {
 		'the ambiguity error must name both candidates'
 	);
 
+	// --- no-target tool selection -----------------------------------------
+	const noLiveness = async () => {
+		throw new Error('explicit target must not run liveness checks');
+	};
+	const explicitTarget = await host.internals.resolveTargetForTool(config, 'board-20t', { liveness: noLiveness });
+	check(explicitTarget.id === 'board-20t', 'an explicit target must bypass automatic selection');
+
+	let livenessQueries = [];
+	const livenessFor = (onlineIds) => async (_config, { targetIds }) => {
+		livenessQueries.push([...targetIds]);
+		return { targets: targetIds.map((id) => ({ id, online: onlineIds.includes(id) })) };
+	};
+
+	livenessQueries = [];
+	const defaultOnline = await host.internals.resolveTargetForTool(config, undefined, {
+		liveness: livenessFor(['board-8t', 'board-20t'])
+	});
+	check(defaultOnline.id === 'board-8t', 'an online defaultTarget must remain preferred');
+	check(
+		JSON.stringify(livenessQueries) === JSON.stringify([['board-8t']]),
+		'the default target is checked before other boards'
+	);
+
+	livenessQueries = [];
+	const fallbackTarget = await host.internals.resolveTargetForTool(config, undefined, {
+		liveness: livenessFor(['board-20t'])
+	});
+	check(fallbackTarget.id === 'board-20t', 'the unique online board must be selected when the default is offline');
+	check(
+		livenessQueries.length === 2 && livenessQueries[0][0] === 'board-8t' && livenessQueries[1][0] === 'board-20t',
+		'the default is checked first, then the remaining configured boards'
+	);
+
+	livenessQueries = [];
+	const noDefaultConfig = { ...config, defaultTarget: undefined };
+	const noDefaultOnline = await host.internals.resolveTargetForTool(noDefaultConfig, undefined, {
+		liveness: livenessFor(['board-20t'])
+	});
+	check(noDefaultOnline.id === 'board-20t', 'without a default the unique online configured board must be selected');
+
+	let multipleOnlineError = null;
+	try {
+		await host.internals.resolveTargetForTool(noDefaultConfig, undefined, {
+			liveness: livenessFor(['board-8t', 'board-20t'])
+		});
+	} catch (error) {
+		multipleOnlineError = error;
+	}
+	check(
+		multipleOnlineError?.message.includes('多块在线开发板') &&
+			multipleOnlineError.message.includes('board-8t') &&
+			multipleOnlineError.message.includes('board-20t'),
+		'multiple online candidates must be listed instead of guessed'
+	);
+
+	let allOfflineError = null;
+	try {
+		await host.internals.resolveTargetForTool(noDefaultConfig, undefined, {
+			liveness: livenessFor([])
+		});
+	} catch (error) {
+		allOfflineError = error;
+	}
+	check(
+		allOfflineError?.message.includes('未检测到在线开发板') &&
+			allOfflineError.message.includes('SSH 端口不可达') &&
+			allOfflineError.message.includes('board-8t') &&
+			allOfflineError.message.includes('board-20t'),
+		'an all-offline result must be reported as a network state with candidates'
+	);
+
 	// --- probe with a saved transcript ------------------------------------
 	const probeTool = registeredTools.get('ascend_probe');
 	const probeResult = await probeTool.execute({ rawText: PROBE_8T_CANN80, repoRoot }, {});
@@ -366,24 +437,24 @@ try {
 
 	// --- read-only command gate -------------------------------------------
 	const execTool = registeredTools.get('ascend_board_exec');
-	const preview = await execTool.execute({ command: 'npu-smi info', run: false }, {});
+	const preview = await execTool.execute({ target: 'board-8t', command: 'npu-smi info', run: false }, {});
 	validateOutput('ascend_board_exec', preview);
 	check(preview.text.includes('npu-smi info'), 'a preview must echo the command');
 	check(preview.text.includes('未执行') || preview.text.includes('read-only'), 'a preview must state that nothing ran');
 
-	let rejected = await execTool.execute({ command: 'rm -rf /home/HwHiAiUser/Documents', run: false }, {});
+	let rejected = await execTool.execute({ target: 'board-8t', command: 'rm -rf /home/HwHiAiUser/Documents', run: false }, {});
 	validateOutput('ascend_board_exec', rejected);
 	check(rejected.allowed === false, 'a mutating command must be refused');
 	check(rejected.executed === false, 'a refused command must not execute');
 	check(rejected.text.includes('命令被拒绝'), 'a refusal must say so in its text');
 	check(String(rejected.reason).length > 0, 'a refusal must carry a reason');
 
-	let chained = await execTool.execute({ command: 'npu-smi info && reboot', run: false }, {});
+	let chained = await execTool.execute({ target: 'board-8t', command: 'npu-smi info && reboot', run: false }, {});
 	validateOutput('ascend_board_exec', chained);
 	check(chained.allowed === false, 'a chained command must be refused');
 	check(chained.executed === false, 'a chained command must not execute');
 
-	let redirected = await execTool.execute({ command: 'npu-smi info > /tmp/x', run: false }, {});
+	let redirected = await execTool.execute({ target: 'board-8t', command: 'npu-smi info > /tmp/x', run: false }, {});
 	validateOutput('ascend_board_exec', redirected);
 	check(redirected.allowed === false, 'a redirecting command must be refused');
 

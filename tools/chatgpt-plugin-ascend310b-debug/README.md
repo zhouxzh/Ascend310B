@@ -2,7 +2,7 @@
 
 这是独立于 `tools/dsh-plugin-ascend310b-debug/` 的 ChatGPT 插件实现。它通过本地 stdio MCP 将受限的昇腾310B 调试能力提供给 ChatGPT 和 Codex，不加载 DSH、Cordis 或 DSH 前端。
 
-提供与 DSH 同名的 15 个昇腾310B专用技能，本机 stdio 提供 17 个工具，HTTP 仅提供 5 个只读工具。离线传入非空 `rawText` 无需 SSH 配置。用 `case1` 至 `case9` 选择案例，`all` 核对全部登记依赖，默认只检查核心依赖。只读探测不创建 MindSpore 设备上下文，缺少该证据时需要补充记录。
+提供与 DSH 同名的 16 个昇腾310B专用技能，本机 stdio 提供 17 个工具，HTTP 仅提供 5 个只读工具。离线传入非空 `rawText` 无需 SSH 配置。用 `case1` 至 `case9` 选择案例，`all` 核对全部登记依赖，默认只检查核心依赖。只读探测不创建 MindSpore 设备上下文，缺少该证据时需要补充记录。
 
 ## 两种入口共有的只读工具
 

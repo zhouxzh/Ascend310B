@@ -1,6 +1,6 @@
 /**
- * Install the repository-local Ascend310 debug plugin into a DSH profile from a
- * packed tarball. The writing plugin is maintained in `dsh-writing-suite`.
+ * Install the repository-local Ascend310 debug and writing plugins into a DSH
+ * profile from packed tarballs.
  *
  * Why not `dsh plugin add <folder>`? A folder install is a pnpm `link:`; Node
  * then resolves the plugin from its real path in this repository, where the
@@ -29,7 +29,8 @@ const profileIndex = args.indexOf('--profile');
 const profile = profileIndex >= 0 && args[profileIndex + 1] ? args[profileIndex + 1] : 'desktop';
 
 const pluginDirs = [
-	join(repoRoot, 'tools', 'dsh-plugin-ascend310b-debug')
+	join(repoRoot, 'tools', 'dsh-plugin-ascend310b-debug'),
+	join(repoRoot, 'tools', 'dsh-plugin-ascend310b-writing')
 ];
 const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh');
 const profileDir = join(dshHome, 'profiles', profile);
@@ -172,11 +173,6 @@ function activationError(name) {
 		if (!Array.isArray(bundles) || !bundles.includes(name)) {
 			return `未加入 dsh.profile.bundles：${name}`;
 		}
-		const patchPath = join(profileDir, 'cordis.patch.yml');
-		const patch = existsSync(patchPath) ? readFileSync(patchPath, 'utf8') : '';
-		const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-		const row = new RegExp(`^- id:\\s*${escaped}\\s*$[\\s\\S]{0,240}^\\s+name:\\s*${escaped}\\s*$[\\s\\S]{0,120}^\\s+config:\\s*$`, 'mu');
-		if (!row.test(patch)) return `profile 缺少 ${name} 的 config 行`;
 		return null;
 	} catch (error) {
 		return `无法验证 profile 激活状态：${String(error?.message ?? error)}`;
@@ -298,7 +294,7 @@ if (checkOnly) {
 	console.log(`\nDSH profile：${profileDir}`);
 	console.log(failed ? '插件安装不完整。' : '调试插件已按 tarball 方式安装。');
 } else if (!failed) {
-	console.log('\n安装完成。重启 DSH，并在插件页确认调试插件已启用；写作工具从 dsh-writing-suite 安装。');
+	console.log('\n安装完成。重启 DSH，并在插件页确认调试和写作插件均已启用。');
 	console.log('项目级 skill 由仓库 .dsh/skills 自动加载，无需另装。');
 }
 process.exit(failed ? 1 : 0);

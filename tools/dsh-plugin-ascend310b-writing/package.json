@@ -1,0 +1,37 @@
+{
+  "name": "dsh-plugin-ascend310b-writing",
+  "version": "2.2.0",
+  "private": true,
+  "description": "昇腾310B教材与技术文档写作：提供写作技能、教材审计、文风检查、构建和 TikZ 框图审计；与 ChatGPT 写作插件共用同一套核心实现。",
+  "type": "module",
+  "license": "MIT",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "mcp/operations.js",
+    "skills",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "SOURCE.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node test/parity.mjs && node test/host.mjs"
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.4"
+  }
+}

@@ -2918,6 +2918,9 @@ export function apply(ctx, config) {
 				'Run one read-only diagnostic command on the board over SSH (default) or locally. This is for ' +
 				'inspection the probe does not cover, for example `npu-smi info -t proc-mem -i 0 -c 0`, ' +
 				'`v4l2-ctl --list-devices`, `dmesg -T`, or `cat /usr/local/Ascend/ascend-toolkit/latest/version.cfg`. ' +
+				'It also accepts finite ROS 2 graph queries with `--no-daemon`, such as `ros2 node list --no-daemon`, ' +
+				'`ros2 node info <node> --no-daemon`, `ros2 topic list -t --no-daemon`, and `ros2 topic info -v <topic> --no-daemon`. ' +
+				'Publishes, parameter or lifecycle changes, service/action calls, launches, streaming commands and arbitrary `ros2 run` are rejected. ' +
 				'The command must match a read-only allowlist: pipes, chained commands, redirection, command substitution, ' +
 				'package installs, service restarts, device writes and repository mutations are rejected with a ' +
 				'reason. Pass `run: false` to get the exact SSH invocation without executing it. This tool never ' +

@@ -28,6 +28,7 @@ const expected = [
 	'ascend310b-msprof',
 	'ascend310b-npu-arch',
 	'ascend310b-precision-debug',
+	'ascend310b-ros2-debug',
 	'ascend310b-runtime-debug',
 	'ascend310b-speaker-debug',
 	'ascend310b-sync-audit'

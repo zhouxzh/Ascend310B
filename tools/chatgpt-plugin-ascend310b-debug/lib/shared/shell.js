@@ -89,6 +89,7 @@ export const READ_ONLY_PREFIXES = Object.freeze([
 	'pgrep',
 	'ss',
 	'netstat',
+	'ros2'
 ]);
 
 /** Paths that must never be read through the model-facing diagnostic gate. */
@@ -248,6 +249,71 @@ const V4L2_DEVICE_OPTIONS = new Set(['-d', '--device']);
 /** `v4l2-ctl` query options that take one non-path value. */
 const V4L2_VALUE_OPTIONS = new Set(['--get-ctrl', '--get-selection']);
 
+/** ROS 2 node/topic names accepted as argv operands (never as options). */
+const ROS2_NAME = /^[A-Za-z0-9_~/][A-Za-z0-9_~/.:-]*$/;
+
+/**
+ * Allow only the finite ROS 2 graph queries used by the debugging skill.
+ *
+ * `--no-daemon` is required so a read-only check does not start or reuse the
+ * long-lived ros2 daemon. `ros2 run`, echo/hz streams, publishes, parameter
+ * changes, lifecycle transitions, service calls, actions and launches are
+ * deliberately excluded: they execute arbitrary programs, keep running, or
+ * can change robot state.
+ */
+function validateRos2ReadOnly(args) {
+	const reject = (reason) => ({ ok: false, reason });
+	if (args[0] === 'node' && args[1] === 'list' && args.length >= 2) {
+		const rest = args.slice(2);
+		if (rest.length === 1 && rest[0] === '--no-daemon') {
+			return { ok: true, reason: '允许：ros2 node list --no-daemon 节点图查询。' };
+		}
+		return reject('ros2 node list 只允许加 --no-daemon，禁止拼接其他参数。');
+	}
+	if (args[0] === 'node' && args[1] === 'info' && args.length >= 2) {
+		const rest = args.slice(2);
+		const operands = rest.filter((arg) => !arg.startsWith('-'));
+		if (
+			operands.length === 1 &&
+			ROS2_NAME.test(operands[0]) &&
+			rest.length === 2 &&
+			rest.includes('--no-daemon')
+		) {
+			return { ok: true, reason: '允许：ros2 node info --no-daemon 节点信息查询。' };
+		}
+		return reject('ros2 node info 只允许一个节点名和 --no-daemon，禁止拼接其他参数。');
+	}
+	if (args[0] === 'topic' && args[1] === 'list' && args.length >= 2) {
+		const rest = args.slice(2);
+		if (
+			rest.length >= 1 &&
+			rest.includes('--no-daemon') &&
+			rest.every((arg) => ['--no-daemon', '-t', '--show-types'].includes(arg))
+		) {
+			return { ok: true, reason: '允许：ros2 topic list --no-daemon 话题列表查询。' };
+		}
+		return reject('ros2 topic list 只允许 --no-daemon 和 -t/--show-types，禁止拼接其他参数。');
+	}
+	if (args[0] === 'topic' && args[1] === 'info' && args.length >= 2) {
+		const rest = args.slice(2);
+		const operands = rest.filter((arg) => !arg.startsWith('-'));
+		if (
+			operands.length === 1 &&
+			ROS2_NAME.test(operands[0]) &&
+			rest.includes('--no-daemon') &&
+			rest.every((arg) => ['--no-daemon', '-v', '--verbose'].includes(arg) || arg === operands[0])
+		) {
+			return { ok: true, reason: '允许：ros2 topic info --no-daemon 发布者、订阅者和 QoS 查询。' };
+		}
+		return reject('ros2 topic info 只允许一个话题名、-v/--verbose 和 --no-daemon。');
+	}
+	return reject(
+		'ros2 只允许有限查询：node list --no-daemon、node info <节点> --no-daemon、' +
+		'topic list -t --no-daemon 或 topic info -v <话题> --no-daemon；' +
+		'发布、调参、服务/动作、launch、常驻订阅和任意 ros2 run 不在只读白名单内。'
+	);
+}
+
 /**
  * Check a command whose program is on the allowlist.
  *
@@ -348,6 +414,7 @@ function validateArguments(base, tokens) {
 		}
 		return { ok: true, reason: '允许：v4l2-ctl 查询。' };
 	}
+	if (base === 'ros2') return validateRos2ReadOnly(args);
 	return { ok: true, reason: `允许：${base} 属于只读白名单。` };
 }
 

@@ -11,6 +11,6 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 在 Ascend310 仓库中阅读根目录及编辑范围内的 `AGENTS.md`，再按[教程工作流](references/tutorial-workflow.md)确定稿件类型、核对来源并验证交付。
 
-从 DSH 技能目录加载适用的专项技能。理论章用 `ascend310b-writing-theory`，实践案例用 `ascend310b-writing-case`，课件用 `ascend310b-writing-presentation`，站点用 `ascend310b-writing-vuepress`。
+从本插件加载适用的相邻技能。理论章用 [ascend310b-writing-theory](../ascend310b-writing-theory/SKILL.md)，实践案例用 [ascend310b-writing-case](../ascend310b-writing-case/SKILL.md)，课件用 [ascend310b-writing-presentation](../ascend310b-writing-presentation/SKILL.md)，站点用 [ascend310b-writing-vuepress](../ascend310b-writing-vuepress/SKILL.md)。
 
-已加载 DSH 写作套件时，用 `ascend310b_writing_audit` 检查教材，用 `ascend310b_writing_record_audit` 核对案例记录，按需使用课件或站点工具。工具缺失时，直接核对源码并执行共享工作流中适用的仓库命令。
+用本地执行器检查源码和运行仓库命令。只有文档可读时，仍可审校稿件，并逐项标明需要执行命令或上板验证的内容。

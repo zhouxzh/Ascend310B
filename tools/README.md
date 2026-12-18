@@ -1,15 +1,15 @@
 # 仓库开发工具
 
-这个目录存放与教材配套的Ascend 310B调试插件和ChatGPT/Codex写作插件。
-DSH写作套件由[`dsh-writing-suite`](https://github.com/zhouxzh/dsh-writing-suite)维护。
-本仓库的[教程写作技能](dsh-tutorial-writing/README.md)提供 DSH 项目入口，并与 ChatGPT/Codex 插件共用教程工作流。
+这个目录存放与教材配套的 Ascend 310B 调试和写作插件，以及 ChatGPT/Codex 插件。
+DSH 写作插件位于 [`dsh-plugin-ascend310b-writing`](dsh-plugin-ascend310b-writing/README.md)，与 ChatGPT 写作插件共用引擎、技能和工具。
 
 ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
-[`ascend310b-debug`](chatgpt-plugin-ascend310b-debug/README.md) 提供 15 个昇腾310B调试技能、5 个只读工具，本机 stdio 另提供 12 个受控工具。执行受控操作必须通过 MCP 表单确认。[`ascend310b-writing-suite`](chatgpt-plugin-ascend310b-writing/README.md)提供昇腾310B教材与技术文档审校、图表规范和DOT绘图。
+[`ascend310b-debug`](chatgpt-plugin-ascend310b-debug/README.md) 提供 16 个昇腾310B调试技能、5 个只读工具，本机 stdio 另提供 12 个受控工具。执行受控操作必须通过 MCP 表单确认。[`ascend310b-writing-suite`](chatgpt-plugin-ascend310b-writing/README.md)提供昇腾310B教材与技术文档审校、图表规范和DOT绘图。
 
 | 插件 | 可见名称 | 用途 | 源码与安装说明 | 审核记录 |
 | --- | --- | --- | --- | --- |
 | `dsh-plugin-ascend310b-debug` | 昇腾310B调试 | 板端事实探测、版本配套判定、分层调试计划、样例索引、只读诊断、显式任务执行与模型下载 | [`dsh-plugin-ascend310b-debug/README.md`](dsh-plugin-ascend310b-debug/README.md) | [`installation-audit.md`](dsh-plugin-ascend310b-debug/docs/installation-audit.md) |
+| `dsh-plugin-ascend310b-writing` | 昇腾310B写作 | 与 ChatGPT 写作插件共用 18 个技能和 13 个工具的 DSH Host 实现 | [`dsh-plugin-ascend310b-writing/README.md`](dsh-plugin-ascend310b-writing/README.md) | — |
 
 ## 随插件发布的 Skills
 
@@ -31,20 +31,20 @@ ChatGPT/Codex 本地插件清单位于 `.agents/plugins/marketplace.json`：
 | `ascend310b-precision-debug` | golden、容差、dtype/layout 和数值门 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-precision-debug/SKILL.md) |
 | `ascend310b-sync-audit` | SetFlag/WaitFlag、EnQue/DeQue、CrossCore 和 stream 同步审计 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-sync-audit/SKILL.md) |
 | `ascend310b-code-review` | 310B 代码审查、平台边界、资源和证据检查 | [`SKILL.md`](dsh-plugin-ascend310b-debug/skills/ascend310b-code-review/SKILL.md) |
-| `ascend310b-writing` | 教材与文档的跨文件一致性及发布检查 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing/SKILL.md) |
-| `ascend310b-writing-theory` | 第1章至第10章理论教程 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-theory/SKILL.md) |
-| `ascend310b-writing-case` | 案例1至案例9的技术背景、网络原理、实测结果、程序架构、使用与测试 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-case/SKILL.md) |
-| `ascend310b-writing-presentation` | Marp/Presentation 课件 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-presentation/SKILL.md) |
-| `ascend310b-writing-docs` | 代码工程 README、`docs/`、API/部署/验证说明 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-docs/SKILL.md) |
-| `ascend310b-code-docs` | 源码 API、CLI、docstring 和可运行示例 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-code-docs/SKILL.md) |
-| `ascend310b-writing-academic` | 中文教材润色、概念解释和事实核对 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-academic/SKILL.md) |
-| `ascend310b-curriculum-planning` | 教材学习目标、先修关系、样例和评估矩阵 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-curriculum-planning/SKILL.md) |
-| `ascend310b-writing-vuepress` | VuePress 页面、sidebar、路由和站点构建 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-vuepress/SKILL.md) |
-| `ascend310b-writing-latex` | LaTeX/PDF、字体、锚点和构建日志 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-latex/SKILL.md) |
-| `ascend310b-writing-markdown` | CommonMark/GFM、Markdownlint 和正文卫生 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-markdown/SKILL.md) |
-| `ascend310b-writing-dot` | Graphviz DOT 架构图、数据流图和程序流程图 | [SKILL.md](chatgpt-plugin-ascend310b-writing/skills/ascend310b-writing-dot/SKILL.md) |
+| `ascend310b-writing` | 教材与文档的跨文件一致性及发布检查 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing/SKILL.md) |
+| `ascend310b-writing-theory` | 第1章至第10章理论教程 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-theory/SKILL.md) |
+| `ascend310b-writing-case` | 案例1至案例9的技术背景、网络原理、实测结果、程序架构、使用与测试 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-case/SKILL.md) |
+| `ascend310b-writing-presentation` | Marp/Presentation 课件 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-presentation/SKILL.md) |
+| `ascend310b-writing-docs` | 代码工程 README、`docs/`、API/部署/验证说明 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-docs/SKILL.md) |
+| `ascend310b-code-docs` | 源码 API、CLI、docstring 和可运行示例 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-code-docs/SKILL.md) |
+| `ascend310b-writing-academic` | 中文教材润色、概念解释和事实核对 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-academic/SKILL.md) |
+| `ascend310b-curriculum-planning` | 教材学习目标、先修关系、样例和评估矩阵 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-curriculum-planning/SKILL.md) |
+| `ascend310b-writing-vuepress` | VuePress 页面、sidebar、路由和站点构建 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-vuepress/SKILL.md) |
+| `ascend310b-writing-latex` | LaTeX/PDF、字体、锚点和构建日志 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-latex/SKILL.md) |
+| `ascend310b-writing-markdown` | CommonMark/GFM、Markdownlint 和正文卫生 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-markdown/SKILL.md) |
+| `ascend310b-writing-dot` | Graphviz DOT 架构图、数据流图和程序流程图 | [SKILL.md](dsh-plugin-ascend310b-writing/skills/ascend310b-writing-dot/SKILL.md) |
 
-在仓库根目录运行 `npm run skills:sync` 和 `npm run skills:check`。项目写作规则取自本仓库的 ChatGPT 插件，DSH 教程入口及共享工作流由 `dsh-tutorial-writing` 维护。外部 DSH 插件仍提供宿主工具。
+在仓库根目录运行 `npm run skills:sync` 和 `npm run skills:check`。项目写作技能取自 DSH 写作插件，并与 ChatGPT 写作插件保持一致；两个写作插件的核心代码和技能由 `tools/dsh-plugin-ascend310b-writing/test/parity.mjs` 校验。
 
 Skill 命名规范：目录名与 frontmatter `name` 必须一致，并统一使用 `ascend310b-` 前缀；专项调试使用 `ascend310b-<domain>-debug`，因此摄像头、麦克风和喇叭固定为 `ascend310b-camera-debug`、`ascend310b-microphone-debug`、`ascend310b-speaker-debug`。不要只改目录、只改 frontmatter 或只改文档引用。
 
@@ -69,7 +69,7 @@ Skill 命名规范：目录名与 frontmatter `name` 必须一致，并统一使
 
 参考来源是方法论输入，不是对第三方规则适用性的背书。实际操作仍以当前仓库规则、`ascend_probe` 和板端验证为准。
 
-`dsh-writing-suite` 还约定：已发布 Presentation 的“对应教材”链接必须使用 GitHub Pages HTML，“配套样例”必须使用 GitHub `samples/` 目录；已发布课件不得保留 `../experiment/*.md` 等本地相对教材导航。
+DSH 与 ChatGPT 写作插件还共同约定：已发布 Presentation 的“对应教材”链接必须使用 GitHub Pages HTML，“配套样例”必须使用 GitHub `samples/` 目录；已发布课件不得保留 `../experiment/*.md` 等本地相对教材导航。
 
 所有进入 VuePress 的写作改动，完成后都必须启动或复用 `pnpm run docs:dev`，由用户在本地网页上人工查看最新内容。可用 `node scripts/check_page_layout.mjs --url <URL>` 检查 1440px/390px 横向溢出；`docs:build`、HTTP 200 和自动审计通过不能替代人工验收；最终状态保持 `human-review: pending`，用户确认后才能通过。
 

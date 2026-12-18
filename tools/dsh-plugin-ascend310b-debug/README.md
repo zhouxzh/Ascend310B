@@ -266,6 +266,15 @@ node scripts/render-panel-preview.mjs <探测记录文件> data/panel-preview.ht
 
 `ascend_board_exec` 仍然是严格只读工具。它只接受白名单内的诊断程序，并拒绝管道、链式命令、重定向、命令替换、包安装、服务重启和设备写操作；`target: local` 会被拒绝，避免把控制器主机当开发板读取凭据。`run: false` 只校验并返回等价调用，不执行。
 
+ROS 2 现场查询只放行有限、可自行结束的图查询，并强制带 `--no-daemon` 以避免启动常驻 daemon：
+
+- `ros2 node list --no-daemon`
+- `ros2 node info <节点> --no-daemon`
+- `ros2 topic list -t --no-daemon`（也接受 `--show-types`）
+- `ros2 topic info -v <话题> --no-daemon`（也接受 `--verbose`）
+
+`ros2 run`、`topic echo`/`hz`、发布、参数修改、生命周期切换、服务调用、动作目标、launch 和 `daemon` 子命令不在只读白名单内。`tf2_echo` 是常驻订阅，不能交给 `ascend_board_exec`；应在已授权终端或受控任务中用远端 `timeout` 短时运行并确认进程退出。这里的“只读”指不修改机器人控制状态；ROS 2 CLI 仍可能写本地日志或缓存。`ascend310b-ros2-debug` 技能给出了与这些工具边界对应的查询步骤。
+
 教程下载、模型转换和样例运行使用独立的 `ascend_board_run`：
 
 - 默认 `environment: "ascend"` 会激活统一环境、设置 `PYTHONNOUSERSITE=1`、加载 conda 和 CANN；环境不存在时任务直接失败，不会静默回退 `base`。显式设为 `"base"` 只用于系统诊断，`"none"` 用于裸 SSH shell；
@@ -326,7 +335,7 @@ ATC命令仍单独指定实际`--soc_version`；文件名只带算力档位和CA
 
 ## 依赖与端口
 
-- 主机：Node.js ≥ 18（仅用 `node:` 内置模块与 DSH 提供的 `@deepseek-ai/dsh-tools`）。串口自动发现/登录在 Windows 使用系统 `powershell.exe`；Linux/macOS 需要安装 PowerShell 7（`pwsh`），否则网络探测和只读工具仍可用，但串口发现会明确失败。
+- 主机：Node.js ≥ 18（仅用 `node:` 内置模块与 DSH 提供的 `@deepseek-ai/dsh-tools`）。DSH 插件清单用 `engines.dsh` 声明当前验证范围 `^0.3.0-rc.4`；以后升级 DSH 时由安装检查拦截范围外版本。串口自动发现/登录在 Windows 使用系统 `powershell.exe`；Linux/macOS 需要安装 PowerShell 7（`pwsh`），否则网络探测和只读工具仍可用，但串口发现会明确失败。
 - 板端：探测需要SSH、`bash`、`npu-smi`、CANN和驱动。普通任务执行还需要`bubblewrap`，用只读根文件系统限制写入；缺少`bwrap`时任务会失败关闭。`sudo`系统管理任务必须显式设置`allowPrivileged:true`，与本机镜像不兼容user namespace的NPU/DVPP任务必须显式设置`allowUnsandboxed:true`；这两种选择都会离开文件系统沙箱，响应中会保留原始命令供审计。
 - 本机没有 NPU：本机只能做语法、解析与规划测试。**不要在本机运行 CANN/ATC/PyACL/OM/npu-smi/DVPP。**
 

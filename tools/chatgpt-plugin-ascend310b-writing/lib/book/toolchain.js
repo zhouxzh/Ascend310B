@@ -508,7 +508,7 @@ export function formatToolchain({ components, platform, missingRequired = [] }) 
 		lines.push(
 			'',
 			'装完后重跑本检查确认。若工具装在非 PATH 位置，不必改代码：',
-			'在 profile 的 cordis.patch.yml 里给 dsh-writing-suite 设置 config.toolchain.',
+			'在 DSH profile 的 cordis.patch.yml 里给 dsh-plugin-ascend310b-writing 设置 config.toolchain。',
 			'{ bash: "...", pandoc: "...", latexmk: "...", xelatex: "...", python3: "..." }。'
 		);
 	}

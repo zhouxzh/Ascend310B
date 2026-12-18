@@ -33,6 +33,8 @@ lib/
 !/tools/chatgpt-plugin-ascend310b-writing/lib/book/
 !/tools/chatgpt-plugin-ascend310b-writing/lib/drivers/
 !/tools/chatgpt-plugin-ascend310b-writing/lib/diagram/
+!/tools/dsh-plugin-ascend310b-writing/lib/
+!/tools/dsh-plugin-ascend310b-writing/lib/**
 lib64/
 parts/
 sdist/

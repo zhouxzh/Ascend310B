@@ -33,21 +33,21 @@ writeFileSync(
 	JSON.stringify({
 		version: 1,
 		boards: {
-			'c0:74:2b:fd:f6:96': {
-				id: 'ascend-c0742bfdf696',
-				mac: 'c0:74:2b:fd:f6:96',
-				macs: ['c0:74:2b:fd:f6:96', 'aa:bb:cc:dd:ee:ff'],
+			'02:ab:cd:00:ab:09': {
+				id: 'ascend-02abcd00ab09',
+				mac: '02:ab:cd:00:ab:09',
+				macs: ['02:ab:cd:00:ab:09', 'aa:bb:cc:dd:ee:ff'],
 				hostname: 'orangepiaipro',
-				lastIp: '10.42.8.212',
+				lastIp: '10.254.8.212',
 				lastSeen: fixtureSeen,
 				system: { soc: 'Ascend310B4', tier: '8T' },
 				configuredId: 'board-8t'
 			},
-			'c0:74:2b:fd:df:83': {
-				id: 'ascend-c0742bfddf83',
-				mac: 'c0:74:2b:fd:df:83',
+			'02:ab:cd:00:ab:07': {
+				id: 'ascend-02abcd00ab07',
+				mac: '02:ab:cd:00:ab:07',
 				hostname: 'orangepiaipro',
-				lastIp: '10.42.8.249',
+				lastIp: '10.254.8.249',
 				lastSeen: fixtureSeen,
 				system: { soc: 'Ascend310B4', tier: '8T' },
 				configuredId: null
@@ -66,20 +66,20 @@ try {
 	};
 	const table = internals.targetTable(config);
 	const board8t = table.get('board-8t');
-	const second = table.get('ascend-c0742bfddf83');
-	if (board8t?.mac !== 'c0:74:2b:fd:f6:96') failures.push('configured target must retain matching MAC metadata from history');
+	const second = table.get('ascend-02abcd00ab07');
+	if (board8t?.mac !== '02:ab:cd:00:ab:09') failures.push('configured target must retain matching MAC metadata from history');
 	if (board8t?.host !== 'orangepiaipro.local') failures.push('stale discovered IP must not override the configured execution host');
 	if (second !== undefined) failures.push('stale inventory-only board must remain history, not an executable target');
 	const freshPath = join(directory, 'fresh-inventory.json');
 	const freshInventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
-	freshInventory.boards['c0:74:2b:fd:f6:96'].lastSeen = new Date().toISOString();
+	freshInventory.boards['02:ab:cd:00:ab:09'].lastSeen = new Date().toISOString();
 	writeFileSync(freshPath, JSON.stringify(freshInventory), 'utf8');
 	const freshTable = internals.targetTable({
 		inventoryPath: freshPath,
 		targets: [{ id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: 'orangepiaipro.local', user: 'HwHiAiUser' }]
 	});
-	if (freshTable.get('board-8t')?.host !== '10.42.8.212') failures.push('fresh discovered IP should override the configured hostname');
-	const discoveredOnly = internals.targetTable({ inventoryPath: freshPath, targets: [] }).get('ascend-c0742bfdf696');
+	if (freshTable.get('board-8t')?.host !== '10.254.8.212') failures.push('fresh discovered IP should override the configured hostname');
+	const discoveredOnly = internals.targetTable({ inventoryPath: freshPath, targets: [] }).get('ascend-02abcd00ab09');
 	if (discoveredOnly?.workdir !== internals.REMOTE_WORKSPACE_ROOT) {
 		failures.push('discovered target must inherit the fixed controlled workspace without manual configuration');
 	}
@@ -93,29 +93,29 @@ try {
 	const duplicateBindingInventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
 	duplicateBindingInventory.preferences = {
 		bindings: {
-			'board-8t': 'ascend-c0742bfddf83',
-			'board-20t': 'ascend-c0742bfddf83'
+			'board-8t': 'ascend-02abcd00ab07',
+			'board-20t': 'ascend-02abcd00ab07'
 		}
 	};
 	writeFileSync(duplicateBindingPath, JSON.stringify(duplicateBindingInventory), 'utf8');
 	const duplicateBindingTable = internals.targetTable({
 		inventoryPath: duplicateBindingPath,
 		targets: [
-			{ id: 'board-8t', transport: 'ssh', host: '10.42.8.200' },
-			{ id: 'board-20t', transport: 'ssh', host: '10.42.8.201' }
+			{ id: 'board-8t', transport: 'ssh', host: '10.254.8.200' },
+			{ id: 'board-20t', transport: 'ssh', host: '10.254.8.201' }
 		]
 	});
-	if (duplicateBindingTable.get('board-8t')?.mac !== 'c0:74:2b:fd:df:83') {
+	if (duplicateBindingTable.get('board-8t')?.mac !== '02:ab:cd:00:ab:07') {
 		failures.push('first valid configured binding should own the discovered physical board');
 	}
-	if (duplicateBindingTable.get('board-20t')?.mac !== null || duplicateBindingTable.get('board-20t')?.host !== '10.42.8.201') {
+	if (duplicateBindingTable.get('board-20t')?.mac !== null || duplicateBindingTable.get('board-20t')?.host !== '10.254.8.201') {
 		failures.push('a second configured board must not bind to the same discovered physical board');
 	}
 	const macBound = internals.targetTable({
 		inventoryPath,
-		targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local', mac: 'c0:74:2b:fd:df:83' }]
+		targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local', mac: '02:ab:cd:00:ab:07' }]
 	});
-	if (macBound.get('board-8t')?.mac !== 'c0:74:2b:fd:df:83') {
+	if (macBound.get('board-8t')?.mac !== '02:ab:cd:00:ab:07') {
 		failures.push('configured MAC must not bind to a different discovered MAC');
 	}
 	const aliasBound = internals.targetTable({
@@ -127,18 +127,18 @@ try {
 	}
 	const boundPath = join(directory, 'bound-inventory.json');
 	const boundInventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
-	boundInventory.preferences = { bindings: { 'board-8t': 'ascend-c0742bfddf83' } };
+	boundInventory.preferences = { bindings: { 'board-8t': 'ascend-02abcd00ab07' } };
 	writeFileSync(boundPath, JSON.stringify(boundInventory), 'utf8');
 	const explicitlyBound = internals.targetTable({
 		inventoryPath: boundPath,
-		targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local', mac: 'c0:74:2b:fd:f6:96' }]
+		targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local', mac: '02:ab:cd:00:ab:09' }]
 	});
-	if (explicitlyBound.get('board-8t')?.mac !== 'c0:74:2b:fd:df:83' || explicitlyBound.get('board-8t')?.host !== 'orangepiaipro.local') {
+	if (explicitlyBound.get('board-8t')?.mac !== '02:ab:cd:00:ab:07' || explicitlyBound.get('board-8t')?.host !== 'orangepiaipro.local') {
 		failures.push('explicit binding may update identity metadata but stale IP must not replace the configured host');
 	}
 	const clearBindingPath = join(directory, 'clear-binding-inventory.json');
 	const clearBindingInventory = JSON.parse(readFileSync(inventoryPath, 'utf8'));
-	clearBindingInventory.boards['c0:74:2b:fd:df:83'].configuredId = 'board-8t';
+	clearBindingInventory.boards['02:ab:cd:00:ab:07'].configuredId = 'board-8t';
 	writeFileSync(clearBindingPath, JSON.stringify(clearBindingInventory), 'utf8');
 	const reboundReportsPath = join(directory, 'rebound-reports.json');
 	writeFileSync(reboundReportsPath, JSON.stringify({ reports: { 'board-8t': { ok: true, facts: { videoDevices: { value: '/dev/video0' } } } } }), 'utf8');
@@ -149,20 +149,20 @@ try {
 			targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local' }]
 		},
 		'board-8t',
-		'ascend-c0742bfddf83'
+		'ascend-02abcd00ab07'
 	);
 	const clearBindingResult = JSON.parse(readFileSync(clearBindingPath, 'utf8'));
 	if (JSON.parse(readFileSync(reboundReportsPath, 'utf8')).reports?.['board-8t'] !== undefined) {
 		failures.push('rebinding a configured target must invalidate its previous board report');
 	}
-	if (clearBindingResult.boards['c0:74:2b:fd:f6:96']?.configuredId !== null) {
+	if (clearBindingResult.boards['02:ab:cd:00:ab:09']?.configuredId !== null) {
 		failures.push('explicit binding must clear stale configuredId labels from other physical-board records');
 	}
-	if (clearBindingResult.boards['c0:74:2b:fd:df:83']?.configuredId !== 'board-8t') {
+	if (clearBindingResult.boards['02:ab:cd:00:ab:07']?.configuredId !== 'board-8t') {
 		failures.push('explicit binding must retain configuredId on the selected physical-board record');
 	}
 	const discoveredIdentityPath = join(directory, 'discovered-identity.json');
-	const discoveredId = 'ascend-c0742bfdf4ee';
+	const discoveredId = 'ascend-02abcd00ab08';
 	writeFileSync(discoveredIdentityPath, JSON.stringify({
 		version: 1,
 		boards: {
@@ -227,8 +227,8 @@ try {
 		inventoryPath: clearBindingPath,
 		targets: [{ id: 'board-8t', transport: 'ssh', host: 'orangepiaipro.local' }]
 	});
-	const publicStaleBoard = publicBoards.find((board) => board.id === 'ascend-c0742bfdf696');
-	const publicBoundBoard = publicBoards.find((board) => board.id === 'ascend-c0742bfddf83');
+	const publicStaleBoard = publicBoards.find((board) => board.id === 'ascend-02abcd00ab09');
+	const publicBoundBoard = publicBoards.find((board) => board.id === 'ascend-02abcd00ab07');
 	if (publicStaleBoard?.configuredId !== null || publicBoundBoard?.configuredId !== 'board-8t') {
 		failures.push('the panel inventory must expose only the explicitly bound board as associated with a configured target');
 	}
@@ -268,8 +268,8 @@ try {
 		target: { id: 'board-alias', transport: 'ssh', host: '198.51.100.30', user: 'HwHiAiUser', port: 22 },
 		environment: {
 			facts: {
-				macAddress: { value: 'c0:74:2b:fd:f6:96' },
-				macAddresses: { value: ['c0:74:2b:fd:f6:96', '80:9d:65:1a:08:34'] },
+				macAddress: { value: '02:ab:cd:00:ab:09' },
+				macAddresses: { value: ['02:ab:cd:00:ab:09', '02:ab:cd:00:ab:01'] },
 				hostname: { value: 'orangepiaipro' },
 				ipAddress: { value: '198.51.100.99' },
 				soc: { value: 'Ascend310B4' },
@@ -280,7 +280,7 @@ try {
 	const aliasInventory = JSON.parse(readFileSync(aliasInventoryPath, 'utf8'));
 	const aliasBoard = Object.values(aliasInventory.boards ?? {})[0];
 	if (aliasBoard?.lastIp !== '198.51.100.30') failures.push('dual-network probes must retain the reachable SSH endpoint rather than board default-route IP');
-	if (!aliasBoard?.macs?.includes('c0:74:2b:fd:f6:96') || !aliasBoard?.macs?.includes('80:9d:65:1a:08:34')) {
+	if (!aliasBoard?.macs?.includes('02:ab:cd:00:ab:09') || !aliasBoard?.macs?.includes('02:ab:cd:00:ab:01')) {
 		failures.push('full environment probes must persist every stable MAC alias');
 	}
 	const endpointAnnotated = internals.annotateLivenessEndpoints([
@@ -289,17 +289,17 @@ try {
 			remoteAddress: '198.51.100.107',
 			port: 22,
 			online: true,
-			mac: 'c0:74:2b:fd:f6:96',
-			macs: ['c0:74:2b:fd:f6:96'],
+			mac: '02:ab:cd:00:ab:09',
+			macs: ['02:ab:cd:00:ab:09'],
 			isConfigured: true
 		},
 		{
-			id: 'ascend-c0742bfdf74e',
+			id: 'ascend-02abcd00ab0a',
 			remoteAddress: '198.51.100.107',
 			port: 22,
 			online: true,
-			mac: 'c0:74:2b:fd:f7:4e',
-			macs: ['c0:74:2b:fd:f7:4e'],
+			mac: '02:ab:cd:00:ab:0a',
+			macs: ['02:ab:cd:00:ab:0a'],
 			isConfigured: false
 		},
 		{
@@ -307,13 +307,13 @@ try {
 			remoteAddress: '198.51.100.101',
 			port: 22,
 			online: true,
-			mac: 'c0:74:2b:f8:12:76',
-			macs: ['c0:74:2b:f8:12:76'],
+			mac: '02:ab:cd:00:ab:03',
+			macs: ['02:ab:cd:00:ab:03'],
 			isConfigured: true
 		}
 	]);
 	if (endpointAnnotated.conflicts.length !== 1) failures.push('one physical endpoint reached by two identities must produce one conflict');
-	if (endpointAnnotated.targets[0]?.duplicateOf !== 'ascend-c0742bfdf74e') {
+	if (endpointAnnotated.targets[0]?.duplicateOf !== 'ascend-02abcd00ab0a') {
 		failures.push('the observed MAC record must be canonical when a configured hostname reaches the same endpoint');
 	}
 	if (endpointAnnotated.targets[2]?.duplicateOf !== undefined) {
@@ -376,10 +376,10 @@ try {
 		JSON.stringify({
 			version: 1,
 			boards: {
-				'c0:74:2b:fd:f7:4e': {
-					id: 'ascend-c0742bfdf74e',
-					mac: 'c0:74:2b:fd:f7:4e',
-					macs: ['c0:74:2b:fd:f7:4e'],
+				'02:ab:cd:00:ab:0a': {
+					id: 'ascend-02abcd00ab0a',
+					mac: '02:ab:cd:00:ab:0a',
+					macs: ['02:ab:cd:00:ab:0a'],
 					hostname: 'orangepiaipro',
 					lastIp: '198.51.100.107',
 					firstSeen: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
@@ -400,14 +400,14 @@ try {
 			host: 'orangepiaipro.local',
 			user: 'HwHiAiUser',
 			port: 22,
-			mac: 'c0:74:2b:fd:f6:96',
-			macs: ['c0:74:2b:fd:f6:96'],
+			mac: '02:ab:cd:00:ab:09',
+			macs: ['02:ab:cd:00:ab:09'],
 			isConfigured: true
 		},
 		environment: {
 			facts: {
-				macAddress: { value: 'c0:74:2b:fd:f7:4e' },
-				macAddresses: { value: ['c0:74:2b:fd:f7:4e'] },
+				macAddress: { value: '02:ab:cd:00:ab:0a' },
+				macAddresses: { value: ['02:ab:cd:00:ab:0a'] },
 				hostname: { value: 'orangepiaipro' },
 				ipAddress: { value: '198.51.100.107' },
 				soc: { value: 'Ascend310B4' },
@@ -416,7 +416,7 @@ try {
 		}
 	});
 	const mismatchInventory = JSON.parse(readFileSync(mismatchPath, 'utf8'));
-	if (mismatchChange?.identityMismatch?.configuredId !== 'board-8t' || mismatchInventory.boards['c0:74:2b:fd:f7:4e']?.configuredId !== null) {
+	if (mismatchChange?.identityMismatch?.configuredId !== 'board-8t' || mismatchInventory.boards['02:ab:cd:00:ab:0a']?.configuredId !== null) {
 		failures.push('a stale configured MAC must not stamp or retain a discovered board as its configured identity');
 	}
 	const reportStorePath = join(directory, 'reports.json');
@@ -425,7 +425,7 @@ try {
 		ok: true,
 		probedAt: new Date(Date.now() - 60 * 1000).toISOString(),
 		source: 'ssh',
-		target: { id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.42.8.212', user: 'HwHiAiUser', identityFile: '/secret/key' },
+		target: { id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.254.8.212', user: 'HwHiAiUser', identityFile: '/secret/key' },
 		board: { soc: 'Ascend310B4', tier: '8T' },
 		facts: { cannVersion: { value: '8.0.0' } },
 		scope: { applicable: true },
@@ -444,7 +444,7 @@ try {
 	}
 	internals.mergeSavedCameraFacts(
 		reportConfig,
-		{ id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.42.8.212', user: 'HwHiAiUser' },
+		{ id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.254.8.212', user: 'HwHiAiUser' },
 		{ videoFormats: { value: 'DEVICE=/dev/video0', source: 'video_formats' } },
 		new Date().toISOString()
 	);
@@ -454,7 +454,7 @@ try {
 	}
 	internals.mergeSavedFacts(
 		reportConfig,
-		{ id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.42.8.212', user: 'HwHiAiUser' },
+		{ id: 'board-8t', label: 'configured 8T', transport: 'ssh', host: '10.254.8.212', user: 'HwHiAiUser' },
 		{ driverVersion: { value: '25.2.0', source: 'system-refresh' } },
 		'system',
 		new Date().toISOString(),
@@ -481,19 +481,19 @@ try {
 		JSON.stringify({
 			version: 1,
 			boards: {
-				'c0:74:2b:fd:de:d5': {
-					id: 'ascend-c0742bfdded5',
-					mac: 'c0:74:2b:fd:de:d5',
-					macs: ['c0:74:2b:fd:de:d5', '28:f5:2b:a7:e8:ac'],
+				'02:ab:cd:00:ab:06': {
+					id: 'ascend-02abcd00ab06',
+					mac: '02:ab:cd:00:ab:06',
+					macs: ['02:ab:cd:00:ab:06', '02:ab:cd:00:ab:02'],
 					hostname: 'orangepiaipro',
 					lastIp: '198.51.100.112',
 					lastSeen: conflictSeen,
 					system: { soc: 'Ascend310B4', tier: '8T' },
-					configuredId: 'board-8t-de-d5'
+					configuredId: 'board-8t-ab-06'
 				},
-				'c0:74:2b:f8:12:76': {
-					id: 'ascend-c0742bf81276',
-					mac: 'c0:74:2b:f8:12:76',
+				'02:ab:cd:00:ab:03': {
+					id: 'ascend-02abcd00ab03',
+					mac: '02:ab:cd:00:ab:03',
 					hostname: 'orangepiaipro-20t',
 					lastIp: '198.51.100.128',
 					lastSeen: conflictOldSeen,
@@ -507,14 +507,14 @@ try {
 	const conflictConfig = {
 		inventoryPath: conflictInventoryPath,
 		targets: [
-			{ id: 'board-20t', transport: 'ssh', host: '198.51.100.112', mac: 'c0:74:2b:f8:12:76' },
-			{ id: 'board-8t-de-d5', transport: 'ssh', host: '198.51.100.3', mac: 'c0:74:2b:fd:de:d5' }
+			{ id: 'board-20t', transport: 'ssh', host: '198.51.100.112', mac: '02:ab:cd:00:ab:03' },
+			{ id: 'board-8t-ab-06', transport: 'ssh', host: '198.51.100.3', mac: '02:ab:cd:00:ab:06' }
 		]
 	};
 	const conflictTable = internals.targetTable(conflictConfig);
 	const staleTarget = conflictTable.get('board-20t');
-	const ownerTarget = conflictTable.get('board-8t-de-d5');
-	if (staleTarget?.ipConflict?.mac !== 'c0:74:2b:fd:de:d5') {
+	const ownerTarget = conflictTable.get('board-8t-ab-06');
+	if (staleTarget?.ipConflict?.mac !== '02:ab:cd:00:ab:06') {
 		failures.push('a configured target whose stale IP is now leased to another MAC must carry ipConflict');
 	}
 	if (ownerTarget?.ipConflict !== undefined || ownerTarget?.host !== '198.51.100.112') {

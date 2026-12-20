@@ -210,8 +210,8 @@ try {
 	check(resolved.id === 'board-8t', 'the configured defaultTarget must win');
 	check(host.resolveTarget(config, 'board-20t').host === '198.51.100.11', 'a target id must select that board');
 
-	const mac = 'c0:74:2b:fd:dd:7a';
-	const discoveredId = 'ascend-c0742bfddd7a';
+	const mac = '02:ab:cd:00:ab:04';
+	const discoveredId = 'ascend-02abcd00ab04';
 	try {
 		writeFileSync(
 			config.inventoryPath,
@@ -261,13 +261,13 @@ try {
 			hostnameIps: [],
 			interfaces: [],
 			hostname: 'serial-only-board',
-			macAddress: 'c0:74:2b:fd:f7:4e'
+			macAddress: '02:ab:cd:00:ab:0a'
 		}, config);
 		check(serialOnly.found.length === 1, 'a serial-only board must still be returned as a discovered board');
 		check(serialOnly.found[0]?.loadable === false && serialOnly.found[0]?.sshAvailable === false, 'serial-only discovery must mark the board as not loadable over SSH');
 		check(serialOnly.errors.some((message) => message.includes('仅串口可见')), 'serial-only discovery must explain why it is not loadable');
 		const inventory = JSON.parse(readFileSync(config.inventoryPath, 'utf8'));
-		check(Object.values(inventory.boards ?? {}).some((board) => board?.mac === 'c0:74:2b:fd:f7:4e'), 'serial-only discovery must still persist the asset record');
+		check(Object.values(inventory.boards ?? {}).some((board) => board?.mac === '02:ab:cd:00:ab:0a'), 'serial-only discovery must still persist the asset record');
 	} finally {
 		rmSync(config.inventoryPath, { force: true });
 	}

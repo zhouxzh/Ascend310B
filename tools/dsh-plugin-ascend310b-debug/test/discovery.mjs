@@ -47,9 +47,9 @@ const equal = (actual, expected, message) => {
 };
 
 equal(parseIPv4('10.0.0.100'), 167772260, 'IPv4 解析应得到无符号整数');
-equal(normalizeMac('C0:74:2B:FD:DD:7A'), 'c0:74:2b:fd:dd:7a', 'MAC 应统一为小写');
+equal(normalizeMac('02:AB:CD:00:AB:04'), '02:ab:cd:00:ab:04', 'MAC 应统一为小写');
 equal(normalizeMac('not-a-mac'), null, '非法 MAC 应返回 null');
-equal(boardIdForMac('c0:74:2b:fd:dd:7a'), 'ascend-c0742bfddd7a', 'target id 应由 MAC 稳定生成');
+equal(boardIdForMac('02:ab:cd:00:ab:04'), 'ascend-02abcd00ab04', 'target id 应由 MAC 稳定生成');
 check(isIdentityMacInterface('eth0'), '板载 eth0 应作为稳定身份');
 check(isIdentityMacInterface('wlan0'), '板载 wlan0 应作为稳定身份别名');
 check(!isIdentityMacInterface('enx001122334455'), '可移动 USB NIC enx* 不得作为稳定身份');
@@ -81,28 +81,28 @@ const fakeInterfaces = {
 		{ family: 'IPv6', address: '::1', internal: true }
 	],
 	Hotspot: [
-		{ family: 'IPv4', address: '10.73.137.1', internal: false },
+		{ family: 'IPv4', address: '10.253.137.1', internal: false },
 		{ family: 'IPv6', address: 'fe80::1', internal: false }
 	],
-	Wifi: [{ family: 4, address: '10.36.43.156', internal: false }],
-	Lab22: [{ family: 'IPv4', address: '10.42.8.235', netmask: '255.255.252.0', internal: false }],
-	'vEthernet (WSL (Hyper-V firewall))': [{ family: 'IPv4', address: '172.24.144.1', netmask: '255.255.240.0', internal: false }],
+	Wifi: [{ family: 4, address: '10.252.43.156', internal: false }],
+	EthernetTest: [{ family: 'IPv4', address: '10.254.8.235', netmask: '255.255.252.0', internal: false }],
+	'vEthernet (WSL (Hyper-V firewall))': [{ family: 'IPv4', address: '172.29.144.1', netmask: '255.255.240.0', internal: false }],
 	Public: [{ family: 'IPv4', address: '8.8.8.8', internal: false }]
 };
 const inferred = inferLocalPrivateCidrs(fakeInterfaces);
-check(inferred.includes('10.73.137.0/24'), '应自动包含热点 /24 网段');
-check(inferred.includes('10.36.43.0/24'), '应自动包含其他活动私有 /24 网段');
-check(inferred.includes('10.42.8.0/22'), '应保留活动网卡的真实 /22 前缀');
+check(inferred.includes('10.253.137.0/24'), '应自动包含热点 /24 网段');
+check(inferred.includes('10.252.43.0/24'), '应自动包含其他活动私有 /24 网段');
+check(inferred.includes('10.254.8.0/22'), '应保留活动网卡的真实 /22 前缀');
 check(!inferred.includes('8.8.8.0/24'), '自动推导不得包含公网 /24');
-check(!inferred.includes('172.24.144.0/20'), '自动推导不得扫描 WSL/Hyper-V 虚拟网卡');
+check(!inferred.includes('172.29.144.0/20'), '自动推导不得扫描 WSL/Hyper-V 虚拟网卡');
 check(!inferred.includes('127.0.0.0/24'), '自动推导不得包含回环 /24');
 const configuredCidrs = resolveDiscoveryCidrs(null, ['10.55.3.0/24'], fakeInterfaces);
 equal(configuredCidrs.join(','), '10.55.3.0/24', '显式配置的扫描网段应优先且不自动扩散');
 const autoCidrs = resolveDiscoveryCidrs(null, [], fakeInterfaces);
-check(autoCidrs.includes('10.73.137.0/24'), '未配置网段时应使用活动热点网段');
+check(autoCidrs.includes('10.253.137.0/24'), '未配置网段时应使用活动热点网段');
 check(!autoCidrs.includes('10.55.3.0/24'), '未配置网段时不应凭空加入配置值');
-const routedCidrs = await resolveDiscoveryCidrsForScan(null, [], fakeInterfaces, async () => '10.36.43.156');
-equal(routedCidrs.join(','), '10.36.43.0/24', '默认扫描应只选择当前默认路由所在网段');
+const routedCidrs = await resolveDiscoveryCidrsForScan(null, [], fakeInterfaces, async () => '10.252.43.156');
+equal(routedCidrs.join(','), '10.252.43.0/24', '默认扫描应只选择当前默认路由所在网段');
 const noRouteCidrs = await resolveDiscoveryCidrsForScan(null, [], fakeInterfaces, async () => null);
 check(noRouteCidrs.length > 1, '无法取得默认路由时应保留活动网段作为回退');
 const explicitCidrs = resolveDiscoveryCidrs(['10.0.0.0/30'], ['10.55.3.0/24'], fakeInterfaces);
@@ -122,7 +122,7 @@ const probeText = [
 	'orangepiaipro',
 	'===ABS_END:hostname===',
 	'===ABS_BEGIN:mac===',
-	'eth0=c0:74:2b:fd:dd:7a',
+	'eth0=02:ab:cd:00:ab:04',
 	'===ABS_END:mac===',
 	'===ABS_BEGIN:machine_id===',
 	'ec7cf77f',
@@ -143,7 +143,7 @@ const candidate = await probeCandidate(
 	{ host: '192.0.2.10', user: 'HwHiAiUser', timeoutMs: 1000, exec: fakeExec }
 );
 equal(candidate.ok, true, '可解析的探测输出应成功');
-equal(candidate.mac, 'c0:74:2b:fd:dd:7a', '发现结果应记录 MAC');
+equal(candidate.mac, '02:ab:cd:00:ab:04', '发现结果应记录 MAC');
 equal(candidate.system.driverVersion, '25.2.0', '发现结果应记录驱动版本');
 equal(candidate.system.cannVersion, '8.0.0', '发现结果应记录 CANN 版本');
 equal(candidate.authMethod, 'key', '免密探测成功时必须记录 key 认证');
@@ -203,7 +203,7 @@ let inventory = readInventory(join(tmpdir(), 'no-such-ascend-inventory.json'));
 const first = observeBoard(inventory, {
 	ip: '10.0.0.100',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: candidate.system,
 	serial: { status: 'reachable', port: 'COM7', user: 'HwHiAiUser', ip: '10.0.0.100', hostname: 'orangepiaipro' },
@@ -211,7 +211,7 @@ const first = observeBoard(inventory, {
 }, historyAt(0));
 inventory = first.inventory;
 equal(first.status, 'new', '第一次发现应为 new');
-equal(first.board.mac, 'c0:74:2b:fd:dd:7a', '资产表必须记录 MAC');
+equal(first.board.mac, '02:ab:cd:00:ab:04', '资产表必须记录 MAC');
 equal(first.board.serial?.port, 'COM7', '串口发现状态必须写入资产表');
 equal(first.board.auth?.method, 'password', '密码回退认证方式必须写入资产表');
 equal(first.board.auth?.passwordless, false, '未配置免密的板卡必须持久化 passwordless=false');
@@ -219,7 +219,7 @@ const switchedInterface = observeBoard(inventory, {
 	ip: '10.0.0.110',
 	user: 'HwHiAiUser',
 	mac: 'aa:bb:cc:dd:ee:ff',
-	macs: ['aa:bb:cc:dd:ee:ff', 'c0:74:2b:fd:dd:7a'],
+	macs: ['aa:bb:cc:dd:ee:ff', '02:ab:cd:00:ab:04'],
 	hostname: 'orangepiaipro',
 	system: candidate.system
 }, historyAt(3));
@@ -233,7 +233,7 @@ const otherBoard = observeBoard({
 }, {
 	ip: '10.0.0.111',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:df:83',
+	mac: '02:ab:cd:00:ab:07',
 	hostname: 'orangepiaipro',
 	system: candidate.system
 }, historyAt(4));
@@ -242,9 +242,9 @@ check(otherBoard.board.id !== first.board.id, '不同 MAC 的板即使 machine-i
 const legacyMerge = observeBoard({
 	version: 1,
 	boards: {
-		'c0:74:2b:fd:dd:7a': {
-			id: 'ascend-c0742bfddd7a',
-			mac: 'c0:74:2b:fd:dd:7a',
+		'02:ab:cd:00:ab:04': {
+			id: 'ascend-02abcd00ab04',
+			mac: '02:ab:cd:00:ab:04',
 			lastSeen: historyAt(-59),
 			system: { soc: 'Ascend310B4' },
 			changes: [],
@@ -261,8 +261,8 @@ const legacyMerge = observeBoard({
 	}
 }, {
 	ip: '10.0.0.130',
-	mac: 'c0:74:2b:fd:dd:7a',
-	macs: ['c0:74:2b:fd:dd:7a', 'aa:bb:cc:dd:ee:ff'],
+	mac: '02:ab:cd:00:ab:04',
+	macs: ['02:ab:cd:00:ab:04', 'aa:bb:cc:dd:ee:ff'],
 	hostname: 'orangepiaipro',
 	system: { soc: 'Ascend310B4' }
 }, historyAt(5));
@@ -272,17 +272,17 @@ equal(legacyMerge.board.macs.length, 2, '合并后的旧记录应保留全部 MA
 const moved = observeBoard(inventory, {
 	ip: '10.0.0.120',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: candidate.system
 }, historyAt(5));
 equal(moved.status, 'ip-changed', '同一 MAC 换 IP 应归并为 ip-changed');
-equal(moved.inventory.boards['c0:74:2b:fd:dd:7a'].lastIp, '10.0.0.120', '资产表应更新当前 IP');
+equal(moved.inventory.boards['02:ab:cd:00:ab:04'].lastIp, '10.0.0.120', '资产表应更新当前 IP');
 equal(moved.board.serial?.port, 'COM7', '后续网络发现不能清空串口状态');
 const changedAfterMove = observeBoard(moved.inventory, {
 	ip: '10.0.0.121',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: { ...candidate.system, cannVersion: '9.0.0' }
 }, historyAt(6));
@@ -291,30 +291,30 @@ equal(changedAfterMove.board.changes.at(-1)?.toIp, '10.0.0.121', '系统变化�
 const hostnameProbe = observeBoard(changedAfterMove.inventory, {
 	ip: null,
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: changedAfterMove.board.system
 }, historyAt(7));
-equal(hostnameProbe.inventory.boards['c0:74:2b:fd:dd:7a'].lastIp, '10.0.0.121', '主机名探测不能把当前 IP 清空');
+equal(hostnameProbe.inventory.boards['02:ab:cd:00:ab:04'].lastIp, '10.0.0.121', '主机名探测不能把当前 IP 清空');
 equal(hostnameProbe.status, 'unchanged', '没有新 IP 的主机名探测不应伪造网络变化');
 
 const changedSystem = { ...candidate.system, driverVersion: '25.5.0', cannVersion: '9.2.0' };
 const changed = observeBoard(moved.inventory, {
 	ip: '10.0.0.120',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: changedSystem
 }, historyAt(60));
 equal(changed.status, 'system-changed', '驱动/CANN 变化应标为 system-changed');
 check(changed.changes.some((field) => field.name === 'driverVersion'), '变更记录应包含驱动');
 check(changed.changes.some((field) => field.name === 'cannVersion'), '变更记录应包含 CANN');
-equal(changed.inventory.boards['c0:74:2b:fd:dd:7a'].changes.length, 2, '每次系统变更应追加到历史');
+equal(changed.inventory.boards['02:ab:cd:00:ab:04'].changes.length, 2, '每次系统变更应追加到历史');
 
 const partial = observeBoard(changed.inventory, {
 	ip: '10.0.0.120',
 	user: 'HwHiAiUser',
-	mac: 'c0:74:2b:fd:dd:7a',
+	mac: '02:ab:cd:00:ab:04',
 	hostname: 'orangepiaipro',
 	system: { hostname: 'orangepiaipro' }
 }, historyAt(65));
@@ -376,21 +376,21 @@ updateInventory(inventoryFile, (inventory) => {
 	saveInventory(duplicateBindingPath, {
 		version: 1,
 		boards: {
-			'c0:74:2b:fd:df:83': {
-				id: 'ascend-c0742bfddf83',
-				mac: 'c0:74:2b:fd:df:83',
+			'02:ab:cd:00:ab:07': {
+				id: 'ascend-02abcd00ab07',
+				mac: '02:ab:cd:00:ab:07',
 				system: { soc: 'Ascend310B4' }
 			}
 		},
 		preferences: {
 			bindings: {
-				'board-8t': 'ascend-c0742bfddf83',
-				'board-20t': 'ascend-c0742bfddf83'
+				'board-8t': 'ascend-02abcd00ab07',
+				'board-20t': 'ascend-02abcd00ab07'
 			}
 		}
 	});
 	const persistedBindings = JSON.parse(readFileSync(duplicateBindingPath, 'utf8')).preferences.bindings;
-	equal(JSON.stringify(persistedBindings), JSON.stringify({ 'board-8t': 'ascend-c0742bfddf83' }), '重复配置绑定不得在同一物理板上持久化');
+	equal(JSON.stringify(persistedBindings), JSON.stringify({ 'board-8t': 'ascend-02abcd00ab07' }), '重复配置绑定不得在同一物理板上持久化');
 
 	const path = join(directory, 'inventory.json');
 	saveInventory(path, changed.inventory);
@@ -400,27 +400,27 @@ updateInventory(inventoryFile, (inventory) => {
 	saveInventory(path, changed.inventory);
 	check(!existsSync(staleLock), '陈旧 inventory 锁应自动恢复并在写入后清理');
 	const loaded = readInventory(path);
-	equal(loaded.boards['c0:74:2b:fd:dd:7a'].mac, 'c0:74:2b:fd:dd:7a', '资产表应能持久化 MAC');
+	equal(loaded.boards['02:ab:cd:00:ab:04'].mac, '02:ab:cd:00:ab:04', '资产表应能持久化 MAC');
 	const recoveryPath = join(directory, 'recoverable-inventory.json');
 	writeFileSync(recoveryPath, '{broken', 'utf8');
 	writeFileSync(`${recoveryPath}.bak`, JSON.stringify(loaded), 'utf8');
 	const recovered = readInventory(recoveryPath);
-	equal(recovered.boards['c0:74:2b:fd:dd:7a'].mac, 'c0:74:2b:fd:dd:7a', '主文件损坏或替换中断时应读取可恢复备份');
+	equal(recovered.boards['02:ab:cd:00:ab:04'].mac, '02:ab:cd:00:ab:04', '主文件损坏或替换中断时应读取可恢复备份');
 	equal(inventoryPath({}, { DSH_HOME: directory }), join(directory, 'ascend310b-inventory.json'), '默认资产表路径应位于 DSH_HOME');
 	const targets = inventoryTargets(loaded, 'HwHiAiUser', historyNow + 70 * 60 * 1000);
-	equal(targets[0].id, 'ascend-c0742bfddd7a', '资产表应生成稳定 target id');
+	equal(targets[0].id, 'ascend-02abcd00ab04', '资产表应生成稳定 target id');
 	equal(targets[0].host, '10.0.0.120', '动态 target 应使用最近一次 IP');
 	equal(targets[0].workdir, DISCOVERED_TARGET_WORKDIR, '发现 target 必须自带受控工作区，固定外设操作不能要求手工 workdir');
 equal(targets[0].authMethod, 'password', '发现target必须保留密码认证状态');
 equal(targets[0].passwordless, false, '发现target必须提示未配置免密登录');
 	const staleTargets = inventoryTargets(loaded, 'HwHiAiUser', historyNow + 90 * 60 * 1000);
 	equal(staleTargets[0]?.recent, false, '超过新鲜度窗口的记录必须显式标记为历史');
-	check(targets[0].note.includes('c0:74:2b:fd:dd:7a'), 'target 备注应保留 MAC');
+	check(targets[0].note.includes('02:ab:cd:00:ab:04'), 'target 备注应保留 MAC');
 	const dockerOnly = inventoryTargets({
 		boards: {
-			'c0:74:2b:fd:dd:7a': {
-				id: 'ascend-c0742bfddd7a',
-				mac: 'c0:74:2b:fd:dd:7a',
+			'02:ab:cd:00:ab:04': {
+				id: 'ascend-02abcd00ab04',
+				mac: '02:ab:cd:00:ab:04',
 				hostname: 'orangepiaipro',
 				lastIp: '172.17.0.1',
 				system: { soc: 'Ascend310B4', tier: '8T' }

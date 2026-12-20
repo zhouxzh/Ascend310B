@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { createActions, formApproval } from '../lib/actions.js';
 import { importDshProfile, normalizeConfig } from '../lib/config.js';
 
-const conf = normalizeConfig({ ...JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url))), serialPort:'COM4', discoveryCidrs:['192.168.1.0/24'] });
+const conf = normalizeConfig({ ...JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url))), serialPort:'COM4', discoveryCidrs:['10.251.1.0/24'] });
 const directory = mkdtempSync(join(tmpdir(), 'ascend-dsh-profile-'));
 try {
 	const path = join(directory, 'cordis.patch.yml');
@@ -54,7 +54,7 @@ for (const [suffix, args] of Object.entries(samples)) {
 }
 await assert.rejects(go('ascend_board_run', {command:'python test.py',cwd:'/home/HwHiAiUser'}));
 await assert.rejects(go('ascend_board_run', {command:'python test.py',target:'local'}));
-await assert.rejects(go('ascend_discover', {cidrs:['192.168.2.0/24']}));
+await assert.rejects(go('ascend_discover', {cidrs:['10.251.2.0/24']}));
 await assert.rejects(go('ascend_serial_probe', {port:'COM9'}));
 await assert.rejects(go('ascend_ui_capture', {...samples.ui_capture,output:'../outside.png'}));
 await assert.rejects(go('ascend_ui_capture', {...samples.ui_capture,url:'http://localhost/'}));

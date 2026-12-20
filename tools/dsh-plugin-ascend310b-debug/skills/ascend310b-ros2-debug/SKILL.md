@@ -61,8 +61,8 @@ ros2 run tf2_ros tf2_echo map base_footprint
 在电脑 WSL 终端从实际本地案例目录运行，地址与密钥按当前已授权目标配置替换；不要把历史 IP 视为固定目标。
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-BOARD=HwHiAiUser@<当前板地址>
+cd /mnt/d/workspace/Ascend310/samples/case6  # 示例路径，按实际目录替换
+BOARD='HwHiAiUser@192.0.2.10'  # 示例地址，替换为当前板地址
 bash ros2/rviz/run_live.sh "$BOARD" \
   -i ~/.ssh/ascend310b_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
 ```

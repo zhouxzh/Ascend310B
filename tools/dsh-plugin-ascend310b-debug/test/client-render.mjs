@@ -247,9 +247,9 @@ payload = {
 	...originalPayloadForStale,
 	boards: [
 		{
-			id: 'ascend-c0742bfdf696',
-			mac: 'c0:74:2b:fd:f6:96',
-			macs: ['c0:74:2b:fd:f6:96'],
+			id: 'ascend-02abcd00ab09',
+			mac: '02:ab:cd:00:ab:09',
+			macs: ['02:ab:cd:00:ab:09'],
 			hostname: 'orangepiaipro',
 			lastIp: '198.51.100.10',
 			soc: 'Ascend310B4',
@@ -260,9 +260,9 @@ payload = {
 			changesCount: 0
 		},
 		{
-			id: 'ascend-c0742bfddd7a',
-			mac: 'c0:74:2b:fd:dd:7a',
-			macs: ['c0:74:2b:fd:dd:7a'],
+			id: 'ascend-02abcd00ab04',
+			mac: '02:ab:cd:00:ab:04',
+			macs: ['02:ab:cd:00:ab:04'],
 			hostname: 'orangepiaipro',
 			lastIp: '172.17.0.1',
 			soc: 'Ascend310B4',
@@ -273,9 +273,9 @@ payload = {
 			changesCount: 0
 		},
 		{
-			id: 'ascend-c0742bf81276',
-			mac: 'c0:74:2b:f8:12:76',
-			macs: ['c0:74:2b:f8:12:76'],
+			id: 'ascend-02abcd00ab03',
+			mac: '02:ab:cd:00:ab:03',
+			macs: ['02:ab:cd:00:ab:03'],
 			hostname: 'orangepiaipro-20t',
 			lastIp: '198.51.100.11',
 			soc: 'Ascend310B1',
@@ -287,27 +287,27 @@ payload = {
 		}
 	],
 	targets: [
-		{ id: 'board-8t', label: '8T 板', host: '198.51.100.10', mac: 'c0:74:2b:fd:f6:96', macs: ['c0:74:2b:fd:f6:96'], discoveredId: 'ascend-c0742bfdf696', lastSeen: '2026-10-30T07:54:28.768Z' },
-		{ id: 'board-20t', label: '20T 板', host: '198.51.100.11', mac: 'c0:74:2b:f8:12:76', macs: ['c0:74:2b:f8:12:76'], discoveredId: 'ascend-c0742bf81276', lastSeen: '2026-10-30T07:54:28.768Z' },
-		{ id: 'ascend-c0742bfddd7a', label: 'stale 8T', host: '172.17.0.1', mac: 'c0:74:2b:fd:dd:7a', macs: ['c0:74:2b:fd:dd:7a'], lastSeen: '2026-10-18T13:50:49.955Z' }
+		{ id: 'board-8t', label: '8T 板', host: '198.51.100.10', mac: '02:ab:cd:00:ab:09', macs: ['02:ab:cd:00:ab:09'], discoveredId: 'ascend-02abcd00ab09', lastSeen: '2026-10-30T07:54:28.768Z' },
+		{ id: 'board-20t', label: '20T 板', host: '198.51.100.11', mac: '02:ab:cd:00:ab:03', macs: ['02:ab:cd:00:ab:03'], discoveredId: 'ascend-02abcd00ab03', lastSeen: '2026-10-30T07:54:28.768Z' },
+		{ id: 'ascend-02abcd00ab04', label: 'stale 8T', host: '172.17.0.1', mac: '02:ab:cd:00:ab:04', macs: ['02:ab:cd:00:ab:04'], lastSeen: '2026-10-18T13:50:49.955Z' }
 	]
 };
 seededSelected = 'board-20t';
-seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'board-8t': true, 'ascend-c0742bfddd7a': false }, checkedAt: '2026-10-30T00:00:00.000Z', message: '' };
+seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'board-8t': true, 'ascend-02abcd00ab04': false }, checkedAt: '2026-10-30T00:00:00.000Z', message: '' };
 seeded = 0;
 const staleRailText = draw(findNode(panel({}), (node) => node.props?.className === 'ad-rail')[0]).join(' ');
 check(staleRailText.includes('显示历史记录（1）'), 'stale 8T NIC records that share configuredId must fold into history');
-check(staleRailText.includes('c0:74:2b:fd:f6:96'), 'the currently reachable 8T board must remain in the primary rail');
-check(!staleRailText.includes('c0:74:2b:fd:dd:7a'), 'an unreachable historical 8T MAC must not stay in the primary rail');
+check(staleRailText.includes('02:ab:cd:00:ab:09'), 'the currently reachable 8T board must remain in the primary rail');
+check(!staleRailText.includes('02:ab:cd:00:ab:04'), 'an unreachable historical 8T MAC must not stay in the primary rail');
 
 const stalePayloadForRail = payload;
 payload = {
 	...originalPayloadForStale,
 	boards: [
 		{
-			id: 'ascend-c0742bfdf696',
-			mac: 'c0:74:2b:fd:f6:96',
-			macs: ['c0:74:2b:fd:f6:96'],
+			id: 'ascend-02abcd00ab09',
+			mac: '02:ab:cd:00:ab:09',
+			macs: ['02:ab:cd:00:ab:09'],
 			hostname: 'orangepiaipro',
 			lastIp: '198.51.100.212',
 			soc: 'Ascend310B4',
@@ -318,9 +318,9 @@ payload = {
 			changesCount: 0
 		},
 		{
-			id: 'ascend-c0742bfdf74e',
-			mac: 'c0:74:2b:fd:f7:4e',
-			macs: ['c0:74:2b:fd:f7:4e'],
+			id: 'ascend-02abcd00ab0a',
+			mac: '02:ab:cd:00:ab:0a',
+			macs: ['02:ab:cd:00:ab:0a'],
 			hostname: 'orangepiaipro',
 			lastIp: '198.51.100.107',
 			soc: 'Ascend310B4',
@@ -331,9 +331,9 @@ payload = {
 			changesCount: 0
 		},
 		{
-			id: 'ascend-c0742bf81276',
-			mac: 'c0:74:2b:f8:12:76',
-			macs: ['c0:74:2b:f8:12:76'],
+			id: 'ascend-02abcd00ab03',
+			mac: '02:ab:cd:00:ab:03',
+			macs: ['02:ab:cd:00:ab:03'],
 			hostname: 'orangepiaipro-20t',
 			lastIp: '198.51.100.101',
 			soc: 'Ascend310B1',
@@ -349,18 +349,18 @@ payload = {
 			id: 'board-8t',
 			label: '8T 板',
 			host: 'orangepiaipro.local',
-			mac: 'c0:74:2b:fd:f6:96',
-			macs: ['c0:74:2b:fd:f6:96'],
-			discoveredId: 'ascend-c0742bfdf696',
+			mac: '02:ab:cd:00:ab:09',
+			macs: ['02:ab:cd:00:ab:09'],
+			discoveredId: 'ascend-02abcd00ab09',
 			lastSeen: '2026-10-30T08:13:09.843Z',
 			isConfigured: true
 		},
 		{
-			id: 'ascend-c0742bfdf74e',
+			id: 'ascend-02abcd00ab0a',
 			label: '发现 8T',
 			host: '198.51.100.107',
-			mac: 'c0:74:2b:fd:f7:4e',
-			macs: ['c0:74:2b:fd:f7:4e'],
+			mac: '02:ab:cd:00:ab:0a',
+			macs: ['02:ab:cd:00:ab:0a'],
 			lastSeen: new Date().toISOString(),
 			isConfigured: false
 		},
@@ -368,9 +368,9 @@ payload = {
 			id: 'board-20t',
 			label: '20T 板',
 			host: '198.51.100.101',
-			mac: 'c0:74:2b:f8:12:76',
-			macs: ['c0:74:2b:f8:12:76'],
-			discoveredId: 'ascend-c0742bf81276',
+			mac: '02:ab:cd:00:ab:03',
+			macs: ['02:ab:cd:00:ab:03'],
+			discoveredId: 'ascend-02abcd00ab03',
 			lastSeen: new Date().toISOString(),
 			isConfigured: true
 		}
@@ -379,9 +379,9 @@ payload = {
 seededSelected = 'board-20t';
 seededLiveness = {
 	kind: 'done',
-	byTarget: { 'board-8t': true, 'ascend-c0742bfdf74e': true, 'board-20t': true },
-	duplicateOf: { 'board-8t': 'ascend-c0742bfdf74e' },
-	conflicts: [{ endpoint: '198.51.100.107:22', targetIds: ['board-8t', 'ascend-c0742bfdf74e'] }],
+	byTarget: { 'board-8t': true, 'ascend-02abcd00ab0a': true, 'board-20t': true },
+	duplicateOf: { 'board-8t': 'ascend-02abcd00ab0a' },
+	conflicts: [{ endpoint: '198.51.100.107:22', targetIds: ['board-8t', 'ascend-02abcd00ab0a'] }],
 	checkedAt: new Date().toISOString(),
 	message: ''
 };
@@ -389,19 +389,19 @@ seeded = 0;
 const duplicateEndpointTree = panel({});
 const duplicateEndpointPanelText = draw(duplicateEndpointTree).join(' ');
 const duplicateEndpointRailText = draw(findNode(duplicateEndpointTree, (node) => node.props?.className === 'ad-rail')[0]).join(' ');
-check(duplicateEndpointRailText.includes('c0:74:2b:fd:f7:4e'), 'the observed MAC row must represent a shared SSH endpoint');
-check(!duplicateEndpointRailText.includes('c0:74:2b:fd:f6:96'), 'a stale configured MAC row must not light up separately for the same endpoint');
+check(duplicateEndpointRailText.includes('02:ab:cd:00:ab:0a'), 'the observed MAC row must represent a shared SSH endpoint');
+check(!duplicateEndpointRailText.includes('02:ab:cd:00:ab:09'), 'a stale configured MAC row must not light up separately for the same endpoint');
 check(duplicateEndpointPanelText.includes('同一 SSH 端点对应多个身份记录'), 'the panel must explain that duplicate endpoint identities require a binding');
 payload = stalePayloadForRail;
 seededSelected = 'board-8t';
-seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'board-8t': true, 'ascend-c0742bfddd7a': false }, checkedAt: '2026-10-30T00:00:00.000Z', message: '' };
+seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'board-8t': true, 'ascend-02abcd00ab04': false }, checkedAt: '2026-10-30T00:00:00.000Z', message: '' };
 seededTab = 'assets';
 seeded = 0;
 const assetsTree = panel({});
 const activeAssetsPanel = findNode(assetsTree, (node) => node.props?.className === 'ad-panel ad-active')[0];
 const assetsText = draw(activeAssetsPanel).join(' ');
-check(assetsText.includes('c0:74:2b:fd:f6:96'), 'the assets page must show the target whose MAC/discovered id matches board-8t');
-check(!assetsText.includes('c0:74:2b:fd:dd:7a'), 'the assets page must not select a stale board merely because configuredId matches');
+check(assetsText.includes('02:ab:cd:00:ab:09'), 'the assets page must show the target whose MAC/discovered id matches board-8t');
+check(!assetsText.includes('02:ab:cd:00:ab:04'), 'the assets page must not select a stale board merely because configuredId matches');
 seededSelected = 'board-20t';
 seededTab = 'overview';
 
@@ -410,9 +410,9 @@ payload = {
 	...originalPayloadForStale,
 	boards: [
 		{
-			id: 'ascend-c0742bfdf74e',
-			mac: 'c0:74:2b:fd:f7:4e',
-			macs: ['c0:74:2b:fd:f7:4e'],
+			id: 'ascend-02abcd00ab0a',
+			mac: '02:ab:cd:00:ab:0a',
+			macs: ['02:ab:cd:00:ab:0a'],
 			hostname: 'orangepiaipro',
 			lastIp: '198.51.100.20',
 			soc: 'Ascend310B4',
@@ -424,9 +424,9 @@ payload = {
 			serial: { status: 'reachable', port: 'COM6', user: 'HwHiAiUser', ip: '198.51.100.20', hostname: 'orangepiaipro', lastSeen: serialSeen }
 		},
 		{
-			id: 'ascend-c0742bf81276',
-			mac: 'c0:74:2b:f8:12:76',
-			macs: ['c0:74:2b:f8:12:76'],
+			id: 'ascend-02abcd00ab03',
+			mac: '02:ab:cd:00:ab:03',
+			macs: ['02:ab:cd:00:ab:03'],
 			hostname: 'orangepiaipro-20t',
 			lastIp: '198.51.100.11',
 			soc: 'Ascend310B1',
@@ -438,15 +438,15 @@ payload = {
 		}
 	],
 	targets: [
-		{ id: 'board-20t', label: '20T 板', host: '198.51.100.11', mac: 'c0:74:2b:f8:12:76', macs: ['c0:74:2b:f8:12:76'], discoveredId: 'ascend-c0742bf81276', lastSeen: '2026-10-30T07:54:28.768Z' },
-		{ id: 'ascend-c0742bfdf74e', label: 'serial 8T', host: '198.51.100.20', mac: 'c0:74:2b:fd:f7:4e', macs: ['c0:74:2b:fd:f7:4e'], lastSeen: serialSeen }
+		{ id: 'board-20t', label: '20T 板', host: '198.51.100.11', mac: '02:ab:cd:00:ab:03', macs: ['02:ab:cd:00:ab:03'], discoveredId: 'ascend-02abcd00ab03', lastSeen: '2026-10-30T07:54:28.768Z' },
+		{ id: 'ascend-02abcd00ab0a', label: 'serial 8T', host: '198.51.100.20', mac: '02:ab:cd:00:ab:0a', macs: ['02:ab:cd:00:ab:0a'], lastSeen: serialSeen }
 	]
 };
 seededSelected = 'board-20t';
-seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'ascend-c0742bfdf74e': false }, checkedAt: serialSeen, message: '' };
+seededLiveness = { kind: 'done', byTarget: { 'board-20t': true, 'ascend-02abcd00ab0a': false }, checkedAt: serialSeen, message: '' };
 seeded = 0;
 const serialRailText = draw(findNode(panel({}), (node) => node.props?.className === 'ad-rail')[0]).join(' ');
-check(serialRailText.includes('c0:74:2b:fd:f7:4e'), 'a recently serial-logged 8T must stay in the primary rail even when SSH is down');
+check(serialRailText.includes('02:ab:cd:00:ab:0a'), 'a recently serial-logged 8T must stay in the primary rail even when SSH is down');
 check(serialRailText.includes('串口已登录，SSH 不可达'), 'the primary rail must say serial login succeeded when SSH is down');
 payload = originalPayloadForStale;
 check(bundleSource.includes('overflow:hidden;display:flex;flex-direction:column'), 'the panel shell must use a fixed flex layout instead of growing the page');

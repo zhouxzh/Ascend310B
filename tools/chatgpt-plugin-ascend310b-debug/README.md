@@ -45,7 +45,7 @@ DSH 桌面端用户可在 `~/.ascend310b-debug/config.json` 增加 `dshProfile`�
 Windows PowerShell 示例：
 
 ```powershell
-cd D:\Github\Ascend310\tools\chatgpt-plugin-ascend310b-debug
+cd D:\workspace\Ascend310\tools\chatgpt-plugin-ascend310b-debug
 npm ci
 $env:ASCEND310B_CONFIG = "$env:USERPROFILE\.ascend310b-debug\config.json"
 npm start
@@ -66,7 +66,7 @@ npm start
 手工注册命令：
 
 ```powershell
-codex plugin marketplace add D:\Github\Ascend310
+codex plugin marketplace add D:\workspace\Ascend310
 codex plugin list --marketplace ascend310-local --available
 codex plugin add ascend310b-debug@ascend310-local
 ```

@@ -53,20 +53,20 @@ const network = parseSerialNetwork({
 	addresses: section(2),
 	interfaces: section(3),
 	routes: section(4),
-	macs: 'eth0=c0:74:2b:fd:dd:7a\nwlan0=c0:74:2b:fd:dd:7b\n'
+	macs: 'eth0=02:ab:cd:00:ab:04\nwlan0=02:ab:cd:00:ab:05\n'
 }, transcript);
 
 equal(network.hostname, 'orangepiaipro-20t', 'hostname');
 equal(network.ipAddress, '10.0.0.101', 'default route IP must win over docker address');
 equal(network.interfaces.length, 2, 'interfaces parsed');
-equal(network.macAddress, 'c0:74:2b:fd:dd:7a', 'stable eth0 MAC should match network probe identity');
+equal(network.macAddress, '02:ab:cd:00:ab:04', 'stable eth0 MAC should match network probe identity');
 equal(network.defaultRoute, 'default via 10.0.0.1 dev wlan0 proto dhcp metric 600', 'default route');
 const dockerOnly = parseSerialNetwork({
 	hostname: 'orangepiaipro',
 	addresses: '172.17.0.1',
 	interfaces: '3: docker0 inet 172.17.0.1/16 scope global docker0',
 	routes: '',
-	macs: 'eth0=c0:74:2b:fd:df:83\ndocker0=02:42:ac:11:00:02'
+	macs: 'eth0=02:ab:cd:00:ab:07\ndocker0=02:42:ac:11:00:02'
 });
 equal(dockerOnly.ipAddress, null, 'docker-only serial output must not be reported as a board LAN IPv4');
 equal(dockerOnly.hostnameIps[0], '172.17.0.1', 'docker address may remain as raw diagnostic data');

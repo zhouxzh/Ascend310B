@@ -36,18 +36,18 @@ equal(cfg.runtime_running_version, '7.6.0.1.220:8.0.0', '应解析 version.cfg �
 const os = parseOsRelease('PRETTY_NAME="Ubuntu 22.04.5 LTS"\nNAME="Ubuntu"\n');
 equal(os.PRETTY_NAME, 'Ubuntu 22.04.5 LTS', '应去掉 os-release 的引号');
 equal(
-	parseMacSection('eth0=c0:74:2b:fd:dd:7a\nwlan0=aa:bb:cc:dd:ee:ff\n'),
-	'c0:74:2b:fd:dd:7a',
+	parseMacSection('eth0=02:ab:cd:00:ab:04\nwlan0=aa:bb:cc:dd:ee:ff\n'),
+	'02:ab:cd:00:ab:04',
 	'MAC 解析应优先 eth0，而不是任意接口'
 );
 equal(
-	parseMacEntries('eth0=c0:74:2b:fd:dd:7a\nwlan0=aa:bb:cc:dd:ee:ff\neth1=c0:74:2b:fd:dd:7b\n').length,
+	parseMacEntries('eth0=02:ab:cd:00:ab:04\nwlan0=aa:bb:cc:dd:ee:ff\neth1=02:ab:cd:00:ab:05\n').length,
 	3,
 	'应保留同一块板的全部网口 MAC 别名'
 );
 equal(
-	parseMacSection('docker0=02:42:ac:11:00:02\nbond0=02:42:ac:11:00:03\neth0=c0:74:2b:fd:dd:7a\n'),
-	'c0:74:2b:fd:dd:7a',
+	parseMacSection('docker0=02:42:ac:11:00:02\nbond0=02:42:ac:11:00:03\neth0=02:ab:cd:00:ab:04\n'),
+	'02:ab:cd:00:ab:04',
 	'不能用容器、bond 或虚拟网卡 MAC 作为板卡身份'
 );
 // --- storage topology and capacity ---------------------------------------
@@ -101,9 +101,9 @@ check(!identityScript.includes('abs_section video_devices'), '轻量发现脚本
 
 equal(parseIpAddress('10.0.0.100 2001:db8::1\n'), '10.0.0.100', 'IP 解析应优先使用 IPv4');
 const macProbe = parseProbeOutput(
-	'===ABS_BEGIN:mac===\neth0=c0:74:2b:fd:dd:7a\nwlan0=aa:bb:cc:dd:ee:ff\n===ABS_END:mac===\n===ABS_BEGIN:machine_id===\nabc123\n===ABS_END:machine_id===\n'
+	'===ABS_BEGIN:mac===\neth0=02:ab:cd:00:ab:04\nwlan0=aa:bb:cc:dd:ee:ff\n===ABS_END:mac===\n===ABS_BEGIN:machine_id===\nabc123\n===ABS_END:machine_id===\n'
 ).facts;
-equal(macProbe.macAddress.value, 'c0:74:2b:fd:dd:7a', '环境报告应保留规范 MAC');
+equal(macProbe.macAddress.value, '02:ab:cd:00:ab:04', '环境报告应保留规范 MAC');
 equal(macProbe.macAddresses.value.length, 2, '环境报告应保留全部 MAC 别名');
 equal(macProbe.macInterfaces.value[1].iface, 'wlan0', '环境报告应保留接口名到 MAC 的映射');
 

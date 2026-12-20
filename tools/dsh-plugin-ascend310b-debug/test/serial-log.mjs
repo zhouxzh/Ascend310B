@@ -117,10 +117,10 @@ try {
 		const output = redactSerialLogText(input);
 		for (const value of hidden) check(!output.includes(value), `redaction must remove ${value}`);
 	}
-	const controlled = redactSerialLogText('known=RAW\u0001VALUE split=CLEAN\u001b[31mVALUE\u001b[0m\npa\u0000ssword=VALUE_CONTROL\n\u001b]0;VALUE_TITLE\u0007hostname=orangepiaipro\n\u001b]8;;VALUE_LINK\u001b\\ip=198.51.100.20\n\u009d0;VALUE_C1\u009cmac=c0:74:2b:fd:f6:96\n\u001bP VALUE_DCS\u001b\\\u009b31mplain\u009b0m\n\u001b]0;VALUE_UNFINISHED_OSC', ['RAW\u0001VALUE', 'CLEANVALUE']);
+	const controlled = redactSerialLogText('known=RAW\u0001VALUE split=CLEAN\u001b[31mVALUE\u001b[0m\npa\u0000ssword=VALUE_CONTROL\n\u001b]0;VALUE_TITLE\u0007hostname=orangepiaipro\n\u001b]8;;VALUE_LINK\u001b\\ip=198.51.100.20\n\u009d0;VALUE_C1\u009cmac=02:ab:cd:00:ab:09\n\u001bP VALUE_DCS\u001b\\\u009b31mplain\u009b0m\n\u001b]0;VALUE_UNFINISHED_OSC', ['RAW\u0001VALUE', 'CLEANVALUE']);
 	for (const value of ['RAW', 'CLEAN', 'VALUE_CONTROL', 'VALUE_TITLE', 'VALUE_LINK', 'VALUE_C1', 'VALUE_DCS', 'VALUE_UNFINISHED_OSC']) check(!controlled.includes(value), `control cleanup must not leak ${value}`);
 	check(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(controlled), 'terminal controls must be removed');
-	for (const value of ['orangepiaipro', '198.51.100.20', 'c0:74:2b:fd:f6:96', 'plain']) check(controlled.includes(value), `control cleanup must preserve ${value}`);
+	for (const value of ['orangepiaipro', '198.51.100.20', '02:ab:cd:00:ab:09', 'plain']) check(controlled.includes(value), `control cleanup must preserve ${value}`);
 	check(!redactSerialLogText('CLEANVALUE', ['CLEAN\u001b[31mVALUE']).includes('CLEANVALUE'), 'normalized known secrets must also be removed');
 	check(redactSerialLogText('prefix\u009d0;unterminated') === 'prefix', 'unfinished C1 OSC must drop its payload');
 	for (const label of ['PRIVATE KEY', 'RSA PRIVATE KEY', 'EC PRIVATE KEY', 'ENCRYPTED PRIVATE KEY', 'OPENSSH PRIVATE KEY']) {
@@ -129,7 +129,7 @@ try {
 	}
 	check(!redactSerialLogText('-----BEGIN ' + 'PRIVATE KEY-----\nVALUE_PARTIAL_PEM').includes('VALUE_PARTIAL_PEM'), 'unfinished private keys must be redacted to the end');
 	check(redactSerialLogText('-----BEGIN CERTIFICATE-----\nPUBLIC_DATA\n-----END CERTIFICATE-----').includes('PUBLIC_DATA'), 'public certificate data must not be mistaken for a private key');
-	check(redactSerialLogText('monkey=ok keyboard=ok tokenizer=ok hostname=orangepiaipro ip=198.51.100.20 mac=c0:74:2b:fd:f6:96').includes('monkey=ok keyboard=ok tokenizer=ok hostname=orangepiaipro ip=198.51.100.20 mac=c0:74:2b:fd:f6:96'), 'redaction must not match unrelated substrings or network identifiers');
+	check(redactSerialLogText('monkey=ok keyboard=ok tokenizer=ok hostname=orangepiaipro ip=198.51.100.20 mac=02:ab:cd:00:ab:09').includes('monkey=ok keyboard=ok tokenizer=ok hostname=orangepiaipro ip=198.51.100.20 mac=02:ab:cd:00:ab:09'), 'redaction must not match unrelated substrings or network identifiers');
 
 	const known = persistSerialSessionLog(configFor('known'), { ...session(), transcript: 'VALUE_KNOWN_RAW VALUE_KNOWN_\u001b[31mSPLIT', details: ['VALUE_KNOWN_RAW'] }, { secrets: ['VALUE_KNOWN_RAW', 'VALUE_KNOWN_SPLIT'] });
 	for (const file of [known.path, `${known.path}.bak`]) check(!readFileSync(file, 'utf8').includes('VALUE_KNOWN'), 'configured secrets must be removed from all stored strings and both copies');
@@ -137,7 +137,7 @@ try {
 	const log = session();
 	log.hostname = 'orangepiaipro';
 	log.ipAddress = '198.51.100.20';
-	log.macAddress = 'c0:74:2b:fd:f6:96';
+	log.macAddress = '02:ab:cd:00:ab:09';
 	log.details = { credentials: { value: 'VALUE_STRUCTURED' }, token_value: 'VALUE_NESTED', key: 'VALUE_KEY', keyboard: 'retained' };
 	appendSerialSessionPhase(log, 'session', { status: 'ok', detail: 'token=VALUE_TIMELINE' });
 	finishSerialSessionLog(log, { status: 'success', transcript: `${'x'.repeat(SERIAL_LOG_MAX_TRANSCRIPT_BYTES + 1000)}\npassword=VALUE_PASSWORD`, at: iso(now + 1000) });
@@ -149,7 +149,7 @@ try {
 	for (const file of [persisted.path, `${persisted.path}.bak`]) check(!readFileSync(file, 'utf8').includes('VALUE_'), 'neither persisted copy may contain secret values');
 	check(loaded?.details?.keyboard === 'retained', 'unrelated structured data must remain');
 	const summary = listSerialSessionLogs(config)[0];
-	check(summary?.hostname === 'orangepiaipro' && summary?.ipAddress === '198.51.100.20' && summary?.macAddress === 'c0:74:2b:fd:f6:96', 'summary must preserve hostname/IP/MAC');
+	check(summary?.hostname === 'orangepiaipro' && summary?.ipAddress === '198.51.100.20' && summary?.macAddress === '02:ab:cd:00:ab:09', 'summary must preserve hostname/IP/MAC');
 	for (const transcript of ['x'.repeat(SERIAL_LOG_MAX_TRANSCRIPT_BYTES), `HEAD${'\u4e2d\u6587\ud83d\ude00'.repeat(10000)}TAIL`]) {
 		log.transcript = transcript;
 		const updated = persistSerialSessionLog(config, log).log.transcript;

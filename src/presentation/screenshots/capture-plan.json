@@ -64,7 +64,7 @@
       "hideSelectors": [
         ".system-strip"
       ],
-      "description": "8T 板端 /home/HwHiAiUser/Ascend310/cases/case3 的 run_webui.py 正在提供 8765 前端页面；截图隐藏系统环境条。",
+      "description": "8T 板端 ~/Ascend310/cases/case3 的 run_webui.py 正在提供 8765 前端页面；截图隐藏系统环境条。",
       "privacy": "no-device-identifiers-or-audio-artifacts",
       "evidenceBoundary": "证明该8T板端案例3 Web工作台前端可加载并呈现运行状态，不证明音频设备、MIDI、DDSP推理、音质或端到端时延。"
     },

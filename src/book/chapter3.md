@@ -1041,7 +1041,7 @@ pip install torchvision==0.23.0
 ```bash
   warnings.warn(f"Warning: The {path} owner does not match the current owner.")
 Epochs: 100%|█████████████████████████████| 10/10 [01:51<00:00, 11.15s/it, lr=0.010000, train_acc=0.9782, val_loss=0.9800]
-Saved accuracy & loss curve to: /home/HwHiAiUser/Documents/samples/chapter3/LeNet/accuracy_loss_curve.png
+Saved accuracy & loss curve to: ~/Documents/samples/chapter3/LeNet/accuracy_loss_curve.png
 ```
 图6记录了训练过程中准确率和损失的变化。
 

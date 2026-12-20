@@ -129,9 +129,9 @@ if __name__ == "__main__":
 
 
 ```bash
-  File "/home/HwHiAiUser/Documents/samples/chapter3/LeNet/./lenet_npu.py", line 124, in <module>
+  File "~/Documents/samples/chapter3/LeNet/./lenet_npu.py", line 124, in <module>
     train_and_eval(epochs=10, batch_size=256, lr=0.01)
-  File "/home/HwHiAiUser/Documents/samples/chapter3/LeNet/./lenet_npu.py", line 88, in train_and_eval
+  File "~/Documents/samples/chapter3/LeNet/./lenet_npu.py", line 88, in train_and_eval
     correct += (preds == labels).sum().item()
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 RuntimeError: The Inner error is reported as above. The process exits for this inner error, and the current working operator name is MaxPoolWithArgmaxV1.

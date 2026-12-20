@@ -92,7 +92,7 @@ bash scripts/run_smart_album_service.sh \
   --root /home/HwHiAiUser/Ascend310B/samples/case7
 ```
 
-默认日志为 `logs/smart_album.log`，PID 文件为 `run/smart_album.pid`。重启后重新检查 `/api/health`、`/api/index/stats` 和 `/api/display/current`。
+默认日志为 `docs/evidence/smart_album.log`，PID 文件为 `data/smart_album.pid`。重启后重新检查 `/api/health`、`/api/index/stats` 和 `/api/display/current`。
 
 ## 服务架构
 

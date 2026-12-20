@@ -33,8 +33,8 @@ fi
 export SMART_ALBUM_PHOTO_DIR="$library"
 export SMART_ALBUM_IMPORT_DIR="$library/imports"
 export SMART_ALBUM_UPLOAD_TMP_DIR="$library/.upload-tmp"
-PID_FILE="${PID_FILE:-$ROOT_DIR/run/smart_album.pid}"
-LOG_FILE="${LOG_FILE:-$ROOT_DIR/logs/smart_album.log}"
+PID_FILE="${PID_FILE:-$ROOT_DIR/data/smart_album.pid}"
+LOG_FILE="${LOG_FILE:-$ROOT_DIR/docs/evidence/smart_album.log}"
 for path in "$PID_FILE" "$LOG_FILE"; do
   [[ "$path" == "$ROOT_DIR/"* && "$(realpath -m "$path")" == "$path" ]] || exit 1
 done

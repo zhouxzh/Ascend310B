@@ -100,7 +100,7 @@ bash scripts/run_smart_album_service.sh --root "$PWD" --stop
 bash scripts/run_smart_album_service.sh --root "$PWD"
 ```
 
-默认日志为 `logs/smart_album.log`，PID 文件为 `run/smart_album.pid`。`Health: Alarm` 只记录为硬件诊断，不能单独视为服务失败。
+默认日志为 `docs/evidence/smart_album.log`，PID 文件为 `data/smart_album.pid`。`Health: Alarm` 只记录为硬件诊断，不能单独视为服务失败。
 
 ## 打开手机和触摸屏
 

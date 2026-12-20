@@ -944,7 +944,7 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 ## 常见问题与排查
 
-- **页面打不开**。在板端检查健康接口。若本机可访问，核对电脑使用的开发板 IP、网络和端口。若服务退出，查看 `logs/smart_album.log`。
+- **页面打不开**。在板端检查健康接口。若本机可访问，核对电脑使用的开发板 IP、网络和端口。若服务退出，查看 `docs/evidence/smart_album.log`。
 - **能上传却搜不到**。检查「NPU 索引」是否完成，再核对三个模型的向量数、查询语言和筛选条件。
 - **同一张图重复出现或切换慢**。检查可用照片数量、轮播设置和原图尺寸。缩放大图和编码 JPEG 也会占用时间。
 - **相框配置成功但画面未变**。先看设备是否真的拉过图，再看照片是否变化和相框是否休眠。[更多排查步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/08-troubleshooting.md)

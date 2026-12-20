@@ -66,6 +66,6 @@ for _ in {1..40}; do
   fi
   sleep 1
 done
-tail -40 logs/smart_album.log >&2
+tail -40 docs/evidence/smart_album.log >&2
 bash scripts/run_smart_album_service.sh --root "$RELEASE_DIR" --stop
 exit 1

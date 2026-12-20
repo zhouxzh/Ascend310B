@@ -243,32 +243,14 @@ def test_analysis_service_drops_submit_after_a_stopped_worker():
 def test_om_runner_latency_includes_host_output_materialization(monkeypatch, tmp_path):
     import time_frequency_dashboard.npu as npu_module
 
-    class FakeTensor:
-        def __init__(self, values):
-            self.values = values
-
-    class FakeOutput:
-        def __init__(self):
-            self.hosted = False
-
-        def to_host(self):
-            self.hosted = True
-            npu_module.time.perf_counter_ns()
-
-        def __array__(self, dtype=None):
-            assert self.hosted
-            return np.asarray([7.0], dtype=dtype or np.float32)
-
-    class FakeSession:
-        def run(self, names, inputs):
-            assert names == ["output"]
-            assert len(inputs) == 1
-            return [FakeOutput()]
+    class FakeModel:
+        def run(self, inputs):
+            assert inputs.shape == (1, 2)
+            npu_module.time.perf_counter_ns()  # host output materialization
+            return [np.asarray([7.0], dtype=np.float32)]
 
     runner = npu_module.AscendOmRunner(tmp_path / "unused.om")
-    runner._runtime = type("FakeRuntime", (), {"Tensor": FakeTensor})
-    runner._session = FakeSession()
-    runner._output_names = ["output"]
+    runner._model = FakeModel()
     runner._status = npu_module.NpuStatus("NPU (test)", True, "ready")
 
     timestamps = iter((0, 1_000_000, 3_000_000))

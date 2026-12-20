@@ -528,9 +528,9 @@ export const UNIFIED_OPTIONAL_PACKAGES = Object.freeze([
 export const CASE_PACKAGE_GROUPS = Object.freeze({
 	case1: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx', 'uvicorn', 'httpx', 'requests', 'pytest']),
 	case2: Object.freeze(['numpy', 'cv2', 'onnxruntime', 'scipy', 'fastapi', 'uvicorn']),
-	case3: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'mido', 'sounddevice', 'onnx', 'onnxruntime', 'scipy', 'rtmidi', 'pydantic', 'uvicorn', 'websockets', 'pytest', 'ais_bench']),
+	case3: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'mido', 'sounddevice', 'onnx', 'onnxruntime', 'scipy', 'rtmidi', 'pydantic', 'uvicorn', 'websockets', 'pytest', 'ais_bench', 'aclruntime']),
 	case4: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'PIL', 'onnxruntime', 'uvicorn', 'pandas', 'cryptography', 'pytest', 'httpx', 'tomli']),
-	case5: Object.freeze(['numpy', 'onnx', 'onnxruntime', 'PySide6', 'pyqtgraph', 'usb', 'aclruntime', 'pytest']),
+	case5: Object.freeze(['numpy', 'onnx', 'onnxruntime', 'PySide6', 'pyqtgraph', 'usb', 'pytest']),
 	case6: Object.freeze(['numpy', 'gradio', 'onnx', 'cv2', 'torch', 'torchvision', 'PIL', 'pytest']),
 	case7: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx', 'onnxruntime', 'torch', 'torchvision', 'faiss', 'periphery', 'usb', 'PIL', 'tokenizers', 'uvicorn']),
 	case8: Object.freeze(['numpy', 'onnx', 'torch', 'aiohttp', 'aiortc', 'av', 'cv2']),
@@ -602,7 +602,7 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 	expect('user-site 隔离', isolated, true);
 	expect('CANN 环境', facts?.ascendEnvCannActive?.value, 'true');
 	expect('PyACL', acl, 'ok');
-	expect('aclruntime', aclruntime, 'ok');
+	if (selectedPackages.includes('aclruntime')) expect('aclruntime', aclruntime, 'ok');
 	if (selectedPackages.includes('mindspore')) expect('MindSpore Ascend context', mindsporeContext, 'ok');
 	for (const name of selectedPackages) {
 		expect(name + ' 包', packageState.get(name), 'true');
@@ -622,7 +622,7 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 			evidence: EVIDENCE.OBSERVED_PASS,
 			reasons: [
 				`${UNIFIED_ENV_NAME} 使用 Python ${version}，ABI ${abi}，已禁用 user-site。`,
-				'CANN source 后 PyACL 与 aclruntime 可导入。',
+				selectedPackages.includes('aclruntime') ? 'CANN source 后 PyACL 与 aclruntime 可导入。' : 'CANN source 后 PyACL 可导入。',
 				caseId === 'all' ? '全部登记依赖已检查。' : caseId
 					? `案例 ${caseId} 的按需包检查通过。`
 					: '公共核心包检查通过；案例专用包不纳入公共环境门。'

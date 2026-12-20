@@ -162,6 +162,8 @@ equal(atcArtifactMissing.ready, false, 'ATC artifact suffix must fail closed whe
 check(atcArtifactMissing.missing.includes('cannVersion'), 'missing CANN evidence must be named explicitly');
 check(packagesForCase('case9').includes('mindspore'), 'case9 must request MindSpore only when selected');
 check(!packagesForCase('case1').includes('mindspore'), 'case1 must not require MindSpore');
+check(!packagesForCase('case5').includes('aclruntime'), 'Case5 uses PyACL');
+check(packagesForCase('case3').includes('aclruntime'), 'Case3 AIS Bench comparison requires aclruntime');
 const coreOnlyFacts = {
 	ascendEnvPresent: { value: true },
 	ascendEnvName: { value: 'ascend' },
@@ -174,6 +176,13 @@ const coreOnlyFacts = {
 	ascendEnvImports: { value: 'numpy:ok' },
 	ascendEnvPackages: { value: completePackages }
 };
+const case5Packages = packagesForCase('case5');
+equal(assessUnifiedEnvironment({
+	...coreOnlyFacts,
+	ascendEnvAclruntime: { value: 'failed' },
+	ascendEnvPackages: { value: case5Packages.map(name => `${name}:true`).join(',') + ',aclruntime:false' },
+	ascendEnvImports: { value: case5Packages.map(name => `${name}:ok`).join(',') + ',aclruntime:failed' }
+}, { caseId: 'case5' }).verdict, 'passed', 'missing aclruntime must not block Case5 PyACL');
 for (const caseId of ['case04', 'case99', 'constructor', '']) {
 	equal(assessUnifiedEnvironment(coreOnlyFacts, { caseId }).verdict, 'incomplete', 'invalid case must not pass: ' + caseId);
 }

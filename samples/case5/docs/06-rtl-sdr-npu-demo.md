@@ -9,7 +9,7 @@
 | 固定 IQ DFT Demo | `rtl_sdr_npu_demo` / `run_rtl_sdr_npu_demo.sh` | `[16,2,1024]` IQ -> `[16,1024]` 线性功率 | 复数 IQ、固定 DFT 和 OM 数值教学 | SDR 工作区的神经网络检测 |
 | 实时 NPU 检测 | `rtl_sdr_npu_inference` / `run_rtl_sdr_npu_inference.sh` | 当前 `[1,3,1024,1024]` 时频图 -> 检测输出 | accepted manifest 下的真实 IQ、FFTW 预处理、OM 和 JSONL | NPU FFT、调制识别准确率 |
 
-两者都通过 `aclruntime.InferenceSession` 调用 OM，但模型、窗口、输出和验收标准不同。小型 FFT 的高效基线是 CPU FFTW；固定 DFT OM 是部署教学示例，不是 FFTW 的替代品。
+两者都通过 PyACL 的 `acl.mdl.execute` 调用 OM，分别具有不同的模型、窗口、输出和验收标准。小型 FFT 的高效基线是 CPU FFTW；固定 DFT OM 是部署教学示例。
 
 ## 真实检测服务的工作方式
 

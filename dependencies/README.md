@@ -26,4 +26,4 @@ bash dependencies/setup_ascend.sh --system-install
 | `ascend-py39-cann70.lock` | Ascend310B4 / 8T | 7.0.0 | 23.0.0 | `3354e353fef4c1552cd7c4f58f490036d1c7a85163ba4cb0a6b4ae5d05aaa763` |
 | `ascend-py39-cann80.lock` | Ascend310B1 / 20T | 8.0.0 | 25.2.0 | `d5fb5facfa9031fb28a9c64c88a6c0b84d227cb9459b98929b2fa8b86f42c662` |
 
-两份历史锁均为 Python 3.9.25、用户站点隔离的实测快照，保留其 CANN 兼容组和版本来源。CANN 系统自带的 `hccl`、`te`、`op_compile_tool` 等由板端软件管理。当前 `aclruntime` 使用通过哈希校验的官方 Python wheel。不要将历史两套锁混装到当前案例环境。
+两份历史锁均为 Python 3.9.25、用户站点隔离的实测快照，保留其 CANN 兼容组和版本来源。CANN 系统自带的 `hccl`、`te`、`op_compile_tool` 等由板端软件管理。Case5 的 OM 推理使用 CANN 自带的 PyACL；统一清单中的 `aclruntime` 官方 wheel 保留供 Case3 的 AIS Bench 对照工具使用。不要将历史两套锁混装到当前案例环境。

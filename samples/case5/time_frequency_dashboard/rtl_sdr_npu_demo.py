@@ -2,7 +2,7 @@
 
 The demo invokes the installed ``rtl_sdr`` recorder for a finite CU8 capture,
 forms fixed batches of I/Q windows, and obtains each displayed spectrum from a
-batched Ascend OM model through ``aclruntime.InferenceSession``.  No GRC,
+batched Ascend OM model through PyACL.  No GRC,
 CUDA, OpenCL, PyTorch, or CPU spectrum fallback is used in the NPU path.
 
 Run this on the board only, with CANN sourced and the ``ascend`` Conda

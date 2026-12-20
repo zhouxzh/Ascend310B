@@ -21,7 +21,7 @@ description: 昇腾310B专用。核对 conda 激活、Python 3.9.25、cpython-39
 - 进程必须设置 `PYTHONNOUSERSITE=1`，不得依赖 `~/.local`。
 - 案例不得回退到 `base`；`base` 只用于系统诊断或显式排障。
 - CANN、NPU driver 和固件由开发板系统提供，不复制进 conda 环境。
-- `ascend` 必须在 source CANN 后可以导入 PyACL 和 `aclruntime`。案例 9 和全量检查还需成功设置 MindSpore Ascend context。
+- `ascend` 必须在 source CANN 后可以导入 PyACL。案例 3 的 AIS Bench 对照和全量检查还需导入 `aclruntime`；案例 5 使用 PyACL。案例 9 和全量检查还需成功设置 MindSpore Ascend context。
 - 统一关键包必须覆盖所有案例；全案例通过前不删除旧环境，通过后再生成锁文件并清理。
 - 仓库 `dependencies/setup_ascend.sh --check` 同时检查逐案例 PyPI 分发版本、真实导入路径、系统包、分发元数据重复与 `pip check`。`--repair` 只补当前缺失的分发包；已有版本不做隐式替换。CANN 的 `op-compile-tool` 如把标准库 `getopt`、`inspect`、`multiprocessing` 声明为外部包，应先核实真实可导入并保留误报，不从 PyPI 安装同名包。
 - CANN 8.0 官方安装文档支持 Python 3.7.x 至 3.10.x。本项目结合已验证的 MindSpore/MindNLP 组合选择 Python 3.9.25；不能把未经官方矩阵覆盖的本机 Python 3.11 测试扩大成教程兼容结论。
@@ -48,7 +48,7 @@ description: 昇腾310B专用。核对 conda 激活、Python 3.9.25、cpython-39
 | Python 不是 3.9.25 | `ascendEnvVersion`、ABI | 不锁定环境，不继续全案例验收 |
 | `ascendEnvPolicyIsolated=false` | `PYTHONNOUSERSITE`、`site.ENABLE_USER_SITE` | 不把 user-site 依赖写成案例依赖 |
 | `ascendEnvAclImport` 不是 ok | CANN source、Python ABI、PyACL 包 | 不执行 NPU 模型测试 |
-| `ascendEnvAclruntime` 不是 ok | CANN source、`aclruntime` 包 | 不进入案例执行 |
+| `ascendEnvAclruntime` 不是 ok | CANN source、`aclruntime` 包 | 案例 3 对照工具及全量检查受阻，PyACL 案例按其实际依赖检查 |
 | `ascendEnvMindsporeContext` 不是 ok | MindSpore/CANN ABI、Ascend 插件动态库 | 不执行 MindSpore 模型；不得用 find_spec 冒充可运行 |
 | `ascendEnvPackages` 缺包 | 对应案例依赖清单 | 不用 base/user-site 掩盖缺包 |
 | `npu-smi` 不可用 | PATH、驱动、设备节点 | 设备不可见时不跑模型 |

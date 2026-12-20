@@ -79,7 +79,7 @@ libsigrok 0.5.2 没有提供 6022BE 设备 FIFO 溢出、硬件采样序号或�
 | sigrok 桥 | 子进程 | 独占 Hantek USB；stderr 仅用于诊断 |
 | Hantek 处理 | Python 工作线程 | 固定窗口；分析队列容量 2，满时丢旧窗 |
 | RTL 采集/推理 | `RtlSdrService` 工作线程 | 默认推理队列容量 4，满时丢旧批并记录 |
-| NPU | 单一 OM worker | 真实 `aclruntime.InferenceSession`；不回退到 CPU 推理 |
+| NPU | 单一 OM worker | 通过 PyACL 加载 OM，以 `acl.mdl.execute` 执行推理 |
 | 会话写入 | 独立写入线程 | 原始数据和索引有界；写入压力记录为丢帧/丢批 |
 | Qt | 主线程 | 定时读取快照和绘图，不访问 USB 或直接运行 NPU |
 

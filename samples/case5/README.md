@@ -89,23 +89,10 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-python -c "import numpy, onnx, onnxruntime, aclruntime; print('CANN Python environment ready')"
+python -c "import numpy, onnx, onnxruntime, acl; print(acl.__file__)"
 ```
 
-使用开发板既有的 CANN 和 ATC。若上述检查仅缺少 `aclruntime`，可在已激活的 `ascend`（Python 3.9.25 / AArch64）中安装与 8T、20T 实测环境一致的 Ascend 官方 Python 扩展 `0.0.2`。该 wheel 不替换 CANN、驱动和固件。只在板端执行下列命令。
-
-```bash
-wheel_dir="$CASE5_ROOT/../../tmp/case5-aclruntime"
-mkdir -p "$wheel_dir"
-wheel="$wheel_dir/aclruntime-0.0.2-cp39-cp39-linux_aarch64.whl"
-curl -fL --retry 2 -o "$wheel" \
-  https://aisbench.obs.myhuaweicloud.com/packet/ais_bench_infer/0.0.2/aclruntime-0.0.2-cp39-cp39-linux_aarch64.whl
-printf '%s  %s\n' d012738eacb582b835bb3ece6becf0d713a7888c3aaa75b6a579491aca880130 "$wheel" | sha256sum -c && \
-  python -m pip install --no-index --no-deps "$wheel"
-python -c "import aclruntime; print(aclruntime.__file__)"
-```
-
-安装后执行本文的正式 DFT 数值验证。实测版本、扩展文件哈希和首次失败记录见[8 GB 开发板验收](docs/10-8gb-board-validation.md)。
+使用开发板既有的 CANN 和 ATC。案例的 NPU 运行路径使用 CANN 提供的 PyACL（`import acl`），省去了额外推理封装 wheel。若 `acl` 无法导入，检查当前 Conda 环境及 CANN 的环境变量，再执行本文的正式 DFT 数值验证。参阅[三板 PyACL 迁移复测](docs/11-pyacl-migration-validation.md)了解数值及性能对照，旧版运行时的首次失败及修复记录保留在[8 GB 开发板验收](docs/10-8gb-board-validation.md)。
 
 ### 板端系统依赖
 

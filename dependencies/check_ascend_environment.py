@@ -15,9 +15,9 @@ REQUIREMENTS = Path(__file__).with_name('requirements-ascend.txt')
 CASES = {
     'case1': 'fastapi uvicorn python-multipart httpx numpy opencv-python-headless requests onnx pytest',
     'case2': 'numpy opencv-python-headless onnxruntime scipy fastapi uvicorn',
-    'case3': 'numpy scipy mido python-rtmidi sounddevice fastapi pydantic uvicorn websockets pytest onnx ais-bench',
+    'case3': 'numpy scipy mido python-rtmidi sounddevice fastapi pydantic uvicorn websockets pytest onnx ais-bench aclruntime',
     'case4': 'fastapi uvicorn python-multipart numpy pandas opencv-python-headless cryptography pytest httpx tomli',
-    'case5': 'pyusb PySide6 pyqtgraph numpy onnx onnxruntime aclruntime pytest',
+    'case5': 'pyusb PySide6 pyqtgraph numpy onnx onnxruntime pytest',
     'case6': 'gradio numpy onnx opencv-python-headless Pillow torch torchvision pytest',
     'case7': 'fastapi python-multipart numpy opencv-python-headless Pillow tokenizers uvicorn faiss-cpu python-periphery',
     'case8': 'numpy opencv-python-headless aiohttp aiortc av',

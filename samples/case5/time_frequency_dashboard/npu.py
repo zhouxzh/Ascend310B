@@ -11,6 +11,7 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
+from .acl_model import PyAclModel
 from .processing import AnalysisWindow, LatestQueue
 
 
@@ -33,7 +34,7 @@ class AnalysisResult:
 
 
 class AscendOmRunner:
-    """Small adapter around the board-provided ``aclruntime`` binding.
+    """Small adapter around the board-provided PyACL binding.
 
     There is deliberately no implicit CPU implementation here.  The caller
     receives an unavailable status when CANN, the OM artifact, or execution is
@@ -45,9 +46,7 @@ class AscendOmRunner:
         if not isinstance(device_id, int) or isinstance(device_id, bool) or device_id < 0:
             raise ValueError("device_id must be a non-negative integer")
         self.device_id = device_id
-        self._runtime = None
-        self._session = None
-        self._output_names: List[str] = []
+        self._model: PyAclModel | None = None
         self._status = NpuStatus("NPU unavailable", False, "not initialized")
 
     @property
@@ -62,45 +61,23 @@ class AscendOmRunner:
         if not self.om_path.is_file():
             self._status = NpuStatus("NPU unavailable", False, f"OM model not found: {self.om_path}")
             return self._status
-        session = None
-        runtime = None
         try:
-            import aclruntime  # type: ignore
-
-            options = aclruntime.session_options()
-            session = aclruntime.InferenceSession(str(self.om_path), self.device_id, options)
-            runtime = aclruntime
-            inputs = session.get_inputs()
-            outputs = session.get_outputs()
-            input_shape = tuple(int(v) for v in getattr(inputs[0], "shape", ())) if inputs else None
-            output_shape = tuple(int(v) for v in getattr(outputs[0], "shape", ())) if outputs else None
-            self._output_names = [str(getattr(item, "name", "")) for item in outputs]
-            if not self._output_names or any(not item for item in self._output_names):
-                raise RuntimeError("aclruntime did not expose OM output names")
-            self._session = session
-            self._runtime = runtime
+            self._model = PyAclModel(self.om_path, self.device_id)
             self._status = NpuStatus(
                 "NPU (Ascend 310B)",
                 True,
                 "OM loaded; waiting for first inference",
-                input_shape=input_shape,
-                output_shape=output_shape,
+                input_shape=self._model.input_shape,
+                output_shape=self._model.output_shape,
             )
         except Exception as exc:
-            if session is not None:
-                try:
-                    session.finalize()
-                except Exception:
-                    pass
-            self._session = None
-            self._runtime = None
-            self._output_names = []
+            self._model = None
             self._status = NpuStatus("NPU unavailable", False, f"{type(exc).__name__}: {exc}")
         return self._status
 
     def run_all(self, waveforms: np.ndarray) -> List[np.ndarray]:
         """Execute the OM and copy every declared output back to host memory."""
-        if self._session is None or self._runtime is None:
+        if self._model is None:
             raise RuntimeError(self._status.message)
         values = np.ascontiguousarray(waveforms, dtype=np.float32)
         if values.ndim < 2 or values.shape[0] < 1:
@@ -108,22 +85,13 @@ class AscendOmRunner:
         if not np.isfinite(values).all():
             raise ValueError("OM input contains NaN or infinite values")
         started = time.perf_counter_ns()
-        tensor = self._runtime.Tensor(values)
-        outputs = self._session.run(self._output_names, [tensor])
-        if not outputs:
+        results = self._model.run(values)
+        if not results:
             raise RuntimeError("OM returned no output tensors")
-        results: List[np.ndarray] = []
-        for output in outputs:
-            try:
-                output.to_host()
-            except AttributeError:
-                pass
-            value = np.asarray(output, dtype=np.float32).copy()
+        for value in results:
             if not np.isfinite(value).all():
                 raise RuntimeError("OM returned NaN or infinite values")
-            results.append(value)
-        # The reported NPU boundary includes input Tensor/H2D, OM execution,
-        # D2H and copying the result into independent host-owned memory.
+        # Includes H2D, OM execution, D2H, and host output materialization.
         elapsed_ms = (time.perf_counter_ns() - started) / 1_000_000.0
         self._status = NpuStatus(
             "NPU (Ascend 310B)",
@@ -140,14 +108,14 @@ class AscendOmRunner:
         return self.run_all(waveforms)[0]
 
     def close(self) -> None:
-        if self._session is not None:
+        if self._model is not None:
             try:
-                self._session.finalize()
-            except Exception:
-                pass
-        self._session = None
-        self._runtime = None
-        self._output_names = []
+                self._model.close()
+            except Exception as exc:
+                self._status = NpuStatus("NPU unavailable", False, str(exc))
+                raise
+            finally:
+                self._model = None
         if self._status.ready:
             self._status = NpuStatus("NPU unavailable", False, "OM session closed")
 

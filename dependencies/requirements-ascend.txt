@@ -44,5 +44,6 @@ absl-py==2.3.1
 cloudpickle==3.1.2
 tornado==6.5.10
 mindspore @ https://ms-release.obs.cn-north-4.myhuaweicloud.com/2.4.10/MindSpore/unified/aarch64/mindspore-2.4.10-cp39-cp39-linux_aarch64.whl#sha256=74daa0703c215f1d01c8ba31c9c7b45d4c41dd7beab09e313cb9ebda24b6ef1a
+# Required by the Case3 AIS Bench comparison tools; Case5 uses CANN PyACL.
 aclruntime @ https://aisbench.obs.myhuaweicloud.com/packet/ais_bench_infer/0.0.2/aclruntime-0.0.2-cp39-cp39-linux_aarch64.whl#sha256=d012738eacb582b835bb3ece6becf0d713a7888c3aaa75b6a579491aca880130
 ais-bench @ https://aisbench.obs.myhuaweicloud.com/packet/ais_bench_infer/0.0.2/ait/ais_bench-0.0.2-py3-none-any.whl#sha256=1d533fc6e48ef0322a163a3294fb640f447a7d461ccb4c840623f9f93082f997

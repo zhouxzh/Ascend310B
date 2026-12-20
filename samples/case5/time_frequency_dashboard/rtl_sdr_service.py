@@ -616,7 +616,7 @@ def estimate_live_capture_bytes(
 def discover_accepted_models(models_dir: Path) -> tuple[RtlSdrModelOption, ...]:
     """Return only accepted, hash-verified, live-eligible deployment manifests.
 
-    This intentionally does not import ``aclruntime`` or initialize an OM.
+    This intentionally does not import PyACL or initialize an OM.
     A selected model is revalidated by :meth:`RtlSdrService.start` before the
     RTL-SDR process is allowed to open the device.
     """
@@ -715,7 +715,7 @@ def _validate_om_contract(
 ) -> None:
     """Fail before live capture when an OM does not match its admitted manifest.
 
-    ``aclruntime`` exposes fixed IO shapes at session construction.  A live
+    PyACL exposes fixed IO shapes through the model descriptor.  A live
     receiver must not be opened until those shapes agree with the reviewed
     ONNX/OM manifest.  Test-only replay and synthetic runners may omit shape
     metadata, but any shape they do expose is still checked exactly.

@@ -36,7 +36,7 @@
 | 结论类型 | 本章允许的证据 | 本章不能据此声称的结论 |
 | --- | --- | --- |
 | 采集连通 | `CAL` 波形、USB 诊断、原始帧或 CU8 归档 | 幅度、带宽、相位或频率校准 |
-| NPU 执行 | `aclruntime` 实际加载 OM、后端状态和推理时延 | CPU 结果等价于 NPU 结果 |
+| NPU 执行 | PyACL 实际加载 OM、后端状态和推理时延 | CPU 结果等价于 NPU 结果 |
 | 流水线实时性 | 完整窗口、零丢批、逐阶段时延和连续运行记录 | 模型准确率或射频测量校准 |
 | 检测性能 | 有来源的标签、独立验证集与指标 | 仅凭无标签检测框断言准确率 |
 
@@ -57,7 +57,7 @@ export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python -m pip install -r requirements-board.txt
 command -v atc
-python -c 'import numpy, onnx, onnxruntime, aclruntime; print("CANN Python environment ready")'
+python -c 'import numpy, onnx, onnxruntime, acl; print(acl.__file__)'
 ```
 
 看到 `atc` 的路径和 `CANN Python environment ready` 后再继续。若导入失败，请教师补齐板端 `ascend` 环境。板端依赖文件只负责 USB 和 Qt 界面所需的用户态包。
@@ -330,7 +330,17 @@ python -m time_frequency_dashboard.model.verify_npu_model \
   --om "$out/npu_dft_1ms_10000_20khz.om"
 ```
 
-**检查点：** 生成 ONNX 成功不等于 NPU 验证成功。只有 `aclruntime.InferenceSession` 实际加载 OM 并完成推理，才能记录 `NPU (Ascend 310B)`。
+**检查点：** 通过 PyACL 实际加载 OM、执行 `acl.mdl.execute` 并完成数值验证后，才能记录 `NPU (Ascend 310B)`。PyACL 来自开发板已有的 CANN 环境。`AscendOmRunner` 使用模型描述符读取固定输入输出形状、数据类型与字节数，初始化时建立 ACL 数据集和设备缓冲区。每次推理复用这些缓冲区，将输入从主机复制到设备，执行 OM，再将所有输出复制回主机。
+
+2026-12-20 使用相同的 1 kHz 双通道合成窗口，在三块开发板上对照旧推理封装和 PyACL。每轮预热 20 次、测量 200 次、重复 3 轮，耗时包含主机与设备间的数据传输、NPU 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM 最大绝对误差均为 0.000292122，满足原数值门槛。
+
+| 开发板 | 旧版中位耗时 (ms) | PyACL 中位耗时 (ms) | 旧版 P95 (ms) | PyACL P95 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 8 GB / 8T | 1.586 | 1.503 | 2.221 | 1.658 |
+| 16 GB / 8T | 1.605 | 1.480 | 1.869 | 1.522 |
+| 24 GB / 20T | 1.262 | 1.152 | 1.316 | 1.184 |
+
+三板各完成 257 项软件测试和三个实际 NPU 分析窗口，真实仪器测试均跳过。8 GB 板仍观测到个别长尾耗时；16 GB 与 24 GB 板的可选 TorchSig YOLO11 模型新旧输出也逐元素一致，中位耗时差异小于 0.4%。[三板迁移复测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)保留详细测量协议及原始证据位置。
 
 ### 启动仪表盘并读懂结果 {#src-experiment-case5-run-dashboard}
 
@@ -363,7 +373,7 @@ CAL 方波的基频约为 1 kHz，理想方波还会出现奇次谐波。在频�
 
 ### NPU 不可用时系统怎样表现 {#src-experiment-case5-no-fallback}
 
-Hantek 的 `AscendOmRunner` 只有在 OM 文件存在、`aclruntime` 可导入、session 建立成功且输出名称可读取后才进入 ready 状态。初始化失败时，Hantek 顶部明确显示 `NPU unavailable`；已经开始的 Hantek 分析若返回 NaN、Inf、错误形状或运行异常，分析 worker 停止发布新频谱行并转入同一不可用状态。
+Hantek 的 `AscendOmRunner` 在 OM 文件存在、PyACL 可导入、设备上下文和模型成功创建且固定输入输出契约匹配后进入 ready 状态。初始化失败时，Hantek 顶部明确显示 `NPU unavailable`。已经开始的 Hantek 分析若返回 NaN、Inf、错误形状或运行异常，分析 worker 停止发布新频谱行并转入同一不可用状态。关闭服务时释放 ACL 数据缓冲区、数据集、模型和上下文。
 
 RTL-SDR 的状态语义应单独阅读：初始化或 OM 文件和输入规格预检失败时入口显示或记录 `NPU unavailable`；服务已经启动后若遇到 NaN、Inf、错误形状或运行异常，则本次 run 进入 `failed`，并在 JSONL footer 中写入 `error` 和 `completion_status=failed`。后者不能笼统写成一个成功后又“降级”的状态。
 

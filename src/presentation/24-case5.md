@@ -62,7 +62,7 @@ export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python -m pip install -r requirements-board.txt
 command -v atc
-python -c 'import numpy, onnx, onnxruntime, aclruntime'
+python -c 'import numpy, onnx, onnxruntime, acl; print(acl.__file__)'
 ```
 
 看到 ATC 路径且导入成功后，沿用这个终端。

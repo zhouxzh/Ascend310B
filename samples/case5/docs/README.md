@@ -12,5 +12,6 @@
 | [08-troubleshooting.md](08-troubleshooting.md) | 统一测试问题台账 |
 | [09-review.md](09-review.md) | 模型语义、长稳证据和计时口径审查 |
 | [10-8gb-board-validation.md](10-8gb-board-validation.md) | 8 GB 板目录、软件测试、正式 NPU 入口失败与独立诊断 |
+| [11-pyacl-migration-validation.md](11-pyacl-migration-validation.md) | 三板 PyACL 数值一致性、性能和分析线程复测 |
 
 快速运行和依赖安装见 [`../README.md`](../README.md)。

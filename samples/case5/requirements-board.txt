@@ -2,8 +2,7 @@
 # libsigrok bridge and the board's system libusb/libsigrok libraries.
 # Install in the unified Ascend 310B ascend Conda environment.
 # Keep PYTHONNOUSERSITE=1 so dependencies cannot come from ~/.local.
-# The board-specific aclruntime wheel is installed separately with the pinned
-# SHA-256 and Ascend release URL in README.md, not from the generic PyPI index.
+# PyACL (import acl) is supplied by the board's installed CANN toolkit.
 pyusb==1.2.1
 # User-space scientific plotting for the Qt touch dashboard.
 PySide6>=6.5,<7

@@ -94,25 +94,49 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 [20T板端记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/04-validation-and-limitations.md) · [8T长输出记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/16-8t-16gb-mindspore-validation.md) · [8T模型实测矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/17-8t-16gb-model-validation-matrix.md)
 
-### 按模型选择板卡内存
+### 按模型选择板卡内存 {#case9-model-memory}
 
 Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力相同，能装入的模型和运行时缓存却可能不同。模型权重文件只占运行内存的一部分，框架初始化、中间结果和 KV 缓存也需要空间。
 
-以下容量是现有板卡上完成真实词元生成的最低已验证物理内存档位。当前 MindSpore 在 8T 上具有 6,144 MB 的统一启动前记账空闲门槛。8 GB 板的默认 Qwen1.5-0.5B-Chat 实测只剩 1,430 MB，在模型加载前退出；16 GB 板以 6,545 MB 记账空闲通过同一门槛，成功回答“北京”，最高记账采样 14,960 MB。其他 MindSpore 候选尚未在这块 8 GB 板上逐个加载，也受同一启动门槛约束。
+#### 三种容量与逐模型运行结果
 
-| 模型和推理方式 | 最低已验证成功容量 | 教学使用条件 |
-| --- | ---: | --- |
-| Qwen1.5-0.5B-Chat / MindSpore | 16 GB | 默认短对话；空闲时已验证更长生成 |
-| Qwen1.5-1.8B-Chat / MindSpore | 24 GB | 16 GB 加载后首次短生成内存不足 |
-| Qwen2-0.5B-Instruct / MindSpore | 16 GB | 短生成 |
-| Qwen2-1.5B-Instruct / MindSpore | 16 GB | 短生成，20T 已测更长预算 |
-| Qwen2.5-0.5B-Instruct / MindSpore | 16 GB | 短生成及已验证输出预算 |
-| Qwen2.5-1.5B-Instruct / MindSpore | 16 GB | 中文至 96 token 文本完整，长输出仍有限制 |
-| TinyLlama-1.1B-Chat / MindSpore | 16 GB | 英文短生成 |
-| DeepSeek-R1-Distill-Qwen-1.5B / MindSpore | 24 GB | 曾生成，另有内存失败；稳定下限尚未确定 |
-| Qwen2.5-0.5B-Instruct / PyACL 静态 KV | 8 GB | B4 专用 OM，worker 和完整网页服务均完成中文短答；完整服务最高记账采样 6,207 MB |
+下表综合 2026-12-20 三板统一环境复测及此前逐模型实验，软件组合为 CANN 8.0.0、NPU 驱动 25.2.0、Python 3.9.25、MindSpore 2.4.10 和 MindNLP 0.4.1。本轮重新执行了 8 GB 的静态 KV、16 GB 和 24 GB 的默认 MindSpore 模型，其他候选沿用已归档的历史实测。权重包体积包含同一配置的分词器及配置文件，PyACL 一行记录 B4 OM 文件体积。
 
-表中的容量并不是任意输入长度下的最低内存需求。每次实测还要检查当前可用内存、模型精度、上下文长度和输出预算。若运行失败，应根据首次异常判断失败层，例如启动前资源不足、模型加载失败或生成期内存分配失败。[完整容量与失败记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/18-memory-capacity-validation.md)保留各档位证据。
+| 模型和推理方式 | 权重包约 GiB | 8 GB / 8T | 16 GB / 8T | 24 GB / 20T | 最低已验证成功容量 |
+| --- | ---: | --- | --- | --- | --- |
+| Qwen1.5-0.5B-Chat / MindSpore | 1.17 | 实测失败，启动预检 | 实测通过，历史生成 256 token | 实测通过，JSON/SSE | 16 GB，需足够空闲内存 |
+| Qwen1.5-1.8B-Chat / MindSpore | 3.43 | 未测试，启动前置条件受阻 | 实测失败，首次生成分配不足 | 实测通过，短生成 | 24 GB |
+| Qwen2-0.5B-Instruct / MindSpore | 0.93 | 未测试，启动前置条件受阻 | 实测通过，8/64 token 请求 | 实测通过，短请求和 46 token 生成 | 16 GB |
+| Qwen2-1.5B-Instruct / MindSpore | 2.88 | 未测试，启动前置条件受阻 | 实测通过，8/32 token 请求 | 实测通过，64/128/192 token；256 token 曾中断 | 16 GB，短生成 |
+| Qwen2.5-0.5B-Instruct / MindSpore | 0.93 | 未测试，启动前置条件受阻 | 实测通过，256 token 请求 | 实测通过，JSON/SSE | 16 GB |
+| Qwen2.5-1.5B-Instruct / MindSpore | 2.89 | 未测试，启动前置条件受阻 | 实测有条件通过，中文至 96 token 文本完整；128 token 曾异常 | 实测有条件通过，高占用时曾分配失败 | 16 GB，受测预算内 |
+| TinyLlama-1.1B-Chat / MindSpore | 2.05 | 未测试，启动前置条件受阻 | 实测通过，英文 8/32/64 token 请求 | 实测通过，短请求；长输出曾异常 | 16 GB，英文短生成 |
+| DeepSeek-R1-Distill-Qwen-1.5B / MindSpore | 3.32 | 未测试，启动前置条件受阻 | 实测失败，加载退出 | 实测有条件通过，曾生成，另有 OOM | 24 GB，稳定下限未知 |
+| Qwen2.5-0.5B-Instruct / PyACL 静态 KV | 1.18 | 实测通过，worker 与完整网页服务短答 | 实测通过，独立长生成 | 实测通过，B1 专用 OM | 8 GB，B4 专用短生成 |
+
+「实测失败」（`observed-fail`）表示已执行相应操作并观察到失败。「未测试」（`untested`）表示尚未独立执行该模型的加载和生成。8 GB 板只有默认 MindSpore 模型实际执行了启动预检并因内存不足退出，其余七款尚未逐个加载，当前均受同一启动前置条件阻塞（`blocked`）。「实测有条件通过」表示有成功生成的记录，也保留其他负载、长度或语言条件下的失败及异常。
+
+#### 模型实际内存占用与启动余量
+
+| 内存指标 | 8 GB / 8T | 16 GB / 8T | 24 GB / 20T |
+| --- | ---: | ---: | ---: |
+| NPU 记账总量 | 7,546 MB | 15,610 MB | 23,673 MB |
+| MindSpore 启动最低记账空闲要求 | 6,144 MB | 6,144 MB | 8,192 MB |
+
+下表记录已完成的独立内存采样实验。「最高采样占用」是 `npu-smi` 在相应运行中记录的整板使用量，包含系统及其他记账内存。各模型缺少的独立峰值仍为未测量。
+
+| 板卡及推理实验 | 实际内存观测 | 运行现象 |
+| --- | --- | --- |
+| 8 GB，Qwen1.5-0.5B MindSpore | 启动预检已用 6,116 MB，空闲 1,430 MB | 实测失败，权重未加载 |
+| 8 GB，Qwen2.5-0.5B 静态 KV worker | 最高采样占用 6,253 MB | HTTP 200，生成 2 token「北京」 |
+| 8 GB，Qwen2.5-0.5B 静态 KV 完整服务 | 最高采样占用 6,207 MB | 网页、网关和真实短生成通过 |
+| 16 GB，Qwen1.5-0.5B MindSpore | 启动预检空闲 6,545 MB；最高采样占用 14,960 MB | 短生成通过，剩余约 650 MB |
+| 16 GB，Qwen1.5-0.5B MindSpore 历史长生成 | 生成 256 token 时占用达 14,603 MB | 生成通过 |
+| 24 GB，MindSpore 历史长文本实验 | 生成 850 token 时 NPU 峰值 14,444 MB，进程 RSS 约 4.01 GiB | 生成通过，临时长输出实验配置 |
+
+本轮统一环境复测中，16 GB 板的前两次 MindSpore 启动预检分别仅余 2,498 MB 和 5,680 MB，均低于 6,144 MB 的保护值。待其他案例完成并定向释放相关普通文件缓存后，第三次启动成功。三个档位均实际返回 HTTP 200、生成 2 个 token；8 GB 静态 KV、16 GB MindSpore 和 24 GB MindSpore 分别用时 67.91、60.42、60.70 秒就绪。24 GB 此前一次完整服务验证超过 90 秒等待时限，延长等待后成功，首次超时未证实为内存不足。
+
+不同模型的独立内存峰值还需按相同输入、精度、输出预算和采样协议逐一测量。上表的 6,144 MB、8,192 MB 是启动保护值，最低已验证物理容量来自成功生成的离散板卡档位。读取内存时还需区分 Linux 可用内存、NPU 记账余量和实际分配器可用内存。[完整容量与失败记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/18-memory-capacity-validation.md)保留各档位证据。
 
 ### 同一个问题，两块板要等多久 {#case9-board-latency}
 
@@ -132,8 +156,9 @@ Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力
 
 模型加载后，生成第一个词还要为中间计算和缓存分配内存。遇到网页迟迟没有回答，先看工作进程是否就绪，再检查第一次请求的返回值。
 
-- **Qwen1.5-1.8B-Chat** 在 8T 上已经就绪，第一次请求却返回 HTTP 503。MindSpore 报出 `Alloc failed, size:632186368`，表示这次申请约 603 MiB 内存失败。20T 完成了两次问答，中文回答共用 2.96 秒，英文回答共用 2.10 秒。
-- **DeepSeek-R1-Distill-Qwen-1.5B** 在 8T 上还没就绪就退出了，在 20T 上则在就绪后的第一次生成中断开连接。两板的 Linux 内核日志都记录了内存不足时被终止的进程，进程号与推理进程一致。表2保留了 20T 以前能生成回答的记录，可见同一模型在不同运行条件下的表现会有差异。
+- **Qwen1.5-1.8B-Chat** 在 16 GB 8T 上已经就绪，第一次请求却返回 HTTP 503。MindSpore 报出 `Alloc failed, size:632186368`，表示这次申请约 603 MiB 内存失败。24 GB 20T 完成了两次问答，中文回答共用 2.96 秒，英文回答共用 2.10 秒。
+- **DeepSeek-R1-Distill-Qwen-1.5B** 在 16 GB 8T 上还没就绪就退出了，在 24 GB 20T 上则在就绪后的第一次生成中断开连接。两板的 Linux 内核日志都记录了内存不足（OOM）时被终止的进程，进程号与推理进程一致。表2保留了 20T 以前能生成回答的记录，可见同一模型在不同运行条件下的表现会有差异。
+- **Qwen2.5-1.5B-Instruct** 在 24 GB 20T 上已有低占用条件下成功生成的记录，高占用时则出现 `Alloc failed`。16 GB 8T 的部分 128 token 中文回答出现替换字符 `U+FFFD`，这是文本输出异常，内存分配失败仍需对应的分配器或内核日志证实。
 
 在开发板终端用 `free -h` 查看系统可用内存，用 `dmesg -T | grep -i 'out of memory: killed process' | tail` 查找内核记录，核对时间和进程号。只看到 `main process disappeared` 还无法判断原因。清理磁盘能腾出文件空间，无法直接解决运行内存不足。首次练习可先用 Qwen1.5-0.5B-Chat 完成问答。
 

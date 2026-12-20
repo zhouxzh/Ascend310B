@@ -105,6 +105,7 @@ E10016 Opname[input_tensor] not found
 - 处置是安装官方原始 CPython 3.9 AArch64 `aclruntime 0.0.2` wheel，安装后的二进制 SHA-256 与 16 GB、24 GB 板一致。前后依赖清单仅新增该包。
 - 复测原入口返回 0，ONNX/OM 最大绝对误差 0.000292122，正式分析线程完成三个合成窗口且报告 NPU 后端；pytest 255 passed、1 skipped。真实仪器采集仍待验收。
 - 首次失败、安装校验及复测日志见[8 GB 开发板验收](10-8gb-board-validation.md)。
+- 后续 Case5 将正式 OM 推理接口统一为 PyACL。此条故障保留作旧版运行时的历史记录，新版环境检查使用 `import acl`，见[三板 PyACL 迁移复测](11-pyacl-migration-validation.md)。
 
 ## 关联文档
 

@@ -116,7 +116,7 @@ case5/
 
 - 昇腾 310B 程序禁止依赖 PyTorch、`torch`、`torch_npu` 或 `torch.onnx`。不得为了导出 ONNX、运行测试或提供 CPU fallback 而引入这些包。
 - 固定 Hann 窗正弦/余弦 DFT 投影权重使用 NumPy 生成；ONNX 模型必须通过 `onnx.helper` 和标准 ONNX 算子直接构建，再由板端 ATC 转换为 OM。频谱功率、频谱曲线和瀑布必须来自 OM；CPU 不得生成或显示 FFT 频谱替代结果。
-- 板端运行路径只加载 OM 并通过 `aclruntime.InferenceSession` 执行真实 NPU 推理。NumPy 和 ONNX Runtime 只用于模型准备与数值基线，不得成为仪表盘的 NPU 替代后端。
+- 板端运行路径只加载 OM 并通过 CANN 自带的 PyACL（`acl.mdl.execute`）执行真实 NPU 推理。NumPy 和 ONNX Runtime 只用于模型准备与数值基线，不得成为仪表盘的 NPU 替代后端。
 - 如未来需要训练可学习模型，训练工程必须与本案例的 310B 部署程序隔离；部署仓库只接收经过审查的 ONNX/OM 产物及其元数据。
 
 ## 验收标准

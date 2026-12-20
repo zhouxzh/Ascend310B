@@ -49,8 +49,10 @@ def main() -> int:
     status = runner.initialize()
     if not status.ready:
         raise RuntimeError(status.message)
-    om_output = runner.run(window)
-    runner.close()
+    try:
+        om_output = runner.run(window)
+    finally:
+        runner.close()
     if om_output.shape != onnx_output.shape:
         raise AssertionError(f"shape mismatch: ONNX {onnx_output.shape}, OM {om_output.shape}")
     difference = float(np.max(np.abs(onnx_output - om_output)))

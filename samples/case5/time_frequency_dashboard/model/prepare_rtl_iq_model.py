@@ -106,7 +106,7 @@ def main() -> int:
         "frequency_resolution_hz": args.sample_rate / args.window_samples,
         "frequency_order": "fftshift_negative_to_positive",
         "window": "hann",
-        "inference_backend": "aclruntime.InferenceSession on Ascend 310B",
+        "inference_backend": "PyACL acl.mdl.execute on Ascend 310B",
         "atc_command": atc_command,
         "soc_version": args.soc_version,
     }

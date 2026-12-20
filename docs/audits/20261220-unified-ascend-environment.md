@@ -117,3 +117,5 @@ Case1–8 均完成代表性 NPU 复测。Case9 使用 B4 静态 KV 在 8 GB 板
 | 24 GB B1 | `unified-env-retest-24gb-20261220T073401Z/` |
 
 16 GB 的候选与正式环境审计、旧环境快照位于该板 `tmp/environment-audit/migration-20261220/`。24 GB 的最终审计位于 `tmp/environment-audit/audit-final-45.json`。旧环境与旧元数据归档均保留，未执行清理。
+
+同日后续 Case5 将正式 NPU 接口统一为 PyACL，三板独立调试复测的 DFT 输出与旧版逐元素相同，软件测试各为 257 项通过、1 项跳过，DFT P50/P95 均下降。旧版环境审计维持原记录；统一依赖清单中的 `aclruntime` 当前供 Case3 的 AIS Bench 对照工具使用。详见[Case5 三板迁移复测](../../samples/case5/docs/11-pyacl-migration-validation.md)。

@@ -12,7 +12,7 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-task=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/benchmark-20261210
+task="$HOME/Documents/Ascend310/workspaces/case1/benchmark-20261210"
 test "$(realpath -m "$task")" = "$task" || exit 1
 mkdir -p "$task"
 npu-smi info > "$task/system-status.txt"

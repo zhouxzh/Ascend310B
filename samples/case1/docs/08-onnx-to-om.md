@@ -27,7 +27,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
 soc=Ascend310B4
 tag=ascend310b4-8t-cann7.0
-task="/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/convert-$tag"
+task="$HOME/Documents/Ascend310/workspaces/case1/convert-$tag"
 test "$(realpath -m "$task")" = "$task"
 mkdir -p "$task"
 cd "$task"

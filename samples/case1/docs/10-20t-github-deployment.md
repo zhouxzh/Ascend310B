@@ -16,7 +16,7 @@ git -c core.quotepath=false ls-tree -r "$revision" samples/case1 > github-tree.t
 ```bash
 set -e
 revision=d081bef5bd2c2f83c9001743bebdada7483f6247
-root=/home/HwHiAiUser/Documents/Ascend310
+root="$HOME/Documents/Ascend310"
 release="$root/deployments/case1/20t/$revision"
 task="$root/workspaces/case1/github-release-20t-$revision"
 test "$(realpath -m "$release")" = "$release"

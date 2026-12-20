@@ -11,7 +11,7 @@
 ```bash
 set -e
 case_root="$PWD"
-workdir=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/cann8-conversion
+workdir="$HOME/Documents/Ascend310/workspaces/case1/cann8-conversion"
 test "$(realpath -m "$workdir")" = "$workdir"
 mkdir -p "$workdir"
 cd "$workdir"
@@ -39,7 +39,7 @@ case_root="$PWD"
 : "${om_base:?请设置固定版本的 OM 下载地址}"
 : "${detection_sha256:?请设置检测 OM 的 SHA-256}"
 : "${recognition_sha256:?请设置特征 OM 的 SHA-256}"
-workdir=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/cann8-om-download
+workdir="$HOME/Documents/Ascend310/workspaces/case1/cann8-om-download"
 test "$(realpath -m "$workdir")" = "$workdir"
 mkdir -p "$workdir"
 cd "$workdir"

@@ -228,7 +228,7 @@ ATC、ACL 命令标注为板端步骤；对下载文件做摘要和合同校验�
 
 ### 已执行的板端检查
 
-在 `HwHiAiUser@192.168.8.180` 的隔离目录中，使用 CANN 环境和两份经摘要核验的
+在测试开发板的隔离目录中，使用 CANN 环境和两份经摘要核验的
 OM 完成以下检查：
 
 - Python/API 合同、生命周期与 SQLite 并发测试：`12 passed`（`test_layout.py`、`test_api_contract.py`、`test_runtime.py`、`test_database.py`）；

@@ -24,7 +24,7 @@
 
 ```bash
 set -e
-cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case1/deploy-9b12c3d
+cd "$HOME/Documents/Ascend310/workspaces/case1/deploy-9b12c3d"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -48,8 +48,8 @@ sha256sum face_detection_board.om face_recognition_board.om
 
 ```bash
 set -e
-task=/home/HwHiAiUser/Documents/Ascend310/workspaces/case1/deploy-9b12c3d
-release=/home/HwHiAiUser/Documents/Ascend310/deployments/case1/8t/9b12c3d-cann7-offline
+task="$HOME/Documents/Ascend310/workspaces/case1/deploy-9b12c3d"
+release="$HOME/Documents/Ascend310/deployments/case1/8t/9b12c3d-cann7-offline"
 test "$(realpath -m "$task")" = "$task"
 test "$(realpath -m "$release")" = "$release"
 mkdir "$release"

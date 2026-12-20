@@ -1,8 +1,9 @@
 digraph rn50_stages {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo rn50-stages.dot -o rn50-stages.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     s0 [pos="49,91!", width=1.3056, height=0.5556, label="RGB 图像\n224×224×3", fillcolor="#F1F5F8", color="#617587"];
     s1 [pos="177,91!", width=1.6389, height=0.5556, label="7×7 卷积\n112×112×64", fillcolor="#E5EFFA", color="#355E89"];
     s2 [pos="319,91!", width=1.6389, height=0.5556, label="最大池化\n56×56×64", fillcolor="#E5EFFA", color="#355E89"];

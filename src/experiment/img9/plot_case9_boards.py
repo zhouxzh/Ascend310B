@@ -42,12 +42,12 @@ def measurements():
 def draw(rows, name, limits, height):
     fields = ["首段文字耗时（秒）", "请求总耗时（秒）"]
     data = pd.DataFrame(rows, columns=["模型", "开发板", *fields])
-    fig, axes = plt.subplots(1, 2, figsize=(8.8, height), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(143 / 25.4, height), sharey=True)
     for i, (ax, field, limit) in enumerate(zip(axes, fields, limits)):
         sns.barplot(data=data, x=field, y="模型", hue="开发板", hue_order=BOARDS,
                     palette=COLORS, saturation=1, errorbar=None, width=.74, gap=.10, ax=ax)
         for bars in ax.containers:
-            ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=15)
+            ax.bar_label(bars, fmt="%.2f", padding=3, fontsize=10.5 * 72 / 72.27)
         ax.set(xlim=(0, limit), ylabel="", xlabel=field)
         ax.set_xticks([[0, 1, 2, 3], [0, 2, 4, 6]][i] if len(rows) > 2 else [[0, 5, 10, 15], [0, 100, 200, 300]][i])
         ax.grid(axis="y", visible=False)
@@ -58,8 +58,10 @@ def draw(rows, name, limits, height):
             spine.set_visible(True)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=2, frameon=False, borderaxespad=.1)
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout(pad=.55, w_pad=1.2, rect=(0, 0, 1, 1-.52/height))
-    fig.savefig(HERE / f"case9-{name}.png", dpi=240)
+    fig.savefig(HERE / f"{name}.png", dpi=200)
     plt.close(fig)
 
 
@@ -68,5 +70,5 @@ if __name__ == "__main__":
     font = next(f for f in ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei") if f in fonts)
     sns.set_theme(style="whitegrid", font=font, font_scale=1.40, rc={"axes.edgecolor": "#475569"})
     short, long = measurements()
-    draw(short, "short-boards", (3.25, 6.1), 5.55)
+    draw(short, "short-boards", (3.25, 6.1), 3.7)
     draw(long, "long-boards", (17, 400), 2.75)

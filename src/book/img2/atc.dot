@@ -1,9 +1,10 @@
 digraph ATC_Flow {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
 	rankdir=TB;
-	fontsize=12;
+	fontsize=16;
 	fontname="Noto Sans SC";
-	node [shape=box fontname="Noto Sans SC" fontsize=11 style=filled];
-	edge [color="#666666"];
+	node [shape=box fontname="Noto Sans SC" fontsize=16 style=filled];
+	edge [fontsize=16,color="#666666"];
 	labelloc="t";
 	label="ATC 流程与图优化";
 

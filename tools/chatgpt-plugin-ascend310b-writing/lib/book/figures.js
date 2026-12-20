@@ -31,6 +31,8 @@ const WARN_IMAGE_HEIGHT = 1000;
 const ERROR_IMAGE_WIDTH = 2400;
 const ERROR_IMAGE_HEIGHT = 1500;
 const DEFAULT_GRAPHVIZ_DPI = 96;
+const TEX_POINTS_PER_INCH = 72.27;
+const PRINT_FONT_TOLERANCE = 0.5;
 const IMAGE_BASELINE = 'docs/audits/image-audit-baseline.json';
 // A Graphviz label can hold several lines separated by `\l`; the box is only
 // cramped when one line is long, so the limit applies per line.
@@ -148,6 +150,91 @@ function manuscripts(settings, root) {
 	return out;
 }
 
+function printLayout(root) {
+	let source = '';
+	try {
+		source = readFileSync(join(root, 'latex', 'book.tex'), 'utf8');
+	} catch {
+		// The defaults match the textbook's standard trim and margins.
+	}
+	const mm = (name, fallback) => Number(new RegExp(
+		`\\b${name}\\s*=\\s*([0-9.]+)mm`, 'u'
+	).exec(source)?.[1] ?? fallback);
+	return {
+		bodyPt: Number(/\bfontsize\s*=\s*([0-9.]+)pt/u.exec(source)?.[1] ?? 10.5),
+		textWidthPt: (mm('paperwidth', 185) - mm('left', 21) - mm('right', 21))
+			* TEX_POINTS_PER_INCH / 25.4,
+		textHeightPt: (mm('paperheight', 260) - mm('top', 20) - mm('bottom', 24))
+			* TEX_POINTS_PER_INCH / 25.4
+	};
+}
+
+function dimensionPt(value, referencePt) {
+	const match = /^([0-9.]+)(%|mm|cm|in|pt|px)?$/u.exec(value ?? '');
+	if (!match) return null;
+	const multipliers = {
+		'%': referencePt / 100, mm: TEX_POINTS_PER_INCH / 25.4,
+		cm: TEX_POINTS_PER_INCH / 2.54, in: TEX_POINTS_PER_INCH,
+		pt: 1, px: TEX_POINTS_PER_INCH / 96
+	};
+	const points = Number(match[1]) * multipliers[match[2] ?? 'px'];
+	return points > 0 && Number.isFinite(points) ? points : null;
+}
+
+/** Calculate label sizes after the actual SVG rendering and textbook PDF scaling. */
+export function measurePrintFont(svg, raster, dpi, attributes, layout, format = 'png') {
+	const box = /\bviewBox="[^"]*?\s+([0-9.]+)\s+([0-9.]+)"/u.exec(svg);
+	const transform = /<g\b[^>]*class="graph"[^>]*transform="scale\(([0-9.]+)[ ,]+([0-9.]+)\)/u.exec(svg);
+	const sizes = [...svg.matchAll(/<text\b[^>]*\bfont-size="([0-9.]+)"/gu)].map(match => Number(match[1]));
+	if (!box || !transform || !sizes.length || !raster || !dpi) return null;
+	const width = Number(box[1]);
+	const height = Number(box[2]);
+	if (width <= 0 || height <= 0 || Math.abs((width / height) / (raster.width / raster.height) - 1) > 0.03) return null;
+	const attr = (name) => new RegExp(`\\b${name}\\s*=\\s*"?([0-9.]+(?:%|mm|cm|in|pt|px)?)`, 'u').exec(attributes)?.[1];
+	const requestedWidth = dimensionPt(attr('width'), layout.textWidthPt);
+	const requestedHeight = dimensionPt(attr('height'), layout.textHeightPt);
+	const naturalWidth = format === 'svg'
+		? dimensionPt(/<svg\b[^>]*\bwidth="([^"]+)"/u.exec(svg)?.[1], layout.textWidthPt)
+		: raster.width * TEX_POINTS_PER_INCH / dpi;
+	if (naturalWidth === null) return null;
+	let printWidth = requestedWidth ?? Math.min(naturalWidth, layout.textWidthPt);
+	if (requestedHeight || requestedWidth) {
+		printWidth = Math.min(printWidth, (requestedHeight ?? layout.textHeightPt) * width / height);
+	}
+	const scale = Number(transform[2]) * printWidth / width;
+	return { minPt: Math.min(...sizes) * scale, maxPt: Math.max(...sizes) * scale, printWidth };
+}
+
+function collectPrintFontFinding(root, file, line, target, attributes, layout, findings) {
+	if (!/\.(?:png|svg)$/iu.test(target)) return;
+	const dot = target.replace(/\.(?:png|svg)$/iu, '.dot');
+	if (!existsSync(dot)) return;
+	const svgPath = dot.replace(/\.dot$/iu, '.svg');
+	const pngPath = dot.replace(/\.dot$/iu, '.png');
+	let measurement;
+	try {
+		const source = readFileSync(dot, 'utf8');
+		const dpi = Number(/\bdpi\s*=\s*([0-9.]+)/u.exec(source)?.[1] ?? DEFAULT_GRAPHVIZ_DPI);
+		if (statSync(svgPath).mtimeMs >= statSync(dot).mtimeMs) {
+			measurement = measurePrintFont(readFileSync(svgPath, 'utf8'), imageSize(pngPath), dpi, attributes, layout,
+				extname(target).slice(1).toLowerCase());
+		}
+	} catch {
+		// An unverifiable drawing needs visual PDF review instead of a guessed font size.
+	}
+	const name = relative(root, target).split(sep).join('/');
+	if (!measurement) {
+		findings.push({ rule: 'dot-print-font-unverified', severity: 'warning', file, line,
+			message: `${name} 无法核算最终印刷字号（需要与 PNG 同源、最新的 SVG）；必须实测 PDF 图中文字与正文字号。` });
+		return;
+	}
+	const { minPt, maxPt } = measurement;
+	if (minPt < layout.bodyPt - PRINT_FONT_TOLERANCE || maxPt > layout.bodyPt + PRINT_FONT_TOLERANCE) {
+		findings.push({ rule: 'dot-print-font-size', severity: 'error', file, line,
+			message: `${name} 按 PDF 插图宽度计算的标签字号为 ${minPt.toFixed(2)}–${maxPt.toFixed(2)}pt，正文为 ${layout.bodyPt}pt；须调整图的实际宽度、布局和字号（容差 ±${PRINT_FONT_TOLERANCE}pt）。` });
+	}
+}
+
 /**
  * Audit images and structure-diagram sources under the manuscript parts.
  *
@@ -160,6 +247,7 @@ export function collectFigureFindings({ root, settings }) {
 	const docs = manuscripts(settings, root);
 	const referenced = new Set();
 	const findings = [];
+	const layout = printLayout(root);
 	const baseline = new Map();
 	try {
 		const payload = JSON.parse(readFileSync(join(root, IMAGE_BASELINE), 'utf8'));
@@ -184,10 +272,14 @@ export function collectFigureFindings({ root, settings }) {
 					message: '图片缺少替代文字；网页与 PDF 都需要 alt 才能被朗读和检索'
 				});
 			}
-			for (const match of line.matchAll(/!\[[^\]]*\]\(([^)\s]+)/gu)) {
+			for (const match of line.matchAll(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)(?:\{([^}]*)\})?/gu)) {
 				const target = match[1].replace(/^<|>$/gu, '');
 				if (/^(?:https?:|data:)/iu.test(target)) continue;
-				referenced.add(resolve(dirname(join(root, file)), decodeURIComponent(target)).toLowerCase());
+				const absolute = resolve(dirname(join(root, file)), decodeURIComponent(target));
+				referenced.add(absolute.toLowerCase());
+				if (/^src\/(?:book|experiment|appendix)\//u.test(file)) {
+					collectPrintFontFinding(root, file, index + 1, absolute, match[2] ?? '', layout, findings);
+				}
 			}
 		});
 	}

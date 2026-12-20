@@ -6,7 +6,7 @@
 
 图1中，整图分类只给整张照片一个判断。如果两个人同时做出不同手势，分类结果无法说明谁举了哪只手。手部定位可以给出两个框，手势检测还要为每个框分别判断类别。本例逐帧处理静态手势，挥动方向需要在多帧之间继续跟踪。
 
-![整图分类、手部定位与手势检测的输出](img8/gesture-task.png){#fig:case8-task width=485px .center}
+![整图分类、手部定位与手势检测的输出](img8/gesture-task.png){#fig:case8-task .center width=109.4mm}
 
 *图1　同一帧图像对应的三种视觉任务*
 
@@ -41,7 +41,7 @@
 
 沿图2从上往下读。主干网络逐级缩小特征图。中间的特征融合网络让不同尺度交换信息。检测头在每个位置预测框和类别。图中按通道数、高度、宽度标记特征张量，省略了批次维度。
 
-![YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头](img8/yolov10n-gestures-textbook.png){#fig:case8-yolov10n-gestures width=485px .center}
+![YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头](img8/yolov10n-gestures-textbook.png){#fig:case8-yolov10n-gestures .center width=110.2mm}
 
 *图2　HaGRID YOLOv10n手势模型的推理结构*
 
@@ -53,13 +53,13 @@
 \Needspace{.47\textheight}
 ```
 
-![主干网络的三个特征尺度](img8/gesture-backbone.png){#fig:case8-backbone width=485px .center}
+![主干网络的三个特征尺度](img8/gesture-backbone.png){#fig:case8-backbone .center width=105.5mm}
 
 *图3　YOLOv10n主干网络各阶段的空间尺寸*
 
 C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分直接保留，另一部分经过连续的瓶颈块。图4用两个瓶颈块示范，拼接时保留两个初始分支和各块的输出，最后用1×1卷积混合这些信息。这样，短路径的局部细节和较深层的组合特征可以同时传给下一层。
 
-![C2f的通道拆分、瓶颈块与拼接](img8/gesture-c2f.png){#fig:case8-c2f width=485px .center}
+![C2f的通道拆分、瓶颈块与拼接](img8/gesture-c2f.png){#fig:case8-c2f .center width=133.1mm}
 
 *图4　含两个瓶颈块的C2f模块*
 
@@ -69,7 +69,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 \Needspace{.38\textheight}
 ```
 
-![SCDown的逐点卷积与逐通道下采样](img8/gesture-scdown.png){#fig:case8-scdown width=485px .center}
+![SCDown的逐点卷积与逐通道下采样](img8/gesture-scdown.png){#fig:case8-scdown .center width=105.5mm}
 
 *图5　从P3到P4的下采样*
 
@@ -77,7 +77,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图6上半部分是特征金字塔网络（FPN）的自上而下路径。先把20×20的深层特征上采样到40×40，与主干相同尺寸的特征按通道拼接，再融合到80×80。细网格由此获得整只手的上下文。路径聚合网络（PAN）再从80×80逐级下采样，让较粗的网格也能利用边缘定位信息。
 
-![主干特征与双向特征融合](img8/gesture-neck.png){#fig:case8-neck width=485px .center}
+![主干特征与双向特征融合](img8/gesture-neck.png){#fig:case8-neck .center width=110.1mm}
 
 *图6　FPN与PAN的双向融合，绿色节点送入检测头*
 
@@ -87,7 +87,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 一只手附近的多个位置都可能提出合理的框。训练时，一对多分支让多个位置获得监督信号。一对一分支为每个目标选择一个匹配位置，学习减少重复预测。[YOLOv10论文](https://arxiv.org/abs/2405.14458)中的一致双重分配让两条分支采用一致的匹配偏好。图7中只有一对一分支进入本例导出的推理图。
 
-![一对多与一对一分支的训练和导出](img8/gesture-dual.png){#fig:case8-dual width=485px .center}
+![一对多与一对一分支的训练和导出](img8/gesture-dual.png){#fig:case8-dual .center width=124.4mm}
 
 *图7　训练分支与导出的推理分支*
 
@@ -99,7 +99,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 \Needspace{.44\textheight}
 ```
 
-![三个尺度的分类和边框回归](img8/gesture-head.png){#fig:case8-head width=485px .center}
+![三个尺度的分类和边框回归](img8/gesture-head.png){#fig:case8-head .center width=108.0mm}
 
 *图8　三尺度检测头的解码与候选筛选*
 
@@ -109,7 +109,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图9左列从上往下演示等比缩放与补边（Letterbox），右列从上往下还原同一个角点。1280×720的画面等比缩到640×360后，上下各补140行。模型中的点(160, 230)去掉上边填充得到(160, 90)，再除以0.5回到(320, 180)。对两个角都做同样的逆变换，并把越界坐标限制在原图内。实际程序使用每帧记录的缩放系数和补边量。
 
-![原图到模型输入和坐标逆变换](img8/gesture-letterbox.png){#fig:case8-box width=485px .center}
+![原图到模型输入和坐标逆变换](img8/gesture-letterbox.png){#fig:case8-box .center width=109.4mm}
 
 *图9　宽屏图像的补边与坐标恢复*
 
@@ -125,7 +125,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图10给出两个100×100的框，第二个相对第一个向右、向下各移动10像素。两者交集为8100，并集为11900，IoU约0.68。分数为0.90和0.80，都超过0.25。现在把IoU阈值设为0.45，预测会剩几个框？
 
-![两个不同类别重叠框的抑制结果](img8/gesture-nms.png){#fig:case8-nms width=485px .center}
+![两个不同类别重叠框的抑制结果](img8/gesture-nms.png){#fig:case8-nms .center width=107.6mm}
 
 *图10　统一抑制和按类别抑制的保留规则*
 
@@ -137,7 +137,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图11中每根柱表示六张图上最高分变化的平均幅度。先对每张图的两个分数相减，取绝对值，再对六个差值求平均。例如从0.94变成0.93，相差1个百分点。
 
-![两种芯片上四个模型与ONNX的最高分偏差](img8/gesture-delta.png){#fig:case8-delta width=535px .center}
+![两种芯片上四个模型与ONNX的最高分偏差](img8/gesture-delta.png){#fig:case8-delta .center width=143mm}
 
 *图11　相同输入下原生OM与ONNX的最高分差异*
 
@@ -161,7 +161,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图12中，n和x分别代表轻量和大型模型。三种方法共用一次推理输出，NMS阈值为0.45。计分要求同类、IoU至少0.50，每个标注只匹配一次。
 
-![双板手势模型在三种后处理下的精度对照](img8/gesture-hagrid-gestures.png){#fig:case8-hg-gestures width=530px .center}
+![双板手势模型在三种后处理下的精度对照](img8/gesture-hagrid-gestures.png){#fig:case8-hg-gestures .center width=143mm}
 
 *图12　HaGRIDv2测试子集上的手势检测精度（340张）*
 
@@ -175,7 +175,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 如果要识别“双手比心”这个动作，标注用一个大框圈住两只手。如果要找到每只手的位置，标注会给左右手各一个框。按照[官方标注转换规则](https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/converters/hagrid_to_yolo.py)，同一批图片共有408个手势标注框、478个单手标注框。手势标注还包括画面中未做指定动作的手，因此 `no_gesture` 有78个框。
 
-![双板手部定位模型在三种后处理下的精度对照](img8/gesture-hagrid-hands.png){#fig:case8-hg-hands width=530px .center}
+![双板手部定位模型在三种后处理下的精度对照](img8/gesture-hagrid-hands.png){#fig:case8-hg-hands .center width=143mm}
 
 *图13　HaGRIDv2测试子集上的手部定位精度（340张）*
 
@@ -216,7 +216,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 - **精确率（Precision）**回答“报出来的石头、布、剪刀有多少是对的”。14个三类预测中有12个匹配成功，精确率为12÷14，约85.71%。
 - **召回率（Recall）**回答“应该认出的手势找回了多少”。160个标注中只匹配了12个，召回率为12÷160，即7.50%。
 
-![四个模型在两块开发板上的精确率、召回率与平均精度均值](img8/gesture-accuracy.png){#fig:case8-accuracy width=535px .center}
+![四个模型在两块开发板上的精确率、召回率与平均精度均值](img8/gesture-accuracy.png){#fig:case8-accuracy .center width=143mm}
 
 *图15　石头、布、剪刀验证集上的检测指标。手势精确率只统计映射到这三类的预测框。*
 
@@ -230,11 +230,11 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图16的P50是60次耗时的中位数。图17的P95反映较慢的调用，约95%的调用在这个时间内完成。
 
-![四个模型在两块板上的推理耗时中位数](img8/gesture-p50.png){#fig:case8-p50 width=465px .center}
+![四个模型在两块板上的推理耗时中位数](img8/gesture-p50.png){#fig:case8-p50 .center width=143mm}
 
 *图16　原生OM单次推理耗时的中位数*
 
-![四个模型在两块板上的推理耗时第95百分位数](img8/gesture-p95.png){#fig:case8-p95 width=465px .center}
+![四个模型在两块板上的推理耗时第95百分位数](img8/gesture-p95.png){#fig:case8-p95 .center width=143mm}
 
 *图17　原生OM单次推理耗时的第95百分位数*
 
@@ -252,7 +252,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图18从上往下展示一帧图像的处理过程。绘图后按网页所选的编码器走其中一条路径。从USB摄像头读到的原图保留给绘图线程。供模型使用的副本先等比缩放、补边，再将蓝绿红通道（BGR）调换为红绿蓝（RGB），像素值除以255，最后按批次、通道、高、宽（NCHW）排列成 `1×3×640×640` 的张量。摄像头分辨率可以改变，网页无法改变已编译模型的输入尺寸。
 
-![从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放](img8/webrtc-flow-textbook.png){#fig:case8-webrtc-flow width=485px .center}
+![从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放](img8/webrtc-flow-textbook.png){#fig:case8-webrtc-flow .center width=108.4mm}
 
 *图18　实时手势识别与WebRTC推流。两种H.264编码方式共用同一条NPU推理路径。*
 
@@ -473,7 +473,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 本案例使用[HaGRID 团队在 HaGRIDv2 上训练的 YOLOv10 模型](https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/README.md#models)。课程使用从原作者权重导出的ONNX。两块板可以下载同一份ONNX，各自在板端运行ATC，生成适合本机芯片的OM。
 
-![同一份ONNX分别编译为两种芯片的原生OM](img8/gesture-deploy.png){#fig:case8-deploy width=485px .center}
+![同一份ONNX分别编译为两种芯片的原生OM](img8/gesture-deploy.png){#fig:case8-deploy .center width=103.3mm}
 
 *图24　下载并校验ONNX，在目标芯片上转换和验证OM*
 

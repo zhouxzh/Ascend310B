@@ -9,8 +9,10 @@ import seaborn as sns
 
 
 def measure(root, tier):
-    path = root / "generated" / "inference" / tier
-    manifest = path / "torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+    filename = "torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
+    manifest = root / filename
+    if not manifest.is_file():
+        manifest = root / "generated" / "inference" / tier / filename
     data = json.loads(manifest.read_text(encoding="utf-8"))
     test = data["admission"]
     if (data["conversion"]["tier"] != tier or test["status"] != "accepted"
@@ -28,7 +30,7 @@ def main():
     fonts = {f.name for f in font_manager.fontManager.ttflist}
     font = next(f for f in ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei", "PingFang SC") if f in fonts)
     sns.set_theme(style="whitegrid", font=font, rc={"axes.edgecolor": "#586574", "axes.linewidth": 1})
-    fig, (left, right) = plt.subplots(1, 2, figsize=(9, 3.8), gridspec_kw={"width_ratios": [1.35, 1]})
+    fig, (left, right) = plt.subplots(1, 2, figsize=(143 / 25.4, 3.35), gridspec_kw={"width_ratios": [1.35, 1]})
     colors = ["#3568A4", "#C06129"]
     sns.barplot(x=["CPU", "NPU"] * 2, y=[v for row in values for v in row[:2]],
                 hue=["8T", "8T", "20T", "20T"], palette=colors, saturation=1,
@@ -50,8 +52,10 @@ def main():
                 ax.bar_label(bars, fmt="%.2f", padding=-19, color="white", fontsize=11)
             else:
                 ax.bar_label(bars, fmt="%.2f", padding=2, fontsize=10)
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout()
-    fig.savefig(Path(__file__).with_name("torchsig-latency.png"), dpi=220)
+    fig.savefig(Path(__file__).with_name("torchsig-latency.png"), dpi=200)
 
 
 if __name__ == "__main__":

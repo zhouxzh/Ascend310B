@@ -289,7 +289,7 @@ H.264 视频编码是计算密集型任务。一块 640×480@30fps 的视频流�
 
 CANN（Compute Architecture for Neural Networks）是华为昇腾芯片的全栈软件栈，其层级结构如下：
 
-![CANN/ACL 与 DVPP 的调用层次](img6/cann_acl_dvpp_stack.png){#fig:cann_acl_dvpp_stack width=50% .center}
+![CANN/ACL 与 DVPP 的调用层次](img6/cann_acl_dvpp_stack.png){#fig:cann_acl_dvpp_stack .center width=61.5mm}
 
 *图1　CANN/ACL 与 DVPP 的调用层次*
 
@@ -312,7 +312,7 @@ VENC 的输入格式必须是 **NV12**（YUV420SP）。详见 [NV12 格式](#nv1
 
 #### 编码流程（端到端） {#src-book-chapter6-h14}
 
-![VENC 编码端到端流程](img6/venc_encode_flow.png){#fig:venc_encode_flow width=100% .center}
+![VENC 编码端到端流程](img6/venc_encode_flow.png){#fig:venc_encode_flow .center width=63.6mm}
 
 *图2　VENC 编码端到端流程*
 
@@ -399,7 +399,7 @@ assert ret == 0
 
 通道模型详见 [通道模型](#channel-model)，这里只列出 VENC 特有的 API：
 
-![VENC 通道输入输出模型](img6/venc_channel_model.png){#fig:venc_channel_model width=100% .center}
+![VENC 通道输入输出模型](img6/venc_channel_model.png){#fig:venc_channel_model .center width=124.3mm}
 
 *图3　VENC 通道输入输出模型*
 
@@ -1077,7 +1077,7 @@ python samples/chapter6/venc/bench_venc.py
 
 **VDEC**（Video Decoder）是 DVPP 中的硬件视频解码模块。它将 H.264/H.265 压缩码流解码为 NV12 原始帧。
 
-![VDEC 通道输入输出模型](img6/vdec_channel_model.png){#fig:vdec_channel_model width=100% .center}
+![VDEC 通道输入输出模型](img6/vdec_channel_model.png){#fig:vdec_channel_model .center width=134.8mm}
 
 *图4　VDEC 通道输入输出模型*
 

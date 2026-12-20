@@ -35,6 +35,76 @@ img.case6-compact-figure {
   margin-inline: auto;
 }
 
+/* Appendix 7 uses compact, individually readable teaching diagrams. */
+figure:has(> img.appendix7-figure) {
+  margin-inline: 0;
+  margin-block: 1rem;
+}
+
+img.appendix7-figure {
+  display: block;
+  width: min(100%, 27.1rem);
+  height: auto;
+  margin-inline: auto;
+}
+
+img.appendix7-figure[src*="ros2-communication-models"] {
+  width: min(100%, 25.3rem);
+}
+
+img.appendix7-figure[src*="ros2-executor"] {
+  width: min(100%, 22.7rem);
+}
+
+img.appendix7-figure[src*="ros2-transform-tree"] {
+  width: min(100%, 28.1rem);
+}
+
+figure:has(> img.appendix7-figure) figcaption {
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.vp-page:has(.appendix7-figure) div[class*="language-"] {
+  --code-line-height: 1.45;
+  --code-padding-y: 0.65rem;
+  --code-line-number-width: 2.5rem;
+  margin-block: 0.65rem;
+}
+
+.vp-page:has(.appendix7-figure) table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+
+  th:first-child {
+    width: 26%;
+  }
+}
+
+.vp-page:has(.appendix7-figure) table:has(th:nth-child(2):last-child) th:first-child {
+  width: 36%;
+}
+
+@media (max-width: 719px) {
+  .vp-page:has(.appendix7-figure) .language-bash.line-numbers-mode {
+    --code-line-number-width: 0px;
+
+    &::after,
+    &::before,
+    .line-numbers {
+      display: none;
+    }
+
+    pre,
+    pre code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
 img.cann-detail {
   width: min(100%, 34rem);
   height: auto;

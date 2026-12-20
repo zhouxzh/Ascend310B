@@ -1,11 +1,12 @@
 // Graphviz 13.1.2: dot -Tpng writing-review.dot -o writing-review.png -Tsvg -o writing-review.svg
 digraph WritingReview {
-  graph [rankdir=TB, splines=ortho, size="7.2,4.2", dpi=168, bgcolor="white",
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.2,4.2", dpi=168, bgcolor="white",
          pad=0.13, nodesep=0.28, ranksep=0.22, outputorder=edgesfirst];
   node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16,
         color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5,
         margin="0.13,0.08", height=0.52];
-  edge [color="#406075", penwidth=1.6, arrowsize=0.74];
+  edge [fontsize=16,color="#406075", penwidth=1.6, arrowsize=0.74];
   codex [label="ChatGPT / Codex", width=2.5, fillcolor="#EDEBFC", color="#7667A8"];
   dsh [label="DSH", width=2.5, fillcolor="#EDEBFC", color="#7667A8"];
   choose [label="选择写作技能", width=3.4];

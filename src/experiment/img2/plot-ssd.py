@@ -41,12 +41,14 @@ y = np.arange(len(models))
 
 
 def finish(fig, name):
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     for ax in fig.axes:
         for spine in ax.spines.values():
             spine.set_visible(True)
         ax.xaxis.label.set_horizontalalignment("center")
-    fig.tight_layout(pad=.7, rect=(0, 0, 1, .94 if name == "operators" else 1))
-    fig.savefig(OUT / f"ssd-{name}.png", dpi=240)
+    fig.tight_layout(pad=.7, rect=(0, 0, 1, .91 if name == "operators" else 1))
+    fig.savefig(OUT / f"ssd-{name}.png", dpi=200)
     plt.close(fig)
 
 
@@ -69,12 +71,12 @@ def paired_bars(values, keys, order_by, xlabel, limit, fmt, name, step=50):
         data = data.sort_values(order_by, ascending=False, kind="stable")
     else:
         data = data.iloc[order_by]
-    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(9.5, 6.75))
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(143 / 25.4, 6.75))
     for ax, key, color in zip(axes, keys, COLORS):
         sns.barplot(data=data, x=key, y=data.index, orient="h", color=color,
                     saturation=.91, width=.61, ax=ax)
         ax.bar_label(ax.containers[0], fmt=fmt, padding=3, fontsize=10.5, color="#192d40")
-        ax.set(xlim=(0, limit), xticks=range(0, limit + 1, step), xlabel=key + " " + xlabel)
+        ax.set(xlim=(0, limit), xticks=range(0, limit + 1, step * 2), xlabel=key + "\n" + xlabel)
         ax.grid(axis="y", visible=False)
     axes[0].set_ylabel("检测模型")
     finish(fig, name)
@@ -86,7 +88,7 @@ paired_bars(mb.xs("8T", level="tier").round(1).values, ["ONNX", "OM"], "OM",
 metrics = accuracy[["mAP", "AP50", "AP75"]] * 100
 assert metrics.groupby(level=0).nunique().eq(1).all().all()
 ap = metrics.xs("8T", level="tier").loc[models]
-fig, axes = plt.subplots(1, 3, figsize=(9.5, 6.75), sharey=True)
+fig, axes = plt.subplots(1, 3, figsize=(143 / 25.4, 6.75), sharey=True)
 for ax, metric, hue in zip(axes, ap.columns, ["#124d88", "#994008", "#006656"]):
     values = ap[[metric]]
     sns.heatmap(values, annot=True, fmt=".2f", cmap=sns.light_palette(hue, as_cmap=True),
@@ -112,14 +114,14 @@ paired_bars(latency, TIERS, order, "设备端平均迭代时间（ms）", 410, "
 paired_bars(timing.fps.to_numpy().reshape(-1, 2), TIERS, order,
             "同步推理吞吐率（帧/秒）", 180, "%.2f", "fps", step=30)
 
-fig, axes = plt.subplots(1, 2, sharey=True, figsize=(9.5, 5.7))
+fig, axes = plt.subplots(2, 1, sharex=True, figsize=(143 / 25.4, 5.7))
 ticks = [2, 5, 10, 20, 50, 100, 200, 500]
 examples = {"V4 Hybrid Medium": (6.5, 28), "V3 Large 100": (57, 17)}
 for ax, values, tier, color in zip(axes, latency.T, TIERS, COLORS):
     ax.set_xscale("log")
     ax.set_xticks(ticks, list(map(str, ticks)))
     ax.minorticks_off()
-    ax.set(xlim=(2, 500), ylim=(5, 33), xlabel=f"{tier} 设备端平均迭代时间（ms）")
+    ax.set(xlim=(2, 500), ylim=(5, 33), xlabel=f"{tier} 设备端平均迭代时间（ms）", ylabel="mAP（%）")
     ax.axvline(20, ls="--", lw=1.4, color="#495361")
     sns.scatterplot(x=values, y=ap.mAP.to_numpy(), ax=ax, color=color, s=52,
                     linewidth=.85, edgecolor="white", zorder=3)
@@ -140,7 +142,7 @@ share = totals.div(totals.sum(axis=1), axis=0) * 100
 main = ["Conv2D", "Cast", "TransData", "ConcatD"]
 parts = share[main].copy()
 parts["其他"] = share.drop(columns=main).sum(axis=1)
-fig, axes = plt.subplots(1, 2, sharey=True, figsize=(9, 6.5))
+fig, axes = plt.subplots(1, 2, sharey=True, figsize=(143 / 25.4, 6.5))
 rows(axes[0])
 for ax, tier in zip(axes, TIERS):
     offset = np.zeros(len(models))
@@ -150,6 +152,6 @@ for ax, tier in zip(axes, TIERS):
         offset += values
     ax.set(xlim=(0, 100), xlabel=f"{tier} 算子耗时占比（%）")
     ax.grid(axis="y", visible=False)
-fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=5, frameon=False,
-           columnspacing=1.2, handlelength=1.4)
+fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False,
+           columnspacing=1.0, handlelength=1.4)
 finish(fig, "operators")

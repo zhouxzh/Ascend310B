@@ -1,0 +1,23 @@
+// Render: dot -Tpng ros2-communication-models.dot -o ros2-communication-models.png
+digraph ROS2Communication {
+  graph [rankdir=LR, size="7.2,4.2", dpi=180, fontname="Microsoft YaHei", fontsize=16,
+         pad=0.08, nodesep=0.08, ranksep=1.40, splines=polyline, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=16,
+        margin="0.12,0.07", color="#42688A", fillcolor="#E5EFFA", fontcolor="#172B3D"];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.75];
+  p [label="话题发布者"];
+  s1 [label="订阅者 A"];
+  s2 [label="订阅者 B"];
+  req [label="服务客户端"];
+  srv [label="服务服务器", fillcolor="#DFF3EA", color="#40745F"];
+  a [label="动作客户端"];
+  b [label="动作服务器", fillcolor="#FFF0CC", color="#92713A"];
+  {rank=same; p; req; a}
+  {rank=same; s1; s2; srv; b}
+  p -> s1 [label="同一话题"];
+  p -> s2;
+  req -> srv [dir=both, label="请求 →\n← 响应"];
+  a -> b [dir=both, label="目标、取消 →\n← 反馈、结果"];
+  p -> req -> a [style=invis, weight=10];
+  s1 -> s2 -> srv -> b [style=invis, weight=10];
+}

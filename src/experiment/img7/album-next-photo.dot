@@ -1,16 +1,15 @@
 digraph album_next_photo {
+  graph [rankdir=TB, nodesep=0.12, ranksep=0.22, splines=polyline, fontsize=18]; node [fontsize=18, margin="0.08,0.04"]; edge [fontsize=18];
     // neato -n2 -Tpng:cairo album-next-photo.dot -o album-next-photo.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
-    s0 [pos="40,89!", width=1.0278, height=0.7222, label="下一张", fillcolor="#F1F5F8", color="#617587"];
-    s1 [pos="167,89!", width=1.9028, height=0.7222, label="有候选？", fillcolor="#FFF0CC", color="#92713A", shape=diamond];
-    s2 [pos="315,89!", width=1.5556, height=0.7222, label="取出候选照片", fillcolor="#E5EFFA", color="#355E89"];
-    s3 [pos="452,89!", width=1.3333, height=0.7222, label="更新当前照片\n返回照片编号", fillcolor="#DFF3EA", color="#40745F"];
-    s0 -> s1 -> s2 -> s3;
-    rebuild [pos="167,22!", width=1.9028, height=0.5556, label="复用天气数据\n重新排序", fillcolor="#EAE5F8", color="#665A8C"];
-    save [pos="315,22!", width=1.5556, height=0.5556, label="选出下一张\n缓存其余候选", fillcolor="#EAE5F8", color="#665A8C"];
-    s1 -> rebuild -> save -> s3;
-    yes [pos="247,104!", width=0.2778, height=0.2500, label="是", fillcolor="transparent", color="transparent"];
-    no [pos="183,51!", width=0.2778, height=0.2361, label="否", fillcolor="transparent", color="transparent"];
+    graph [ size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white,  fontname="Microsoft YaHei"];
+    node [shape=box, style=filled,   fontname="Microsoft YaHei", fontsize=18, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontname="Microsoft YaHei", color="#50677B", penwidth=1.15, arrowsize=0.68];
+    s0 [   label="下一张", fillcolor="#F1F5F8", color="#617587"];
+    s1 [   label="有候选？", fillcolor="#FFF0CC", color="#92713A", shape=diamond];
+    s2 [   label="取出候选照片", fillcolor="#E5EFFA", color="#355E89"];
+    s3 [   label="更新当前照片\n返回照片编号", fillcolor="#DFF3EA", color="#40745F"];
+    s0 -> s1; s1 -> s2 [label="是"]; s2 -> s3;
+    rebuild [   label="复用天气数据\n重新排序", fillcolor="#EAE5F8", color="#665A8C"];
+    save [   label="选出下一张\n缓存其余候选", fillcolor="#EAE5F8", color="#665A8C"];
+    s1 -> rebuild [label="否"]; rebuild -> save -> s3;
 }

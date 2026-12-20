@@ -45,7 +45,7 @@ ATC、AMCT、PyACL 和 OM 推理相关命令必须在真实 Ascend 310B 开发�
 校准样本数 sweep 只是可选实验，只有当 INT8 精度波动、精度不达标，或者需要解释
 校准样本数量对结果的影响时才需要做。
 
-![模型量化总流程](img9/quantization_workflow.png){#fig:chapter9_quantization_workflow width=62% .center}
+![模型量化总流程](img9/quantization_workflow.png){#fig:chapter9_quantization_workflow .center width=137.8mm}
 
 *图1　模型量化总流程*
 
@@ -553,7 +553,7 @@ FP16 的输出对齐很好，但端到端收益比较温和。这提示我们：
 INT8 不能只靠 ATC 参数完成。本章采用 AMCT PTQ 生成 deploy ONNX，再交给 ATC
 转换为 INT8 OM。
 
-![INT8 PTQ 量化流程](img9/int8_ptq_pipeline.png){#fig:chapter9_int8_ptq_pipeline width=100% .center}
+![INT8 PTQ 量化流程](img9/int8_ptq_pipeline.png){#fig:chapter9_int8_ptq_pipeline .center width=69.0mm}
 
 *图4　INT8 PTQ 量化流程*
 
@@ -850,7 +850,7 @@ python 05_validate_accuracy.py --output outputs/accuracy_compare.json
 验证程序会使用同一套 CPU 预处理，在 Ascend 310B 上依次运行 FP32、FP16、INT8 三个
 OM，并用同一份 `data/val_list.txt` 计算 Top1/Top5。
 
-![完整验证集横向对比流程](img9/accuracy_compare_flow.png){#fig:chapter9_accuracy_compare_flow width=90% .center}
+![完整验证集横向对比流程](img9/accuracy_compare_flow.png){#fig:chapter9_accuracy_compare_flow .center width=97.7mm}
 
 *图5　完整验证集横向对比流程*
 
@@ -948,7 +948,7 @@ bash tools/sweep_calibration_samples.sh 20 50 100 200 400
 
 sweep 程序会为每个样本数单独执行图中的流程：
 
-![校准样本数 sweep 流程](img9/calibration_sweep_flow.png){#fig:chapter9_calibration_sweep_flow width=100% .center}
+![校准样本数 sweep 流程](img9/calibration_sweep_flow.png){#fig:chapter9_calibration_sweep_flow .center width=64.0mm}
 
 *图6　校准样本数 sweep 流程*
 
@@ -1063,7 +1063,7 @@ ONNX 和 OM 中。
 
 <!-- pdf-page-break -->
 
-![量化失败时的回退检查顺序](img9/quantization_debug_order.png){#fig:chapter9_quantization_debug_order width=30% .center}
+![量化失败时的回退检查顺序](img9/quantization_debug_order.png){#fig:chapter9_quantization_debug_order .center width=56.3mm}
 
 *图8　量化失败时的回退检查顺序*
 

@@ -18,7 +18,7 @@
 
 相册用 FAISS 向量检索库为照片建立索引。图1中的 ResNet50 输出 2048 维视觉特征，用于兼容传统“以图搜相似图”模式。它没有文本编码器，也不提供中文/英文语义能力。它必须使用独立 FAISS 文件，不能和任意 CLIP 特征向量 混合。
 
-![ResNet50 相似图结构](img7/resnet50-search.png){#fig:resnet50_search width=460px .center}
+![ResNet50 相似图结构](img7/resnet50-search.png){#fig:resnet50_search .center width=141.0mm}
 
 *图1　ResNet50 相似图结构*
 
@@ -28,7 +28,7 @@ ResNet50 的残差块让输入沿捷径传到后面的层，再与卷积分支�
 
 相册采用在 ImageNet 上训练的 [TorchVision ResNet50](https://github.com/pytorch/vision/blob/v0.16.0/torchvision/models/resnet.py)。先将照片预处理成 `1×3×224×224` 的张量，四个数依次表示批量、通道、高和宽。图2省略批量，按“高 × 宽 × 通道”标注特征图，方便跟踪画面大小的变化。
 
-![ResNet50 四个残差阶段的空间尺寸和通道数](img7/rn50-stages.png){#fig:rn50_stages width=500px .center}
+![ResNet50 四个残差阶段的空间尺寸和通道数](img7/rn50-stages.png){#fig:rn50_stages .center width=134.1mm}
 
 *图2　ResNet50 四个残差阶段的空间尺寸和通道数*
 
@@ -42,7 +42,7 @@ ResNet50 的残差块让输入沿捷径传到后面的层，再与卷积分支�
 
 给定输入 $x$，主分支学习需要补充的特征 $F(x)$，捷径分支传递 $S(x)$。两路在对应位置相加，再用 ReLU 把负值截为零，得到 $y=\mathrm{ReLU}(F(x)+S(x))$。当主分支的输出接近零时，已有的非负特征仍能沿恒等捷径传下去。反向传播时，梯度也可以通过这条短路径传回前层。
 
-![残差块中的恒等捷径与投影捷径](img7/rn50-shortcut.png){#fig:rn50_shortcut width=500px .center}
+![残差块中的恒等捷径与投影捷径](img7/rn50-shortcut.png){#fig:rn50_shortcut .center width=133.0mm}
 
 *图3　残差块中的恒等捷径与投影捷径*
 
@@ -52,7 +52,7 @@ ResNet50 的残差块让输入沿捷径传到后面的层，再与卷积分支�
 
 图4展开了第一组中保持形状不变的一个瓶颈块（Bottleneck）。1×1 卷积在每个位置组合通道，3×3 卷积负责联系相邻位置。三层卷积后都有批归一化，前两层紧接 ReLU，第三层等到两路相加后再做激活。
 
-![瓶颈块内的通道压缩、空间卷积和通道恢复](img7/rn50-bottleneck.png){#fig:rn50_bottleneck width=500px .center}
+![瓶颈块内的通道压缩、空间卷积和通道恢复](img7/rn50-bottleneck.png){#fig:rn50_bottleneck .center width=133.4mm}
 
 *图4　瓶颈块内的通道压缩、空间卷积和通道恢复*
 
@@ -62,7 +62,7 @@ ResNet50 的残差块让输入沿捷径传到后面的层，再与卷积分支�
 
 [CLIP](https://arxiv.org/abs/2103.00020) 的全称是对比语言与图像预训练。图5画的是 MobileCLIP-S0 和 Chinese-CLIP RN50 共有的双编码器结构。相册部署这两套图文模型和前面的 ResNet50，共有三个图像编码器和两个文本编码器，对应五个 OM 文件。
 
-![CLIP 双编码器把图像和文字投影到共同空间](img7/clip-pair.png){#fig:clip_pair width=500px .center}
+![CLIP 双编码器把图像和文字投影到共同空间](img7/clip-pair.png){#fig:clip_pair .center width=133.8mm}
 
 *图5　CLIP 双编码器把图像和文字投影到共同空间*
 
@@ -74,7 +74,7 @@ CLIP 使用图像编码器和文本编码器把两个模态投影到同一个向
 
 训练 CLIP 时，图像编码器和文本编码器分别处理一批照片和描述。模型计算每张照片与每句话的相似度，通过对比学习提高配对图文的相对得分。例如，“海边的日落”应该比“林间小路”更接近一张海滩晚霞照片。训练结束后，即使图库里没有保存这句话，模型仍可以用它查找照片。
 
-![每行是一张照片，每列是一句描述，对角线为原始配对](img7/clip-batch.png){#fig:clip_batch width=500px .center}
+![每行是一张照片，每列是一句描述，对角线为原始配对](img7/clip-batch.png){#fig:clip_batch .center width=141.9mm}
 
 *图6　三对训练样本组成的图文相似度矩阵*
 
@@ -86,7 +86,7 @@ CLIP 使用图像编码器和文本编码器把两个模态投影到同一个向
 
 “海边的日落”和“海边的日出”只差一个字。文本编码器先把句子切成词元，用编号查出每个词元的向量，并加入位置信息。图7以 MobileCLIP 的一个 Transformer 编码层为例，说明各位置怎样交换信息。
 
-![采用前置层归一化的 Transformer 编码层](img7/clip-transformer.png){#fig:clip_transformer width=500px .center}
+![采用前置层归一化的 Transformer 编码层](img7/clip-transformer.png){#fig:clip_transformer .center width=136.2mm}
 
 *图7　采用前置层归一化的 Transformer 编码层*
 
@@ -114,7 +114,7 @@ $$
 
 MobileCLIP-S0[^1] 面向英文和通用语义，图像输入固定为 `1x3x256x256`，文本输入固定为 `1x77`，输出向量为 512 维。图像和文本组件分别导出 ONNX，再分别转换成 OM。
 
-![MobileCLIP 编码结构](img7/mobileclip-encoding.png){#fig:mobileclip_encoding width=500px .center}
+![MobileCLIP 编码结构](img7/mobileclip-encoding.png){#fig:mobileclip_encoding .center width=141.3mm}
 
 *图8　MobileCLIP 编码结构*
 
@@ -122,7 +122,7 @@ MobileCLIP-S0[^1] 面向英文和通用语义，图像输入固定为 `1x3x256x2
 
 图8给出两条分支的接口。图9上面两排展开图像编码器 MCi0，按照[本例使用的网络定义](https://github.com/apple/ml-mobileclip/blob/aecfb5453d022e9deff12f81a150ea8f35194baa/mobileclip/models/mci.py)标出各阶段的块数。输入照片先经两次步幅为 2 的卷积，从 256×256 缩小到 64×64。
 
-![MobileCLIP-S0 的 MCi0 图像分支与 MCt 文本分支](img7/mobileclip-branches.png){#fig:mobileclip_branches width=500px .center}
+![MobileCLIP-S0 的 MCi0 图像分支与 MCt 文本分支](img7/mobileclip-branches.png){#fig:mobileclip_branches .center width=133.8mm}
 
 *图9　MobileCLIP-S0 的 MCi0 图像分支与 MCt 文本分支*
 
@@ -140,7 +140,7 @@ MobileCLIP-S0[^1] 面向英文和通用语义，图像输入固定为 `1x3x256x2
 
 [MobileCLIP](https://arxiv.org/abs/2311.17049) 使用结构重参数化来简化推理。图10以一个输入输出通道数相同、步幅为 1 的多分支卷积为例。上排的 BN 表示批归一化。训练完成并固定统计量后，BN 对每个通道只做缩放和平移，可以并入卷积核与偏置。
 
-![多分支卷积在推理前的等价合并](img7/mobileclip-fusion.png){#fig:mobileclip_fusion width=500px .center}
+![多分支卷积在推理前的等价合并](img7/mobileclip-fusion.png){#fig:mobileclip_fusion .center width=133.0mm}
 
 *图10　多分支卷积在推理前的等价合并*
 
@@ -152,7 +152,7 @@ MobileCLIP-S0[^1] 面向英文和通用语义，图像输入固定为 `1x3x256x2
 
 Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`，文本输入固定为 `1x52`，输出向量为 1024 维。中文分词器 使用 BERT 风格的 `vocab.txt`、`[CLS]`、`[SEP]`、`[PAD]` 和 `[UNK]` 等特殊标记。读取词表时要按原文件逐行保留编号，跳过空行可能使后续编号错位。
 
-![Chinese-CLIP 编码结构](img7/chinese-clip-encoding.png){#fig:chinese_clip_encoding width=500px .center}
+![Chinese-CLIP 编码结构](img7/chinese-clip-encoding.png){#fig:chinese_clip_encoding .center width=141.3mm}
 
 *图11　Chinese-CLIP 编码结构*
 
@@ -162,7 +162,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 图11中两条分支的输出都是 1024 维。把图12的图像分支和图2对照，可以看到 [Chinese-CLIP 的改进残差网络](https://github.com/OFA-Sys/Chinese-CLIP/blob/31863c707501bf1605d36842f43deb78793dbc5d/cn_clip/clip/model.py)保留了四组残差块，改变了开头的卷积、降采样方式和末端的池化。
 
-![Chinese-CLIP RN50 的注意力池化与中文 RBT3 编码](img7/cnclip-branches.png){#fig:cnclip_branches width=500px .center}
+![Chinese-CLIP RN50 的注意力池化与中文 RBT3 编码](img7/cnclip-branches.png){#fig:cnclip_branches .center width=134.2mm}
 
 *图12　Chinese-CLIP RN50 的注意力池化与中文 RBT3 编码*
 
@@ -180,7 +180,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 图13把三条路径放在一起。手里有一张参考照片，想找画面相似的照片，可以选 ResNet50。输入英文 `sunset by the sea` 时用 MobileCLIP-S0，输入“海边的日落”时用 Chinese-CLIP RN50。图片自动模式默认用 MobileCLIP-S0，想比较两种以图搜图的结果，需要手动切换模型。
 
-![三种检索网络的输入、特征汇总方式和独立索引](img7/album-encoder-choice.png){#fig:album_encoder_choice width=500px .center}
+![三种检索网络的输入、特征汇总方式和独立索引](img7/album-encoder-choice.png){#fig:album_encoder_choice .center width=134.2mm}
 
 *图13　三种检索网络的输入、特征汇总方式和独立索引*
 
@@ -202,7 +202,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 只有一张照片时，任何查询都无法体现排序能力。使用 COCO-CN 图库[^3] 时，检索就要从 500 张照片中选出最相关的几张。中文和英文各有 20 条查询。评测脚本把前 K 张中至少有一张相关照片记为一次命中，再除以查询总数，得到本例的 Recall@K。
 
-![同一图库中中英文查询的前 K 项命中率](img7/album-recall.png){#fig:album_recall width=510px .center}
+![同一图库中中英文查询的前 K 项命中率](img7/album-recall.png){#fig:album_recall .center width=143mm}
 
 *图14　同一图库中中英文查询的前 K 项命中率*
 
@@ -212,13 +212,13 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 两份性能记录中的芯片型号均为 Ascend310B4（8T），使用相同的 500 张图库清单。每个项目单线程预热 20 次，随后每轮计时 100 次，共 3 轮。将 300 个耗时从小到大排列，P50 表示中位数，P95 表示约 95% 的请求能在这个时间内完成。
 
-![8T 上图像与文本编码的耗时中位数](img7/album-p50.png){#fig:album_p50 width=510px .center}
+![8T 上图像与文本编码的耗时中位数](img7/album-p50.png){#fig:album_p50 .center width=143mm}
 
 *图15　8T 上图像与文本编码的耗时中位数*
 
 第一次测量中，MobileCLIP 编码一张图片的中位耗时为 55.90 ms，编码一句英文为 12.57 ms，使用已有向量在 FAISS 中查找前三项只需 0.41 ms。上传时先保存图像向量，用户下次输入文字时就省去了对整批照片重新编码的时间。
 
-![8T 上图像与文本编码的第 95 百分位耗时](img7/album-p95.png){#fig:album_p95 width=510px .center}
+![8T 上图像与文本编码的第 95 百分位耗时](img7/album-p95.png){#fig:album_p95 .center width=143mm}
 
 *图16　8T 上图像与文本编码的第 95 百分位耗时*
 
@@ -232,7 +232,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 图17只测编码耗时。图像分支反复编码红黄图，文本分支分别编码 `yellow and red geometric artwork` 和“黄色和红色的几何图形”。每项采用单线程，预热 20 次后计时 3 轮，每轮 100 次。
 
-![两种板型上三个图像编码器和两个文本编码器的耗时](img7/album-class-model.png){#fig:album_class_model width=510px .center}
+![两种板型上三个图像编码器和两个文本编码器的耗时](img7/album-class-model.png){#fig:album_class_model .center width=143mm}
 
 *图17　8T 与 20T 原生模型的图像和文本编码耗时*
 
@@ -246,7 +246,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 图18上排是开发电脑上的离线导出，下排是目标开发板上的编译和检索。先核对训练权重（checkpoint）和配套分词器（tokenizer）的版本，再把编码器导出为每次处理一个样本的 FP32 ONNX 模型。分词器文件随模型一起部署，文本查询时由程序用它把句子转换成词元编号。
 
-![智能相册模型转换与部署流程](img7/album-model-deploy.png){#fig:album_model_deploy width=500px .center}
+![智能相册模型转换与部署流程](img7/album-model-deploy.png){#fig:album_model_deploy .center width=135.5mm}
 
 *图18　智能相册模型转换与部署流程*
 
@@ -312,7 +312,7 @@ embedding。现有诊断报告在 `network.4` 的加法节点记录余弦 `0.999
 `docs/evidence/precision_sweep/mobileclip_s0_image_precision/<candidate>/` 目录，不能覆盖正式使用的 OM、注册表、SQLite、FAISS 或既有
 准入报告。
 
-![混合精度配置的验证与选择](img7/precision-selection.png){#fig:precision_selection width=500px .center}
+![混合精度配置的验证与选择](img7/precision-selection.png){#fig:precision_selection .center width=60.1mm}
 
 *图19　混合精度配置的验证与选择*
 
@@ -353,7 +353,7 @@ uint8 BGR 合成图；合成图也必须经过生产的 `NpuEmbeddingBackend.pre
 
 沿着图中的两条路径读。上传时，服务器先把照片转换成特征向量（embedding）并保存。查询时，服务器只需计算查询内容的向量，就能和已有的照片向量比较。自动轮播还会考虑拍摄时间、天气和最近显示过的照片。
 
-![相册数据处理流程](img7/album-data.png){#fig:album_data width=500px .center}
+![相册数据处理流程](img7/album-data.png){#fig:album_data .center width=69.9mm}
 
 *图21　相册数据处理流程*
 
@@ -361,7 +361,7 @@ uint8 BGR 合成图；合成图也必须经过生产的 `NpuEmbeddingBackend.pre
 
 同一张日落照片，用“海边的日落”和 `sunset by the sea` 搜索，为什么会查到两个不同的索引？图22从查询类型和模型设置开始，展示服务如何选择编码器。
 
-![文字与图片查询的模型选择流程](img7/album-query-routing.png){#fig:album_query_routing width=500px .center}
+![文字与图片查询的模型选择流程](img7/album-query-routing.png){#fig:album_query_routing .center width=135.7mm}
 
 *图22　文字与图片查询的模型选择流程*
 
@@ -435,7 +435,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 手机向 `POST /api/photos/upload` 发送照片。服务器接收并保存原图，返回任务编号 `job_id`。文件传完时，任务可能还在图24中的等待阶段。
 
-![照片上传后的任务状态变化](img7/album-upload-job.png){#fig:album_upload_job width=500px .center}
+![照片上传后的任务状态变化](img7/album-upload-job.png){#fig:album_upload_job .center width=134.4mm}
 
 *图24　照片上传后的任务状态变化*
 
@@ -467,7 +467,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 智能轮播先从图库中找出可用且未删除的照片，再按图27计算每张照片的总分。默认情况下，语义相似度占 60%，日期、月份、星期和时段的匹配程度占 25%，天气与已有标签的匹配程度占 15%。
 
-![智能轮播的三项评分与默认权重](img7/album-selection-score.png){#fig:album_selection_score width=500px .center}
+![智能轮播的三项评分与默认权重](img7/album-selection-score.png){#fig:album_selection_score .center width=134.9mm}
 
 *图27　智能轮播的三项评分与默认权重*
 
@@ -479,7 +479,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 触摸屏默认每 60 秒自动选图。服务器在空闲时用 Chinese-CLIP 文本编码器生成查询向量，再用 FAISS 查找相关照片。程序按图27的规则排序，把候选照片的编号和得分暂存在内存队列中。图28展示图库中至少有两张可用照片时，手动切图怎样利用这个队列。
 
-![手动切换下一张照片时的候选队列处理](img7/album-next-photo.png){#fig:album_next_photo width=500px .center}
+![手动切换下一张照片时的候选队列处理](img7/album-next-photo.png){#fig:album_next_photo .center width=43.6mm}
 
 *图28　手动切换下一张照片时的候选队列处理*
 
@@ -576,7 +576,7 @@ python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
 
 图29上排说明服务怎样准备模型和索引，下排说明请求如何分流。网页能打开时，仍需确认检索用的模型是否可用。
 
-![服务启动、模型与索引检查以及请求分流](img7/program-flow-textbook-start.png){#fig:program_flow width=510px .center}
+![服务启动、模型与索引检查以及请求分流](img7/program-flow-textbook-start.png){#fig:program_flow .center width=93.0mm}
 
 *图29　服务启动与请求分流。服务恢复 SQLite、FAISS 和显示状态后，在 `7860` 端口接收请求。*
 
@@ -786,7 +786,7 @@ curl.exe --noproxy "*" -I "http://$photoIp/"
 
 相框已连上 Wi-Fi，开发板却找不到它，该从哪里查起？图36把自动发现和手动输入 IP 两条路径放在一起。两条路径都需要先核对设备身份，再注册并等待相框主动取图。
 
-![电子纸相框的唤醒、发现与首次拉图](img7/album-device-pair.png){#fig:album_device_pair width=500px .center}
+![电子纸相框的唤醒、发现与首次拉图](img7/album-device-pair.png){#fig:album_device_pair .center width=44.9mm}
 
 *图36　电子纸相框的唤醒、发现与首次拉图*
 
@@ -821,7 +821,7 @@ E1002 的 MicroSD 兼容性由设备固件和硬件说明决定，不是 Case7 �
 
 图37中，两种模式都会先校正照片自身的方向。差别在于，照片和屏幕的横竖方向不一致时，是否还要按设备方向旋转画面。
 
-![照片方向校正与 JPEG 输出](img7/album-display-orientation.png){#fig:album_display_orientation width=500px .center}
+![照片方向校正与 JPEG 输出](img7/album-display-orientation.png){#fig:album_display_orientation .center width=134.9mm}
 
 *图37　照片方向校正与 JPEG 输出*
 
@@ -843,7 +843,7 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 `epaper_display.py` 在 CPU 上把照片转换成 E6 面板使用的六色帧。图38上排展示图像处理，下排展示每个像素怎样写入帧缓冲区。
 
-![E6 六色图像的编码与打包](img7/album-e6-frame.png){#fig:album_e6_frame width=500px .center}
+![E6 六色图像的编码与打包](img7/album-e6-frame.png){#fig:album_e6_frame .center width=133.3mm}
 
 *图38　E6 六色图像的编码与打包*
 
@@ -917,13 +917,13 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 回看图41中 500 张图库的两次测量。输入一句话后，程序还要解析请求、选择模型、检索向量并返回结果。比较接口耗时与文本编码耗时，可以看到这两种计时覆盖的工作不同。
 
-![500 张图库的向量查询、以图搜图与文本搜索接口耗时](img7/album-history-service.png){#fig:album_history_service width=510px .center}
+![500 张图库的向量查询、以图搜图与文本搜索接口耗时](img7/album-history-service.png){#fig:album_history_service .center width=143mm}
 
 *图41　500 张图库下两次 8T 程序计时*
 
 第一次测量中，英文和中文搜索接口的 P95 分别为 19.56 ms 和 18.42 ms，第二次分别为 20.03 ms 和 19.60 ms。接口在开发板本机访问，未计入手机联网、下载和显示照片的时间。图中的以图搜图使用 MobileCLIP，包含图像编码，与前面直接读取 ResNet50 向量的练习计时范围不同。各项单独计时，不能相加当作一次完整请求的耗时。
 
-![课堂两板的向量检索、以图搜图和中英文接口耗时](img7/album-class-service.png){#fig:album_class_service width=510px .center}
+![课堂两板的向量检索、以图搜图和中英文接口耗时](img7/album-class-service.png){#fig:album_class_service .center width=143mm}
 
 *图42　8T 与 20T 原生模型在三图相册中的检索与接口耗时*
 

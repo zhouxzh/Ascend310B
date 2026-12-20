@@ -1,8 +1,9 @@
 digraph album_selection_score {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo album-selection-score.dot -o album-selection-score.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     photo [pos="44,80!", width=1.1528, height=0.6111, label="候选照片", fillcolor="#F1F5F8", color="#617587"];
     w0 [pos="176,136!", width=1.7361, height=0.4722, label="Chinese-CLIP", fillcolor="#E5EFFA", color="#355E89"];
     w0s [pos="325,136!", width=1.7361, height=0.4722, label="0.60 × 语义相似度", fillcolor="#EAE5F8", color="#665A8C"];

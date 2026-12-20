@@ -1,9 +1,10 @@
 digraph BoardMapping {
-  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=12, dpi=180,
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, dpi=180,
          pad="0.12", nodesep="0.5", ranksep="0.36", splines=polyline, bgcolor=white];
-  node [fontname="Microsoft YaHei", fontsize=12, shape=box, style="rounded,filled",
+  node [fontname="Microsoft YaHei", fontsize=16, shape=box, style="rounded,filled",
         margin="0.13,0.09", fillcolor="#E5EFFA", color="#456B94", fontcolor="#172B3D"];
-  edge [fontname="Microsoft YaHei", fontsize=10, color="#435B70", arrowsize=0.68];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.68];
 
   sensors [label="传感器与底盘反馈\n雷达、RGB-D、里程计、IMU", fillcolor="#EEF2F6"];
   geometry [label="CPU 几何建图\nEKF、SLAM、OctoMap\n二维地图、TF、深度点云", group="control"];

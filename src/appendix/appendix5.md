@@ -27,7 +27,7 @@ pdfPluginLayout: true
 
 图1给出一次审校的过程。无论从哪个工作区开始，检查工具最后都要把读者带回原文。到底应该改文字、改程序，还是补做实验，需要对照原始材料判断。
 
-![两种工作区中选择写作技能并核对源文件和页面](img4/writing-review.png){width=64% .center style="width:min(100%,25rem);height:auto"}
+![两种工作区中选择写作技能并核对源文件和页面](img4/writing-review.png){.center style="width:min(100%,25rem);height:auto" width=91.9mm}
 
 *图1　从写作任务到原文复核*
 
@@ -257,7 +257,7 @@ DSH从课程仓库的 `.dsh/skills/` 读取本书的写作方法，检查文稿�
 
 先核对程序顺序。平均值在循环前只计算一次，每个数都与同一个平均值比较。图3把逐个选色的过程展开，便于看清相等时走哪个分支。
 
-![先求平均值，再逐项比较并按原顺序保存颜色](img5/mean-colors.png){width=62% .center style="width:min(100%,26rem);height:auto"}
+![先求平均值，再逐项比较并按原顺序保存颜色](img5/mean-colors.png){.center style="width:min(100%,26rem);height:auto" width=87.9mm}
 
 *图3　同一条平均线怎样决定每根柱子的颜色*
 

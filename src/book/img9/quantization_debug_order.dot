@@ -1,8 +1,9 @@
 digraph quantization_debug_order {
-    graph [
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+    graph [fontsize=16,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=300,
+        dpi=201,
         pad=0.2,
         nodesep=0.45,
         ranksep=0.5
@@ -12,12 +13,12 @@ digraph quantization_debug_order {
         shape=box,
         style="rounded,filled",
         fontname="Noto Sans CJK SC",
-        fontsize=18,
+        fontsize=16,
         margin="0.18,0.12",
         penwidth=2
     ];
 
-    edge [
+    edge [fontsize=16,
         color="#455A64",
         penwidth=2.1,
         arrowsize=0.8

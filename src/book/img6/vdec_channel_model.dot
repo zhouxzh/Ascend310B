@@ -1,8 +1,9 @@
 digraph vdec_channel_model {
-    graph [
+  graph [fontsize=24]; node [fontsize=24]; edge [fontsize=24];
+    graph [fontsize=24,
         rankdir=LR,
         bgcolor="transparent",
-        dpi=300,
+        dpi=180,
         pad=0.25,
         nodesep=0.65,
         ranksep=0.75,
@@ -13,12 +14,12 @@ digraph vdec_channel_model {
         shape=box,
         style="rounded,filled",
         fontname="Noto Sans CJK SC",
-        fontsize=18,
+        fontsize=24,
         margin="0.18,0.12",
         penwidth=2
     ];
 
-    edge [
+    edge [fontsize=24,
         color="#455A64",
         penwidth=2.3,
         arrowsize=0.8
@@ -43,7 +44,7 @@ digraph vdec_channel_model {
         labelloc=t;
         labeljust=c;
         fontname="Noto Sans CJK SC";
-        fontsize=20;
+        fontsize=24;
         color="#EF6C00";
         penwidth=2;
         style="rounded,filled";

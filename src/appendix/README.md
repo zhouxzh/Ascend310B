@@ -44,7 +44,7 @@
 
 [阅读附录](appendix7.md)
 
-以 ROS2 Humble 为主要示例版本，介绍 DDS、工作空间、功能包、colcon、节点、话题、服务、动作、参数、launch、TF2、URDF、传感器与底盘接口、SSH/VNC 远程操作、多机通信、程序自启动，以及 ROS2 与昇腾 310B 推理服务的未验证集成路径。
+以 ROS 2 Humble 为例，学习 Docker 环境部署、通信与执行机制、Python 和 C++ 节点、服务与动作客户端、launch、TF2、RViz2 及 rosbag2，完成独立的机器人软件基础编程实验。
 
 ### 附录 8：工具箱与 FAQ
 

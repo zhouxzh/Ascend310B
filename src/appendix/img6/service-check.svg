@@ -26,7 +26,7 @@
 <title>a&#45;&gt;b</title>
 <path fill="none" stroke="#406075" stroke-width="1.6" d="M95.27,-216.63C95.27,-216.63 95.27,-192.69 95.27,-192.69"/>
 <polygon fill="#406075" stroke="#406075" stroke-width="1.6" points="97.79,-192.69 95.27,-185.49 92.75,-192.69 97.79,-192.69"/>
-<text xml:space="preserve" text-anchor="middle" x="83.64" y="-191.36" font-family="Microsoft YaHei" font-size="14.00" fill="#153449">是 &#160;</text>
+<text xml:space="preserve" text-anchor="middle" x="82.89" y="-189.46" font-family="Microsoft YaHei" font-size="16.00" fill="#153449">是 &#160;</text>
 </g>
 <!-- x -->
 <g id="node5" class="node">
@@ -51,7 +51,7 @@
 <title>b&#45;&gt;c</title>
 <path fill="none" stroke="#406075" stroke-width="1.6" d="M95.27,-144.19C95.27,-144.19 95.27,-120.25 95.27,-120.25"/>
 <polygon fill="#406075" stroke="#406075" stroke-width="1.6" points="97.79,-120.25 95.27,-113.05 92.75,-120.25 97.79,-120.25"/>
-<text xml:space="preserve" text-anchor="middle" x="83.64" y="-118.92" font-family="Microsoft YaHei" font-size="14.00" fill="#153449">是 &#160;</text>
+<text xml:space="preserve" text-anchor="middle" x="82.89" y="-117.02" font-family="Microsoft YaHei" font-size="16.00" fill="#153449">是 &#160;</text>
 </g>
 <!-- y -->
 <g id="node6" class="node">
@@ -76,7 +76,7 @@
 <title>c&#45;&gt;d</title>
 <path fill="none" stroke="#406075" stroke-width="1.6" d="M95.27,-71.75C95.27,-71.75 95.27,-47.81 95.27,-47.81"/>
 <polygon fill="#406075" stroke="#406075" stroke-width="1.6" points="97.79,-47.81 95.27,-40.61 92.75,-47.81 97.79,-47.81"/>
-<text xml:space="preserve" text-anchor="middle" x="83.64" y="-46.48" font-family="Microsoft YaHei" font-size="14.00" fill="#153449">是 &#160;</text>
+<text xml:space="preserve" text-anchor="middle" x="82.89" y="-44.58" font-family="Microsoft YaHei" font-size="16.00" fill="#153449">是 &#160;</text>
 </g>
 <!-- z -->
 <g id="node7" class="node">

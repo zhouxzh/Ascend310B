@@ -15,7 +15,7 @@ def render(rows, task):
             for tier in ("8T", "20T") for mode in MODES]
     metrics = ("precision", "recall", "ap50", "ap")
     values = [[100 * float(rows[k][m]) for m in metrics] for k in keys]
-    fig, ax = plt.subplots(figsize=(8.1, 5.25))
+    fig, ax = plt.subplots(figsize=(143 / 25.4, 4.8))
     sns.heatmap(values, ax=ax, annot=True, fmt=".2f", cbar=False, vmin=80, vmax=100,
                 cmap=sns.light_palette("#155579", as_cmap=True), linewidths=.8, linecolor="white",
                 xticklabels=["Precision", "Recall", "mAP50", "mAP50–95"],
@@ -29,6 +29,8 @@ def render(rows, task):
         ax.axhline(y, color="#27465D" if y == 6 else "#93ABBA", lw=1.5 if y == 6 else .9)
     for edge in ax.spines.values():
         edge.set(visible=True, color="#344D63", linewidth=1)
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout()
     fig.savefig(OUT / f"gesture-hagrid-{task}.png", dpi=160)
     plt.close(fig)

@@ -1,9 +1,10 @@
 digraph ATC_Flow_Steps {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
 	rankdir=TB;
 	fontname="Noto Sans SC";
 	labelloc="t"; label="ATC模型转换流程";
-	node [shape=box fontname="Noto Sans SC" fontsize=12 style=filled];
-	edge [color="#555555" arrowsize=0.8];
+	node [shape=box fontname="Noto Sans SC" fontsize=16 style=filled];
+	edge [fontsize=16,color="#555555" arrowsize=0.8];
 
 	// 主线流程 (竖向)
     label=""; style=invis;
@@ -30,5 +31,5 @@ digraph ATC_Flow_Steps {
 	convert -> aipp   [style=dashed color="#59b3c3" arrowhead=normal];
 
 	// 样式微调（无实际语义）
-	graph [pad=0.3 splines=true];
+	graph [fontsize=16,pad=0.3 splines=true];
 }

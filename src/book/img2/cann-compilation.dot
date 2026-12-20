@@ -1,6 +1,7 @@
 digraph cann_compilation {
-  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, margin="0.15,0.09"];
-  edge [color="#536c7c", arrowsize=0.65];
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
+  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
   source [label="输入模型\n如 ONNX 计算图",fillcolor="#e8eefb"]; params [label="ATC 参数\n输入形状 / 芯片 / 精度",fillcolor="#e8eefb"]; atc [label="ATC 模型转换",fillcolor="#fff1d7"]; graphc [label="图编译\n图优化 / 依赖与内存规划"]; op [label="算子编译\n算子实现与 TBE"]; om [label="目标芯片的 OM 模型",fillcolor="#fbe8e7"]; {rank=same;source;params} source -> atc; params -> atc; atc -> {graphc op}; {graphc op} -> om;
 }

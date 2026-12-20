@@ -1,8 +1,9 @@
 digraph ccnetpalmencoderoverview {
+  graph [fontsize=13.5]; node [fontsize=13.5]; edge [fontsize=13.5];
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
-    edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
+    graph [fontsize=13.5,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13.5, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13.5,color="#41536A", penwidth=0.9, arrowsize=0.65];
 
     roi [pos="59,155!", label="灰度掌纹 ROI\n128×128 像素", width=1.46, height=0.63, shape=box, fillcolor="#EEF2F6", color="#54697C"];
     large [pos="185,217!", label="Gabor 35×35", width=1.4, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];

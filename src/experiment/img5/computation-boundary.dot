@@ -1,14 +1,15 @@
 digraph Case5ComputationBoundary {
+  graph [fontsize=12]; node [fontsize=12]; edge [fontsize=12];
     // 使用 neato -n2 固定两列的位置，保留成果汇合处的直角走线。
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.07, bgcolor=white, fontname="Microsoft YaHei"];
+    graph [fontsize=12,layout=neato, size="7.2,4.2", dpi=180, pad=0.07, bgcolor=white, fontname="Microsoft YaHei"];
     node [shape=box, style=filled, fixedsize=true, width=2.75, height=0.5, margin=0,
           fontname="Microsoft YaHei", fontsize=12, fillcolor="#E5EFFA", color="#35516A", fontcolor="#172B3D"];
-    edge [color="#41536A", penwidth=0.95, arrowsize=0.65];
+    edge [fontsize=12,color="#41536A", penwidth=0.95, arrowsize=0.65];
 
     dft_title [pos="113,283!", width=0, height=0, shape=plaintext, style="", fixedsize=false,
-               fontsize=14, fontcolor="#24537C", label="固定 DFT｜确定性频谱计算"];
+               fontsize=12, fontcolor="#24537C", label="固定 DFT｜确定性频谱计算"];
     yolo_title [pos="349,283!", width=0, height=0, shape=plaintext, style="", fixedsize=false,
-                fontsize=14, fontcolor="#18604D", label="YOLO11s｜训练得到的检测网络"];
+                fontsize=12, fontcolor="#18604D", label="YOLO11s｜训练得到的检测网络"];
 
     hantek [pos="113,247!", fillcolor="#EEF2F6", label="Hantek 双通道电压帧"];
     rtl [pos="349,247!", fillcolor="#EEF2F6", label="RTL-SDR CU8 IQ\n1,048,576 个复样本"];

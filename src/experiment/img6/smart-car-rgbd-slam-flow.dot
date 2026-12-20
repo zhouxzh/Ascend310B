@@ -1,9 +1,10 @@
 digraph SmartCarRGBD {
-  graph [rankdir=LR, fontname="Microsoft YaHei", fontsize=12, dpi=180,
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, dpi=180,
          pad="0.10", nodesep="0.38", ranksep="0.55", splines=ortho, bgcolor=white];
-  node [fontname="Microsoft YaHei", fontsize=11, margin="0.12,0.08", height="0.45",
+  node [fontname="Microsoft YaHei", fontsize=16, margin="0.12,0.08", height="0.45",
         shape=box, style="rounded,filled", fillcolor="#E8F1FC", color="#456B94"];
-  edge [fontname="Microsoft YaHei", fontsize=10, color="#435B70", arrowsize=0.7];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.7];
   rgbd [label="RGB-D 相机\n彩色与对齐深度"];
   ekf [label="轮式里程计与 IMU\nEKF 运动估计"];
   slam [label="RTAB-Map\n视觉约束、地图与 TF", fillcolor="#E1F4E8", color="#35795A"];

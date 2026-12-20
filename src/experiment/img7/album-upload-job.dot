@@ -1,8 +1,9 @@
 digraph album_upload_job {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo album-upload-job.dot -o album-upload-job.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     t0 [pos="54,80!", width=1.4028, height=0.5972, label="保存上传文件\n返回任务编号", fillcolor="#F1F5F8", color="#617587"];
     t1 [pos="183,80!", width=1.5000, height=0.5972, label="queued\n等待处理", fillcolor="#E5EFFA", color="#355E89"];
     t2 [pos="320,80!", width=1.5556, height=0.5972, label="running\n解码、建索引", fillcolor="#E5EFFA", color="#355E89"];

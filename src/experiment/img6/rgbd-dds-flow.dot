@@ -1,9 +1,10 @@
 digraph RGBDTransport {
-  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=11, dpi=180,
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, dpi=180,
          pad="0.08", nodesep="0.37", ranksep="0.22", splines=polyline, bgcolor=white];
-  node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="rounded,filled",
+  node [fontname="Microsoft YaHei", fontsize=16, shape=box, style="rounded,filled",
         margin="0.13,0.07", fillcolor="#E5EFFA", color="#456B94", fontcolor="#172B3D"];
-  edge [color="#435B70", arrowsize=0.68];
+  edge [fontsize=16,color="#435B70", arrowsize=0.68];
 
   camera [label="Astra S 相机", fillcolor="#EEF2F6"];
   driver [label="ROS 2 相机驱动"];

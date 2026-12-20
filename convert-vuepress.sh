@@ -159,6 +159,6 @@ find chapters cases appendices -name '*.tex' -type f -exec sed -i 's/\\def\\LTca
 find chapters -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{chapters/img\1/#g' {} +
 
 # 为所有生成图片统一启用 here/top/bottom/page 浮动。
-find chapters cases appendices -name '*.tex' -type f -exec sed -i -E 's/^\\begin\{figure\}(\[[^]]+\])?$/\\begin{figure}[htbp]/' {} +
+find chapters cases appendices -name '*.tex' -type f -exec sed -i -E '/^\\begin\{figure\}\[H\]$/!s/^\\begin\{figure\}(\[[^]]+\])?$/\\begin{figure}[htbp]/' {} +
 
 latexmk -xelatex -interaction=nonstopmode -file-line-error -synctex=1 -halt-on-error book.tex

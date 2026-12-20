@@ -25,7 +25,7 @@ pdfPluginLayout: true
 
 图1展示了两端怎样处理同一个问题。本节以课程仓库的DSH插件1.22.0和ChatGPT本机插件0.3.1为例，面向Ascend 310B1和310B4。两个本地工作区各提供16个同名技能和17个同名工具。ChatGPT通过本机标准输入输出通道（stdio）使用完整工具集。若连接的是HTTP服务，只能使用5个只读工具。一个技能可以按需要选用多个工具，同一个工具也可以供不同技能使用。
 
-![两种工作区如何选择调试工具并核对结果](img6/debug-design.png){width=69% .center style="width:min(100%,31rem);height:auto"}
+![两种工作区如何选择调试工具并核对结果](img6/debug-design.png){.center style="width:min(100%,31rem);height:auto" width=97.2mm}
 
 *图1　DSH和ChatGPT怎样处理同一个调试问题*
 
@@ -169,7 +169,7 @@ DSH可以从面板查看设备记录。ChatGPT本机插件只在已配置的实�
 
 回到开头的问题。假如换教室后开发板得到了新地址，而浏览器仍在访问昨天的书签，重启服务能解决吗？先把收藏的地址与当前选中设备的地址、服务端口逐项比较。图2给出从管理连接开始的一条排查路线。图中每次向右转，都表示先停在这里，查清原因后再往下走。
 
-![登录、端口、健康检查和实际推理的排查顺序](img6/service-check.png){width=73% .center style="width:min(100%,30rem);height:auto"}
+![登录、端口、健康检查和实际推理的排查顺序](img6/service-check.png){.center style="width:min(100%,30rem);height:auto" width=101.8mm}
 
 *图2　从开发板登录到一次实际推理*
 

@@ -1,0 +1,16 @@
+// Render: dot -Tpng ros2-transform-tree.dot -o ros2-transform-tree.png
+digraph ROS2TF {
+  graph [rankdir=LR, size="7.2,4.2", dpi=180, fontname="Microsoft YaHei", fontsize=16,
+         pad=0.08, nodesep=0.26, ranksep=0.44, splines=polyline, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=16,
+        margin="0.14,0.08", color="#42688A", fillcolor="#E5EFFA", fontcolor="#172B3D"];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.75];
+  world [label="world\n参考系"];
+  base [label="demo_base\n机器人坐标系"];
+  sensor [label="demo_laser\n传感器坐标系", fillcolor="#DFF3EA", color="#40745F"];
+  camera [label="demo_camera\n相机坐标系", fillcolor="#DFF3EA", color="#40745F"];
+  world -> base [label="动态"];
+  base -> sensor [label="静态"];
+  base -> camera [label="静态"];
+  {rank=same; sensor; camera}
+}

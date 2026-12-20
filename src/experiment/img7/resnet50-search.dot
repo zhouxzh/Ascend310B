@@ -1,8 +1,9 @@
 digraph resnet50_search {
+  graph [fontsize=13]; node [fontsize=13]; edge [fontsize=13];
     // neato -n2 -Tpng resnet50-search.dot -o resnet50-search.png
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=11, fontcolor="#172B3D", penwidth=0.85];
-    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    graph [fontsize=13,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13,fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
     input [pos="42,30!", label="RGB 图像\n224 × 224", width=1.1389, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
     backbone [pos="142,30!", label="ResNet50\n卷积骨干", width=1.1667, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
     input -> backbone [pos="e,100,30 83,30 83,30 93.5,30 93.5,30"];

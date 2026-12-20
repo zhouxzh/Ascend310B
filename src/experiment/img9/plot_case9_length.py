@@ -19,7 +19,7 @@ def main():
     fonts = {f.name for f in font_manager.fontManager.ttflist}
     font = next(f for f in ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei") if f in fonts)
     sns.set_theme(style="whitegrid", font=font, rc={"axes.edgecolor": "#475569"})
-    fig, ax = plt.subplots(figsize=(6.1, 2.85))
+    fig, ax = plt.subplots(figsize=(143 / 25.4, 2.85))
     x = [int(n) for n, _ in data]
     y = [float(t) for _, t in data]
     sns.lineplot(x=x, y=y, marker="o", color="#225787", linewidth=2, ax=ax)
@@ -29,6 +29,8 @@ def main():
            xticks=x, xlim=(42, 214), ylim=(0, 290), yticks=range(0, 251, 50))
     for spine in ax.spines.values():
         spine.set_visible(True)
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout()
     fig.savefig(HERE / "length.png", dpi=240)
     plt.close(fig)

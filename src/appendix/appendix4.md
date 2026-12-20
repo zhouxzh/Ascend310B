@@ -85,7 +85,7 @@ OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、
 
 图1中有两次判断。助手先检查执行结果，遇到错误便调整计划。到了最后一步，你还要对照自己的需求判断结果是否正确。例如，助手检查了图片文件确实存在，你则要核对横轴是否按日期排列。
 
-![DSH调用工具与复查结果的流程](img4/dsh-tool-review.png){width=66% .center style="width:min(100%,26rem);height:auto"}
+![DSH调用工具与复查结果的流程](img4/dsh-tool-review.png){.center style="width:min(100%,26rem);height:auto" width=94.6mm}
 
 *图1　DSH调用工具与复查结果的流程*
 

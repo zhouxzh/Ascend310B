@@ -53,7 +53,7 @@ lang: zh-cn
 
 一次 MindSpore 推理或训练，自上而下经过这些层次：
 
-![MindSpore 与 Ascend 310B 软件栈关系图](img5/mindspore_ascend_stack.png){#fig:mindspore_ascend_stack width=55% .center}
+![MindSpore 与 Ascend 310B 软件栈关系图](img5/mindspore_ascend_stack.png){#fig:mindspore_ascend_stack .center width=85.2mm}
 
 *图1　MindSpore 与 Ascend 310B 软件栈关系图*
 

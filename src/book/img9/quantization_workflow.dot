@@ -1,8 +1,9 @@
 digraph quantization_workflow {
-    graph [
+  graph [fontsize=24]; node [fontsize=24]; edge [fontsize=24];
+    graph [fontsize=24,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=300,
+        dpi=165,
         pad=0.18,
         nodesep=0.36,
         ranksep=0.38
@@ -12,7 +13,7 @@ digraph quantization_workflow {
         shape=box,
         style="rounded,filled",
         fontname="Noto Sans CJK SC",
-        fontsize=15,
+        fontsize=24,
         margin="0.14,0.10",
         penwidth=2,
         width=2.15
@@ -23,7 +24,7 @@ digraph quantization_workflow {
         penwidth=2.0,
         arrowsize=0.72,
         fontname="Noto Sans CJK SC",
-        fontsize=12
+        fontsize=24
     ];
 
     onnx [

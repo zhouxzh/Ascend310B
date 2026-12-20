@@ -1,7 +1,8 @@
 digraph LogicArchitecture {
+  graph [fontsize=16, fontname="Noto Serif SC"]; node [fontsize=16]; edge [fontsize=16];
     rankdir=TB;
-    node [shape=box, style=filled, fontname="Noto Serif SC"];
-    edge [fontname="Noto Serif SC"];
+    node [fontsize=16,shape=box, style=filled, fontname="Noto Serif SC"];
+    edge [fontsize=16,fontname="Noto Serif SC"];
 
     // 应用层
     "应用程序（APPs）" [color="#c7bfff", fontcolor=black];

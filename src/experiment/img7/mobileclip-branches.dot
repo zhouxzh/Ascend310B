@@ -1,8 +1,9 @@
 digraph mobileclip_branches {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo mobileclip-branches.dot -o mobileclip-branches.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     i0 [pos="48,146!", width=1.2778, height=0.5556, label="MCi0 输入\n256×256×3", fillcolor="#F1F5F8", color="#617587"];
     i1 [pos="171,146!", width=1.5556, height=0.5556, label="RepMixer ×2\n64×64×64", fillcolor="#E5EFFA", color="#355E89"];
     i2 [pos="306,146!", width=1.5556, height=0.5556, label="RepMixer ×6\n32×32×128", fillcolor="#E5EFFA", color="#355E89"];

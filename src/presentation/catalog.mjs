@@ -529,10 +529,10 @@ export const presentationCatalog = Object.freeze([
     status: "ready",
     build: true,
     lessonPlan: [
-      "DDS、工作空间和功能包",
-      "节点、话题、服务与动作",
-      "launch、TF2和URDF",
-      "远程操作和310B集成边界",
+      "Docker 环境与 ROS 2 软件分层",
+      "通信、QoS 与执行器",
+      "Python、C++ 节点和 launch",
+      "TF2、URDF、RViz2 与 rosbag2",
     ],
   },
   {

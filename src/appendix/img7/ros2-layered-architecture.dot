@@ -1,0 +1,28 @@
+// Render: dot -Tpng ros2-layered-architecture.dot -o ros2-layered-architecture.png
+digraph ROS2Architecture {
+  graph [rankdir=LR, newrank=true, size="7.2,4.2", dpi=180, fontname="Microsoft YaHei", fontsize=16,
+         pad=0.08, nodesep=0.26, ranksep=0.32, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=16,
+        margin="0.11,0.07", color="#42688A", fillcolor="#E5EFFA", fontcolor="#172B3D"];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.75];
+  subgraph cluster_a {
+    label="进程 A · Python 节点"; color="#91A8BE"; style=rounded;
+    pa [label="应用节点\nrclpy"];
+    ca [label="rcl\n核心接口"];
+    ma [label="RMW\nDDS 实现", fillcolor="#DFF3EA", color="#40745F"];
+    pa -> ca -> ma [dir=both];
+  }
+  subgraph cluster_b {
+    label="进程 B · C++ 节点"; color="#91A8BE"; style=rounded;
+    pb [label="应用节点\nrclcpp"];
+    cb [label="rcl\n核心接口"];
+    mb [label="RMW\nDDS 实现", fillcolor="#DFF3EA", color="#40745F"];
+    pb -> cb -> mb [dir=both];
+  }
+  {rank=same; pa; pb}
+  {rank=same; ca; cb}
+  {rank=same; ma; mb}
+  transport [label="DDS\n发现与匹配\n消息传输", fillcolor="#FFF0CC", color="#92713A"];
+  ma -> transport [dir=both];
+  mb -> transport [dir=both];
+}

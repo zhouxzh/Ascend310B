@@ -112,6 +112,9 @@ def format_axis(ax, xlabel, ylabel="模型"):
 
 
 def save(fig, name):
+    fig.set_size_inches(143 / 25.4, fig.get_figheight())
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout(pad=1.05)
     for suffix in ("png", "pdf"):
         fig.savefig(FIGURES / f"{name}.{suffix}", dpi=180, facecolor="white")
@@ -180,24 +183,29 @@ def plot_conversion_errors():
 def plot_metrics(rows, panels, name, failed=(), ylabel="模型"):
     labels = [row[0] for row in rows]
     y = range(len(labels))
-    fig, axes = plt.subplots(1, len(panels), figsize=(7, 1.85 + 0.21 * len(labels)), squeeze=False)
+    fig, axes = plt.subplots(1, len(panels), figsize=(143 / 25.4, 1.45 + 0.32 * len(labels)), squeeze=False)
     for index, (ax, (heading, limits, ticks, decimals)) in enumerate(zip(axes[0], panels)):
         values = [row[index + 1] for row in rows]
         rounding = Decimal(1).scaleb(-decimals)
         for value, row in zip(values, y):
             color = ORANGE if row in failed else BLUE
-            marker = "x" if row in failed else "o"
-            ax.scatter(value, row, s=29, marker=marker, color=color, zorder=3, clip_on=False)
             printed = Decimal(str(value)).quantize(rounding, rounding=ROUND_HALF_UP)
-            near_right = value > limits[0] + 0.83 * (limits[1] - limits[0])
-            ax.annotate(str(printed), (value, row), xytext=(-5 if near_right else 5, 0),
-                        textcoords="offset points", ha="right" if near_right else "left",
-                        va="center", fontsize=8.5, color=INK)
-        ax.set_xlim(*limits)
-        ax.set_xticks(ticks)
+            fraction = max(0, min(1, (value - limits[0]) / (limits[1] - limits[0])))
+            ax.barh(row + 0.26, 0.8, left=0.1, height=0.09, color="#E2E8EF")
+            ax.barh(row + 0.26, 0.8 * fraction, left=0.1, height=0.09, color=color)
+            marker = "× " if row in failed else ""
+            ax.text(0.5, row - 0.06, marker + str(printed),
+                    ha="center", va="center", color=INK)
+        ax.set_xlim(0, 1)
+        ax.set_xticks([])
         ax.set_ylim(-0.5, len(labels) - 0.5)
         ax.set_yticks(y, labels if index == 0 else [""] * len(labels))
-        format_axis(ax, heading, ylabel if index == 0 else "")
+        heading = heading.replace("（", "\n（")
+        ax.set_title(heading + f"\n{limits[0]:g}–{limits[1]:g}")
+        format_axis(ax, "", ylabel if index == 0 else "")
+        ax.grid(False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
     save(fig, name)
 
 

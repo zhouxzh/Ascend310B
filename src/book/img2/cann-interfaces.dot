@@ -1,7 +1,8 @@
 digraph cann_interfaces {
-  graph [rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=17, margin="0.15,0.09"];
-  edge [color="#536c7c", arrowsize=0.65];
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
+  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
+  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
   app [label="推理应用",fillcolor="#e8eefb"];
   acl [label="AscendCL API",fillcolor="#e5f2fb"];
   device [label="运行资源管理\n设备 / 上下文 / 流"];

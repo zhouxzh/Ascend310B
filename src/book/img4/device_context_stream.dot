@@ -1,6 +1,7 @@
 digraph hardware_hierarchy {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
     rankdir=TB; // 从上到下的布局
-    node [shape=box, style=filled, color=lightblue];
+    node [fontsize=16,shape=box, style=filled, color=lightblue];
     
     // 顶级设备节点
     subgraph cluster_device {

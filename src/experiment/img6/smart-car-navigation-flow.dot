@@ -1,10 +1,11 @@
 digraph SmartCarNavigation {
+  graph [fontsize=11]; node [fontsize=11]; edge [fontsize=11];
   // Render with neato -n2; the two-column layout uses fixed point coordinates.
-  graph [layout=neato, fontname="Microsoft YaHei", fontsize=12, dpi=180,
+  graph [layout=neato, fontname="Microsoft YaHei", fontsize=11, dpi=180,
          pad="0.08", splines=polyline, bgcolor=white];
   node [fontname="Microsoft YaHei", fontsize=11, margin="0.10,0.06",
         shape=box, style="rounded,filled", fillcolor="#E8F1FC", color="#456B94"];
-  edge [fontname="Microsoft YaHei", fontsize=10, color="#435B70", arrowsize=0.7];
+  edge [fontname="Microsoft YaHei", fontsize=11, color="#435B70", arrowsize=0.7];
   start [pos="85,286!", label="启动与环境自检\n串口、IMU、传感器"];
   map [pos="285,286!", label="选择雷达、融合或深度\n建立初始地图"];
   explore [pos="285,203!", label="选择前沿目标\nNav2 规划与碰撞监控"];

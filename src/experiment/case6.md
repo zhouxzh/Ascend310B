@@ -15,7 +15,7 @@
 
 ROS 2 是机器人软件的通信与运行框架，运行在 Ubuntu 22.04 上。节点通过话题、服务和动作交换消息，分布式通信采用 DDS（数据分发服务）。各功能共同组成从传感器到运动执行的闭环。
 
-![ROS 2 智能小车整车架构、CPU 导航与 NPU 语义感知支路](img6/board-mapping-flow.png){#fig:case6-board-mapping-flow .case6-textbook-figure}
+![ROS 2 智能小车整车架构、CPU 导航与 NPU 语义感知支路](img6/board-mapping-flow.png){#fig:case6-board-mapping-flow .case6-textbook-figure width=131.4mm}
 
 *图1　智能小车的板端建图控制、NPU 感知与电脑 RViz2 显示架构。*
 
@@ -120,7 +120,7 @@ SmacPlannerHybrid 在位置和车头方向共同构成的状态空间中搜索�
 
 相机驱动调试曾比较过两种远程显示方式。SSH 转发需要额外序列化及重新发布消息，独立的 `astra_preview` 实验采用 ROS 2 DDS 单播，让 Docker 中的 RViz2 直接订阅开发板上的话题。图3和表3记录这一相机预览实验。
 
-![Astra S 深度相机到 RViz2 的 DDS 数据链路](img6/rgbd-dds-flow.png){#fig:case6-rgbd-dds-flow .case6-compact-figure}
+![Astra S 深度相机到 RViz2 的 DDS 数据链路](img6/rgbd-dds-flow.png){#fig:case6-rgbd-dds-flow .case6-compact-figure width=74.0mm}
 
 *图3　独立相机预览实验中，Astra S 数据经 DDS 单播传输至 RViz2。*
 
@@ -244,13 +244,13 @@ CPU 的 100% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加约
 
 小车完成串口、IMU、传感器自检后建立初始地图，探索器选择可达前沿目标，Nav2 完成规划、控制和碰撞预测。达到设定目标数、没有可达前沿或长时间无进展后，停止探索并返航。程序优先直接规划到原点，受阻时根据本次轨迹选择历史经过点重新规划。
 
-![智能小车自主探索与自动返航程序流程](img6/smart-car-navigation-flow.png){#fig:smart-car-navigation-flow .case6-compact-figure}
+![智能小车自主探索与自动返航程序流程](img6/smart-car-navigation-flow.png){#fig:smart-car-navigation-flow .case6-compact-figure width=112.2mm}
 
 *图6　智能小车自主探索、自动返航及地图保存流程。*
 
 返航位置动作成功表示到达地图中的目标位置。车辆的真实终点偏差还应通过独立定位或停靠传感器验证。故障恢复流程与正常任务流程共用停车、重新规划和停驱保护。
 
-![智能小车驱动保护、任务暂停及自主故障恢复](img6/smart-car-fault-recovery-flow.png){#fig:smart-car-fault-recovery-flow .case6-textbook-figure}
+![智能小车驱动保护、任务暂停及自主故障恢复](img6/smart-car-fault-recovery-flow.png){#fig:smart-car-fault-recovery-flow .case6-textbook-figure width=141.1mm}
 
 *图7　智能小车驱动保护、任务暂停与故障恢复流程。*
 
@@ -266,7 +266,7 @@ Astra S 的深度视场约 58.4°，远小于周向激光扫描，车身转向�
 
 RTAB-Map 利用 RGB 图像特征和对齐深度建立视觉空间约束，通过位姿图优化修正运动估计，并在匹配条件满足时加入回环约束。本案例以 EKF 为运动先验，使用 RTAB-Map 优化后的 `map → odom_combined` TF 和二维地图进行规划，并通过 OctoMap 深度投影补充未观测的三维空间。
 
-![RGB-D 图优化定位、地图和导航数据流](img6/smart-car-rgbd-slam-flow.png){#fig:smart-car-rgbd-slam .case6-textbook-figure}
+![RGB-D 图优化定位、地图和导航数据流](img6/smart-car-rgbd-slam-flow.png){#fig:smart-car-rgbd-slam .case6-textbook-figure width=111.5mm}
 
 *图8　RGB-D 图优化定位、融合地图与导航数据流。*
 
@@ -285,7 +285,7 @@ RTAB-Map 利用 RGB 图像特征和对齐深度建立视觉空间约束，通过
 | 融合 SLAM Toolbox | 5/5 | 成功 | — | — |
 | 融合 RTAB-Map | 5/5 | 成功 | 0.142 | 14.89 |
 | 纯深度 SLAM Toolbox | 0/5 | 未开始 | — | — |
-| 纯深度 RTAB-Map | 5/5 | 成功 | 0.209 | −0.07 |
+| 纯深度 RTAB-Map | 5/5 | 成功 | 0.209 | $-0.07$ |
 
 — 表示未获得对应的独立测量结果。物理验收阈值为位置偏差不超过 0.25 m、航向误差绝对值不超过 0.15 rad（约 8.59°）。本次融合 RTAB-Map 位置动作成功，独立航向仍待改善；纯雷达与优化后的纯 RGB-D RTAB-Map 两项通过。各轮路线、起点及恢复配置存在差异。
 
@@ -482,9 +482,13 @@ EMSANet 将同步 RGB-D 图像中的像素标记为类别或物体实例，再�
 
 固定输入测试分别计量含主机输入输出拷贝的延迟、预载输入后的模型执行与同步延迟，以及 msProf 设备侧稳态迭代时间。三种统计均未包含传感器采集、语义后处理及显示。
 
+<!-- pdf-figure-here -->
+
 ![8T 与 20T 的 OM 文件大小及固定输入含拷贝推理延迟](./img6/npu-conversion-fixed.png){.case6-benchmark-chart width=143mm}
 
 *图9　OM 转换产物大小及固定输入含拷贝平均推理延迟。大小与延迟的色条量程分别为 150 MB 和 450 ms。*
+
+<!-- pdf-figure-here -->
 
 ![8T 与 20T 预载输入执行和 msProf 整网迭代延迟](./img6/npu-resident-msprof.png){.case6-benchmark-chart width=143mm}
 
@@ -496,11 +500,15 @@ EMSANet 将同步 RGB-D 图像中的像素标记为类别或物体实例，再�
 
 语义分割使用类别平均交并比（mIoU），全景分割使用全景质量（PQ），雷达人员检测使用距离容差下的平均精度（AP），深度补全使用平均绝对误差（MAE）和均方根误差（RMSE）。这些指标必须在对应任务和相同数据集内比较。GPU 参考机的 RTX 5090D 使用 ONNX Runtime CUDA 执行同样本对照。评价使用 NYUv2 654 张、SUNRGB-D 5050 张、TransCG 23524 张、ClearGrasp real-test 113 张、JRDB 6920 帧及 S3DIS Area 5 的 68 个房间。ClearGrasp 使用最近邻预填充协议。
 
+<!-- pdf-figure-here -->
+
 ![8T、20T 和 5090D 在 RGB-D 分割、深度补全、人员检测及点云分割上的精度](./img6/npu-dataset-accuracy.png){.case6-benchmark-chart width=143mm}
 
 *图11　各感知任务的公开数据集精度与深度补全误差对比。色条长度按各组标示的量程绘制，精度越高越好，深度误差越低越好。*
 
 各模型的推理延迟为逐样本含主机输入输出的平均值，CPU 前后处理另计。RGB-D 分割模型除 320×160 的 ESANet 外均采用 640×480 输入。
+
+<!-- pdf-figure-here -->
 
 ![8T、20T 和 5090D 全量数据集推理延迟](./img6/npu-dataset-latency.png){.case6-benchmark-chart width=143mm}
 
@@ -514,9 +522,13 @@ EMSANet 将同步 RGB-D 图像中的像素标记为类别或物体实例，再�
 
 20T 与 8T 的标称算力之比为 2.5，整网执行期间还包含向量计算、片内外数据搬运和任务同步。实际 msProf 的 8T/20T 对照显示，八组当前感知模型配置在 20T 上加速 1.32～2.12 倍，而 PointNet++ 的两个 20T OM 均略慢。只有在相同模型、输入和任务形态下才能用这些比值讨论硬件效果。
 
+<!-- pdf-figure-here -->
+
 ![8T 与 20T 的 Conv2D 和 AI Vector 类任务耗时对比](./img6/npu-operator-time.png){.case6-benchmark-chart width=143mm}
 
 *图13　Conv2D 与 AI Vector 类任务耗时对比。色条量程为 225 ms。*
+
+<!-- pdf-figure-here -->
 
 ![BARRIER 累计耗时、整网占比及实际加速倍数](./img6/npu-barrier-speedup.png){.case6-benchmark-chart width=143mm}
 

@@ -1,8 +1,9 @@
 digraph Case2MobileNetV3 {
+  graph [fontsize=10.5]; node [fontsize=10.5]; edge [fontsize=10.5];
     // 使用 neato -n2 保留独立结构图的节点位置和连线。
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
+    graph [fontsize=10.5,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
     node [fontname="Microsoft YaHei", fontsize=10.5, shape=box, fixedsize=true, margin=0, style=filled, color="#35516A", fontcolor="#172B3D", penwidth=0.85];
-    edge [color="#41536A", penwidth=0.9, arrowsize=0.56];
+    edge [fontsize=10.5,color="#41536A", penwidth=0.9, arrowsize=0.56];
 
     v3_in [pos="77,149!", label="输入 40 × 28 × 28", width=1.569, height=0.25, fillcolor="#EEF2F6"];
     v3_0 [pos="77,122!", label="1×1 扩张｜40→120", width=1.625, height=0.306, fillcolor="#E7EAFB"];
@@ -10,9 +11,9 @@ digraph Case2MobileNetV3 {
     v3_2 [pos="77,71!", label="×", width=0.25, height=0.25, fillcolor="#FFF0CC", shape=circle];
     v3_3 [pos="77,46!", label="1×1 线性投影｜120→40", width=1.625, height=0.306, fillcolor="#DFF3EA"];
     v3_sum [pos="77,21!", label="＋", width=0.25, height=0.25, fillcolor="#FFF0CC", shape=circle];
-    v3_skip [pos="188,140!", label="恒等旁路", width=0, height=0, style="", shape=plaintext, fixedsize=false, fontsize=9.8];
+    v3_skip [pos="188,140!", label="恒等旁路", width=0, height=0, style="", shape=plaintext, fixedsize=false, fontsize=10.5];
     v3_se [pos="190,96!", label="SE：池化、门控\n得到 120 个权重", width=1.222, height=0.417, fillcolor="#FFF0CC"];
-    v3_out [pos="77,-3!", label="输出 40 × 28 × 28", width=0, height=0, style="", shape=plaintext, fixedsize=false, fontsize=9.8];
+    v3_out [pos="77,-3!", label="输出 40 × 28 × 28", width=0, height=0, style="", shape=plaintext, fixedsize=false, fontsize=10.5];
     v3_in -> v3_0 [pos="e,77,133 77,140 77,140 77,137.41 77,137.41"];
     v3_0 -> v3_1 [pos="e,77,107 77,111 77,111 77,109.52 77,109.52"];
     v3_1 -> v3_2 [pos="e,77,80 77,85 77,85 77,83.15 77,83.15"];

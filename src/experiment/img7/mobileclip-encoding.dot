@@ -1,8 +1,9 @@
 digraph mobileclip_encoding {
+  graph [fontsize=13]; node [fontsize=13]; edge [fontsize=13];
     // neato -n2 -Tpng mobileclip-encoding.dot -o mobileclip-encoding.png
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=11, fontcolor="#172B3D", penwidth=0.85];
-    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    graph [fontsize=13,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13,fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
     input0 [pos="46,92!", label="RGB 图像\n256 × 256", width=1.2222, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
     encoder0 [pos="155,92!", label="MobileCLIP\n图像编码器", width=1.3056, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
     input0 -> encoder0 [pos="e,108,92 90,92 90,92 101.5,92 101.5,92"];

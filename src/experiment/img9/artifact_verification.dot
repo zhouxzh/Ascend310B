@@ -1,8 +1,9 @@
 digraph case9_artifact_verification {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", fontsize=16];
     node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=16, fontcolor="#172B3D", penwidth=1];
-    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=13, penwidth=1.1, arrowsize=0.75];
+    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=16, penwidth=1.1, arrowsize=0.75];
 
     rev [pos="79,235!", label="查看模型清单\n确定下载版本", width=1.99, height=0.72, fillcolor="#EEF2F6", color="#54697C"];
     part [pos="254,235!", label="下载或离线复制\n写入.part临时文件", width=2.15, height=0.72, fillcolor="#E5EFFA", color="#35516A"];
@@ -11,8 +12,8 @@ digraph case9_artifact_verification {
     commit [pos="254,148!", label="重命名\n保存为正式文件", width=2.15, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
     load [pos="79,148!", label="校验全部通过\n加载模型", width=1.99, height=0.72, fillcolor="#DFF3EA", color="#40745F"];
     stop [pos="430,64!", label="删除临时文件\n报告错误并中止", width=2.13, height=0.72, fillcolor="#FBE7E4", color="#9A514C"];
-    yes [pos="339,162!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=13];
-    no [pos="448,105!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=13];
+    yes [pos="339,162!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=16];
+    no [pos="448,105!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=16];
 
     rev -> part [pos="e,177,235 151,235 151,235 169.5,235 169.5,235"];
     part -> verify [pos="e,353,235 331,235 331,235 345.5,235 345.5,235"];

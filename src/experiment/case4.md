@@ -16,7 +16,7 @@
 
 摄像头拍到的是整幅画面，其中可能有手背、背景和模糊的手部区域。识别程序先定位手部，再从合格的掌心裁出感兴趣区域（Region of Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板负责取帧、运行模型并查询模板库。
 
-![浏览器发起识别请求，开发板获取图像、调用模型并查询模板库](img4/palmprint-system-overview.png){#fig:palmprint-system-overview width=500px .center}
+![浏览器发起识别请求，开发板获取图像、调用模型并查询模板库](img4/palmprint-system-overview.png){#fig:palmprint-system-overview .center width=135.7mm}
 
 *图1　掌纹识别工作台的请求路径与模块分工*
 
@@ -67,7 +67,7 @@ PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版�
 
 PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放到416×312，再在上下各补52像素，就能保留原图的宽高比。这个过程称为LetterBox。绘制检测框时，先减去填充偏移，再除以缩放比例，框才能落回原图中的正确位置。
 
-![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox width=500px .center}
+![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox .center width=74.7mm}
 
 *图4　LetterBox预处理与检测框坐标恢复*
 
@@ -91,7 +91,7 @@ PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的Pic
 
 CCNet把灰度掌纹ROI编码成2048维向量。登记时，系统为同一掌侧保存多张样本的特征。查询时，系统用余弦相似度比较查询特征与模板特征，最高分候选达到身份阈值才判为匹配。更换特征模型后，要用新模型重新登记。
 
-![CCNet用三个不同尺度的Gabor分支提取特征，拼接后生成2048维归一化向量](img4/ccnet-palm-encoder-overview.png){#fig:ccnet-palm-encoder-overview width=500px .center}
+![CCNet用三个不同尺度的Gabor分支提取特征，拼接后生成2048维归一化向量](img4/ccnet-palm-encoder-overview.png){#fig:ccnet-palm-encoder-overview .center width=136.9mm}
 
 *图6　CCNet的三尺度Gabor分支与特征输出*
 
@@ -103,7 +103,7 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 
 ### 核对预览和判定是否来自同一帧 {#src-experiment-case4-same-frame}
 
-![浏览器请求后，服务按采集顺序取帧并返回同一帧的预览和识别结果](img4/palmprint-live-sequence.png){#fig:palmprint-live-sequence width=500px .center}
+![浏览器请求后，服务按采集顺序取帧并返回同一帧的预览和识别结果](img4/palmprint-live-sequence.png){#fig:palmprint-live-sequence .center width=60.1mm}
 
 *图7　实时掌纹识别的采集与响应时序*
 
@@ -263,7 +263,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 在20T上用1542张图像和1543个手部标注框评测PicoDet。图中的AP是COCO边框平均精度。计算时依次采用0.50到0.95的框重合度阈值，兼顾漏检、误报和框的定位。AP越高，表示这组图像上的检测结果越好。
 
-![20T单类别评测中七个PicoDet变体的AP，M-416与L-320最高且相近](img4/palmprint-picodet-single-class-ap.png){width=520px .center}
+![20T单类别评测中七个PicoDet变体的AP，M-416与L-320最高且相近](img4/palmprint-picodet-single-class-ap.png){.center width=143mm}
 
 *图13　20T单类别评测中PicoDet各变体的AP*
 
@@ -273,7 +273,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 **左右掌检测的AP。** 用1600张图像和1601个标注框测试了16个NanoDet变体。ONNX的AP为0.635217至0.681661。8T与20T上的OM预测一致，AP为0.340921至0.582934。16个变体转成OM后，AP都下降了。
 
-![NanoDet Plus-M15-416从ONNX的0.681661降至两板OM的0.582934，Legacy-G-416两板OM AP为0.340921，原始ONNX AP未单列](img4/palmprint-nanodet-ap.png){width=520px .center}
+![NanoDet Plus-M15-416从ONNX的0.681661降至两板OM的0.582934，Legacy-G-416两板OM AP为0.340921，原始ONNX AP未单列](img4/palmprint-nanodet-ap.png){.center width=143mm}
 
 *图14　NanoDet权重的ONNX与两板OM检测AP*
 
@@ -281,7 +281,7 @@ Plus-M15-416和Legacy-G-416分别是这组OM中AP最高和最低的变体，AP�
 
 **同一输入下的张量误差。** 另一次实验用CANN 8.0.0，以混合精度为8T和20T分别转换11个Legacy和5个Plus模型。两块板上的16个OM都能执行，输出均为有限数值。用同一输入比较ONNX和OM解码前的输出，相对容差设为0.03、绝对容差设为0.06，两块板上均为0/16通过。下图给出每个模型的最大绝对误差。
 
-![16个NanoDet变体的两板最大绝对误差，8T和20T的实测值一致并分别以圆点和菱形表示](img4/palmprint-nanodet-conversion-error.png){width=540px .center}
+![16个NanoDet变体的两板最大绝对误差，8T和20T的实测值一致并分别以圆点和菱形表示](img4/palmprint-nanodet-conversion-error.png){.center width=143mm}
 
 *图15　NanoDet各变体在两板上的最大绝对误差*
 
@@ -291,7 +291,7 @@ Legacy G-416在两块板上都没能解码出检测框。其余模型能解码�
 
 **单类别NanoDet-Plus-M320的张量误差。** 8T和20T上的FP32与混合精度OM均完成转换和推理。逐元素比较同一输入下的OM与ONNX输出，四组结果均超出容差。绝对容差和相对容差都设为0.001。
 
-![单类别NanoDet-Plus-M320在8T和20T、FP32与混合精度下的最大和平均绝对误差](img4/palmprint-nanodet-single-class-error.png){width=540px .center}
+![单类别NanoDet-Plus-M320在8T和20T、FP32与混合精度下的最大和平均绝对误差](img4/palmprint-nanodet-single-class-error.png){.center width=143mm}
 
 *图16　单类别NanoDet-Plus-M320的转换误差*
 
@@ -301,7 +301,7 @@ Legacy G-416在两块板上都没能解码出检测框。其余模型能解码�
 
 **左右掌模型的上采样误差。** 在8T上测试一个直接缩放输入的左右掌NanoDet模型。转换前后均用相同的1600张图像、预处理和解码方法。混合精度OM的AP50从0.9856降到0.9803，要求框重合度更高的AP75从0.8262降到0.5983。类别分数的平均绝对误差约为0.00094，边框回归输出的平均绝对误差约为0.0957。图中还列出同组的 AP50–95，便于对照不同重合度要求下的检测结果。
 
-![左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50](img4/palmprint-nanodet-box-accuracy.png){width=540px .center}
+![左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50](img4/palmprint-nanodet-box-accuracy.png){.center width=143mm}
 
 *图17　左右掌NanoDet的AP50与AP75*
 
@@ -313,7 +313,7 @@ Legacy G-416在两块板上都没能解码出检测框。其余模型能解码�
 
 在20T上测试了694张掌心ROI和862张拒绝类ROI。掌心误拒率是掌心被判为拒绝的比例。拒绝类误接受率是拒绝类被判为掌心的比例。
 
-![三种掌心分类器分别比较准确率、掌心误拒率和拒绝类误接受率](img4/palmprint-palm-gate-metrics.png){width=540px .center}
+![三种掌心分类器分别比较准确率、掌心误拒率和拒绝类误接受率](img4/palmprint-palm-gate-metrics.png){.center width=143mm}
 
 *图18　三种掌心分类器的准确率及两类错误率*
 
@@ -325,7 +325,7 @@ LCNet-100在这批图片中把较少的掌心误判为拒绝，也把较多的�
 
 在20T上，用同样的1556张ROI和同一阈值比较各模型转换前后的判定。EfficientNet-B0的1556次判定全部一致，LCNet-100和NanoDet ShuffleNetV2各有1次变化。LCNet-100把拒绝类误判为掌心的次数从15次降到14次，NanoDet ShuffleNetV2则从20次增到21次。比较ONNX和OM时要核对输入图像的像素。早期一次测试中，部分样本的编号相同，实际送入的图像却不同。
 
-![三种掌心分类器在20T同图测试中的最大概率差和OM平均及P95耗时](img4/palmprint-palm-gate-conversion-latency.png){width=540px .center}
+![三种掌心分类器在20T同图测试中的最大概率差和OM平均及P95耗时](img4/palmprint-palm-gate-conversion-latency.png){.center width=143mm}
 
 *图19　三种掌心分类器在20T上的概率差与耗时*
 
@@ -337,7 +337,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 在8T的Tongji实验中，600只手掌分成两组，120只用来校准阈值，480只用来测试。每只用于测试的手掌用第一轮拍摄的2张图登记，用第二轮拍的图查询，共4800次。Rank-1是正确模板排第一的查询比例。这些查询的正确模板都已入库，因此称为闭集检索。等错误率（EER）来自一对一验证，在误接受率与误拒率相等处取值，越低越好。
 
-![五个CompNet权重在Tongji数据集上的闭集Rank-1与一对一EER，Tongji 600的Rank-1最高且EER最低](img4/palmprint-compnet-tongji-metrics.png){width=540px .center}
+![五个CompNet权重在Tongji数据集上的闭集Rank-1与一对一EER，Tongji 600的Rank-1最高且EER最低](img4/palmprint-compnet-tongji-metrics.png){.center width=143mm}
 
 *图20　CompNet各权重在Tongji数据集上的Rank-1与EER*
 
@@ -347,7 +347,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 20T的Tongji子集包含100只手掌。20只用来校准阈值，80只用来测试。每只用于测试的手掌用第一轮拍摄的2张图登记，用第二轮拍的图查询，共800次。AUC越接近1，同一只手掌的两张图就越容易比不同手掌的两张图得到更高的相似度。
 
-![20T上CCNet与五个CompNet权重在Tongji子集上的Rank-1、EER和AUC](img4/palmprint-tongji-20t-subset.png){width=540px .center}
+![20T上CCNet与五个CompNet权重在Tongji子集上的Rank-1、EER和AUC](img4/palmprint-tongji-20t-subset.png){.center width=143mm}
 
 *图21　CCNet与CompNet在20T Tongji子集上的识别指标*
 
@@ -355,7 +355,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 一对一验证要判断两张图的相似度是否达到阈值。先用校准组确定阈值，再用测试组计算误接受率（FAR）和误拒率（FRR）。CompNet Tongji 600在99.50%的查询中把正确模板排在第一位。按校准阈值做一对一验证时，误接受率为0.86%，误拒率为2.19%。
 
-![20TTongji子集在校准阈值下的误接受率和误拒率](img4/palmprint-tongji-20t-threshold-errors.png){width=520px .center}
+![20TTongji子集在校准阈值下的误接受率和误拒率](img4/palmprint-tongji-20t-threshold-errors.png){.center width=143mm}
 
 *图22　20T Tongji子集在校准阈值下的误接受率与误拒率*
 
@@ -363,7 +363,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 在20T的PolyU-B测试中，用100只手掌做了480次查询。IITD 460的Rank-1约为99.79%、EER约为1.35%，程序正常退出。另五个模型写出分数后，程序以退出码139异常结束，图中用叉号标出。评测是否完成，要同时看分数和程序退出状态。
 
-![20TPolyU-B评测中六个模型的指标，IITD 460正常退出，其余五组以叉号标出异常退出](img4/palmprint-polyu-20t-exit-state.png){width=540px .center}
+![20TPolyU-B评测中六个模型的指标，IITD 460正常退出，其余五组以叉号标出异常退出](img4/palmprint-polyu-20t-exit-state.png){.center width=143mm}
 
 *图23　20TPolyU-B模型评测结果与进程退出状态*
 
@@ -377,7 +377,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 图中每条线连接同一个左右掌检测模型在两块开发板上的P50，也就是多次调用耗时的中位数。PicoDet和NanoDet分批测量，早期记录缺少完整的预热次数、每轮计时次数和重复轮数。
 
-![双类别检测的同模型双板耗时，三组记录中20T的P50均低于对应的8T](img4/palmprint-detector-board-latency.png){width=520px .center}
+![双类别检测的同模型双板耗时，三组记录中20T的P50均低于对应的8T](img4/palmprint-detector-board-latency.png){.center width=143mm}
 
 *图24　双类别手部检测在8T与20T上的P50耗时*
 
@@ -385,7 +385,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 另外，把课堂使用的三个模型分别在两块开发板上运行一次。模型用CANN 8.0.0的混合精度选项（`allow_mix_precision`）转换。计时从输入已传入设备后开始，包含ACL执行、同步和输出回传。模型加载、摄像头采集、图像解码和网页请求另计。
 
-![课堂三个模型在8T和20T板上的单次ACL耗时对照](img4/palmprint-acl-smoke-latency.png){width=520px .center}
+![课堂三个模型在8T和20T板上的单次ACL耗时对照](img4/palmprint-acl-smoke-latency.png){.center width=143mm}
 
 *图25　三个课堂模型在8T与20T上的单次ACL耗时*
 
@@ -395,7 +395,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 **20T重复计时。** 使用固定ROI和混合精度，预热10次，每轮计时100次，共3轮。CCNet推理的P50为34.407毫秒，五个CompNet模型为3.384至3.449毫秒。把ROI处理也计入后，CompNet编码的P50为4.701至4.752毫秒。计时在生成特征向量时结束。摄像头采集、手部检测、模板检索和网页传输另计。
 
-![20T上CCNet和五个CompNet模型的P50、P95及计入ROI处理后的P50](img4/palmprint-encoder-20t-latency.png){width=540px .center}
+![20T上CCNet和五个CompNet模型的P50、P95及计入ROI处理后的P50](img4/palmprint-encoder-20t-latency.png){.center width=143mm}
 
 *图26　20T板上掌纹特征编码与ROI处理耗时*
 
@@ -403,7 +403,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 **8T与20T单次运行。** 五个CompNet模型在两块板上各运行一次，均得到有效数值。8T耗时为6.958至7.236毫秒，20T为3.986至4.204毫秒。若要估计学生从摄像头画面到网页判定要等多久，应对整个流程重复计时。
 
-![五个CompNet模型在8T与20T上的单次推理耗时](img4/palmprint-compnet-board-smoke.png){width=520px .center}
+![五个CompNet模型在8T与20T上的单次推理耗时](img4/palmprint-compnet-board-smoke.png){.center width=143mm}
 
 *图27　CompNet各模型在8T与20T上的单次推理耗时*
 

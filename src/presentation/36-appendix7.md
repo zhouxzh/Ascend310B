@@ -13,226 +13,147 @@ footer: "附录 7：ROS2 基础"
 
 # 附录 7：ROS2 基础
 
-<div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
+<div class="byline">周贤中</div>
 
-## 从 ROS2 节点通信到设备检查
+## 从通信原理到 ROS 2 编程
 
-
-对应教材：`src/appendix/appendix7.md`
-
-<!--
-授课提示：用一句话说明本讲要解决的工程问题，再核对教材和样例路径。
--->
+<div class="source"><a href="../appendix/appendix7.html">附录教程</a> · <a href="../experiment/case6.html">智能小车案例</a></div>
 
 ---
 
-<!-- _class: center -->
+## ROS 2 的软件分层
 
-## 本讲目标与路线
+![w:610](../appendix/img7/ros2-layered-architecture.svg)
 
-- 理解节点、话题、服务与动作
-- 创建工作空间与功能包
-- 使用命令行、rqt、rviz2 与 bag
-- 说明 ROS2 与 310B 推理的边界
-- 结论必须绑定版本与运行环境。
-
-> 本讲步骤：理解通信模型 → 创建工作空间 → 使用工具 → 检查设备 → 说明限制
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
-
-<!--
-
--->
 ---
 
-<!-- _class: section -->
+## 在 Docker 中运行 ROS 2 Humble
 
-# 01
+先按教材拉取固定的 Humble 桌面镜像，并设置本地标签。Windows 使用 WSL2 Ubuntu 与 Docker Desktop。
 
-## 通信模型与工作空间
+```bash
+mkdir -p "$HOME/ros2_ws"
+docker run --name ros2-classroom --network none -it \
+  --mount type=bind,source="$HOME/ros2_ws",target=/root/ros2_ws \
+  ros2-humble:classroom bash
+```
+
+第二个宿主终端可使用 `docker exec -it ros2-classroom bash` 进入同一个 ROS 环境。挂载目录保留源码。
+
 ---
 
-<!-- _class: center -->
+## 第一个发布与订阅实验
 
-## 定位、DDS、去中心化发现与教材边界
+每个终端加载 Humble，并采用独立课堂域。
 
-- ROS2 是一个开源的机器人软件框架，用于把机械结构、嵌入式控制、传感器驱动与上层算法组织成可复用的软件模块。教程把其生态划分为四个部分：
-- 通信（Plumbing）：在节点之间传递消息的中间件，是整个框架的核心实现。
-- 工具（Tools）：launch、调试、可视化、绘图、数据记录与回放等开发工具。
+```bash
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=88 ROS_LOCALHOST_ONLY=1
 
+# 终端 A
+ros2 run demo_nodes_cpp talker
+# 终端 B
+ros2 run demo_nodes_cpp listener
+```
 
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 1. 定位、DDS、去中心化发现与教材边界</div>
+另开终端查询 `ros2 node list` 和 `ros2 topic info /chatter --verbose`。
 
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 三种通信模型
 
-## 工作空间、功能包与构建系统
+![w:900](../appendix/img7/ros2-communication-models.svg)
 
-- 教程给出的 ROS2 工作空间结构如下：
-- --packages-select 只构建指定的一个或多个功能包，不处理其他包的依赖关系，适合功能包改动后的快速迭代。
-- package.xml 描述包名、版本、描述、维护者以及构建与运行依赖。下列内容取自教程的 Python 功能包示例：
-
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 2. 工作空间、功能包与构建系统</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 通信接口与节点参数
 
-## 节点、通信模型、接口与计算图
+| 接口 | 用途 | 机器人示例 |
+| --- | --- | --- |
+| Topic | 持续发布与订阅 | 激光扫描、点云 |
+| Service | 请求与响应 | 状态查询 |
+| Action | 目标、反馈、结果 | Nav2 目标导航 |
+| Parameter | 节点配置 | 地图分辨率 |
 
-- 话题（Topic）把使用同名、同类型消息的节点关联起来，构成通信的基础。话题的发布方与订阅方是多对多关系，适合持续更新、逻辑处理较少的数据传输场景，例如传感器数据流。
-- 这个例子也说明了接口的排障意义。话题名相同但消息类型不同，两个节点不会成功通信；反过来，只要接口类型一致，发布方与订阅方可以用不同编程语言实现。
-- 把运行中的节点、话题、服务、动作与参数作为整体观察，就得到系统的计算图。计算图是排障的主要视角：
+QoS 规定传输可靠性、历史样本和队列深度。话题类型与通信策略都须兼容。
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 3. 节点、通信模型、接口与计算图</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 功能包与工作空间
 
-## 命令行工具
+```bash
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws/src
+ros2 pkg create --build-type ament_python \
+  --dependencies rclpy std_msgs std_srvs --node-name sensor_demo classroom_ros
+cd ~/ros2_ws
+colcon build --symlink-install --packages-select classroom_ros
+source install/setup.bash
+```
 
-- 服务列表与类型查询用于确认服务端点是否存在、接口是否符合预期。list 输出运行中的服务，find 按服务类型查找，type 输出指定服务使用的接口类型。
-- ros2 service call 向服务发送请求，参数为服务名、接口类型与请求内容。教程用海龟仿真器的 /spawn 服务演示了这种调用方式，请求字段采用 YAML 形式的字典。
-- dump 把节点参数写入文件，load 从文件把参数加载到节点。这一对命令常用于保存可复现的实验配置，把当前参数集作为记录的一部分留存。
+在 `src` 维护源码。`build`、`install` 和 `log` 由构建过程生成。
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 4. 命令行工具</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 执行器调度回调
 
-## rqt、rviz2 与 ros2 bag
+![w:900](../appendix/img7/ros2-executor.svg)
 
-- 两种方式都可以启动 rqt。rqt 是基于 Qt 的图形界面框架，以插件形式提供节点图、话题监视、图像查看与 TF 树等工具。启动后通过 plugins 菜单添加所需插件。
-- 教程列出的四个常用插件与用途：
-- rviz2 是 ROS2 的数据可视化工具，用于把抽象数据以图形方式呈现。教程中的典型用法包括：
+默认单线程执行器串行处理回调。耗时回调会影响其他消息与定时事件。
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 5. rqt、rviz2 与 ros2 bag</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: section -->
+## 使用 Python 节点和 launch
 
-# 02
+- `create_publisher` 创建消息发布者。
+- `create_timer` 注册周期回调。
+- `declare_parameter` 与 `get_parameter` 提供可配置参数。
+- `rclpy.spin` 运行节点并处理回调。
 
-## 设备、多机与 310B 边界
+教材的 `sensor_demo` 模拟距离值，`dual_sensor.launch.py` 同时启动前后两个节点，通过重映射区分话题。
+
 ---
 
-<!-- _class: center -->
+## 订阅者、服务和动作客户端
 
-## TF2 坐标变换与 URDF
+- `create_subscription()` 注册距离消息回调。
+- `create_service()` 提供开启或暂停监测的服务。
+- `call_async()` 返回 Future，由执行器处理响应。
+- `ActionClient.send_goal_async()` 发送目标并接收反馈与结果。
 
-- 移动机器人上的传感器与执行器分布在不同位置，测量数据必须转换到统一坐标系才能组合使用。TF2 提供管理坐标系相对关系与查询变换的工具。
-- 两个坐标系相对位置固定时使用静态变换，例如雷达与 base_link 之间的安装位置。教程给出的命令行用法：
-- 子主题：7.1 TF2 的作用
+通过 `ros2 param set` 修改距离参数，观察监测状态；用 C++ 订阅节点验证跨语言通信。
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 7. TF2 坐标变换与 URDF</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## TF2 与 URDF
 
-## 相机、雷达、IMU 与串口底盘接口
+![w:390](../appendix/img7/ros2-transform-tree.svg)
 
-- 本节整理厂商教程中出现的话题与接口。这些接口属于 WHEELTEC 平台的 documented 配置，本教材没有在昇腾 310B 上运行过这些节点。
-- 电池电压、超声波与自动回充的其余话题在文档中以功能描述出现而未给出完整话题名，使用时以 ros2 topic list 的实际输出为准。
-- 雷达驱动的统一输出接口是 sensor_msgs/msg/LaserScan。厂商教程给出的确认流程是：先启动雷达，再读取话题，最后用 rviz2 可视化。
+TF2 保存坐标系的变换，URDF 描述刚体、关节及机器人结构。使用 `tf2_echo` 查询变换，并在 RViz2 的统一坐标系观察数据。
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 8. 相机、雷达、IMU 与串口底盘接口</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 可视化与数据回放
 
-## 多机通信与 ROS_DOMAIN_ID
+- RViz2：地图、TF、机器人、激光、点云和语义标记。
+- rqt_graph：节点和话题连接。
+- rqt_plot：数值话题的时间曲线。
+- rosbag2：记录、检查、回放消息。
 
-- 修改域号或网络配置后，先停止再启动 daemon 可以避免旧发现信息残留。daemon 只服务于命令行工具的查询，不参与节点之间的业务通信。
-- 多机通信通常要求主机与机器人在同一子网，且网络允许组播。跨网段、NAT、禁用组播的无线网络都会影响发现过程。
-- ip addr 查看本机地址与子网掩码，ip route 查看路由，ping 确认基础可达性。三者的组合可以判断两台机器是否真正处于同一网段，而不只是“看起来在同一个网络里”。
+```bash
+ros2 bag record -o range_demo /classroom/range
+ros2 bag info range_demo
+ros2 bag play range_demo
+```
 
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 10. 多机通信与 ROS_DOMAIN_ID</div>
-
-<!--
-
--->
 ---
 
-<!-- _class: center -->
+## 实验练习
 
-## ROS2 与 310B 推理集成（proposed）
+1. 启动示例节点，观察话题、QoS 和域号变化。
+2. 编译 Python 功能包，修改参数并使用服务控制监测状态。
+3. 编写动作客户端，观察目标、反馈、结果。
+4. 使用 launch 启动两个实例，验证 Python 与 C++ 节点通信。
+5. 计算并查询 TF，记录和回放消息。
 
-- 集成目标可以用一条数据流概括：
-- 以下每一条都是未验证前提，必须在板端逐项确认：
-- 板端系统发行版与所选 ROS2 发行版的官方支持列表匹配，且 Python 版本与运行时依赖不冲突。
-
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 12. ROS2 与 310B 推理集成（proposed）</div>
-
-<!--
-
--->
----
-
-<!-- _class: center -->
-
-## 课堂练习与验收标准
-
-- 话题通信：实现发布方与订阅方节点，用 ros2 run 分别启动，用 ros2 topic echo 观察消息内容，并记录 ros2 topic info 的发布方与订阅方数量。
-- 服务与动作：用海龟仿真器练习 ros2 service call 与 ros2 action send_goal，说明两者在调用形式与反馈方式上的差别。
-- 参数：读取并修改一个节点的参数，用 ros2 param dump 保存参数文件，再用 ros2 param load 恢复，比较前后状态。
-
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a> · 13. 课堂练习与验收标准</div>
-
-<!--
-
--->
----
-
-<!-- _class: center -->
-
-## 本章小结
-
-- ROS2 的通信模型决定系统结构
-- 工作空间与包是构建的最小单位
-- 310B 推理集成仍属 proposed 边界
-- 先证明通信与工具链，再讨论 310B 集成。
-- 未验证项必须标为 untested 或 blocked。
-
-> 下一讲：进入工具箱与 FAQ。
-
-<div class="source">教材：<a href="../appendix/appendix7.html"><code>src/appendix/appendix7.md</code></a></div>
-
-<!--
-用三句话收束；提醒学生把未验证项写成 untested 或 blocked。
--->
+<div class="source"><a href="../appendix/appendix7.html">附录 7 教程及练习</a></div>

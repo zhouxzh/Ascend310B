@@ -1,11 +1,12 @@
 digraph rn50_shortcut {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo rn50-shortcut.dot -o rn50-shortcut.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     a0 [pos="53,124!", width=1.3889, height=0.4167, label="56×56×256", fillcolor="#F1F5F8", color="#617587"];
     a1 [pos="210,124!", width=1.8889, height=0.4167, label="瓶颈块主分支", fillcolor="#E5EFFA", color="#355E89"];
-    a2 [pos="322,124!", width=0.4167, height=0.4167, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=17];
+    a2 [pos="322,124!", width=0.4167, height=0.4167, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=14];
     a3 [pos="436,124!", width=1.6667, height=0.4167, label="ReLU", fillcolor="#DFF3EA", color="#40745F"];
     a0 -> a1 -> a2 -> a3;
     au [pos="210,170!", width=1.8889, height=0.3889, label="恒等映射", fillcolor="#EAE5F8", color="#665A8C"];
@@ -13,7 +14,7 @@ digraph rn50_shortcut {
     av [pos="436,155!", width=1.6667, height=0.2917, label="56×56×256", fillcolor="#FFFFFF", color="#FFFFFF"];
     b0 [pos="53,26!", width=1.3889, height=0.4167, label="56×56×256", fillcolor="#F1F5F8", color="#617587"];
     b1 [pos="210,26!", width=1.8889, height=0.4167, label="主分支降采样", fillcolor="#E5EFFA", color="#355E89"];
-    b2 [pos="322,26!", width=0.4167, height=0.4167, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=17];
+    b2 [pos="322,26!", width=0.4167, height=0.4167, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=14];
     b3 [pos="436,26!", width=1.6667, height=0.4167, label="ReLU", fillcolor="#DFF3EA", color="#40745F"];
     b0 -> b1 -> b2 -> b3;
     bu [pos="210,72!", width=1.8889, height=0.3889, label="1×1 卷积，步幅 2", fillcolor="#EAE5F8", color="#665A8C"];

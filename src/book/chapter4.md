@@ -32,7 +32,7 @@ PyACL 封装了底层 C语言接口，主要包含以下模块：
 
 PyACL的程序逻辑架构图如下图所示：
 
-![PyACL逻辑架构图](img4/logic_arch.png){#fig:pyacl_logic width=70% .center}
+![PyACL逻辑架构图](img4/logic_arch.png){#fig:pyacl_logic .center width=98.9mm}
 
 *图1　PyACL逻辑架构*
 
@@ -52,7 +52,7 @@ PyACL的程序逻辑架构图如下图所示：
 
 理解这三者之间的关系，是掌握 PyACL 资源管理的关键。它们呈现出一种严格的层级归属关系：**Device 包含 Context，而 Context 又包含 Stream**，他们之间的关系图如下图所示：
 
-![Device、Context、Stream之间的关系](img4/device_context_stream.png){fig:device_context_stream width=70% .center}
+![Device、Context、Stream之间的关系](img4/device_context_stream.png){fig:device_context_stream .center width=133.8mm}
 
 *图2　Device、Context与Stream的层级关系*
 

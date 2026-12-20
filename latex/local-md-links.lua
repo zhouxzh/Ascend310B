@@ -40,6 +40,7 @@ function Figure(el)
   local latex = pandoc.write(pandoc.Pandoc({ el }), 'latex')
   latex = latex:gsub('\\begin{figure}', '\\begin{figure}[H]', 1)
   latex = latex:gsub('%./img3/', 'cases/img3/')
+  latex = latex:gsub('%./img6/', 'cases/img6/')
   return pandoc.RawBlock('latex', latex)
 end
 
@@ -60,7 +61,22 @@ end
 -- Plugin appendices contain long tool names and narrow comparison tables.
 -- Keep these settings local to each inline span or the next longtable.
 function Pandoc(doc)
-  if FORMAT ~= 'latex' or doc.meta.pdfPluginLayout ~= true then return nil end
+  if FORMAT ~= 'latex' then return nil end
+  if doc.meta.pdfCompactListings == true then
+    doc = doc:walk({ CodeBlock = function(el)
+      local _, newline_count = el.text:gsub('\n', '')
+      local lines = newline_count + 1
+      local reserve = lines <= 14 and math.ceil(lines * 0.65) + 1 or 5
+      return {
+        pandoc.RawBlock('latex', '\\Needspace{' .. reserve .. '\\baselineskip}\n' .. [[\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}]]),
+        el,
+        pandoc.RawBlock('latex', '\\endgroup')
+      }
+    end })
+  end
+  if doc.meta.pdfPluginLayout ~= true then return doc end
   doc.blocks:insert(1, pandoc.RawBlock('latex',
     [[\providecommand{\printcode}[1]{{\small\ttfamily #1}}]]))
   return doc:walk({

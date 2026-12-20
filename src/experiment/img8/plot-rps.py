@@ -24,7 +24,7 @@ def metrics():
              for size in ("n", "x") for board in ("8T", "20T")]
     values = [[float((Decimal(rows[key][col]) * 100).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)) for col in ("precision", "recall", "ap50", "ap")]
               for key in order]
-    fig, ax = plt.subplots(figsize=(8.4, 4.5))
+    fig, ax = plt.subplots(figsize=(143 / 25.4, 3.8))
     sns.heatmap(values, ax=ax, annot=True, fmt=".2f", cbar=False, vmin=0, vmax=100,
                 cmap=sns.light_palette("#165178", as_cmap=True), linewidths=1, linecolor="white",
                 xticklabels=["Precision", "Recall", "mAP50", "mAP50–95"],
@@ -35,6 +35,8 @@ def metrics():
         ax.axhline(y, color="#344D63" if y == 4 else "#91A6B5", lw=1.3 if y == 4 else .8)
     for edge in ax.spines.values():
         edge.set(visible=True, color="#344D63", linewidth=1)
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout()
     fig.savefig(OUT / "gesture-accuracy.png", dpi=175)
     plt.close(fig)

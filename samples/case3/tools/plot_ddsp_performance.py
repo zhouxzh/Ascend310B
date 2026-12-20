@@ -33,7 +33,7 @@ MIDI = {
 
 
 def draw(rows, name, ylabel, xlabel, order):
-    fig, ax = plt.subplots(figsize=(8, 1.45 + 0.48 * len(order)))
+    fig, ax = plt.subplots(figsize=(143 / 25.4, 1.35 + 0.38 * len(order)))
     sns.barplot(
         data=pd.DataFrame(rows),
         x="value",
@@ -57,8 +57,10 @@ def draw(rows, name, ylabel, xlabel, order):
     for spine in ax.spines.values():
         spine.set_visible(True)
         spine.set_color("#505b66")
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(10.5 * 72 / 72.27)
     fig.tight_layout()
-    fig.savefig(OUT / f"case3-{name}-performance.png", dpi=220)
+    fig.savefig(OUT / f"{name}-performance.png", dpi=200)
     plt.close(fig)
 
 

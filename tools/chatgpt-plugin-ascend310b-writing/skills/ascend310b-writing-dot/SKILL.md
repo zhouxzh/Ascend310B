@@ -59,7 +59,7 @@ node [
 ];
 edge [
   fontname="Noto Sans CJK SC",
-  fontsize=13,
+  fontsize=16,
   color="#546E7A",
   arrowsize="0.7"
 ];
@@ -82,7 +82,8 @@ fontname="Noto Sans CJK SC"
   dot -Tsvg -v diagram.dot -o diagram.svg
   ```
   Graphviz 应显示解析到的真实字体；如果回退或告警，先安装字体或改用本机确实存在的字体，再生成图片。
-- 教材节点正文 `fontsize` 不小于 16，边标签不小于 13；不要用 12 号字再加宽画布。
+- 教材图内节点、边标签、分组标题的最终印刷字号必须与正文一致。本书正文为10.5pt；审核按 `latex/book.tex` 的实际字号和版心、Markdown图的印刷宽度、SVG的viewBox及渲染缩放核算，容差为±0.5pt。DOT的原始 `fontsize` 仅是绘制参数；优先统一图中文字字号，再根据字的实际印刷大小调整整图宽度，不能以放大图中文字代替合理排版。
+- 对应的 `dot-print-font-size` 审核为不合规错误；缺少同源、最新SVG而无法计算时报告 `dot-print-font-unverified`，需补充渲染源或实际PDF字号核验。位图截图和其他图表亦须按最终教材尺寸人工检查文字与正文一致。
 - 节点要有足够 `margin` 和 `height`，中文标签优先两行，不要依赖自动换行。
 - 生成后按教材实际显示宽度检查，不要只看原图：内容列缩放后，正文仍应清楚可读。
 - PNG 中的文字已栅格化；SVG 通常保留文本并依赖查看环境的字体，不因提交而栅格化。换字体后必须重新生成 PNG/SVG，不能只改 DOT，并在目标网页/PDF 中复核字体与布局。

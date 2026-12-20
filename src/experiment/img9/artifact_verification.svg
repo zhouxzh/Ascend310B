@@ -96,12 +96,12 @@
 <!-- yes -->
 <g id="node8" class="node">
 <title>yes</title>
-<text xml:space="preserve" text-anchor="middle" x="331.64" y="-120.57" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">是</text>
+<text xml:space="preserve" text-anchor="middle" x="331.64" y="-119.59" font-family="Microsoft YaHei" font-size="16.00" fill="#172b3d">是</text>
 </g>
 <!-- no -->
 <g id="node9" class="node">
 <title>no</title>
-<text xml:space="preserve" text-anchor="middle" x="440.64" y="-63.57" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">否</text>
+<text xml:space="preserve" text-anchor="middle" x="440.64" y="-62.59" font-family="Microsoft YaHei" font-size="16.00" fill="#172b3d">否</text>
 </g>
 </g>
 </svg>

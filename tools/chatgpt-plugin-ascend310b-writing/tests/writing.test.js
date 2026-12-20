@@ -7,9 +7,25 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
 import { auditRepo } from '../lib/book/audit-core.js';
+import { measurePrintFont } from '../lib/book/figures.js';
+import { measurePrintFont as measureDshPrintFont } from '../../dsh-plugin-ascend310b-writing/lib/book/figures.js';
 import { resolveRoot } from '../mcp/operations.js';
 
 const plugin = fileURLToPath(new URL('../', import.meta.url));
+
+test('教材图字号依据成书尺寸和 SVG 渲染缩放核算', () => {
+  const svg = '<svg viewBox="0 0 1000 500"><g class="graph" transform="scale(2.5 2.5)"><text font-size="16">节点</text><text font-size="16">消息</text></g></svg>';
+  const layout = { bodyPt: 10.5, textWidthPt: 400, textHeightPt: 600 };
+  const raster = { width: 1000, height: 500 };
+  for (const measure of [measurePrintFont, measureDshPrintFont]) {
+    const matched = measure(svg, raster, 180, 'width=262.5pt', layout);
+    assert.equal(matched.minPt, 10.5);
+    assert.equal(matched.maxPt, 10.5);
+    const oversized = measure(svg, raster, 180, 'width=100%', layout);
+    assert.equal(oversized.maxPt, 16);
+    assert.equal(measure(svg, { width: 1000, height: 800 }, 180, '', layout), null);
+  }
+});
 
 test('教材与文档工具可由 MCP 客户端发现', async () => {
   const server = createMcpServer();

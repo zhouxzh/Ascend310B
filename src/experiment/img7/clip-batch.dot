@@ -1,8 +1,9 @@
 digraph clip_batch {
+  graph [fontsize=13]; node [fontsize=13]; edge [fontsize=13];
     // neato -n2 -Tpng:cairo clip-batch.dot -o clip-batch.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=13,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=13,color="#50677B", penwidth=1.15, arrowsize=0.68];
     h [pos="63,157!", width=1.7361, height=0.4306, label="照片 ↓   描述 →", fillcolor="#F1F5F8", color="#617587"];
     t0 [pos="192,157!", width=1.5694, height=0.4306, label="海边日落", fillcolor="#EAE5F8", color="#665A8C"];
     i0 [pos="63,114!", width=1.7361, height=0.5000, label="海滩晚霞照", fillcolor="#E5EFFA", color="#355E89"];

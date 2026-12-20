@@ -1,8 +1,9 @@
 digraph MindSporeAscendStack {
-    graph [
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+    graph [fontsize=16,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=300,
+        dpi=171,
         pad=0.25,
         nodesep=0.45,
         ranksep=0.55
@@ -12,12 +13,12 @@ digraph MindSporeAscendStack {
         shape=box,
         style="rounded,filled",
         fontname="Noto Sans CJK SC",
-        fontsize=18,
+        fontsize=16,
         margin="0.20,0.13",
         penwidth=2
     ];
 
-    edge [
+    edge [fontsize=16,
         color="#455A64",
         penwidth=2.4,
         arrowsize=0.8

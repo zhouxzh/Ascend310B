@@ -31,6 +31,7 @@ Markdown 源 -> convert-vuepress.sh -> latex/*.tex -> XeLaTeX -> PDF
    - 缺字形；
    - undefined reference/citation；
    - 页面宽度严重溢出；
+   - 图片在成书物理尺寸上的节点、边和图例文字字号与正文相同（当前10.5pt，容差±0.5pt）；依据 `dot-print-font-size` 审核及实际PDF渲染逐图复核，必要时调整Markdown图片宽度和源图布局；
    - 每个源 `{#id}` 在生成物中有对应 `\label{id}`。
 5. `ascend310b_writing_render` 只用于独立日志体检；如果 build 已自动执行 render，不要重复跑。
 6. 推送前运行 `ascend310b_writing_push_check`。

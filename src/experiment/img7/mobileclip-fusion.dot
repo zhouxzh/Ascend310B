@@ -1,10 +1,11 @@
 digraph mobileclip_fusion {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo mobileclip-fusion.dot -o mobileclip-fusion.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     x [pos="41,115!", width=1.0556, height=0.4444, label="训练输入", fillcolor="#F1F5F8", color="#617587"];
-    sum [pos="322,115!", width=0.4444, height=0.4444, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=17];
+    sum [pos="322,115!", width=0.4444, height=0.4444, label="+", fillcolor="#FFF0CC", color="#92713A", shape=circle, fontsize=14];
     y [pos="444,115!", width=1.4444, height=0.4444, label="激活函数", fillcolor="#DFF3EA", color="#40745F"];
     k0 [pos="185,162!", width=1.8056, height=0.4167, label="3×3 卷积 + BN", fillcolor="#E5EFFA", color="#355E89"];
     x -> k0 -> sum;

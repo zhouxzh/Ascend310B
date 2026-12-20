@@ -1,8 +1,9 @@
 // dot -Tpng debug-design.dot -o debug-design.png -Tsvg -o debug-design.svg
 digraph DebugDesign {
- graph [rankdir=TB, splines=ortho, dpi=168, bgcolor="white", pad=0.14, nodesep=0.36, ranksep=0.29];
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+ graph [fontsize=16,rankdir=TB, splines=ortho, dpi=168, bgcolor="white", pad=0.14, nodesep=0.36, ranksep=0.29];
  node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16, color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5, margin="0.15,0.10", height=0.52];
- edge [color="#406075", penwidth=1.6, arrowsize=0.72];
+ edge [fontsize=16,color="#406075", penwidth=1.6, arrowsize=0.72];
  q [label="提出问题，说明已有记录和操作范围"];
  d [label="DSH 面板与对话\n15 个技能，17 个工具"];
  g [label="ChatGPT 本机对话\n15 个技能，17 个工具"];

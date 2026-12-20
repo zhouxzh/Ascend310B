@@ -122,16 +122,19 @@ sns.set_theme(style="whitegrid", font="Microsoft YaHei", rc={
     "axes.spines.top": True, "axes.spines.right": True,
 })
 colors = ["#366B98", "#C85A27"]
+PRINT_FONT = 10.5 * 72 / 72.27
 
 
 def save(fig, name):
+    for text in fig.findobj(plt.Text):
+        text.set_fontsize(PRINT_FONT)
     fig.tight_layout(pad=0.65)
     fig.savefig(out / f"album-{name}.png", dpi=180)
     plt.close(fig)
 
 
 assert runs["board"]["metrics"] == runs["newboard"]["metrics"]
-fig, ax = plt.subplots(figsize=(6.5, 3.5))
+fig, ax = plt.subplots(figsize=(143 / 25.4, 3.0))
 for i, lang in enumerate(["zh", "en"]):
     metrics = runs["board"]["metrics"][lang]
     bars = ax.bar(np.arange(3) + (i - .5) * .34,
@@ -237,7 +240,7 @@ classroom = {
 
 
 def timings(data, start, end, series, filename):
-    fig, ax = plt.subplots(figsize=(7.2, 3.6))
+    fig, ax = plt.subplots(figsize=(143 / 25.4, 3.6))
     selected = keys[start:end]
     pos = np.arange(len(selected))
     for i, (run, j, legend) in enumerate(series):
@@ -248,8 +251,8 @@ def timings(data, start, end, series, filename):
     ax.set(yticks=pos, yticklabels=labels[start:end], xlim=(-0.8, None),
            ylabel="计时项目", xlabel="耗时（ms）")
     ax.invert_yaxis()
-    ax.legend(loc="lower center", bbox_to_anchor=(.5, 1), ncol=len(series),
-              frameon=False, fontsize=10)
+    ax.legend(loc="lower center", bbox_to_anchor=(.5, 1), ncol=2,
+              frameon=False, fontsize=PRINT_FONT)
     save(fig, filename)
 
 

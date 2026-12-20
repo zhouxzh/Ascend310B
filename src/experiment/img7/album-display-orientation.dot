@@ -1,8 +1,9 @@
 digraph album_display_orientation {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo album-display-orientation.dot -o album-display-orientation.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     img [pos="47,58!", width=1.2500, height=0.5972, label="校正照片的\nEXIF 方向", fillcolor="#F1F5F8", color="#617587"];
     a0 [pos="192,92!", width=1.9861, height=0.5694, label="auto\n保留原图构图", fillcolor="#E5EFFA", color="#355E89"];
     a1 [pos="346,92!", width=1.5694, height=0.5694, label="按 cover 或 fit\n适配画布", fillcolor="#E5EFFA", color="#355E89"];

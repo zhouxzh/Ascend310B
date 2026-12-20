@@ -1,8 +1,9 @@
 digraph cnclip_branches {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
     // neato -n2 -Tpng:cairo cnclip-branches.dot -o cnclip-branches.png
-    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=12, fontcolor="#172B3D", penwidth=1.15];
-    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
     i0 [pos="50,147!", width=1.3333, height=0.5556, label="RGB 图像\n224×224×3", fillcolor="#F1F5F8", color="#617587"];
     i1 [pos="174,147!", width=1.5278, height=0.5556, label="3×3 卷积 ×3\n平均池化", fillcolor="#E5EFFA", color="#355E89"];
     i2 [pos="307,147!", width=1.5278, height=0.5556, label="四组残差块\n3、4、6、3", fillcolor="#E5EFFA", color="#355E89"];

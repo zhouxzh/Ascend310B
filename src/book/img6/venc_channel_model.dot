@@ -1,5 +1,6 @@
 digraph venc_channel_model {
-    graph [
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+    graph [fontsize=16,
         rankdir=LR,
         bgcolor="transparent",
         dpi=300,
@@ -12,7 +13,7 @@ digraph venc_channel_model {
         shape=box,
         style="rounded,filled",
         fontname="Noto Sans CJK SC",
-        fontsize=18,
+        fontsize=16,
         margin="0.20,0.12",
         penwidth=2,
         fillcolor="#F5F7FA",
@@ -20,7 +21,7 @@ digraph venc_channel_model {
         fontcolor="#263238"
     ];
 
-    edge [
+    edge [fontsize=16,
         color="#455A64",
         penwidth=2.3,
         arrowsize=0.8

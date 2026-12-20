@@ -1,8 +1,9 @@
 digraph Case9QwenModel {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
     // 使用 neato -n2，节点和直角连线的坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.08, bgcolor=white, fontname="Microsoft YaHei", fontsize=16];
     node [shape=box, style=filled, fixedsize=true, width=2.08, height=0.74, margin=0, fontname="Microsoft YaHei", fontsize=16, fontcolor="#172B3D", penwidth=1];
-    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=13, penwidth=1.1, arrowsize=0.75];
+    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=16, penwidth=1.1, arrowsize=0.75];
 
     ids [pos="80,149!", label="输入token ID\n形状 B×T", fillcolor="#EEF2F6", color="#54697C"];
     embed [pos="251,149!", label="Token嵌入\n形状 B×T×d", fillcolor="#E5EFFA", color="#35516A"];

@@ -1,8 +1,9 @@
 digraph Case9QwenDecoder {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
     // 使用 neato -n2，节点和直角连线的坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.08, bgcolor=white, fontname="Microsoft YaHei", fontsize=16];
     node [shape=box, style=filled, fixedsize=true, height=0.67, margin=0, fontname="Microsoft YaHei", fontsize=16, fontcolor="#172B3D", penwidth=1];
-    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=13, penwidth=1.1, arrowsize=0.75];
+    edge [color="#41536A", fontname="Microsoft YaHei", fontsize=16, penwidth=1.1, arrowsize=0.75];
 
     input [pos="58,185!", label="输入 x", width=1.31, fillcolor="#EEF2F6", color="#54697C"];
     norm1 [pos="195,185!", label="RMSNorm", width=1.47, fillcolor="#E5EFFA", color="#35516A"];
@@ -12,8 +13,8 @@ digraph Case9QwenDecoder {
     ffn [pos="263,65!", label="前馈网络\nSwiGLU门控", width=1.94, fillcolor="#EAE5F8", color="#665A8C"];
     sum2 [pos="144,65!", label="+", shape=circle, width=0.42, height=0.42, fillcolor="#FFF0CC", color="#92713A"];
     output [pos="58,65!", label="层输出", width=1.31, fillcolor="#DFF3EA", color="#40745F"];
-    skip1 [pos="269,251!", label="注意力残差", shape=plaintext, style="", fixedsize=false, fontsize=13];
-    skip2 [pos="288,129!", label="前馈网络残差", shape=plaintext, style="", fixedsize=false, fontsize=13];
+    skip1 [pos="269,251!", label="注意力残差", shape=plaintext, style="", fixedsize=false, fontsize=16];
+    skip2 [pos="288,129!", label="前馈网络残差", shape=plaintext, style="", fixedsize=false, fontsize=16];
 
     input -> norm1 [pos="e,142.1,185 105.2,185 105.2,185 134.6,185 134.6,185"];
     norm1 -> attention [pos="e,271,185 247.9,185 247.9,185 263.5,185 263.5,185"];

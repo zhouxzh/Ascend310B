@@ -466,7 +466,7 @@ $$
 
 图11左侧是Hantek的固定DFT，右侧是RTL-SDR的YOLO11s检测。顺着任一列往下看，可以找到原始输入、CPU预处理、NPU上的OM运算和输出张量。固定DFT的系数由公式确定，YOLO11s的权重来自训练。
 
-![固定DFT与YOLO11s的输入、CPU预处理、NPU运算及输出对照](img5/computation-boundary.png){width=500px .center}
+![固定DFT与YOLO11s的输入、CPU预处理、NPU运算及输出对照](img5/computation-boundary.png){.center width=136.5mm}
 
 *图11　固定DFT与YOLO11s的计算流程。OM成功运行后，程序才显示NPU结果。初始化不可用时报告`NPU unavailable`，运行中出现推理错误时报告失败。*
 
@@ -608,7 +608,7 @@ $$
 
 采样率为 2.048 MS/s 时，每隔 512 ms 就有一个新的时频窗口。先让两块板处理同一份固定输入，看看模型能否跟上这个节奏。CPU 用 ONNX Runtime 运行同一份 ONNX，NPU 分别运行适配本板的 OM。每种后端预热 50 次，再计时 300 次。
 
-![TorchSig YOLO11s 双板单窗口推理耗时](img5/torchsig-latency.png){#fig:case5-torchsig-latency width=660px .center}
+![TorchSig YOLO11s 双板单窗口推理耗时](img5/torchsig-latency.png){#fig:case5-torchsig-latency .center width=143mm}
 
 *图14　TorchSig YOLO11s 单窗口推理耗时。左图比较中位数，右图用第 95 百分位数与窗口时长对照。*
 

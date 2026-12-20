@@ -51,7 +51,8 @@ def short_name(name):
         "PointNet++ 独立 20T b6d4d", "PointNet++ (b6d4d)")
 
 
-def compact_comparison_chart(filename, headers, colors, groups, left_margin, references=()):
+def compact_comparison_chart(filename, headers, colors, groups, left_margin, references=(),
+                             row_height_in=0.255):
     """Render at final textbook width, with equal-size text and compact metric tracks."""
     from matplotlib.textpath import TextPath
     from matplotlib.font_manager import FontProperties
@@ -81,11 +82,11 @@ def compact_comparison_chart(filename, headers, colors, groups, left_margin, ref
             total += 1.05
         for label, values in zip(labels, data):
             label = wrap_label(label)
-            height = max(1.0, 0.54 * (label.count("\n") + 1) + 0.15)
+            height = max(1.0, 0.68 * (label.count("\n") + 1) + 0.15)
             prepared.append((label, values, scales, decimals, height))
             total += height
     header_height = 0.62 if len(headers) == 4 else 0.46
-    fig, ax = plt.subplots(figsize=(width_in, total * 0.255 + header_height + 0.04))
+    fig, ax = plt.subplots(figsize=(width_in, total * row_height_in + header_height + 0.04))
     fig.subplots_adjust(left=left_margin, right=0.99, top=1 - header_height / fig.get_figheight(),
                         bottom=0.035 / fig.get_figheight())
     ax.set_xlim(0, len(headers))
@@ -209,7 +210,7 @@ def main():
         group_title = f"{title}（0–{scale} {unit}）"
         accuracy_panels.append((group_title, names, data, [scale] * 3, [2] * 3))
     compact_comparison_chart("npu-dataset-accuracy.png", hardware, COLORS[:3],
-                             accuracy_panels, left_margin=0.44)
+                             accuracy_panels, left_margin=0.44, row_height_in=0.215)
 
     ops = [row for row in table("| 模型 | Conv2D（8T→20T，ms）") if "ResNet18" not in row[0]]
     runtime = [row for row in table("| 同模型配置 | AI_CORE（8T→20T）") if "ResNet18" not in row[0]]

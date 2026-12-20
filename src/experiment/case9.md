@@ -26,13 +26,13 @@ title: 案例 9：智能聊天机器人
 
 本例的Qwen1.5-0.5B-Chat和Qwen2.5-0.5B-Instruct都采用仅解码器的Transformer。图1中的`B`是批大小，`T`是本次网络输入的token数，`d`是每个token在网络中的隐藏向量维数。嵌入后的向量依次通过24层解码块，再经RMSNorm和词表投影。生成时取最后一个输入位置对应的分数向量，两种模型的词表投影输出均为151936维。[Qwen1.5模型配置](https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat/resolve/4d14e384a4b037942bb3f3016665157c8bcb70ea/config.json) · [Qwen2.5模型配置](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/config.json)
 
-![Qwen从token ID、嵌入和24层解码块得到下一token分数](img9/qwen-model-textbook.png){#fig:case9-qwen-model width=540px .center}
+![Qwen从token ID、嵌入和24层解码块得到下一token分数](img9/qwen-model-textbook.png){#fig:case9-qwen-model .center width=116.1mm}
 
 *图1　Qwen的整体网络结构。词表投影给出候选token的分数。*
 
 解码块的两个子层分别是因果自注意力和前馈网络。因果自注意力让每个位置读取自身及之前的token。「因果」由注意力掩码实现，预测时不能提前看到后面的token。查询（Q）和键（K）决定各位置的注意力权重，值（V）提供要汇总的信息。旋转位置编码（RoPE）作用于Q和K，使注意力分数能反映token之间的相对位置。前馈网络用SwiGLU门控变换各位置的向量。两个子层都先做RMSNorm，再把子层输出与它收到的输入相加。图2的两条旁路画出了这两次残差相加。[Qwen解码块实现](https://github.com/huggingface/transformers/blob/v4.37.2/src/transformers/models/qwen2/modeling_qwen2.py)
 
-![Qwen解码块的因果自注意力、SwiGLU前馈网络和两条残差连接](img9/qwen-decoder-textbook.png){#fig:case9-qwen-decoder width=540px .center}
+![Qwen解码块的因果自注意力、SwiGLU前馈网络和两条残差连接](img9/qwen-decoder-textbook.png){#fig:case9-qwen-decoder .center width=114.4mm}
 
 *图2　单个Qwen解码块。加号表示将子层的输出与该子层的输入逐元素相加。*
 
@@ -67,7 +67,7 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 在 20T 上测试 Qwen2-1.5B-Instruct 时，模型答完第一轮又开始替用户提问。检查发现，分词器目录缺少 `tokenizer_config.json`，程序用了另一种模型的角色标记。改用适合 Qwen2 的 ChatML 模板后，前三档回答都没有再出现多余的角色标记或替换字符 `U+FFFD`。
 
-![20T 开发板上生成不同数量词元的请求耗时](img9/length.png){#fig:case9-length width=480px .center}
+![20T 开发板上生成不同数量词元的请求耗时](img9/length.png){#fig:case9-length .center width=143mm}
 
 *图3　20T 上 Qwen2-1.5B-Instruct 强制生成不同长度文本的耗时*
 
@@ -150,7 +150,7 @@ Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力
 
 这次用 16 GB 的 8T 和 24 GB 的 20T 分别运行表2的 8 款 MindSpore 模型。每次只启动一款，先发一次「你好」预热，最多生成 4 个 token。随后依次用中文问中国首都、用英文问法国首都，每题只测一次，不带对话历史，最多生成 8 个 token。两板都设 `temperature=0`、`top_p=1`。8T 除默认模型外，其余 7 款使用单独的实验配置指定板型。
 
-![五款 Qwen 模型回答北京时两块板的首段文字耗时和请求总耗时](img9/short-boards.png){#fig:case9-short-boards width=640px .center}
+![五款 Qwen 模型回答北京时两块板的首段文字耗时和请求总耗时](img9/short-boards.png){#fig:case9-short-boards .center width=143mm}
 
 *图4　8T 和 20T 回答同一道中文短问题的耗时（均生成 2 个 token）*
 
@@ -172,7 +172,7 @@ Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力
 
 重新启动 Qwen2.5-1.5B-Instruct，等模型就绪后直接问「请用中文写一篇五百字的科普文章，详细说明太阳光如何转化为电能。」这次不预热，两板各测一次，生成上限为 128 个 token，超时设为 300 秒。
 
-![Qwen2.5-1.5B 在两块板上生成 128 个词元时的首段文字耗时和总耗时](img9/long-boards.png){#fig:case9-long-boards width=640px .center}
+![Qwen2.5-1.5B 在两块板上生成 128 个词元时的首段文字耗时和总耗时](img9/long-boards.png){#fig:case9-long-boards .center width=143mm}
 
 *图5　Qwen2.5-1.5B-Instruct 在 8T 和 20T 上生成 128 个 token 的耗时*
 
@@ -192,7 +192,7 @@ Qwen2.5-0.5B-Instruct 的静态 KV 模型预留了 1024 个位置。若提示词
 
 ## 从网页提问到开发板回答 {#系统架构}
 
-![浏览器经UI服务和网关访问默认的 MindSpore 或选配的 PyACL 后端](img9/system_architecture.png){#fig:case9_system_architecture width=540px .center}
+![浏览器经UI服务和网关访问默认的 MindSpore 或选配的 PyACL 后端](img9/system_architecture.png){#fig:case9_system_architecture .center width=122.5mm}
 
 *图6　浏览器、网页服务、网关和两种推理方式*
 
@@ -303,7 +303,7 @@ grep -E '^ASCEND_EDGE_CHAT_(PROFILE|DATA_DIR|MODEL_CATALOG|ACL_CANDIDATE_CATALOG
 
 两块板使用[同一版 Qwen1.5 权重](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)。下载脚本按算力选择其他配套文件。
 
-![模型文件写入临时文件后校验，通过则原子改名，失败则清理并中止](img9/artifact_verification.png){#fig:case9_artifact_verification width=540px .center}
+![模型文件写入临时文件后校验，通过则原子改名，失败则清理并中止](img9/artifact_verification.png){#fig:case9_artifact_verification .center width=118.8mm}
 
 *图7　下载或离线导入时的文件校验*
 
@@ -444,7 +444,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 如果希望开口提问、听到回答，先看麦克风接在哪台设备上。图10上排适合坐在电脑前的使用者，下排适合把开发板做成独立的语音终端。程序默认关闭语音。下面讲的是设计和检查方法，现有文字对话测试没有验证完整的语音问答。
 
-![浏览器和板端两种模式各自的录音和播放设备](img9/voice.png){#fig:case9-voice width=540px .center}
+![浏览器和板端两种模式各自的录音和播放设备](img9/voice.png){#fig:case9-voice .center width=140.1mm}
 
 *图10　电脑与开发板分别负责录放音的两种方案*
 
@@ -458,7 +458,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 ### 怎样避免机器人把自己的声音当成提问
 
-![半双工语音问答中收音、识别、回答、播放与恢复收音的顺序](img9/turn.png){#fig:case9-turn width=455px .center}
+![半双工语音问答中收音、识别、回答、播放与恢复收音的顺序](img9/turn.png){#fig:case9-turn .center width=98.5mm}
 
 *图11　板端半双工语音问答的一个回合*
 

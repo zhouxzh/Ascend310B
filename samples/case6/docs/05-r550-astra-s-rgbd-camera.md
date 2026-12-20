@@ -1,10 +1,24 @@
 # R550 的 Orbbec Astra S RGB-D 深度相机
 
-2026-12-19 22:01 单分辨率建图教学对照使用同一 Astra S 320×240、80×60 导航点云。5 cm 与 2.5 cm OctoMap 的相机预览点云分别实测 29.78 Hz 和 29.80 Hz、导航点云分别为 6.99 Hz 和 6.95 Hz，每帧点云载荷均为 76800 B。改变的是板端体素尺寸，相机采集和点云降采样配置保持一致。教学精细建图采用 2.5 cm 实验配置，实车移动任务的已验证基线为 5 cm；完整资源和地图数据见[单分辨率实测](14-r550-hybrid-3d-mapping-optimization.md#单分辨率-5-cm-与-25-cm-板端实测对照)。
+## 深度相机备选型号与接入条件
+
+以下型号覆盖常见深度测量技术。所列数据为厂家规格，不同分辨率、光照、物体反射率和运行模式可能改变有效测距范围。除 Astra S 外，本案例尚未进行其余型号的 310B 实车兼容性测试。
+
+- **Orbbec Astra S**。结构光，0.4～2 m，640×480@30 FPS，USB 2.0。使用 OpenNI2、`astra_camera` 接入。室内近距测量。本案例已实测 [厂商规格](https://www.orbbec.com/products/structured-light-camera/astra-series/)。
+- **Orbbec Gemini 2**。主动红外双目，0.15～10 m，1280×800@30 FPS，含 IMU，USB 3.0。使用 Orbbec SDK、[OrbbecSDK_ROS2](https://github.com/orbbec/OrbbecSDK_ROS2) 接入。室内外过渡场景、机器人障碍感知 [厂商规格](https://www.orbbec.com/products/structured-light-camera/gemini-2/)。
+- **RealSense D435i**。主动双目，约 0.2 m 至超过 3 m，最高 1280×720，含 IMU。使用 librealsense、[realsense2_camera](https://github.com/IntelRealSense/realsense-ros) 接入。近中距离 RGB-D 定位、视觉与 IMU 融合 [厂商规格](https://www.realsenseai.com/wp-content/uploads/2025/09/Intel-RealSense-D400-Series-Datasheet-October-2025.pdf)。
+- **RealSense D455**。较大基线的主动双目，约 0.4 m 至超过 6 m，最高 1280×720，含 IMU。使用 librealsense、[realsense2_camera](https://github.com/IntelRealSense/realsense-ros) 接入。较远距离测量和三维感知 [厂商规格](https://www.realsenseai.com/wp-content/uploads/2025/09/Intel-RealSense-D400-Series-Datasheet-October-2025.pdf)。
+- **Orbbec Femto Bolt**。ToF，多模式约 0.25～5.46 m；640×576@30 FPS 或 1024×1024@15 FPS，USB 3.2。使用 Orbbec SDK、`OrbbecSDK_ROS2` 接入。比较 ToF 与双目深度、宽视野室内感知 [厂商规格](https://www.orbbec.com/products/tof-camera/femto-bolt/)。
+- **Luxonis OAK-D Lite**。被动双目，含设备侧 RVC2 视觉处理器，可输出立体深度，USB 2/3。使用 DepthAI、[depthai_ros_driver](https://github.com/luxonis/depthai-ros) 接入。对比相机侧视觉计算与昇腾板端计算 [厂商规格](https://docs.luxonis.com/hardware/products/oak-d-lite)。
+
+选型时还应核对近距离盲区、视场、功耗、供电、USB 带宽和 ROS 2 Humble 驱动版本。不同相机的 Linux ARM64 SDK 与固件适配条件可能不同。后续接入其他型号时，可复用 RGB、深度、`CameraInfo`、`PointCloud2` 和 TF 的测量流程，并在昇腾 310B 上分别验证相机采集和 NPU 推理。
+
+
+本轮 单分辨率建图教学对照使用同一 Astra S 320×240、80×60 导航点云。5 cm 与 2.5 cm OctoMap 的相机预览点云分别实测 29.78 Hz 和 29.80 Hz、导航点云分别为 6.99 Hz 和 6.95 Hz，每帧点云载荷均为 76800 B。改变的是板端体素尺寸，相机采集和点云降采样配置保持一致。教学精细建图采用 2.5 cm 实验配置，实车移动任务的已验证基线为 5 cm；完整资源和地图数据见[单分辨率实测](14-r550-hybrid-3d-mapping-optimization.md#单分辨率-5-cm-与-25-cm-板端实测对照)。
 
 ## 新 8T 的 USB 直连与避障复测计划
 
-2026-12-19，现场发现小车侧面或车轮碰到约 10 cm 高的门槛。当前已停止运动。用户决定下一轮将 Astra S 直接插入香橙派 AIpro 8T 开发板的 USB 接口，避开车载 USB 扩展坞的共享传输路径。
+本轮测试中，现场发现小车侧面或车轮碰到约 10 cm 高的门槛。当前已停止运动。用户决定下一轮将 Astra S 直接插入香橙派 AIpro 8T 开发板的 USB 接口，避开车载 USB 扩展坞的共享传输路径。
 
 本轮 `lsusb -t` 显示 Astra S 与两个 CDC ACM 串口同处 USB Bus 05、480 Mbit/s Hub。此前融合避障在 640×480@30 Hz 深度采集时出现 `stale_feedback`，改为 320×240@30 Hz 后，禁用电机验证中里程计 230 条反馈的最大接收间隔为 52 ms。共享 Hub 的传输与调度竞争是待验证原因，不能仅凭一次超时认定 USB 硬件故障。
 
@@ -21,9 +35,9 @@
 
 ### USB 直连后的 640×480 静止验收
 
-2026-12-19 新一轮接线后，Astra S 枚举到独立 USB Bus 07、480 Mbit/s，底盘与 M10P 仍位于 USB Bus 05 的扩展 Hub。重启导致旧设备别名消失，已按 USB 序列号部署 [99-wheeltec-r550.rules](../ros2/src/ascend_r550_driver/config/99-wheeltec-r550.rules)，恢复 `/dev/wheeltec_controller` 和 `/dev/wheeltec_lidar`。融合导航默认使用 640×480@30 Hz，亦可明确指定 `--depth-width 320`。两个模式均将 IR 参数与深度尺寸同步。
+本轮 新一轮接线后，Astra S 枚举到独立 USB Bus 07、480 Mbit/s，底盘与 M10P 仍位于 USB Bus 05 的扩展 Hub。重启导致旧设备别名消失，已按 USB 序列号部署 [99-wheeltec-r550.rules](../ros2/src/ascend_r550_driver/config/99-wheeltec-r550.rules)，恢复 `/dev/wheeltec_controller` 和 `/dev/wheeltec_lidar`。融合导航默认使用 640×480@30 Hz，亦可明确指定 `--depth-width 320`。两个模式均将 IR 参数与深度尺寸同步。
 
-会话 `20261219-145343-native-check` 在禁用电机状态运行 Nav2、SLAM Toolbox、OctoMap、相机与桌面地图显示，30.1 秒监测如下。
+会话 `run-012-native-check` 在禁用电机状态运行 Nav2、SLAM Toolbox、OctoMap、相机与桌面地图显示，30.1 秒监测如下。
 
 | 指标 | 观测值 |
 | --- | ---: |
@@ -38,11 +52,11 @@
 
 用户在车前约 80 cm 放置与雷达相近高度的箱体。20 帧中选取障碍标记最完整的一帧，CameraInfo 为 `fx=fy=570.342`、`cx=319.5`、`cy=239.5`，与 640×480 尺寸一致。箱体附近 609 个深度点投影至局部代价地图的 21 个致命占用格（`observed-pass`）。该测试验证前向箱体感知，门槛位置变化后的独立复测与侧向避障仍待验证。原始 JSON 位于板端 `docs/evidence/8T/driver/nav/profile-640-direct-usb.json` 与 `box-640-direct-usb.json`。
 
-为研究离开前向视场后保留已观测低矮障碍，尝试在局部代价地图增加 OctoMap 的高度过滤投影层。禁用电机的会话 `20261219-145831-native-check` 在节点启动期间 SSH 与 ICMP 同时中断，未取得有效门槛标记数据，也未确认失联根因。本地已回退该实验配置，恢复到前一轮通过箱体测试的融合配置。板卡恢复后先同步已验收配置，再测试实际门槛；投影记忆层需独立验证负载及误占用。
+为研究离开前向视场后保留已观测低矮障碍，尝试在局部代价地图增加 OctoMap 的高度过滤投影层。禁用电机的会话 `run-013-native-check` 在节点启动期间 SSH 与 ICMP 同时中断，未取得有效门槛标记数据，也未确认失联根因。本地已回退该实验配置，恢复到前一轮通过箱体测试的融合配置。板卡恢复后先同步已验收配置，再测试实际门槛；投影记忆层需独立验证负载及误占用。
 
 ### 重启后实际门槛静止验收
 
-重新开机后，SSH 恢复至 `192.168.1.100`（无线 MAC `28:f5:2b:a7:e0:2c`）。根文件系统正常读写，空闲内存约 6 GiB，未发现 ext4 错误。系统未保存上次启动的 journal，pstore 为空，失联会话日志截断；本次启动有 APEI 可恢复硬件告警，尚无证据将其与失联直接关联。原有 CANN 的 ACL 导入与 `ascend` 环境 Python 3.9.25 复查正常。
+重新开机后，SSH 恢复连接（无线 MAC `网卡-02`）。根文件系统正常读写，空闲内存约 6 GiB，未发现 ext4 错误。系统未保存上次启动的 journal，pstore 为空，失联会话日志截断；本次启动有 APEI 可恢复硬件告警，尚无证据将其与失联直接关联。原有 CANN 的 ACL 导入与 `ascend` 环境 Python 3.9.25 复查正常。
 
 在用户确认车与门槛相对位置未改变后，仅启动相机、雷达、固定 TF 和 Nav2 局部代价地图，底盘驱动未启动。相机保持 USB Bus 07 直连，640×480@30 Hz 深度模式，80×60 导航点云，深度障碍层最低高度为 0.04 m，独立于雷达障碍层。
 
@@ -55,7 +69,7 @@
 | 门槛区域深度障碍点 / 对应致命障碍点 | 166 / 166 |
 | 对应局部代价地图致命障碍格 | 20 |
 
-数据取自 20 帧中致命标记最完整的一帧。门槛区域统计为轮轴前方 0.65–1.25 m、横向 ±0.30 m、高度 0.04–0.35 m；近处点主要在轮轴前约 0.96 m，即距前置镜头约 0.75 m。实际前向识别和 Nav2 局部代价地图标记为 `observed-pass`，该统计不能替代侧向动态避障验收。原始证据保存在板端 `docs/evidence/8T/driver/nav/20261219-150659-threshold-static/threshold.json`。
+数据取自 20 帧中致命标记最完整的一帧。门槛区域统计为轮轴前方 0.65–1.25 m、横向 ±0.30 m、高度 0.04–0.35 m；近处点主要在轮轴前约 0.96 m，即距前置镜头约 0.75 m。实际前向识别和 Nav2 局部代价地图标记为 `observed-pass`，该统计不能替代侧向动态避障验收。原始证据保存在板端 `docs/evidence/8T/driver/nav/run-014-threshold-static/threshold.json`。
 
 针对相机转向后低障碍离开视场的情况，独立测试 OctoMap 投影和 Nav2 原生 `StaticLayer`。OctoMap 以 1 Hz 接收降采样点云，体素分辨率 0.05 m，投影高度范围 0.05–1.0 m，传感器最大建图距离 2.0 m。局部代价地图通过 `use_maximum: true` 与其他障碍层合并。
 
@@ -67,15 +81,15 @@
 
 证据文件分别为同一报告目录中的 `projection.json`、`projection_retained.json`、`memory_costmap.json`。三个试验均保持车身静止，验证历史投影可进入 Nav2 局部代价地图（`observed-pass`）。未真实旋转车身；尚未观测的侧后方门槛仍可能超出相机视场。正式融合配置保留实时深度障碍层；可选 `--rgbd --depth-memory` 加载 [depth_memory.yaml](../ros2/src/ascend_r550_navigation/config/depth_memory.yaml) 并使用上述 1 Hz 投影配置。
 
-随后启动完整融合链路的禁用电机检查 `20261219-151247-native-check`。OctoMap 输出正常，planner、controller、behavior、velocity smoother、collision monitor、BT navigator 的生命周期激活均成功，但之后 SSH 再次关闭并超时，ICMP 也未响应，未取得完整链路的门槛采样或稳定性结果（`observed-fail`）。可选障碍记忆模式在正式全链路上暂未验收，不应作为本轮连续实车探索通过的证据。发生失联时未开启电机使能。需要通过串口控制台或重启后的持久化内核日志区分系统死机和无线网络故障，不能单凭 SSH 中断确认根因。
+随后启动完整融合链路的禁用电机检查 `run-015-native-check`。OctoMap 输出正常，planner、controller、behavior、velocity smoother、collision monitor、BT navigator 的生命周期激活均成功，但之后 SSH 再次关闭并超时，ICMP 也未响应，未取得完整链路的门槛采样或稳定性结果（`observed-fail`）。可选障碍记忆模式在正式全链路上暂未验收，不应作为本轮连续实车探索通过的证据。发生失联时未开启电机使能。需要通过串口控制台或重启后的持久化内核日志区分系统死机和无线网络故障，不能单凭 SSH 中断确认根因。
 
 ### 完整融合失联的资源与无线链路复查
 
-同一块 310B4 / 8T 重启后，MAC `28:f5:2b:a7:e0:2c`、地址 `192.168.1.100`，本次启动 ID `d3cebd10-2662-4d9c-a1e8-30ad852f75f6`。UART 调试转接线未连接电脑，用户确认先通过 SSH 排查。`journalctl --list-boots` 仅列出本次启动，pstore 为空。当前内核在开机 55.62 s 时报告 Realtek `8821cu` 的 `rtw_join_done_chk_ch` 警告，Wi-Fi 关联信号为 −76 至 −77 dBm；用户进一步确认开发板天线有破损。该信息支持无线链路不稳定的假设，但没有串口或独立有线连接证实失联后的系统状态。
+同一块 310B4 / 8T 重启后，MAC `网卡-02`，本次启动 ID `<启动标识>`。UART 调试转接线未连接电脑，先通过 SSH 排查。`journalctl --list-boots` 仅列出本次启动，pstore 为空。当前内核在开机 55.62 s 时报告 Realtek `8821cu` 的 `rtw_join_done_chk_ch` 警告，Wi-Fi 关联信号为 −76 至 −77 dBm；检查发现开发板天线有破损。该信息支持无线链路不稳定的假设，但没有串口或独立有线连接证实失联后的系统状态。
 
 空闲时 `/proc/loadavg` 约 15，`vmstat` 即时 CPU idle 为 99–100%，约 17 个内核线程处于 D 状态，因此不直接用 load average 评估 ROS 2 的 CPU 压力。NPU 温度为 43 ℃，Health 为 Alarm；开机时仍有 APEI/RAS 0x50e 和 LPM 告警。根分区使用率 51%，可用内存约 6 GiB。
 
-使用 `--rgbd --check-seconds 25` 启动正式的基础融合链路，保留 640×480 深度采集、80×60 点云、Nav2、SLAM Toolbox 和 4 Hz OctoMap 输入，未启用可选障碍记忆层或电机。会话 `20261219-151904-native-check` 从控制器启动起取得 34 组约 1 秒间隔的资源数据。
+使用 `--rgbd --check-seconds 25` 启动正式的基础融合链路，保留 640×480 深度采集、80×60 点云、Nav2、SLAM Toolbox 和 4 Hz OctoMap 输入，未启用可选障碍记忆层或电机。会话 `run-016-native-check` 从控制器启动起取得 34 组约 1 秒间隔的资源数据。
 
 | 指标 | 实测值 |
 | --- | ---: |
@@ -95,11 +109,11 @@
 
 ### 更换开发板后的网络识别
 
-用户保留原系统并更换香橙派 AIpro 8T 硬件后，局域网发现新无线 MAC `28:f5:2b:a7:e9:a0`，DHCP 地址 `192.168.1.116`，有线 MAC `c0:74:2b:fd:df:83`。SSH 免密登录成功，主机名 `orangepiaipro`，NPU 型号为 310B4，`~/Ascend310B/samples/case6` 存在。刚开机的 Wi-Fi 连接为 5 GHz（5180 MHz），信号 −50 dBm，协商发送速率 434 Mbit/s。旧板的 MAC 为 `28:f5:2b:a7:e0:2c`。新硬件上的完整导航运行稳定性仍需独立复测。
+保留原系统并更换香橙派 AIpro 8T 硬件后，局域网发现新无线 MAC `网卡-03`，DHCP 地址重新分配，有线 MAC `网卡-11`。SSH 免密登录成功，主机名 <开发板主机名>，NPU 型号为 310B4，`~/Ascend310B/samples/case6` 存在。刚开机的 Wi-Fi 连接为 5 GHz（5180 MHz），信号 −50 dBm，协商发送速率 434 Mbit/s。旧板的 MAC 为 `网卡-02`。新硬件上的完整导航运行稳定性仍需独立复测。
 
 ### 新板完整融合导航复测
 
-新板启动 ID `ac858622-f0a6-498b-9d0e-91e0ce8775a6`，Astra S 直连 USB Bus 05，雷达与底盘在 Bus 07，仍是独立控制器。加载原 CANN 环境后 Python 3.9.25 成功导入原 `acl.so`，未修改软件依赖。两个禁用电机的完整导航会话均运行正常并保存二维地图和 OctoMap，SSH 未失联，启动 ID 保持一致，Wi-Fi 为 −46 至 −49 dBm。
+新板启动 ID `<启动标识>`，Astra S 直连 USB Bus 05，雷达与底盘在 Bus 07，仍是独立控制器。加载原 CANN 环境后 Python 3.9.25 成功导入原 `acl.so`，未修改软件依赖。两个禁用电机的完整导航会话均运行正常并保存二维地图和 OctoMap，SSH 未失联，启动 ID 保持一致，Wi-Fi 为 −46 至 −49 dBm。
 
 | 指标 | 首轮 75 秒探索 | 调整 CPU 亲和性后的 45 秒探索 |
 | --- | ---: | ---: |
@@ -114,11 +128,11 @@
 
 完整融合运行期间，640×480 深度原图几何正确，门槛区域 162/162 个障碍点对应局部代价地图的 23 个致命格（`observed-pass`）。首轮保存地图后 SLAM Toolbox 退出时出现 ROS 上下文错误（-6）；第二轮在退出前先停雷达，SLAM 正常退出，但 OctoMap 在保存完成后退出段错误（-11）。随后将 OctoMap 的点云输入在保存前停止。一次实车启动在使能前遇到 planner 生命周期服务发现超时，程序已正常保存和退出；将服务发现等待从 5 秒调整至 20 秒。第二次实车启动因用户提示开发板安装高度变化，在使能前停止，先复查雷达遮挡。动态避障与连续三维探索尚未完成验收。
 
-证据目录位于板端 `docs/evidence/8T/driver/nav/20261219-153206-newboard-stability`、`20261219-153544-newboard-affinity`，以及对应 `*-native-check` 会话。
+证据目录位于板端 `docs/evidence/8T/driver/nav/run-017-newboard-stability`、`run-018-newboard-affinity`，以及对应 `*-native-check` 会话。
 
 ### 激光雷达与深度相机融合自主探索策略审查
 
-新板 640×480 实车会话 `20261219-154707-native` 启用程序后出现 `depth cloud timeout`，在首个非零电机帧之前退出并保存 OctoMap。Astra S 原厂 `get_depth_supported_video_modes` 返回 `160x120@30`、`320x240@30`、`640x480@30`、`1280x1024@7`，不含 640×480@15。后续实车使用 320×240@30、与 IR 同步的内参及 4 倍抽样，继续提供 80×60 点云；会话 `20261219-154943-native` 自主输出非零速度，桌面 `r550-live-rviz` 容器收到地图与点云，TF 显示实际位姿变化。117 组探索期资源样本表明整机 CPU 平均 63.1%、峰值 75.0%，最少可用内存 5739.2 MiB。地图快照中已知面积约 35 m²，但不能据此判定整个房间探索完成。
+新板 640×480 实车会话 `run-023-native` 启用程序后出现 `depth cloud timeout`，在首个非零电机帧之前退出并保存 OctoMap。Astra S 原厂 `get_depth_supported_video_modes` 返回 `160x120@30`、`320x240@30`、`640x480@30`、`1280x1024@7`，不含 640×480@15。后续实车使用 320×240@30、与 IR 同步的内参及 4 倍抽样，继续提供 80×60 点云；会话 `run-024-native` 自主输出非零速度，桌面 `r550-live-rviz` 容器收到地图与点云，TF 显示实际位姿变化。117 组探索期资源样本表明整机 CPU 平均 63.1%、峰值 75.0%，最少可用内存 5739.2 MiB。地图快照中已知面积约 35 m²，但不能据此判定整个房间探索完成。
 
 审查时运行日志已记录 3 次 Nav2 目标成功、10 次 explore_lite 进度超时取消，另有 25 次全局规划找不到有效路径（采样时点较早）。Collision Monitor 曾触发 16 次方向相关减速，320 模式局部深度输入未出现上一轮的更新超时告警。这些结果支持融合感知能够工作，当前瓶颈主要在探索目标可达性和运动执行策略，还未完成已知门槛动态避障验收。
 
@@ -135,7 +149,7 @@
 
 ### 融合地图与导航策略改造验收
 
-2026-12-19，根据策略审查，将 SLAM Toolbox 的 `/map` 与 OctoMap 的 `/projected_map` 在同一 `map` 坐标系下合并，输出 `/room/fused_map`。以激光地图尺寸和分辨率为基准，按真实空间重叠范围将 0.05 m OctoMap 占用体素投影到 SLAM 的 0.04 m 栅格。保留原始 SLAM 占用和未知格语义，OctoMap 已确认的障碍可以将原自由格或未知格标为占用。全局 `StaticLayer` 和 explore_lite 订阅同一份融合地图，局部代价地图仍保留实时激光、实时深度和独立记忆层。RViz2 主地图优先显示融合地图。
+本轮测试中，根据策略审查，将 SLAM Toolbox 的 `/map` 与 OctoMap 的 `/projected_map` 在同一 `map` 坐标系下合并，输出 `/room/fused_map`。以激光地图尺寸和分辨率为基准，按真实空间重叠范围将 0.05 m OctoMap 占用体素投影到 SLAM 的 0.04 m 栅格。保留原始 SLAM 占用和未知格语义，OctoMap 已确认的障碍可以将原自由格或未知格标为占用。全局 `StaticLayer` 和 explore_lite 订阅同一份融合地图，局部代价地图仍保留实时激光、实时深度和独立记忆层。RViz2 主地图优先显示融合地图。
 
 修改 `room_explorer.patch`，移除探索层重复的 30 秒位移超时取消，让 Nav2 的进度检查器和行为树恢复完成后再返回导航动作结果。Smac Hybrid-A* 倒车惩罚从 10.0 降至 3.0，最小转弯半径从 0.40 m 调为 0.35 m；RPP 前视距离从 0.70 m 调为 0.55 m，在小曲率半径时减速。现有驱动的 0.09 rad/s 导航上限保留，0.03 m/s 的弧线速度对应 0.35 m 半径所需角速度约 0.086 rad/s。
 
@@ -147,15 +161,15 @@
 | 地图订阅端 | `explore_node`、`global_costmap` 均订阅 `/room/fused_map` |
 | 关闭过程 | 底盘发送零速，二维原始地图、融合地图、OctoMap 均保存，进程退出码 0 |
 
-证据目录为板端 `docs/evidence/8T/driver/nav/20261219-160212-fusion-explorer-build`、`20261219-160514-fused-map-check`。上一轮实车地图在 `20261219-154943-native` 保存，已知面积约 37.6 m²；本轮重新启动 SLAM 会话，从当前位姿重新构建地图，未将旧栅格直接拼接到新坐标系。
+证据目录为板端 `docs/evidence/8T/driver/nav/run-025-fusion-explorer-build`、`run-026-fused-map-check`。上一轮实车地图在 `run-024-native` 保存，已知面积约 37.6 m²；本轮重新启动 SLAM 会话，从当前位姿重新构建地图，未将旧栅格直接拼接到新坐标系。
 
-首轮实车会话 `20261219-160703-native` 在非零指令前撤销使能，未确认是底盘状态变化还是状态心跳延迟。随后将实时状态订阅队列设为只保留最新消息、避免重复发布内容与几何均未变化的融合地图，并分开记录底盘主动禁用与状态心跳超时。第二轮在 Nav2 已建立连接后再启用桌面显示，实车自主运动启动成功，运行报告 `20261219-160940-fusion-autonomy`，对应地图目录 `20261219-160941-native`。CANN 与 conda 环境未修改。
+首轮实车会话 `run-027-native` 在非零指令前撤销使能，未确认是底盘状态变化还是状态心跳延迟。随后将实时状态订阅队列设为只保留最新消息、避免重复发布内容与几何均未变化的融合地图，并分开记录底盘主动禁用与状态心跳超时。第二轮在 Nav2 已建立连接后再启用桌面显示，实车自主运动启动成功，运行报告 `run-028-fusion-autonomy`，对应地图目录 `run-029-native`。CANN 与 conda 环境未修改。
 
-第二轮累计完成 10 个 Nav2 导航目标，2 个目标在 Nav2 恢复流程结束后返回失败，explore_lite 原有 30 秒超时取消次数为 0。保存的融合地图分辨率 0.04 m，已知 32246 格（约 51.6 m²），其中自由 25203 格、占用 7043 格。保存 `final.pgm`、`final.yaml`、`final_fused.pgm`、`final_fused.yaml`、`final.bt`、`room_graph.data`、`room_graph.posegraph`，并备份到本地同名 `docs/evidence/8T/driver/nav/20261219-160941-native/`；四个主要数据文件的 SHA-256 与板端一致。部分已成功到达的前沿发生往返重复，随后增加相同前沿二次成功观测后的延后选择逻辑并单任务编译完成。该新版本曾在使能前出现深度超时，尚未完成实车验收。整个房间覆盖程度和动态门槛绕行仍不能仅凭地图面积判定。
+第二轮累计完成 10 个 Nav2 导航目标，2 个目标在 Nav2 恢复流程结束后返回失败，explore_lite 原有 30 秒超时取消次数为 0。保存的融合地图分辨率 0.04 m，已知 32246 格（约 51.6 m²），其中自由 25203 格、占用 7043 格。保存 `final.pgm`、`final.yaml`、`final_fused.pgm`、`final_fused.yaml`、`final.bt`、`room_graph.data`、`room_graph.posegraph`，并备份到本地同名 `docs/evidence/8T/driver/nav/run-029-native/`；四个主要数据文件的 SHA-256 与板端一致。部分已成功到达的前沿发生往返重复，随后增加相同前沿二次成功观测后的延后选择逻辑并单任务编译完成。该新版本曾在使能前出现深度超时，尚未完成实车验收。整个房间覆盖程度和动态门槛绕行仍不能仅凭地图面积判定。
 
 用户决定将教学任务缩小到启动点周围几米，探索结束后返回起点。为此新增 `--explore-radius` 参数，在原始 SLAM 和融合地图之外发布独立的 `/room/exploration_map`，以启动时 TF 位姿为圆心、选定半径为虚拟边界，同时供全局代价地图和探索节点使用。保存的 `final_fused.pgm` 不包含虚拟围栏。探索完成或无可选前沿后，程序等待现有 Nav2 动作取消并发送启动位姿的新 `NavigateToPose` 目标；仅当 Nav2 返回成功时记录 `returned to start`。默认不限制探索范围，教学使用 `--explore-radius 2.0`。
 
-教学目标范围调整至 5 m。会话 `20261219-164335-native` 完成 9 次探索目标，最终保存的融合地图为 268×274 格，已知 26665 格（约 42.7 m²），占用 5824 格，自由 20841 格；5 次导航目标失败包含最后的返航。结束探索时 Nav2 位姿约 (-1.02, 1.39) m，返航目标 `(0, 0)`。SmacPlannerHybrid 报 `Starting point in lethal space! Cannot create feasible plan.`，Nav2 的合法恢复动作完成等待后，倒车碰撞检测拒绝执行，最终返航失败。保留 `final.pgm`、`final_fused.pgm`、`final.bt` 等文件到板端并同步本地报告目录。本次不作为完整教学工作流验收。
+教学目标范围调整至 5 m。会话 `run-030-native` 完成 9 次探索目标，最终保存的融合地图为 268×274 格，已知 26665 格（约 42.7 m²），占用 5824 格，自由 20841 格；5 次导航目标失败包含最后的返航。结束探索时 Nav2 位姿约 (-1.02, 1.39) m，返航目标 `(0, 0)`。SmacPlannerHybrid 报 `Starting point in lethal space! Cannot create feasible plan.`，Nav2 的合法恢复动作完成等待后，倒车碰撞检测拒绝执行，最终返航失败。保留 `final.pgm`、`final_fused.pgm`、`final.bt` 等文件到板端并同步本地报告目录。本次不作为完整教学工作流验收。
 
 ### Nav2 原生足迹清除与局部体素层改造
 
@@ -163,7 +177,7 @@
 
 依据 [Humble StaticLayer 源码](https://api.nav2.org/nav2-humble/html/static__layer_8cpp_source.html)、[Humble VoxelLayer](https://api.nav2.org/nav2-humble/html/classnav2__costmap__2d_1_1VoxelLayer.html) 和 [Smac 起点检查](https://api.nav2.org/nav2-humble/html/a__star_8cpp_source.html)，在全局 `StaticLayer` 内启用原生 `footprint_clearing_enabled`，仅由代价地图处理当前机器人足迹内的历史占用。SLAM 原始地图、融合地图及 OctoMap 输出仍原样保存，全局实时激光和深度障碍层继续参与规划。局部区域改用 Nav2 原生 rolling VoxelLayer，以 odom 坐标处理三维观测、射线清除和足迹更新，避免 Humble 的跨坐标系滚动静态层直接清除错误位置。体素高度分辨率 0.0625 m、16 层，对应 1.0 m 高度窗口，保留 0.04 m 最低障碍高度及现有碰撞监控、反馈保护和恢复行为。
 
-板端禁用电机回归会话 `20261219-170345-native-check` 成功激活全部 Nav2 服务，产生探索规划指令，实际底盘非零帧数为 0。原始地图、融合地图及 OctoMap 全部保存，程序退出码为 0（`observed-pass`）。后续教学任务设为 5 m、最多五个成功探索目标，新增 Cyclone DDS 及 CPU 调度优化。最新实车状态与复测方法见[融合自主探索、三维建图与返航](13-r550-fused-navigation-handoff.md)。完整流程验收后补充教材结果。
+板端禁用电机回归会话 `run-031-native-check` 成功激活全部 Nav2 服务，产生探索规划指令，实际底盘非零帧数为 0。原始地图、融合地图及 OctoMap 全部保存，程序退出码为 0（`observed-pass`）。后续教学任务设为 5 m、最多五个成功探索目标，新增 Cyclone DDS 及 CPU 调度优化。最新实车状态与复测方法见[融合自主探索、三维建图与返航](13-r550-fused-navigation-handoff.md)。完整流程验收后补充教材结果。
 
 ## 从新开发板复现
 
@@ -288,10 +302,10 @@ ldd "$SDK/OpenNI2/Drivers/liborbbec.so"
 
 两项均应为 AArch64 ELF，`ldd` 无 `not found`。本次将 ARM64 SDK 离线部署到 `third_party/openni2-astra/`，其内容与上述目录对应。无需向系统库路径复制 SDK，也无需更新相机固件。
 
-设置持久 USB 权限规则。以下用户为香橙派默认用户，其他 Linux 用户请相应替换：
+设置持久 USB 权限规则。使用需要访问相机的当前普通 Linux 用户执行以下命令。
 
 ```bash
-printf '%s\n' 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="0402", OWNER="HwHiAiUser", MODE="0660"' | \
+printf 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2bc5", ATTR{idProduct}=="0402", OWNER="%s", MODE="0660"\n' "$USER" | \
   sudo tee /etc/udev/rules.d/56-astra-s-case6.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=2bc5 --attr-match=idProduct=0402
@@ -343,7 +357,7 @@ ros2 component types | grep -E 'OBCameraNodeFactory|PointCloudXyzNode'
 
 本案例 [`ros2/astra_preview/`](../ros2/astra_preview/) 保存当前实际使用的单播 XML、ROS 2 启动文件、Dockerfile、RViz 配置、性能测量和启动脚本。请将这些源码与上述工作空间部署到新板，当前未提交的本地调试版本可以通过 SSH 同步该小目录；发表后的版本可从对应教材仓库提交获取。
 
-在局域网使用 DHCP 时，将 `board.xml` 和 `docker.xml` 的静态 peer 地址改为当前板卡和电脑的 IP。电脑容器 XML 中的 `ExternalNetworkAddress` 需要填写电脑局域网地址。两份配置使用相同的 ROS 域 78，Docker UDP 映射为 26910～26929。
+首次部署时，在板端复制 `board.xml` 为 `board.local.xml`，在电脑端复制 `docker.xml` 为 `docker.local.xml`，修改副本中的静态 peer 地址为当前板卡和电脑的 IP。电脑容器 XML 中的 `ExternalNetworkAddress` 需要填写电脑局域网地址。本地副本由启动脚本优先读取，已被 Git 忽略。两份配置使用相同的 ROS 域 78，Docker UDP 映射为 26910～26929。
 
 开发板系统 shell 启动：
 
@@ -357,8 +371,8 @@ bash run_board.sh ~/Ascend310B/samples/case6/ros2/astra_ws
 电脑在 WSL Ubuntu 中打开同一个案例预览目录：
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6/ros2/astra_preview
-docker build -t case6-astra-dds:humble .
+cd /path/to/Ascend310/samples/case6/ros2/astra_preview
+docker image inspect smart-car:humble >/dev/null || docker build --platform linux/amd64 -t smart-car:humble .
 bash run_rviz.sh
 ```
 
@@ -385,21 +399,21 @@ bash run_rviz.sh
 | 项目 | 新开发板实测 |
 | --- | --- |
 | 板卡 | Ascend 310B4 / 8T |
-| 有线 MAC | `c0:74:2b:fd:df:53` |
-| 无线 MAC | `28:f5:2b:a7:e0:2c` |
-| SSH 地址 | `HwHiAiUser@192.168.1.100`（DHCP，以 MAC 确认身份） |
+| 有线 MAC | `网卡-10` |
+| 无线 MAC | `网卡-02` |
+| SSH 连接 | 局域网连接正常，按实际设备地址登录 |
 | 系统 | Ubuntu 22.04.3 LTS |
 | CANN | 8.0.0 |
 | conda | `ascend`，Python 3.9.25，`acl` 导入成功 |
-| ROS 2 Humble | 2026-12-19 安装 `ros-humble-ros-base`，话题收发验证通过 |
+| ROS 2 Humble | 本轮 安装 `ros-humble-ros-base`，话题收发验证通过 |
 | 相机 SDK | ARM64 OpenNI2 与 `liborbbec.so` 已部署至 `~/Ascend310B/samples/case6/third_party/openni2-astra/`，动态库依赖及传输 SHA-256 校验通过 |
-| RGB 和深度 | 2026-12-19 已通过 OpenNI2 双流采集验证，见下节 |
+| RGB 和深度 | 本轮 已通过 OpenNI2 双流采集验证，见下节 |
 
 SDK 使用此前保存的 [ar-robotics/ros2_astra_camera 源码快照](https://github.com/ar-robotics/ros2_astra_camera/commit/4589ff05de252d3f15cfceea16df678daad7c922) 自带的 ARM64 库进行离线调试部署，库所在目录为 `astra/src/astra_camera/openni2_redist/arm64/`。相机尚未连接时，`SimpleRead` 已实际启动并报告未发现设备。ROS 专用相机节点随后编译通过，见下节。此部署未替换 CANN 或 conda 软件包。
 
 ### 新板相机取流验收
 
-2026-12-19 09:30（板端时间），相机通电后通过 USB 2.0 Hub 枚举为 `2bc5:0402 ASTRA S`，链路为 480 Mbps。初次打开报告 USB 权限不足。安装 `/etc/udev/rules.d/56-astra-s-case6.rules`，仅匹配该 VID/PID 的 USB 设备节点，并设置所有者为 `HwHiAiUser`、权限为 `0660`。重新加载规则并触发设备后，普通用户可直接打开设备。
+本轮测试中，相机通电后通过 USB 2.0 Hub 枚举为 `2bc5:0402 ASTRA S`，链路为 480 Mbps。初次打开报告 USB 权限不足。安装 `/etc/udev/rules.d/56-astra-s-case6.rules`，仅匹配该 VID/PID 的 USB 设备节点，并设置所有者为运行用户、权限为 `0660`。重新加载规则并触发设备后，普通用户可直接打开设备。
 
 | 流 | 格式 | 实际帧尺寸 | 连续不同帧号数量 | 实测帧率 |
 | --- | --- | --- | --- | --- |
@@ -414,7 +428,7 @@ SDK 使用此前保存的 [ar-robotics/ros2_astra_camera 源码快照](https://g
 
 ### ROS 2 相机驱动编译与 RViz2 验证
 
-2026-12-19，在新 8T 板的 `~/Ascend310B/samples/case6/ros2/astra_ws` 使用原上游源码快照构建 `astra_camera_msgs` 和 `astra_camera`。依赖通过 APT 安装，两次模拟均无现有包升级或移除。首轮相机节点缺少 `nlohmann/json.hpp`，安装 `nlohmann-json3-dev` 后增量编译，两包完成，保留上游编译器字符串读取警告。运行采用 RGB、深度双流 640×480@30 Hz，禁用 IR，使用上游 `PointCloudXyzNode` 发布 XYZ 点云。
+本轮测试中，在新 8T 板的 `~/Ascend310B/samples/case6/ros2/astra_ws` 使用原上游源码快照构建 `astra_camera_msgs` 和 `astra_camera`。依赖通过 APT 安装，两次模拟均无现有包升级或移除。首轮相机节点缺少 `nlohmann/json.hpp`，安装 `nlohmann-json3-dev` 后增量编译，两包完成，保留上游编译器字符串读取警告。运行采用 RGB、深度双流 640×480@30 Hz，禁用 IR，使用上游 `PointCloudXyzNode` 发布 XYZ 点云。
 
 | 板端话题 | 消息格式 | 观测频率 | 实测 |
 | --- | --- | --- | --- |
@@ -426,7 +440,7 @@ SDK 使用此前保存的 [ar-robotics/ros2_astra_camera 源码快照](https://g
 
 ### DDS 单播与压缩预览实测
 
-2026-12-19，在同一块 Ascend310B4 / 8T 板上比较两种通信链路。开发板无线 MAC 为 `28:f5:2b:a7:e0:2c`，本轮板端地址为 `192.168.1.100`，电脑为 `192.168.1.77`。双方位于 Wi-Fi `Zhong`，桌面为 Windows、WSL2 和 Docker Desktop（Docker Engine 28.1.1）。相机和 CANN 版本沿用上一节。
+本轮测试中，在同一块 Ascend310B4 / 8T 板上比较两种通信链路。开发板无线 MAC 为 `网卡-02`，本文使用文档专用示例地址表示开发板和控制端。双方位于 同一 Wi-Fi 网络，桌面为 Windows、WSL2 和 Docker Desktop（Docker Engine 28.1.1）。相机和 CANN 版本沿用上一节。
 
 原 SSH 方案在板端将 ROS 消息序列化后经 zlib 压缩，再通过 SSH 标准输出送进桌面容器。直接 DDS 方案采用 Cyclone DDS、ROS 域 78、静态对等地址、关闭组播，并将 Docker 的 UDP 26910～26929 映射到 Windows 主机。容器用 `ExternalNetworkAddress` 广告电脑的实际局域网地址。域 78 的 RTPS 端口基数为 `7400 + 250 × 78 = 26900`，发现及数据单播端口从 26910 开始。该端口范围供 0～9 号参与者使用。两端的 `FragmentSize` 为 1200 B。保留了 Docker 内部隔离网络，未开启全局 host networking 或变更 Windows 防火墙。
 
@@ -482,7 +496,7 @@ sudo apt install --no-install-recommends \
 
 本次为避免升级 Ubuntu 已有的 `libattr1`，Cyclone DDS 安装时额外指定了与其现有版本一致的 `libattr1-dev=1:2.5.1-1build1`。安装模拟为新增 9 个包、升级与移除为 0，随后安装 image_proc 与 depth_image_proc 再新增 3 个包、升级与移除为 0。根据目标板实测的已安装版本选择对应依赖。Docker 基于原有 `osrf/ros:humble-desktop` 构建 `case6-astra-dds:humble`，在新镜像中安装 Cyclone DDS 和压缩插件。
 
-按照实际 Wi-Fi 地址修改 `board.xml` 和 `docker.xml` 后，在已编译驱动的开发板运行：
+按照实际 Wi-Fi 地址配置 `board.local.xml` 和 `docker.local.xml` 后，在已编译驱动的开发板运行：
 
 ```bash
 cd ~/Ascend310B/samples/case6/ros2/astra_preview
@@ -492,7 +506,7 @@ bash run_board.sh ~/Ascend310B/samples/case6/ros2/astra_ws
 如需要完整点云，可追加 `full_cloud:=true`。本次离线调试部署将板端这些文件放在 `astra_ws/dds/`，运行日志为 `astra_ws/reports/dds-preview-v3.log`。电脑在 WSL Ubuntu 中进入同一预览目录，构建镜像并运行：
 
 ```bash
-docker build -t case6-astra-dds:humble .
+docker image inspect smart-car:humble >/dev/null || docker build --platform linux/amd64 -t smart-car:humble .
 bash run_rviz.sh
 ```
 
@@ -514,7 +528,7 @@ bash run_rviz.sh
 
 #### Wi-Fi 链路测试
 
-2026-12-19 对使用中的 8T 板和 Windows 电脑进行网络检查。电脑和板端都连接到同一 5 GHz AP，BSSID 为 `08:79:8c:a8:9e:9c`，频率 5180 MHz。电脑 RSSI 为 −40 dBm，板端 `iw dev wlan0 link` 在测量期间为 −67～−72 dBm，发送物理协商速率约 434 Mbps；板端 NetworkManager 显示信号 62%，电脑为 93%。RViz2 运行期间电脑到板端的 12 次 ICMP 探测无丢包，延迟 43～89 ms，平均 63 ms。
+本轮 对使用中的 8T 板和 Windows 电脑进行网络检查。电脑和板端都连接到同一 5 GHz AP，BSSID 为 `网卡-01`，频率 5180 MHz。电脑 RSSI 为 −40 dBm，板端 `iw dev wlan0 link` 在测量期间为 −67～−72 dBm，发送物理协商速率约 434 Mbps；板端 NetworkManager 显示信号 62%，电脑为 93%。RViz2 运行期间电脑到板端的 12 次 ICMP 探测无丢包，延迟 43～89 ms，平均 63 ms。
 
 采用板端已有的 `iperf3` 和 Docker 中的临时 iperf3 服务，暂停 RViz2 的数据订阅，分别测试上下行 TCP 和板端到电脑的 UDP。服务通过 Docker 映射电脑局域网地址的 TCP/UDP 5201，传输时长均为 10 秒，UDP 数据报载荷为 1200 B。结果如下：
 
@@ -561,7 +575,7 @@ RGB 和点云接收率分别提高约 1.58 倍、4.13 倍，均达到 10 Hz 目�
 
 最终三项 ROS 2 话题均重新由 RViz2 直接订阅，原始 RGB 和深度话题保持可用，复查 CANN 8.0.0、conda Python 3.9.25 以及 PyACL 导入均正常。
 
-2026-12-18 在案例 6 的香橙派 AIpro 8T 上只读核对，板端时间为 `2026-12-18T22:38:33+08:00`，主机名 `orangepiaipro`。**识别结论：当前接在 R550 小车上的深度相机是奥比中光 Orbbec Astra S，属于短距离结构光 RGB-D 相机，不是通用 UVC 摄像头。** 本轮只确认了设备身份、USB 接口和音频枚举，没有启动深度、红外或彩色取流。
+本轮 在案例 6 的香橙派 AIpro 8T 上只读核对，板端时间为 本轮测试中，主机名 <开发板主机名>。**识别结论：当前接在 R550 小车上的深度相机是奥比中光 Orbbec Astra S，属于短距离结构光 RGB-D 相机，不是通用 UVC 摄像头。** 本轮只确认了设备身份、USB 接口和音频枚举，没有启动深度、红外或彩色取流。
 
 ## 识别结果与板端依据
 
@@ -579,7 +593,7 @@ Astra S 是 Astra 系列中的短距型号。奥比中光[归档的 Astra 系列
 
 ## 厂家标称的功能与规格
 
-`documented`。以下数值来自奥比中光归档产品页和《[Astra S 3D 摄像头产品规格书 v1.0](https://ai.baidu.com/file/D6BD868D70D0436C84491BCE55BF4130)》（2018-05-26，公开转载）。规格书声明参数为理论值、存在个体差异，所以下表是选型和验证的起点，不是本车的实测结果。
+`documented`。以下数值来自奥比中光归档产品页和《[Astra S 3D 摄像头产品规格书 v1.0](https://ai.baidu.com/file/D6BD868D70D0436C84491BCE55BF4130)》（公开转载）。规格书声明参数为理论值、存在个体差异，所以下表是选型和验证的起点，不是本车的实测结果。
 
 | 项目 | 厂家标称值 | 对使用者的含义 |
 | --- | --- | --- |
@@ -629,7 +643,7 @@ Astra S 是 Astra 系列中的短距型号。奥比中光[归档的 Astra 系列
 - 不能用 `/dev/video0`、`cv2.VideoCapture(0)` 或普通 V4L2 预览工具判断这台相机是否正常；那些节点不是 Astra S。
 - 需要与 Astra S 匹配的 **Orbbec OpenNI SDK／OpenNI2 驱动**或基于该栈的 ROS 驱动，才能走厂商接口取得深度、IR 和彩色。只凭系统包里有 `libOpenNI2.so.0` 不能证明 Astra S 已能出流。
 - 本轮在常规库目录查到 `libOpenNI2.so.0` 和 `libDummyDevice`、`libOniFile`、`libPS1080`、`libPSLink` 等驱动文件，检索范围内没有查到名称含 Orbbec 的驱动库；没有据此判断现有驱动能否识别 Astra S，因为尚未调用 SDK 枚举设备。系统 Python 3 也没有 `openni` 或 `openni2` 模块。
-- 系统 udev 规则中没有匹配 `2bc5` 的条目。当前 `/dev/bus/usb/005/012` 为 `root:root`、`0644`；`HwHiAiUser` 属于 `video` 等组，但不是 `root`。`inferred`：默认的 USB 设备写权限可能不足，实际打开前要核对适用驱动要求的 udev 规则和权限。本轮没有修改规则，也没有尝试打开相机，不能把权限问题写成硬件故障。
+- 系统 udev 规则中没有匹配 `2bc5` 的条目。对应 USB 设备节点为 `root:root`、`0644`；运行用户属于 `video` 等组，使用普通用户权限。`inferred`：默认的 USB 设备写权限可能不足，实际打开前要核对适用驱动要求的 udev 规则和权限。本轮没有修改规则，也没有尝试打开相机，不能把权限问题写成硬件故障。
 
 ## 麦克风与相机的不同接入路径
 
@@ -675,6 +689,6 @@ arecord -l
 
 参考资料：
 
-- Orbbec，[Astra Series: Structured Light Cameras](https://www.orbbec.com/products/archived-products/astra-series/)，归档产品页，2026-12-18 查阅。
-- 深圳奥比中光科技有限公司，[《Astra S 3D 摄像头 产品规格书 v1.0》](https://ai.baidu.com/file/D6BD868D70D0436C84491BCE55BF4130)，2018-05-26，公开转载，2026-12-18 查阅。
+- Orbbec，[Astra Series: Structured Light Cameras](https://www.orbbec.com/products/archived-products/astra-series/)，归档产品页。
+- 深圳奥比中光科技有限公司，[《Astra S 3D 摄像头 产品规格书 v1.0》](https://ai.baidu.com/file/D6BD868D70D0436C84491BCE55BF4130)，公开转载。
 - 本仓库，[底盘与自研驱动](06-r550-chassis-driver.md)、[纯雷达房间建图](08-r550-pure-lidar-mapping.md)。

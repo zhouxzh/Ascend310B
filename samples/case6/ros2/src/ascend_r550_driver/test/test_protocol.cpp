@@ -1,8 +1,37 @@
 #include "fixtures.hpp"
+#include "ascend_r550_driver/command_guard.hpp"
 #include <cmath>
 using namespace r550;
 
 int main() {
+  static_assert(recoverable_navigation_fault(Reason::overspeed));
+  static_assert(!recoverable_navigation_fault(Reason::stopped));
+  static_assert(!recoverable_navigation_fault(Reason::disabled));
+  static_assert(!recoverable_navigation_fault(Reason::invalid));
+  NavigationGyroGuard gyro;
+  const Time t{};
+  CHECK(!gyro.exceeded(.86,t));
+  CHECK(!gyro.exceeded(.87,t+std::chrono::milliseconds(399)));
+  CHECK(gyro.exceeded(.86,t+std::chrono::milliseconds(400)));
+  CHECK(!gyro.exceeded(.75,t+std::chrono::milliseconds(401)));
+  CHECK(!gyro.exceeded(-.754,t+std::chrono::milliseconds(402)));
+  CHECK(!gyro.exceeded(.8233,t+std::chrono::milliseconds(403)));
+  CHECK(gyro.exceeded(1.0,t+std::chrono::milliseconds(404)));
+  gyro.reset();
+  CHECK(!gyro.exceeded(.74,t,true));
+  CHECK(!gyro.exceeded(.92,t+std::chrono::milliseconds(1),true));
+  CHECK(gyro.exceeded(.92,t+std::chrono::milliseconds(401),true));
+  CHECK(gyro.exceeded(1.05,t,true));
+  static_assert(navigation_allowed({.07,.22}) && navigation_allowed({-.05,-.22}));
+  static_assert(navigation_allowed({.09,.30}) && navigation_allowed({-.07,-.30}));
+  static_assert(navigation_allowed({.10,.401}) && navigation_allowed({-.08,-.401}));
+  static_assert(!navigation_allowed({.101,0}) && !navigation_allowed({-.081,0}));
+  static_assert(!navigation_allowed({.07,.402}) && !navigation_allowed({-.05,-.402}));
+  static_assert(!navigation_allowed({0,.2}) && navigation_allowed({}));
+  static_assert(depth_navigation_allowed({0,.25}) && depth_navigation_allowed({.05,.30}));
+  static_assert(depth_navigation_allowed({.10,.401}));
+  static_assert(!depth_navigation_allowed({-.001,0}) && !depth_navigation_allowed({.101,.4}));
+  static_assert(!depth_navigation_allowed({.05,.402}));
   CHECK(encode({}) == zero);
   CHECK(encode({.5}) == forward);
   CHECK(encode({-.5}) == CommandFrame{0x7b,0,0,0xfe,12,0,0,0,0,0x89,0x7d});

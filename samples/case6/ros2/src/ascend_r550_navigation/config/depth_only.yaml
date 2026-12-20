@@ -1,0 +1,76 @@
+# Forward-facing depth sensor; no blind reverse motion.
+# RPP uses measured angular velocity when limiting heading rotation. The
+# velocity smoother controls physical acceleration separately.
+planner_server:
+  ros__parameters:
+    GridBased:
+      plugin: "nav2_navfn_planner/NavfnPlanner"
+      tolerance: 0.20
+      allow_unknown: false
+      use_astar: true
+controller_server:
+  ros__parameters:
+    progress_checker:
+      movement_time_allowance: 25.0
+    FollowPath:
+      desired_linear_vel: 0.05
+      regulated_linear_scaling_min_speed: 0.04
+      min_approach_linear_velocity: 0.04
+      lookahead_dist: 0.25
+      allow_reversing: false
+      use_rotate_to_heading: true
+      rotate_to_heading_angular_vel: 0.18
+      rotate_to_heading_min_angle: 0.45
+      max_angular_accel: 2.0
+velocity_smoother:
+  ros__parameters:
+    max_velocity: [0.05, 0.0, 0.22]
+    min_velocity: [0.0, 0.0, -0.22]
+    max_accel: [0.12, 0.0, 0.20]
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      obstacles:
+        scan:
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.0
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      obstacles:
+        scan:
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.0
+behavior_server:
+  ros__parameters:
+    behavior_plugins: [wait, drive_on_heading, spin]
+    spin:
+      plugin: nav2_behaviors/Spin
+    max_rotational_vel: 0.18
+    min_rotational_vel: 0.12
+    rotational_acc_lim: 0.30
+bt_navigator:
+  ros__parameters:
+    plugin_lib_names:
+      - nav2_compute_path_to_pose_action_bt_node
+      - nav2_follow_path_action_bt_node
+      - nav2_wait_action_bt_node
+      - nav2_spin_action_bt_node
+      - nav2_drive_on_heading_bt_node
+      - nav2_clear_costmap_service_bt_node
+      - nav2_goal_updated_condition_bt_node
+      - nav2_round_robin_node_bt_node
+      - nav2_rate_controller_bt_node
+      - nav2_recovery_node_bt_node
+      - nav2_pipeline_sequence_bt_node
+collision_monitor:
+  ros__parameters:
+    observation_sources: [depth]
+    FootprintApproach:
+      time_before_collision: 1.0
+    depth:
+      type: pointcloud
+      topic: /room/depth_navigation
+      min_height: 0.035
+      max_height: 1.0
+      enabled: true

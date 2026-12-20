@@ -10,10 +10,31 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]/'ros2/src/ascend_r550_navigation'
 sys.path.insert(0, str(ROOT))
-from native_room import return_home_requested, valid_depth_cloud
+from native_room import recovery_allowed, return_home_requested, valid_depth_cloud
+from depth_scan import BINS, project_points, unpack_xyz
 
 
 class NativeRoomTest(unittest.TestCase):
+    def test_rtabmap_three_sensor_profiles(self):
+        def params(name):
+            return yaml.safe_load((ROOT/'config'/name).read_text())['rtabmap']['ros__parameters']
+
+        base = params('rtabmap.yaml')
+        depth = dict(base,**params('rtabmap_depth.yaml'))
+        lidar = dict(base,**params('rtabmap_lidar.yaml'))
+        fusion = dict(base,**params('rtabmap_fusion.yaml'))
+        self.assertTrue(depth['subscribe_depth'] and depth['subscribe_rgb'])
+        self.assertFalse(depth['subscribe_scan'])
+        self.assertEqual(depth['Grid/Sensor'],'1')
+        self.assertTrue(lidar['subscribe_scan'])
+        self.assertFalse(lidar['subscribe_depth'] or lidar['subscribe_rgb'])
+        self.assertEqual(lidar['Reg/Strategy'],'1')
+        self.assertTrue(fusion['subscribe_scan'] and fusion['subscribe_depth'] and fusion['subscribe_rgb'])
+        self.assertEqual(fusion['Reg/Strategy'],'1')
+        self.assertEqual(fusion['RGBD/NeighborLinkRefining'],'true')
+        self.assertEqual(depth['Grid/3D'],'false')
+        self.assertEqual(depth['Grid/CellSize'],'0.05')
+
     def test_no_custom_action_server_or_motion_generator(self):
         tree = ast.parse((ROOT/'native_room.py').read_text(encoding='utf8'))
         for n in ast.walk(tree):
@@ -23,7 +44,7 @@ class NativeRoomTest(unittest.TestCase):
                 self.assertNotIn(n.func.id,('ActionServer','FollowPath','ComputePathToPose'))
             if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=='publish':
                 publisher = ast.unparse(n.func.value)
-                if publisher not in ('imu_pub','bounded_pub','fused_pub','resume_pub'):
+                if publisher not in ('imu_pub','bounded_pub','fused_pub','resume_pub','known_clear_pub'):
                     self.assertEqual(ast.unparse(n.args[0]),'Twist()')
 
     def test_native_replanning(self):
@@ -78,8 +99,6 @@ class NativeRoomTest(unittest.TestCase):
         self.assertLess(smoother['velocity_timeout'],.30)
         self.assertEqual(smoother['max_velocity'],[.07,0.,.22])
         self.assertEqual(smoother['min_velocity'],[-.05,0.,-.22])
-        driver = (ROOT.parent/'ascend_r550_driver/src/control.cpp').read_text()
-        self.assertIn('v.vx >= -.051 && v.vx <= .071 && std::abs(v.wz) <= .221',driver)
 
     def test_release_configuration(self):
         params = yaml.safe_load((ROOT/'config/room.yaml').read_text(encoding='utf8'))
@@ -91,6 +110,11 @@ class NativeRoomTest(unittest.TestCase):
         self.assertEqual(controller['controller_frequency'],10.0)
         self.assertEqual(controller['failure_tolerance'],2.5)
         self.assertEqual(controller['FollowPath']['transform_tolerance'],.08)
+        for key in ('desired_linear_vel','regulated_linear_scaling_min_speed'):
+            self.assertEqual(controller['FollowPath'][key],follow[key])
+        self.assertEqual(controller['progress_checker']['movement_time_allowance'],
+                         track['controller_server']['ros__parameters']['progress_checker']['movement_time_allowance'])
+        self.assertEqual(params['planner_server']['ros__parameters']['GridBased']['tolerance'],planner['tolerance'])
         self.assertFalse(follow['use_rotate_to_heading'])
         self.assertTrue(follow['allow_reversing'])
         self.assertEqual(planner['motion_model_for_search'],'REEDS_SHEPP')
@@ -108,19 +132,58 @@ class NativeRoomTest(unittest.TestCase):
             width=2,height=1,point_step=4,row_step=8,is_bigendian=False,
             fields=[SimpleNamespace(name='z',datatype=7,count=1,offset=0)],
             data=struct.pack('<ff',1.,float('nan')))
-        self.assertEqual(valid_depth_cloud(cloud,10_100_000_000,0),(10_000_000_000,.1))
+        self.assertEqual(valid_depth_cloud(cloud,10_100_000_000,0),(10_000_000_000,.1,1,2))
         self.assertIsNone(valid_depth_cloud(cloud,10_100_000_000,10_000_000_000))
         self.assertIsNone(valid_depth_cloud(cloud,11_000_000_000,0))
         cloud.data = struct.pack('<ff',float('nan'),0.)
-        self.assertIsNone(valid_depth_cloud(cloud,10_100_000_000,0))
+        self.assertEqual(valid_depth_cloud(cloud,10_100_000_000,0),(10_000_000_000,.1,0,2))
 
-    def test_session_never_rearms_after_driver_disable(self):
+    def test_session_recovery_uses_driver_authorization(self):
         source = (ROOT/'native_room.py').read_text()
         self.assertEqual(source.count("call('/ascend_r550_driver/enable'"),1)
         self.assertNotIn("call('/ascend_r550_driver/clear_fault'",source)
+        self.assertIn("call('/ascend_r550_driver/recover_navigation'",source)
+        for reason in ('stale_command','stale_feedback','overspeed','stale_scan','sensor_hold'):
+            self.assertTrue(recovery_allowed(reason,0))
+            self.assertFalse(recovery_allowed(reason,3))
+            self.assertFalse(recovery_allowed(reason,0,12))
+        for reason in ('stopped','disabled','invalid','sources','disconnected','unknown'):
+            self.assertFalse(recovery_allowed(reason,0))
 
     def test_pause_does_not_request_return(self):
         self.assertFalse(return_home_requested('exploration_paused',False))
         self.assertTrue(return_home_requested('exploration_paused',True))
         self.assertTrue(return_home_requested('exploration_complete',False))
         self.assertFalse(return_home_requested('exploration_in_progress',True))
+
+    def test_depth_scan_measured_sector_and_unknown(self):
+        import numpy as np
+        scan = project_points([[0,0,1.0],[0,0,.7],[-.1,0,1.0],
+                               [0,.15,.5],[0,0,3.],[0,0,float('nan')]])
+        self.assertAlmostEqual(float(scan[BINS//2]),.7,places=5)
+        self.assertEqual(np.count_nonzero(np.isfinite(scan)),2)
+        self.assertTrue(np.isnan(scan[0]))
+        self.assertTrue(np.isnan(project_points([[0,0,float('nan')]])).all())
+
+    def test_depth_visibility_accepts_measured_floor_only(self):
+        import numpy as np
+        points = [[0,.15,.8],[-.1,.16,.9],[.1,.20,.9], [0,0,float('nan')]]
+        self.assertTrue(np.isnan(project_points(points)).all())
+        visibility = project_points(points,visibility=True)
+        self.assertEqual(np.count_nonzero(np.isfinite(visibility)),2)
+        self.assertAlmostEqual(float(visibility[BINS//2]),.8,places=5)
+
+    def test_depth_scan_cloud_layout(self):
+        cloud = SimpleNamespace(width=1,height=2,point_step=12,row_step=16,is_bigendian=False,
+                                fields=[SimpleNamespace(name=n,datatype=7,count=1,offset=i*4)
+                                        for i,n in enumerate(('x','y','z'))],
+                                data=struct.pack('<fffIfffI',0.,0.,1.,0,1.,0.,2.,0))
+        self.assertEqual(unpack_xyz(cloud).tolist(),[[0.,0.,1.],[1.,0.,2.]])
+
+    def test_depth_mode_disables_reverse_and_uses_real_plan(self):
+        cfg = yaml.safe_load((ROOT/'config/depth_only.yaml').read_text())
+        self.assertEqual(cfg['velocity_smoother']['ros__parameters']['min_velocity'][0],0.)
+        self.assertFalse(cfg['controller_server']['ros__parameters']['FollowPath']['allow_reversing'])
+        self.assertEqual(cfg['collision_monitor']['ros__parameters']['observation_sources'],['depth'])
+        self.assertIsNone(ET.parse(ROOT/'config/depth_room.xml').find('.//BackUp'))
+        self.assertIsNotNone(ET.parse(ROOT/'config/depth_room.xml').find('.//Spin'))

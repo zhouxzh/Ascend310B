@@ -1,0 +1,24 @@
+rtabmap:
+  ros__parameters:
+    subscribe_scan: true
+    qos_scan: 2
+    approx_sync_max_interval: 0.12
+    "Rtabmap/DetectionRate": "0.8"
+    # Refine consecutive poses with laser ICP even if the RGB image has few
+    # well-distributed features. RGB appearance still proposes global loops.
+    "Reg/Strategy": "1"
+    "RGBD/NeighborLinkRefining": "true"
+    "RGBD/ProximityBySpace": "true"
+    "RGBD/MaxLoopClosureDistance": "0.8"
+    "Icp/CorrespondenceRatio": "0.35"
+    "Icp/MaxCorrespondenceDistance": "0.15"
+    "Icp/MaxTranslation": "0.25"
+    "Icp/MaxRotation": "0.30"
+    "Icp/Iterations": "15"
+    "Icp/VoxelSize": "0.08"
+    # The laser defines the SLAM occupancy grid; depth adds independent height
+    # obstacles through the odometry-frame OctoMap and live collision monitor.
+    "Grid/Sensor": "0"
+    "Grid/RangeMin": "0.15"
+    "Grid/RangeMax": "5.0"
+    "Grid/3D": "false"

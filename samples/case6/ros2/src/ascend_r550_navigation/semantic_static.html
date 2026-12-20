@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R550 静态语义地图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191f;color:#e4eef2;font:14px "Microsoft YaHei",Arial,sans-serif}
+header{padding:20px 26px;border-bottom:1px solid #314047;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:21px;font-weight:600} .small{color:#9fb3bc;font-size:12px}
+main{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;padding:20px;max-width:1600px;margin:auto}
+section{background:#17262d;border:1px solid #31474f;border-radius:7px;overflow:hidden}
+h2{margin:0;padding:12px 16px;font-size:14px;font-weight:500;border-bottom:1px solid #30444b}
+.map{grid-row:span 2}canvas{display:block;width:100%;height:510px}
+#image{width:100%;min-height:150px;display:block;object-fit:contain; background:#0b1318}
+.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 16px}
+.number{font-size:25px;color:#c7eee6;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:8px 16px;color:#a8bac1}
+.dot{width:8px;height:8px;display:inline-block;margin-right:6px;border-radius:50%}
+.controls{display:flex;gap:8px;align-items:center;padding:12px 16px}
+button{background:#234148;border:1px solid #527579;color:#e0eeed;border-radius:4px;padding:6px 10px;cursor:pointer}
+button.active{background:#41736d}.list{padding:8px 16px;max-height:240px;overflow:auto}
+.row{padding:9px 0;border-bottom:1px solid #293d43;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+#errors{padding:10px 16px;color:#ffce83;white-space:pre-wrap}
+@media(max-width:800px){main{grid-template-columns:1fr}.map{grid-row:auto}canvas{height:400px}}
+</style>
+</head>
+<body>
+<header><div><h1>R550 静态语义地图</h1><div class="small">EMSANet RGB-D · DR-SPAAM 雷达 · 底盘未启动</div></div><div id="status" class="small">等待实时数据</div></header>
+<main>
+<section class="map"><h2>实物与人员的空间位置</h2>
+<div class="controls"><button id="top" class="active">俯视</button><button id="iso">三维视角</button><span class="small">每格 0.5 米 · 机器人原点为固定地图原点</span></div>
+<canvas id="canvas"></canvas>
+<div class="legend"><span><i class="dot" style="background:#b4c5cc"></i>雷达点</span><span><i class="dot" style="background:#70ab99"></i>语义体素</span><span><i class="dot" style="background:#ef5d70"></i>持续人员候选</span><span><i class="dot" style="background:#f2bd5d"></i>新候选</span></div></section>
+<section><h2>RGB-D 语义分割实况</h2><img id="image" alt="等待相机语义图像"><div id="errors"></div></section>
+<section><h2>当前观测</h2><div class="numbers">
+<div><div class="small">物体实例</div><div class="number" id="objects">—</div></div>
+<div><div class="small">持续轨迹</div><div class="number" id="persons">—</div></div>
+<div><div class="small">雷达有效束</div><div class="number" id="scan">—</div></div></div>
+<div id="timing" class="small" style="padding:0 16px 10px"></div><div class="list" id="items"></div></section>
+</main>
+<script>
+const canvas=document.querySelector("#canvas"),ctx=canvas.getContext("2d");
+let data=null,mode="top";
+for(const name of ["top","iso"])document.getElementById(name).onclick=()=>{mode=name;for(const n of ["top","iso"])document.getElementById(n).classList.toggle("active",n===mode);draw()};
+const colors=["#567c83","#a9b6bd","#4f93a0","#87c5a4","#c5a582","#6caecd","#ae9aca","#e19c80","#c9b271"];
+function draw(){
+ const r=canvas.getBoundingClientRect(),dpr=devicePixelRatio||1;
+ canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ const w=r.width,h=r.height,s=Math.min(w,h)/9;
+ ctx.fillStyle="#10191f";ctx.fillRect(0,0,w,h);
+ const project=(x,y,z=0)=>mode==="top"?[w/2-y*s,h*.59-x*s]:[w/2+(x-y)*s*.70,h*.62-(x+y)*s*.28-z*s*.65];
+ function line(a,b,color,sw=1){ctx.strokeStyle=color;ctx.lineWidth=sw;ctx.beginPath();ctx.moveTo(...project(...a));ctx.lineTo(...project(...b));ctx.stroke()}
+ function circle(p,size,c){const [x,y]=project(...p);ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill()}
+ for(let i=-4;i<=4;i+=.5){line([i,-4,0],[i,4,0],"#263940");line([-4,i,0],[4,i,0],"#263940")}
+ line([0,0,0],[1,0,0],"#f28487",2);line([0,0,0],[0,1,0],"#78c5a9",2);
+ circle([0,0,0],5,"#bdece2");const [rx,ry]=project(0,0,0);ctx.fillStyle="#e2eee8";ctx.fillText("R550",rx+8,ry+4);
+ if(!data)return;
+ for(const p of data.scan||[])circle(p,1.5,"#9aafb6");
+ for(const p of data.points||[])circle(p.slice(0,3),1.6,colors[Math.floor(p[3])%colors.length]);
+ for(const o of data.objects||[]){
+ const [x,y,z]=o.center,[a,b,c]=o.size,low=z-c/2,high=z+c/2;
+ const corners=[[x-a/2,y-b/2,low],[x+a/2,y-b/2,low],[x+a/2,y+b/2,low],[x-a/2,y+b/2,low],[x-a/2,y-b/2,high],[x+a/2,y-b/2,high],[x+a/2,y+b/2,high],[x-a/2,y+b/2,high]];
+ const cl="rgb("+o.color.join(",")+")";
+ for(const [i,j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])line(corners[i],corners[j],cl,1.5);
+ const xy=project(x,y,high+.05);ctx.fillStyle=cl;ctx.fillText(o.label+" #"+o.id,xy[0]+4,xy[1]-4);
+ }
+ for(const t of data.tracks||[]){
+ const cl=t.confirmed?"#ef5d70":"#f2bd5d";
+ const path=t.history||[];for(let i=1;i<path.length;i++)line(path[i-1],path[i],cl,2);
+ const p=t.position;circle(p,t.confirmed?6:4,cl);
+ const v=t.velocity;line(p,[p[0]+v[0]*.8,p[1]+v[1]*.8,p[2]],cl,2);
+ const [x,y]=project(...p);ctx.fillStyle=cl;ctx.fillText("P"+t.id,x+8,y-8)}
+}
+async function refresh(){
+ try{
+  const response=await fetch("/snapshot");data=await response.json();
+  document.getElementById("status").textContent="实时帧 "+(data.frames.rgbd||0)+" / "+(data.frames.radar||0);
+  if(data.image)document.getElementById("image").src="data:image/jpeg;base64,"+data.image;
+  document.getElementById("objects").textContent=data.objects.length;
+  document.getElementById("persons").textContent=data.tracks.filter(t=>t.confirmed).length;
+  document.getElementById("scan").textContent=data.scan_valid??"—";
+  document.getElementById("errors").textContent=Object.entries(data.errors||{}).map(([k,v])=>k+": "+v).join("\n");
+  document.getElementById("timing").textContent=Object.entries(data.timing_ms||{}).map(([k,v])=>k+"  推理 "+v[1].toFixed(0)+" ms  后处理 "+v[2].toFixed(0)+" ms").join("　");
+  const items=document.getElementById("items");items.replaceChildren();
+  for(const o of data.objects){const row=document.createElement("div");row.className="row";row.textContent=o.label+" #"+o.id+" · "+o.size.map(v=>v.toFixed(2)).join(" × ")+" m";items.append(row)}
+  for(const t of data.tracks){const row=document.createElement("div");row.className="row";row.textContent="人员 P"+t.id+(t.confirmed?"":"（候选）")+" · "+Math.hypot(...t.velocity.slice(0,2)).toFixed(2)+" m/s";items.append(row)}
+  draw()
+ }catch(e){document.getElementById("status").textContent="等待连接"}
+ finally{setTimeout(refresh,700)}
+}
+window.addEventListener("resize",draw);refresh();
+</script>
+</body>
+</html>

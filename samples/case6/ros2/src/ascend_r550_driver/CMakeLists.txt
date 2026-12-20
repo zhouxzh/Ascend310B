@@ -38,6 +38,12 @@ if(NOT R550_STANDALONE)
     ament_add_test(room_axis COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/test/test_control.py" "$<TARGET_FILE:r550_driver>" room
       GENERATE_RESULT_FOR_RETURN_CODE_ZERO TIMEOUT 40)
+    ament_add_test(depth_axis COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/test/test_control.py" "$<TARGET_FILE:r550_driver>" depth
+      GENERATE_RESULT_FOR_RETURN_CODE_ZERO TIMEOUT 40)
+    ament_add_test(fusion_axis COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/test/test_control.py" "$<TARGET_FILE:r550_driver>" fusion
+      GENERATE_RESULT_FOR_RETURN_CODE_ZERO TIMEOUT 40)
     ament_add_test(calibration COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/test/test_control.py" "$<TARGET_FILE:r550_driver>" ground
       GENERATE_RESULT_FOR_RETURN_CODE_ZERO TIMEOUT 40)

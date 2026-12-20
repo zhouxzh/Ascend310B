@@ -9,10 +9,35 @@ import numpy as np
 
 NAV = Path(__file__).resolve().parents[1] / 'ros2/src/ascend_r550_navigation'
 sys.path.insert(0, str(NAV))
-from mapping import return_checkpoints, save_grid
+from mapping import known_forward_corridor, merge_depth_projection, return_checkpoints, save_grid
 
 
 class NativeMappingExportTest(unittest.TestCase):
+    def test_known_forward_corridor_excludes_unknown_and_occupied(self):
+        info = NS(width=40,height=40,resolution=.05,origin=NS(position=NS(x=-1.,y=-1.)))
+        grid = NS(info=info,data=[0]*1600)
+        self.assertTrue(known_forward_corridor(grid,0.,0.,0.))
+        grid.data[20*40+27] = -1
+        self.assertFalse(known_forward_corridor(grid,0.,0.,0.))
+        grid.data[20*40+27] = 100
+        self.assertFalse(known_forward_corridor(grid,0.,0.,0.))
+
+    def test_depth_projection_union_preserves_obstacles_and_rotates(self):
+        def grid(data):
+            return NS(info=NS(width=2,height=2,resolution=1.,
+                              origin=NS(position=NS(x=0.,y=0.))),data=data)
+        visual = grid([100,-1,0,-1])
+        projection = grid([0,0,-1,100])
+        x,y,w,h,data = merge_depth_projection(visual,projection,(0.,0.),0.)
+        self.assertEqual((x,y,w,h),(0.,0.,2,2))
+        self.assertEqual(data,[100,0,0,100])
+        rotated = merge_depth_projection(grid([-1]*4),projection,(2.,0.),np.pi/2)
+        self.assertEqual(rotated[:4],(0.,0.,2,2))
+        self.assertEqual(rotated[4],[-1,0,100,0])
+        # Stale odometry projection must not seal a visually cleared origin.
+        conflict = merge_depth_projection(grid([0,-1,-1,100]),grid([100,100,0,0]),(0.,0.),0.)
+        self.assertEqual(conflict[4],[0,100,0,100])
+
     def test_return_checkpoints_reuse_traversed_route(self):
         poses = [(0.,0.),(1.,0.),(2.,0.),(2.,1.),(1.,1.),(1.,0.),(1.,-1.),(1.,-2.)]
         self.assertEqual(return_checkpoints(poses,(0.,0.)),[(1.,-1.),(1.,0.)])

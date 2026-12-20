@@ -3,7 +3,8 @@
   <Domain Id="78">
     <General>
       <Interfaces><NetworkInterface name="eth0"/></Interfaces>
-      <ExternalNetworkAddress>192.168.1.77</ExternalNetworkAddress>
+      <!-- Example address; replace with the actual controller LAN address. -->
+      <ExternalNetworkAddress>192.0.2.20</ExternalNetworkAddress>
       <AllowMulticast>false</AllowMulticast>
       <MaxMessageSize>1300B</MaxMessageSize>
       <FragmentSize>1200B</FragmentSize>
@@ -11,7 +12,7 @@
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>9</MaxAutoParticipantIndex>
-      <Peers><Peer Address="192.168.1.100"/></Peers>
+      <Peers><Peer Address="192.0.2.10"/></Peers>
     </Discovery>
   </Domain>
 </CycloneDDS>

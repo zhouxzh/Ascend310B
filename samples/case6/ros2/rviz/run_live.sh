@@ -8,11 +8,15 @@ if [[ "${1:-}" == "--hybrid" ]]; then
   mode=hybrid
   shift
 fi
+if [[ "${1:-}" == "--semantic-static" ]]; then
+  mode=semantic-static
+  shift
+fi
 if [[ "${1:-}" == "--rgb-preview" ]]; then
   show_rgb=1
   shift
 fi
-board="${1:?Usage: bash run_live.sh [--hybrid] user@board [ssh options]}"
+board="${1:?Usage: bash run_live.sh [--hybrid|--semantic-static] user@board [ssh options]}"
 shift
 
 if [[ "$mode" == "hybrid" ]]; then
@@ -22,7 +26,7 @@ if [[ "$mode" == "hybrid" ]]; then
   ssh -T -o BatchMode=yes "$@" "$board" \
     'cd ~/Ascend310B/samples/case6 && mkdir -p docs/evidence/ros_model && exec env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONNOUSERSITE=1 ROS_DOMAIN_ID=90 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI="file://$PWD/ros2/src/ascend_r550_navigation/config/cyclonedds_room.xml" ROS_LOG_DIR="$PWD/docs/evidence/ros_model" bash -c "source /opt/ros/humble/setup.bash && exec nice -n 10 python3 -u - send"' \
     < "$model_dir/hybrid_relay.py" |
-    docker run --rm -i --init --name r550-live-rviz --network none \
+    docker run --pull=never --rm -i --init --name r550-live-rviz --network none \
       -e ROS_DOMAIN_ID=91 -e ROS_LOCALHOST_ONLY=1 \
       -e HYBRID_OUTPUT_DIR=/output \
       -e HYBRID_OCTOMAP_RES="${CASE6_HYBRID_RES:-0.025}" \
@@ -33,7 +37,22 @@ if [[ "$mode" == "hybrid" ]]; then
       -v /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro -v "$model_dir:/robot:ro" \
       -v "$host_out:/output" \
       -v "$model_dir/map_palette.frag:/opt/ros/humble/share/rviz_rendering/ogre_media/materials/glsl120/indexed_8bit_image.frag:ro" \
-      case6-astra-dds:humble python3 -u /robot/hybrid_relay.py receive
+      smart-car:humble python3 -u /robot/hybrid_relay.py receive
+  exit
+fi
+
+if [[ "$mode" == "semantic-static" ]]; then
+  # Static perception uses the sensor-only domain 0. No motion command topics
+  # or motor services are transferred through this read-only relay.
+  ssh -T -o BatchMode=yes "$@" "$board" \
+    'cd ~/Ascend310B/samples/case6 && mkdir -p docs/evidence/ros_model && exec env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONNOUSERSITE=1 ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=0 CASE6_STATIC_SEMANTIC=1 ROS_LOG_DIR="$PWD/docs/evidence/ros_model" bash -c "source /opt/ros/humble/setup.bash && exec nice -n 10 python3 -u - send"' \
+    < "$model_dir/map_relay.py" |
+    docker run --pull=never --rm -i --init --name r550-live-rviz --network none \
+      -e ROS_DOMAIN_ID=91 -e ROS_LOCALHOST_ONLY=1 -e CASE6_STATIC_SEMANTIC=1 \
+      -e DISPLAY=:0 -e QT_X11_NO_MITSHM=1 -e LIBGL_ALWAYS_SOFTWARE=1 \
+      -v /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro -v "$model_dir:/robot:ro" \
+      -v "$model_dir/map_palette.frag:/opt/ros/humble/share/rviz_rendering/ogre_media/materials/glsl120/indexed_8bit_image.frag:ro" \
+      smart-car:humble python3 -u /robot/map_relay.py receive
   exit
 fi
 
@@ -41,10 +60,10 @@ fi
 ssh -T -o BatchMode=yes "$@" "$board" \
   'cd ~/Ascend310B/samples/case6 && mkdir -p docs/evidence/ros_model && exec env -i HOME="$HOME" PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONNOUSERSITE=1 ROS_DOMAIN_ID=90 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI="file://$PWD/ros2/src/ascend_r550_navigation/config/cyclonedds_room.xml" ROS_LOG_DIR="$PWD/docs/evidence/ros_model" bash -c "source /opt/ros/humble/setup.bash && exec nice -n 10 python3 -u - send"' \
   < "$model_dir/map_relay.py" |
-  docker run --rm -i --init --name r550-live-rviz --network none \
+  docker run --pull=never --rm -i --init --name r550-live-rviz --network none \
     -e ROS_DOMAIN_ID=91 -e ROS_LOCALHOST_ONLY=1 \
     -e CASE6_SHOW_RGB="$show_rgb" \
     -e DISPLAY=:0 -e QT_X11_NO_MITSHM=1 -e LIBGL_ALWAYS_SOFTWARE=1 \
     -v /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro -v "$model_dir:/robot:ro" \
     -v "$model_dir/map_palette.frag:/opt/ros/humble/share/rviz_rendering/ogre_media/materials/glsl120/indexed_8bit_image.frag:ro" \
-    case6-astra-dds:humble python3 -u /robot/map_relay.py receive
+    smart-car:humble python3 -u /robot/map_relay.py receive

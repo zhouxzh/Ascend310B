@@ -1,0 +1,198 @@
+"""Render the Case 6 textbook charts from the measured engineering tables."""
+
+import re
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib import font_manager
+
+
+CASE = Path(__file__).resolve().parents[1]
+REPORT = CASE / "docs" / "15-r550-npu-multisensor-model-plan.md"
+OUTPUT = CASE.parents[1] / "src" / "experiment" / "img6"
+SOURCE = REPORT.read_text(encoding="utf-8")
+COLORS = ["#2468a2", "#d77b2a", "#25816c"]
+
+
+def table(header):
+    lines = SOURCE.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(header)) + 2
+    rows = []
+    for line in lines[start:]:
+        if not line.startswith("|"):
+            break
+        rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    return rows
+
+
+def numbers(cell):
+    return [float(value) for value in re.findall(r"\d+(?:\.\d+)?", cell)]
+
+
+def pair(cell):
+    return [float(value.strip()) if value.strip() != "—" else np.nan
+            for value in cell.split("/")]
+
+
+def short_name(name):
+    name = name.split("（654 张）")[0].split("（5050 张）")[0]
+    name = name.split("（23524 张）")[0].split("（113 张")[0]
+    name = name.split("（6920 帧）")[0].split("（68 房间）")[0]
+    name = name.replace("ClearGrasp real-test", "ClearGrasp")
+    name = name.replace(" 640×480", "") if "NYUv2" not in name or "EMSANet" in name else name
+    return name.replace("PointNet++ GatherElements", "PointNet++").replace(
+        "PointNet++ 独立 20T b6d4d", "PointNet++ (b6d4d)")
+
+
+def compact_comparison_chart(filename, headers, colors, groups, left_margin, references=()):
+    """One model per row, separate metric tracks and legible numeric annotations."""
+    rows = sum(len(labels) for _, labels, _, _, _ in groups)
+    total = rows + sum(bool(title) for title, _, _, _, _ in groups)
+    fig, ax = plt.subplots(figsize=(7.4, total * 0.29 + 0.8))
+    fig.subplots_adjust(left=left_margin, right=0.99, top=1 - 0.54 / fig.get_figheight(),
+                        bottom=0.05 / fig.get_figheight())
+    ax.set_xlim(0, len(headers))
+    ax.set_ylim(total - 0.5, -0.5)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    for column, (header, color) in enumerate(zip(headers, colors)):
+        ax.text(column + 0.48, -0.92, header, color=color, ha="center", va="bottom",
+                fontsize=11, fontweight="bold", clip_on=False)
+
+    row = 0
+    for title, labels, data, scales, decimals in groups:
+        if title:
+            ax.text(-0.04, row, title, ha="right", va="center", fontweight="bold",
+                    fontsize=11.5, color="#25364a", clip_on=False)
+            ax.hlines(row + 0.48, 0, len(headers), color="#dce3ea", linewidth=0.8)
+            row += 1
+        for label, values in zip(labels, data):
+            ax.text(-0.04, row, label, ha="right", va="center", fontsize=10.8,
+                    color="#25364a", clip_on=False)
+            if row % 2 == 0:
+                ax.axhspan(row - 0.48, row + 0.48, color="#f5f7fa", zorder=0)
+            for column, (value, scale, color, digits) in enumerate(zip(values, scales, colors, decimals)):
+                track_start = column + 0.035
+                track_width = 0.49 if len(headers) == 4 else 0.60
+                ax.barh(row, track_width, left=track_start, height=0.41, color="#e2e8ef", zorder=1)
+                if np.isfinite(value):
+                    ax.barh(row, track_width * min(value / scale, 1), left=track_start,
+                            height=0.41, color=color, zorder=2)
+                    shown = f"{value:.{digits}f}"
+                else:
+                    shown = "—"
+                ax.text(column + 0.96, row, shown, va="center", ha="right", fontsize=11,
+                        color="#25364a")
+            row += 1
+    for column, scale, reference in references:
+        width = 0.49 if len(headers) == 4 else 0.60
+        x = column + 0.035 + width * reference / scale
+        ax.vlines(x, -0.45, total - 0.55, color="#657180", linestyle="--", linewidth=1, zorder=3)
+    fig.savefig(OUTPUT / filename, dpi=180, facecolor="white", bbox_inches="tight")
+    plt.close(fig)
+
+
+def synchronization_chart(labels, barrier, share, speedup):
+    """Place both barrier times, the share and acceleration on one aligned row."""
+    labels = [label.replace("（20T ", " (").replace("）", ")") for label in labels]
+    data = np.column_stack((barrier, share, speedup))
+    compact_comparison_chart(
+        "npu-barrier-speedup.png",
+        ["8T\nBARRIER (ms)", "20T\nBARRIER (ms)", "20T\n占比 (%)", "20T / 8T\n加速比 (×)"],
+        [COLORS[0], COLORS[1], COLORS[1], COLORS[1]],
+        [("", labels, data, [30, 30, 30, 2.5], [3, 3, 1, 2])],
+        left_margin=0.30, references=[(3, 2.5, 2.5)],
+    )
+
+
+def main():
+    fonts = {font.name for font in font_manager.fontManager.ttflist}
+    for font in ("Microsoft YaHei", "Noto Sans CJK SC", "SimHei"):
+        if font in fonts:
+            plt.rcParams["font.family"] = font
+            break
+    else:
+        raise RuntimeError("A Chinese font is required to render the textbook charts")
+    plt.rcParams["axes.unicode_minus"] = False
+
+    om = table("| 模型配置 | OM MB")
+    labels = [short_name(row[0]) for row in om]
+    sizes = np.array([pair(row[1]) for row in om])
+    delays = np.array([[numbers(row[i]) if row[i] != "—" else [np.nan] * 3
+                        for i in (2, 3)] for row in om])
+    npu_colors = COLORS[:2] * 2
+    compact_comparison_chart(
+        "npu-conversion-fixed.png",
+        ["8T\nOM (MB)", "20T\nOM (MB)", "8T\n含拷贝 (ms)", "20T\n含拷贝 (ms)"],
+        npu_colors,
+        [("", labels, np.column_stack((sizes, delays[:, :, 0])), [150, 150, 450, 450], [2, 2, 1, 1])],
+        left_margin=0.32,
+    )
+    compact_comparison_chart(
+        "npu-resident-msprof.png",
+        ["8T\n预载输入 (ms)", "20T\n预载输入 (ms)", "8T\nmsProf (ms)", "20T\nmsProf (ms)"],
+        npu_colors,
+        [("", labels, np.column_stack((delays[:, :, 1], delays[:, :, 2])), [450] * 4, [1] * 4)],
+        left_margin=0.32,
+    )
+
+    dataset = table("| 模型与评价数据 | 8T 质量")
+    labels = [short_name(row[0]) for row in dataset]
+    values = [[numbers(cell.split("mIoU ")[-1]) if cell != "—" else [] for cell in row[1:]]
+              for row in dataset]
+    # The AP threshold is part of the label in the first hardware column.
+    for index in (7, 8):
+        values[index][0] = numbers(dataset[index][1].split(" m ", 1)[1])
+    hardware = ["8T", "20T", "5090D"]
+    latency = np.array([[cell[-1] if cell else np.nan for cell in row] for row in values])
+    compact_comparison_chart(
+        "npu-dataset-latency.png", [f"{tier}\n延迟 (ms)" for tier in hardware], COLORS,
+        [("", labels, latency, [450] * 3, [2] * 3)], left_margin=0.34,
+    )
+
+    groups = [
+        ("(a) RGB-D 语义与全景分割", [(0, 0, "mIoU"), (1, 0, "mIoU"), (2, 0, "mIoU"),
+                                   (2, 1, "PQ"), (3, 0, "mIoU"), (4, 0, "mIoU"), (4, 1, "PQ")], "%", 100),
+        ("(b) 深度补全", [(5, 0, "MAE"), (5, 1, "RMSE"), (6, 0, "MAE"), (6, 1, "RMSE")], "mm", 40),
+        ("(c) 人员检测与三维点云分割", [(7, 0, "AP 0.3 m"), (7, 1, "AP 0.5 m"),
+                                           (8, 0, "AP 0.3 m"), (8, 1, "AP 0.5 m"),
+                                           (9, 0, "mIoU"), (9, 1, "点准确率"), (10, 0, "mIoU"), (10, 1, "点准确率")], "%", 100),
+    ]
+    accuracy_panels = []
+    for title, metrics, unit, scale in groups:
+        names = [f"{labels[row]} · {metric}" for row, _, metric in metrics]
+        data = np.array([[cell[column] if cell else np.nan for cell in values[row]]
+                         for row, column, _ in metrics])
+        group_title = f"{title}（0–{scale} {unit}）"
+        accuracy_panels.append((group_title, names, data, [scale] * 3, [2] * 3))
+    compact_comparison_chart("npu-dataset-accuracy.png", hardware, COLORS[:3],
+                             accuracy_panels, left_margin=0.44)
+
+    ops = table("| 模型 | Conv2D（8T→20T，ms）")
+    runtime = table("| 同模型配置 | AI_CORE（8T→20T）")
+    occupancy = table("| 同模型配置 | 8T AI_CORE / Vector")
+    assert [row[0] for row in ops] == [row[0] for row in runtime] == [row[0] for row in occupancy]
+    labels = [row[0].replace("（20T ", " (").replace("）", ")") for row in ops]
+    conv = np.array([numbers(row[1]) for row in ops])
+    vector = np.array([numbers(row[2]) for row in runtime])
+    barrier = np.array([numbers(row[4]) for row in runtime])
+    share = [numbers(row[3])[0] for row in occupancy]
+    speedup = [numbers(row[-1])[0] for row in runtime]
+    compact_comparison_chart(
+        "npu-operator-time.png",
+        ["8T\nConv2D (ms)", "20T\nConv2D (ms)", "8T\nAI Vector (ms)", "20T\nAI Vector (ms)"],
+        npu_colors,
+        [("", labels, np.column_stack((conv, vector)), [225] * 4, [2] * 4)], left_margin=0.32,
+    )
+    synchronization_chart(labels, barrier, share, speedup)
+
+
+if __name__ == "__main__":
+    main()

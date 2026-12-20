@@ -10,7 +10,6 @@
 
 | 指标 | 纯激光雷达 | 雷达与深度相机融合 |
 | --- | ---: | ---: |
-| 开始时间（2026-12-19） | 22:32 | 22:14 |
 | 成功探索目标 | 5/5 | 5/5 |
 | 自动返航 | 受阻，人工结束会话 | 成功 |
 | 最终位置（估计，m） | (-1.305, -1.487) | (0.138, 0.065) |
@@ -60,19 +59,19 @@ CPU 和网络使用同时存在 SLAM、规划器及控制器的采样区间（�
 
 ## 返航改进后的资源异常
 
-`20261219-224351-native` 在纯雷达模式采用经过点返航逻辑。探索阶段完成了两个目标，底盘驱动两次记录 `disarmed reason=stale_command`，第二次无法重新使能，退出码 1，尚未进入返航。SSH 同期出现连接/握手超时，退出后板卡可重新连接，串口已释放。采样器在约 70 s 后记录了大量额外 `python3` 进程，多进程累计 CPU 峰值约 264%，每个部分进程 RSS 达到 300 MiB 以上；其命令行没有保存在采样记录中，结束后这些 PID 已不存在，来源仍待确认。板端原始报告 `20261219-224349-pure-lidar-5m-trace-return/`，本轮保存 222×320 二维地图，25397 已知格。
+`run-060-native` 在纯雷达模式采用经过点返航逻辑。探索阶段完成了两个目标，底盘驱动两次记录 `disarmed reason=stale_command`，第二次无法重新使能，退出码 1，尚未进入返航。SSH 同期出现连接/握手超时，退出后板卡可重新连接，串口已释放。采样器在约 70 s 后记录了大量额外 `python3` 进程，多进程累计 CPU 峰值约 264%，每个部分进程 RSS 达到 300 MiB 以上；其命令行没有保存在采样记录中，结束后这些 PID 已不存在，来源仍待确认。板端原始报告 `run-059-pure-lidar-5m-trace-return/`，本轮保存 222×320 二维地图，25397 已知格。
 
 配置审核发现原先纯雷达的全局、局部代价地图使用 8 Hz 更新和 4 Hz 发布，融合模式通过 `depth_memory.yaml` 覆盖为全局 2 Hz、局部 5 Hz 更新和 1 Hz 发布。现已在共同的 `room.yaml` 中统一后者，保持原始扫描在碰撞监控链路上的频率不变，减轻计算与转发负担。驱动断流保护、速度包络及碰撞预测参数没有修改。已通过 YAML 参数检查并核对板端同步哈希，待下一轮实际检验。
 
 ## 经过点返航阶段的异常恢复缺口
 
-`20261219-225121-native` 使用统一代价地图频率，自主完成五个探索目标，自动生成三个经过点和一个原点目标。前两个返航经过点均成功，第三个经过点运动中记录 `disarmed reason=invalid scan_ok=1 volts=11.164 gyro=-0.659173 vx=-0.049 wz=-0.616`，返航分支原来未捕获 `DriverDisabled`，直接收尾。此次没有速度指令断流，原点返航未完成。最后位姿 (0.954,-0.774) m，残差约 1.229 m，498 个地图位姿样本，记录时长约 259.019 s，路径折线长度约 13.51 m。二维图已知 28195 格（45.11 m²）。原始报告 `20261219-225120-pure-lidar-5m-optimized/` 对应 254 个有效资源样本，最低可用内存 5959.90 MiB，SLAM、控制器、规划器平均 CPU 分别 37.61%、6.98%、5.66%。
+`run-062-native` 使用统一代价地图频率，自主完成五个探索目标，自动生成三个经过点和一个原点目标。前两个返航经过点均成功，第三个经过点运动中记录 `disarmed reason=invalid scan_ok=1 volts=11.164 gyro=-0.659173 vx=-0.049 wz=-0.616`，返航分支原来未捕获 `DriverDisabled`，直接收尾。此次没有速度指令断流，原点返航未完成。最后位姿 (0.954,-0.774) m，残差约 1.229 m，498 个地图位姿样本，记录时长约 259.019 s，路径折线长度约 13.51 m。二维图已知 28195 格（45.11 m²）。原始报告 `run-061-pure-lidar-5m-optimized/` 对应 254 个有效资源样本，最低可用内存 5959.90 MiB，SLAM、控制器、规划器平均 CPU 分别 37.61%、6.98%、5.66%。
 
 软件修正为返航与探索共用既有故障恢复逻辑。返航故障先取消当前 Nav2 动作并确认结束，底盘清除故障、零速握手及重新使能后，再向 Nav2 发送同一返航经过点。继续使用原有恢复次数上限与底盘保护参数，以免并发导航动作。已完成本地、板端语法检查及现有五项地图相关单元测试，等待动态回归。
 
 ## 优化后的纯雷达完整验收
 
-`observed-pass`，2026-12-19 22:58 启动 `20261219-225821-native`，统一代价地图更新频率、经过点返航及共享故障恢复逻辑。五个探索动作和六个返航动作都成功，Nav2 日志共 11 条 `Goal succeeded`、0 条 `Goal failed`；初始探索暂停的取消和达到五目标后的取消属于任务切换。返航路径按实际已走轨迹生成五个经过点，最后回原点，本轮无需触发底盘故障恢复。驱动记录 6414 个有效反馈帧，校验错误和丢弃均为零，退出前最后三帧指令为零，串口释放，退出码 0。控制器仍发生 39 条 TF 未来外推警告、1 次进度检查失败和 1 次循环频率警告，后续规划完成，不能声称全部异常已经消失。
+`observed-pass`，本轮 启动 `run-064-native`，统一代价地图更新频率、经过点返航及共享故障恢复逻辑。五个探索动作和六个返航动作都成功，Nav2 日志共 11 条 `Goal succeeded`、0 条 `Goal failed`；初始探索暂停的取消和达到五目标后的取消属于任务切换。返航路径按实际已走轨迹生成五个经过点，最后回原点，本轮无需触发底盘故障恢复。驱动记录 6414 个有效反馈帧，校验错误和丢弃均为零，退出前最后三帧指令为零，串口释放，退出码 0。控制器仍发生 39 条 TF 未来外推警告、1 次进度检查失败和 1 次循环频率警告，后续规划完成，不能声称全部异常已经消失。
 
 | 顺序 | 探索目标 (m) | 返航目标 (m) |
 | --- | --- | --- |
@@ -113,23 +112,23 @@ CPU 和网络使用同时存在 SLAM、规划器及控制器的采样区间（�
 
 ## 原始证据位置
 
-板端均在 `docs/evidence/8T/driver/nav/`：融合 `20261219-221415-native` 及采样 `20261219-221414-25mm-5m-retry`；首次纯雷达 `20261219-223233-native` 及采样 `20261219-223232-pure-lidar-5m-compare`。首次纯雷达 `final.pgm` SHA-256 为 `07a2d4a5b5b03b6bcb31e6c5d44c207b85c367e3676d843f8ae118acd2c1623c`，`pose_trace.csv` SHA-256 为 `7a1abed1f895d6a56f0ff0a7a754484208e25b2b6190138cdd99fb760e68cfe3`。融合三维文件及地图哈希见[文档 14](14-r550-hybrid-3d-mapping-optimization.md)。
+板端均在 `docs/evidence/8T/driver/nav/`：融合 `run-056-native` 及采样 `run-055-25mm-5m-retry`；首次纯雷达 `run-058-native` 及采样 `run-057-pure-lidar-5m-compare`。首次纯雷达 `final.pgm` SHA-256 为 `07a2d4a5b5b03b6bcb31e6c5d44c207b85c367e3676d843f8ae118acd2c1623c`，`pose_trace.csv` SHA-256 为 `7a1abed1f895d6a56f0ff0a7a754484208e25b2b6190138cdd99fb760e68cfe3`。融合三维文件及地图哈希见[文档 14](14-r550-hybrid-3d-mapping-optimization.md)。
 
-最终纯雷达会话 `20261219-225821-native`、采样 `20261219-225820-pure-lidar-5m-recovery-return`，`final.pgm` SHA-256 `e4d94ca9ba5532257c1327750c950f2009d2eef2a083ae232a1946d566850eb9`；`pose_trace.csv` SHA-256 `ec2d4c7ecebd68476b35197144dc09307a90b27ecfdbf6f778dadaf11509b25b`。正式教学入口：纯雷达 `python -Bu ros2/src/ascend_r550_navigation/native_room.py --explore-radius 5.0 --max-explore-goals 5 --supervised`，融合增加 `--rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025`。两者均从同一案例目录使用现有 `ascend` 环境启动，电脑通过现有 `run_live.sh` 观察。上述返航保护恢复代码已同步，但最终成功会话没有实际触发驱动保护，因此只能将该分支记录为软件检查通过、动态触发待验证。
+最终纯雷达会话 `run-064-native`、采样 `run-063-pure-lidar-5m-recovery-return`，`final.pgm` SHA-256 `e4d94ca9ba5532257c1327750c950f2009d2eef2a083ae232a1946d566850eb9`；`pose_trace.csv` SHA-256 `ec2d4c7ecebd68476b35197144dc09307a90b27ecfdbf6f778dadaf11509b25b`。正式教学入口：纯雷达 `python -Bu ros2/src/ascend_r550_navigation/native_room.py --explore-radius 5.0 --max-explore-goals 5 --supervised`，融合增加 `--rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025`。两者均从同一案例目录使用现有 `ascend` 环境启动，电脑通过现有 `run_live.sh` 观察。上述返航保护恢复代码已同步，但最终成功会话没有实际触发驱动保护，因此只能将该分支记录为软件检查通过、动态触发待验证。
 
 ## 统一返航策略的融合复测
 
 融合模式也采用经过点返航，此后两种模式共用返航规划及故障恢复程序。连续位姿记录补充 `phase`（`exploration` 或 `return`），并在返航动作成功时追加最终同一 TF 采样，避免最后一个周期采样早于最终返航查询。原测量策略保持 0.5 s 采样周期，TF 位姿属于 SLAM 估计，非外部位置真值。
 
-第一次复测 `20261219-231112-native`（`20261219-231112-fusion-25mm-5m-trace-return` 采样目录）完成三个探索目标，发生一次角速度保护、一次速度指令断流停车，两次恢复后因 `depth cloud timeout` 退出，尚未开始返航。同期通过 SSH 查到同板正在运行 ESA-Net ONNX→OM 的 ATC 转换，父进程 PID 25701 及其派生的 Python 工作进程占用大量内存与计算资源。停驱后板端可用内存一度仅 751 MiB，SSH 随后无法建立会话。Astra S 仍在 USB Bus 05 正常枚举。二维融合图已保存，28947 个已知格（46.32 m²）；三维图保存超时，OctoMap 服务日志显示 binary map 响应耗时 13.846546 s，超过原来的 10 s 等待。该轮不计入完成任务的系统对照。`final_fused.pgm` SHA-256 `82fde03344516ed1fbe8de036c2bce1301809904ff4b5b0d7e7c4a8387844521`，`pose_trace.csv` SHA-256 `8e223a61f400d1851b1a535eb9ab306e9701a716bdc25c0b7b1b6c45872e865b`。
+第一次复测 `run-065-native`（`run-065-fusion-25mm-5m-trace-return` 采样目录）完成三个探索目标，发生一次角速度保护、一次速度指令断流停车，两次恢复后因 `depth cloud timeout` 退出，尚未开始返航。同期通过 SSH 查到同板正在运行 ESA-Net ONNX→OM 的 ATC 转换，父进程 PID 25701 及其派生的 Python 工作进程占用大量内存与计算资源。停驱后板端可用内存一度仅 751 MiB，SSH 随后无法建立会话。Astra S 仍在 USB Bus 05 正常枚举。二维融合图已保存，28947 个已知格（46.32 m²）；三维图保存超时，OctoMap 服务日志显示 binary map 响应耗时 13.846546 s，超过原来的 10 s 等待。该轮不计入完成任务的系统对照。`final_fused.pgm` SHA-256 `82fde03344516ed1fbe8de036c2bce1301809904ff4b5b0d7e7c4a8387844521`，`pose_trace.csv` SHA-256 `8e223a61f400d1851b1a535eb9ab306e9701a716bdc25c0b7b1b6c45872e865b`。
 
 现场用户结束转换并重启开发板、将车放回复测原点。重启后可用内存 6543 MiB，ATC 不再运行，Astra S 和底盘、雷达串口正常。三维保存等待时间调整为 45 s，并检查保存程序退出码及输出文件非空，失败时记录在会话清理错误中。此修正仅用于停驱后地图保存，不改变运动速度及碰撞保护。CANN 和 conda 环境保持原样。
 
 ### 同一经过点返航策略的完整结果
 
-`observed-pass`，2026-12-19 23:21–23:34，`20261219-232150-native` 使用板端单一 2.5 cm OctoMap、5 m 范围、五个目标。日志累计 14 次 `Goal succeeded`、0 次 `Goal failed`，包含五个探索目标、八个历史经过点和原点。返航最后一个原点目标期间驱动检测 `invalid scan_ok=1 volts=10.968 gyro=-0.65864 vx=-0.045 wz=-0.574`。程序取消原点动作、等待动作结束并使用共享故障恢复逻辑重新使能，随后由 Nav2 成功执行原点目标。该次真实故障恢复由日志 `return driver protection detected; cancelling waypoint 9 1`、`return driver protection resumed 9 1` 和 `returned to start` 证实。程序退出码 0，最后三条底盘写出帧为零，驱动记录 14891 条有效反馈、0 校验异常、0 丢弃，`RUNNING` 清除并释放串口。
+`observed-pass`，本轮，`run-067-native` 使用板端单一 2.5 cm OctoMap、5 m 范围、五个目标。日志累计 14 次 `Goal succeeded`、0 次 `Goal failed`，包含五个探索目标、八个历史经过点和原点。返航最后一个原点目标期间驱动检测 `invalid scan_ok=1 volts=10.968 gyro=-0.65864 vx=-0.045 wz=-0.574`。程序取消原点动作、等待动作结束并使用共享故障恢复逻辑重新使能，随后由 Nav2 成功执行原点目标。该次真实故障恢复由日志 `return driver protection detected; cancelling waypoint 9 1`、`return driver protection resumed 9 1` 和 `returned to start` 证实。程序退出码 0，最后三条底盘写出帧为零，驱动记录 14891 条有效反馈、0 校验异常、0 丢弃，`RUNNING` 清除并释放串口。
 
-| 指标 | 纯雷达 `225821-native` | 融合 `232150-native` |
+| 指标 | 纯雷达 `run-064-native` | 融合 `run-067-native` |
 | --- | ---: | ---: |
 | 自主探索成功 | 5/5 | 5/5 |
 | 经过点 / 原点返航成功 | 5/5 + 1/1 | 8/8 + 1/1 |
@@ -168,7 +167,7 @@ CPU 和网络使用同时存在 SLAM、规划器及控制器的采样区间（�
 
 融合探索目标依次为 `(0.41,0.81)`、`(1.49,-2.09)`、`(-0.03,-1.82)`、`(0.40,-2.39)`、`(0.54,1.01)`；返航目标依次为 `(0.599,-0.017)`、`(0.590,-0.841)`、`(0.726,-1.634)`、`(0.258,-2.291)`、`(1.020,-2.042)`、`(1.265,-1.247)`、`(1.112,-0.441)`、`(0.931,0.354)`、`(0,0)`。两个会话的完整地图 TF 轨迹已制作成[同策略轨迹比较图](../../../src/experiment/img6/r550-navigation-trajectory-comparison.png)，蓝线为探索，紫线为返航，绿色星标为起点，红色菱形为最终地图位姿。纯雷达用第五个探索成功时间戳划分阶段，融合用新增 `phase` 字段。融合保存图已通过隔离 Docker RViz2 加载，采用最终 TF 位姿显示机器人模型，并叠加橙色探索轨迹和粉色返航轨迹。[RViz2 实拍 PNG](../../../src/experiment/img6/r550-fused-25mm-trace-rviz.png)。
 
-证据存放 `docs/evidence/8T/driver/nav/20261219-232150-native/`，资源采样及退出状态 `20261219-232148-fusion-25mm-5m-trace-reboot/`。`final.bt` SHA-256 `a6a36d81179aa7fd294ea4b17107e860451becc564b15d5de83fb0d92c65856b`，`final_fused.pgm` SHA-256 `338ec3d8d812b4ec740dac5246ff14eb0aaf88f0869b1cb6d77930b13ff13903`，`pose_trace.csv` SHA-256 `58034c2b76332c112eef9c11c864872a29be9a7acae6abe98597508f5d5552ea`。本轮实际通过返航故障恢复回归，所有结果记录为板端实车证据。
+证据存放 `docs/evidence/8T/driver/nav/run-067-native/`，资源采样及退出状态 `run-066-fusion-25mm-5m-trace-reboot/`。`final.bt` SHA-256 `a6a36d81179aa7fd294ea4b17107e860451becc564b15d5de83fb0d92c65856b`，`final_fused.pgm` SHA-256 `338ec3d8d812b4ec740dac5246ff14eb0aaf88f0869b1cb6d77930b13ff13903`，`pose_trace.csv` SHA-256 `58034c2b76332c112eef9c11c864872a29be9a7acae6abe98597508f5d5552ea`。本轮实际通过返航故障恢复回归，所有结果记录为板端实车证据。
 
 ### 可选的同步 RGB 预览
 
@@ -181,11 +180,11 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
   --octomap-resolution 0.025 --check-seconds 45
 
 # 电脑端（复用现有镜像与模型）
-bash ros2/rviz/run_live.sh --rgb-preview HwHiAiUser@192.168.1.116 \
-  -i ~/.ssh/ascend310b_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
+bash ros2/rviz/run_live.sh --rgb-preview board-user@192.0.2.10 \
+  -i ~/.ssh/id_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
 ```
 
-板端 `20261219-234053-native-check` 禁用电机观察中，Docker RViz2 实际同时显示 640×480 RGB、雷达、深度点云、二维地图、OctoMap 和小车模型。电脑接收 `/camera/live/color/image_raw/compressed` 的 12 s `ros2 topic hz` 最后一窗口为 41 帧、平均约 4.045 Hz（最小间隔 0.172 s，最大 0.367 s）。这是静止预览实测，前述实车导航性能对照未启用 RGB；开启后的长时运动 CPU、网络和导航稳定性还需实际验证。
+板端 `run-068-native-check` 禁用电机观察中，Docker RViz2 实际同时显示 640×480 RGB、雷达、深度点云、二维地图、OctoMap 和小车模型。电脑接收 `/camera/live/color/image_raw/compressed` 的 12 s `ros2 topic hz` 最后一窗口为 41 帧、平均约 4.045 Hz（最小间隔 0.172 s，最大 0.367 s）。这是静止预览实测，前述实车导航性能对照未启用 RGB；开启后的长时运动 CPU、网络和导航稳定性还需实际验证。
 
 ## 激光雷达与深度相机的静止箱体对齐检查
 
@@ -202,10 +201,10 @@ bash ros2/rviz/run_live.sh --rgb-preview HwHiAiUser@192.168.1.116 \
 
 独立传感器复测在车头 ±10° 中找到 226910 个位于 0.75–1.05 m 的近处深度点，距离中位数 0.910 m，与雷达箱体距离差约 0.012 m。但这些深度点的估计高度分布为 0–5 cm 46697 点、5–10 cm 66204 点、10–15 cm 72271 点、15–20 cm 41738 点、20–25 cm 0 点、25–30 cm 0 点。雷达扫描高度上下 2.5 cm 的同一正前扇区没有 0.75–1.05 m 的深度近点，12458 个有效深度点位于 1.35–1.65 m。该区域存在两个深度距离簇，直接比较所有点会把箱体后方背景混入箱体配对。近处点群水平距离接近雷达，箱体上部在既有 TF 下却缺少共同观测，因此不能凭约 0.53 m 偏差修改平移外参。该深度相机的红外反射条件、箱体真实几何高度及相机俯仰/高度外参均需进一步区分，下一步优先用白色漫反射面覆盖相同箱体高度复测。
 
-原始证据 `docs/evidence/8T/driver/nav/20261219-234617-sensor-alignment-box/alignment.json`、`20261219-235007-box-sensors-only/alignment.json`、`20261219-235131-box-height-profile/alignment.json`。RGB 静止检查程序退出码 0，1905 条底盘写帧全部为零；完整对齐检查及独立传感器模式均未进行实车运动。
+原始证据 `docs/evidence/8T/driver/nav/run-069-sensor-alignment-box/alignment.json`、`run-070-box-sensors-only/alignment.json`、`run-071-box-height-profile/alignment.json`。RGB 静止检查程序退出码 0，1905 条底盘写帧全部为零；完整对齐检查及独立传感器模式均未进行实车运动。
 
-用户在较暗箱体前面贴 A4 白纸，箱体轻微移动，以复测当时雷达读数为参考。`20261219-235439-box-white-paper` 配对 613 帧，雷达箱体距离 0.882 m，近处深度点群中位距离 0.891 m（差 0.009 m），20–25 cm 和 25–30 cm 高度区间仍分别为 0 点。在相同高度和方位下的深度回波中位距离仍为 1.423 m。白纸未观察到对上部近点缺失的改善，不能将问题归因于黑色材料本身。箱体位置移动约 16 mm（雷达中值之差）。
+用户在较暗箱体前面贴 A4 白纸，箱体轻微移动，以复测当时雷达读数为参考。`run-072-box-white-paper` 配对 613 帧，雷达箱体距离 0.882 m，近处深度点群中位距离 0.891 m（差 0.009 m），20–25 cm 和 25–30 cm 高度区间仍分别为 0 点。在相同高度和方位下的深度回波中位距离仍为 1.423 m。白纸未观察到对上部近点缺失的改善，不能将问题归因于黑色材料本身。箱体位置移动约 16 mm（雷达中值之差）。
 
-初步地面平面拟合（箱子仍在场，`20261219-235603-floor-plane-alignment`）采用 nominal `base_footprint` 中前方低高度候选点的 RANSAC，38 帧有有效拟合，单帧内点数量中位数 93.5，绝对残差中位数 8.22 mm。中位平面方程 `z = 0.06436 x - 0.02594 y - 0.09571`（m），前后坡度约 3.68°，左右坡度约 1.49°；在 x=1 m、y=0 处估计平面低于 nominal 零平面约 3.14 cm。箱体遮挡和有限内点会影响估计，尚需移除箱体后复测并核对真实镜头高度。当前不采用该初步拟合直接修改传感器安装 TF。
+初步地面平面拟合（箱子仍在场，`run-073-floor-plane-alignment`）采用 nominal `base_footprint` 中前方低高度候选点的 RANSAC，38 帧有有效拟合，单帧内点数量中位数 93.5，绝对残差中位数 8.22 mm。中位平面方程 `z = 0.06436 x - 0.02594 y - 0.09571`（m），前后坡度约 3.68°，左右坡度约 1.49°；在 x=1 m、y=0 处估计平面低于 nominal 零平面约 3.14 cm。箱体遮挡和有限内点会影响估计，尚需移除箱体后复测并核对真实镜头高度。当前不采用该初步拟合直接修改传感器安装 TF。
 
 根据教学范围安排，本次对齐检查到此结束。后续如开展高精度外参标定，可从上述地面平面和已知尺寸目标复测入手。本节作为工程记录保存，案例教材继续使用已通过验收的双模式自主导航、建图及返航工作流和对应轨迹、资源数据。

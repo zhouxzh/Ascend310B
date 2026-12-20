@@ -16,7 +16,9 @@ def generate_launch_description():
         parameters=[{
             "camera_name": "camera",
             "enable_color": ParameterValue(LaunchConfiguration("enable_color"), value_type=bool),
-            "color_width": 640, "color_height": 480, "color_fps": 30,
+            "color_width": ParameterValue(LaunchConfiguration("color_width"), value_type=int),
+            "color_height": ParameterValue(LaunchConfiguration("color_height"), value_type=int),
+            "color_fps": 30,
             "enable_depth": True,
             "depth_width": ParameterValue(LaunchConfiguration("depth_width"), value_type=int),
             "depth_height": ParameterValue(LaunchConfiguration("depth_height"), value_type=int),
@@ -27,7 +29,8 @@ def generate_launch_description():
             "ir_width": ParameterValue(LaunchConfiguration("depth_width"), value_type=int),
             "ir_height": ParameterValue(LaunchConfiguration("depth_height"), value_type=int),
             "uvc_camera.enable": False,
-            "depth_align": False,
+            "depth_align": ParameterValue(LaunchConfiguration("depth_align"), value_type=bool),
+            "color_depth_synchronization": ParameterValue(LaunchConfiguration("color_depth_sync"), value_type=bool),
             "publish_tf": True,
         }],
     )
@@ -88,7 +91,8 @@ def generate_launch_description():
     live_rgb_condition = IfCondition(LaunchConfiguration("publish_rgb_preview"))
     throttle_live_rgb = Node(
         package="topic_tools", executable="throttle", name="live_rgb_throttle",
-        arguments=["messages", "/camera/color/image_raw", "5.0", "/camera/live/color/image_raw"],
+        arguments=["messages", "/camera/color/image_raw", LaunchConfiguration("rgb_preview_hz"),
+                   "/camera/live/color/image_raw"],
         output="screen", condition=live_rgb_condition,
     )
     compress_live_rgb = Node(
@@ -127,9 +131,14 @@ def generate_launch_description():
     )
     return LaunchDescription([
         DeclareLaunchArgument("enable_color", default_value="true"),
+        DeclareLaunchArgument("color_width", default_value="640"),
+        DeclareLaunchArgument("color_height", default_value="480"),
+        DeclareLaunchArgument("depth_align", default_value="false"),
+        DeclareLaunchArgument("color_depth_sync", default_value="false"),
         DeclareLaunchArgument("publish_previews", default_value="true"),
         DeclareLaunchArgument("publish_rgb_preview", default_value="false",
-                              description="Publish a 5 Hz JPEG RGB preview for the navigation display."),
+                              description="Publish a throttled JPEG RGB preview for the navigation display."),
+        DeclareLaunchArgument("rgb_preview_hz", default_value="5.0"),
         DeclareLaunchArgument("publish_depth_preview", default_value="false",
                               description="Publish a throttled compressed-depth branch for desktop 3D mapping."),
         DeclareLaunchArgument("depth_preview_hz", default_value="5.0"),

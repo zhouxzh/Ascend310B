@@ -25,15 +25,18 @@ index d72fb18..e347a33 100644
 +  // Nav2 owns progress checking and recovery. Wait for its action result.
 +  if (goal_active_) return;
 +
-@@ -241,5 +246,2 @@ void Explore::makePlan()
+@@ -241,5 +246,5 @@ void Explore::makePlan()
 -    RCLCPP_WARN(logger_, "No frontiers found, stopping.");
 -    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
 -    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
 -    status_pub_->publish(status_msg);
 -    stop(true);
-+    RCLCPP_WARN(logger_, "No frontiers found; pausing without a coverage claim.");
-+    stop(false);
-@@ -254,6 +256,5 @@ void Explore::makePlan()
++    RCLCPP_WARN(logger_, "No frontiers found; ending exploration for this map.");
++    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
++    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
++    stop(true);
++    status_pub_->publish(status_msg);
+@@ -254,6 +259,5 @@ void Explore::makePlan()
 -  // find non blacklisted frontier
 -  auto frontier =
 -      std::find_if_not(frontiers.begin(), frontiers.end(),
@@ -45,15 +48,18 @@ index d72fb18..e347a33 100644
 +      frontiers, observation, [this](const geometry_msgs::msg::Point &p) {
 +        return goalOnBlacklist(p);
 +      });
-@@ -261,5 +262,2 @@ void Explore::makePlan()
+@@ -261,5 +265,5 @@ void Explore::makePlan()
 -    RCLCPP_WARN(logger_, "All frontiers traversed/tried out, stopping.");
 -    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
 -    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
 -    status_pub_->publish(status_msg);
 -    stop(true);
 +    RCLCPP_WARN(logger_, "No untried frontier has a known free observation pose.");
-+    stop(false);  // Paused, not a claim of full coverage.
-@@ -279,11 +276,0 @@ void Explore::makePlan()
++    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
++    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
++    stop(true);
++    status_pub_->publish(status_msg);
+@@ -279,11 +282,0 @@ void Explore::makePlan()
 -  // black list if we've made no progress for a long time
 -  if (goal_active_ &&
 -      (this->now() - last_progress_ >
@@ -65,13 +71,13 @@ index d72fb18..e347a33 100644
 -    return;
 -  }
 -
-@@ -295,5 +281,0 @@ void Explore::makePlan()
+@@ -295,5 +287,0 @@ void Explore::makePlan()
 -  // we don't need to do anything if we still pursuing the same goal
 -  if (same_goal && goal_active_) {
 -    return;
 -  }
 -
-@@ -304,2 +286,6 @@ void Explore::makePlan()
+@@ -304,2 +292,6 @@ void Explore::makePlan()
 -  goal.pose.pose.position = target_position;
 -  goal.pose.pose.orientation.w = 1.;
 +  goal.pose.pose.position = observation;
@@ -80,9 +86,9 @@ index d72fb18..e347a33 100644
 +  const double yaw = std::atan2(observation.y - pose.position.y, observation.x - pose.position.x);
 +  goal.pose.pose.orientation.z = std::sin(yaw / 2);
 +  goal.pose.pose.orientation.w = std::cos(yaw / 2);
-@@ -318,0 +305 @@ void Explore::makePlan()
+@@ -318,0 +311 @@ void Explore::makePlan()
 +          navigation_goal_handle_ = goal_handle;
-@@ -386,0 +374,14 @@ void Explore::reachedGoal(const NavigationGoalHandle::WrappedResult& result,
+@@ -386,0 +380,14 @@ void Explore::reachedGoal(const NavigationGoalHandle::WrappedResult& result,
 +      // A frontier that remains at the same position after two successful
 +      // observations can be deferred in favor of another unexplored region.
 +      // Position tolerance uses the same five-cell neighborhood as the

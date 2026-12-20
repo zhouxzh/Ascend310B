@@ -1,0 +1,49 @@
+digraph SmartCarFaultRecovery {
+  // Two compact recovery paths share the same monitoring and replanning states.
+  graph [rankdir=TB, newrank=true, fontname="Microsoft YaHei", fontsize=12, dpi=180,
+         pad="0.08", nodesep="0.18", ranksep="0.28", splines=polyline, bgcolor=white];
+  node [fontname="Microsoft YaHei", fontsize=11, margin="0.12,0.07",
+        shape=box, style="rounded,filled", fillcolor="#E5EFFA", color="#456B94"];
+  edge [fontname="Microsoft YaHei", fontsize=10, color="#435B70", arrowsize=0.65];
+
+  monitor [label="持续监控指令、驱动反馈\n及传感器时间戳"];
+  next [label="重新规划并继续探索或返航\n返回监控状态", fillcolor="#DFF3EA", color="#40745F"];
+
+  subgraph cluster_fault {
+    label="(a) 驱动故障恢复"; color="#B6C8D9"; style=rounded;
+    pause [label="停车并取消动作\n读取驱动停止原因"];
+    classify [label="允许自动恢复？", shape=diamond, style=filled, fillcolor="#FFF0CC", color="#92713A"];
+    checks [label="确认反馈静止、扫描新鲜\n深度数据及唯一控制源"];
+    restart [label="驱动授权重新使能\n零速握手"];
+    locked [label="锁定停驱\n记录故障、保存地图", fillcolor="#FDE5E4", color="#AF5146"];
+    pause -> classify;
+    classify -> checks [label="可恢复"];
+    classify -> locked [label="人工停驱或急停"];
+    checks -> restart [label="满足"];
+    checks -> locked [label="超时"];
+    restart -> locked [label="授权失败"];
+  }
+
+  subgraph cluster_blocked {
+    label="(b) 近障或回波不足"; color="#B6C8D9"; style=rounded;
+    blocked [label="规划无进展"];
+    reverse [label="融合近障\n雷达确认低速直线倒车\n全车后退路径无碰撞？", fillcolor="#FFF0CC", color="#92713A"];
+    depth [label="纯深度回波不足\n相机新鲜帧且前方\n地图已观测空闲？", fillcolor="#FFF0CC", color="#92713A"];
+    escape [label="持续倒车脱困\n实时复核障碍", fillcolor="#DFF3EA", color="#40745F"];
+    slow [label="低速前进\n持续复核授权", fillcolor="#DFF3EA", color="#40745F"];
+    transfer [label="条件不满足\n返回 (a) 停车处理", fillcolor="#FDE5E4", color="#AF5146"];
+    blocked -> reverse;
+    blocked -> depth;
+    reverse -> escape [label="是"];
+    reverse -> transfer [label="否"];
+    depth -> slow [label="是"];
+    depth -> transfer [label="否"];
+  }
+
+  monitor -> pause [label="故障"];
+  monitor -> blocked [label="无进展"];
+  {rank=same; pause; blocked}
+  restart -> next [label="授权通过"];
+  escape -> next;
+  slow -> next;
+}

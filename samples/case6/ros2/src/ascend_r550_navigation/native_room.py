@@ -1,5 +1,6 @@
 """R550 native Nav2 session. Only the collision monitor publishes to the driver."""
 import argparse
+import copy
 import csv
 import math
 import os
@@ -18,11 +19,16 @@ CFG = HERE/'config'
 EXTERNAL = CASE/'ros2/external'
 DRIVER = EXTERNAL/'room_driver/install/lib/ascend_r550_driver/r550_driver'
 EXPLORER = EXTERNAL/'room_explorer/install/explore_lite/lib/explore_lite/explore'
+RTABMAP_ROOT = EXTERNAL/'rtabmap_humble/root'
+RTABMAP_PREFIX = RTABMAP_ROOT/'opt/ros/humble'
+COLLISION_ESCAPE = EXTERNAL/'nav2_collision_escape/install'
 ATLAS = CASE/'ros2/lidar_ws/install/lslidar_driver'
 if not ATLAS.is_dir():
     ATLAS = Path('/home/HwHiAiUser/Documents/Ascend310/workspaces/case6/r550-atlas/install/lslidar_driver')
 ROS = Path('/opt/ros/humble/lib')
 SAFE = '/room/safe_cmd_vel'
+DEPTH_SUPERVISOR_TIMEOUT = 2.5
+DEPTH_RECOVERY_STABLE_SECONDS = 1.5
 PORT = '/dev/wheeltec_controller'
 LIDAR_PORT = '/dev/wheeltec_lidar'
 now = time.monotonic
@@ -34,7 +40,16 @@ def require(value, reason):
 
 
 class DriverDisabled(RuntimeError):
-    """The session must terminate when the driver is disabled."""
+    """The supervisor must pause motion and evaluate the driver fault."""
+
+
+class DepthUnavailable(DriverDisabled):
+    pass
+
+
+def recovery_allowed(reason, recoveries, total=0):
+    return recoveries < 3 and total < 12 and reason in {
+        'stale_command', 'stale_feedback', 'overspeed', 'stale_scan', 'sensor_hold'}
 
 
 def return_home_requested(status, goal_limit_reached):
@@ -42,11 +57,12 @@ def return_home_requested(status, goal_limit_reached):
         status == 'exploration_paused' and goal_limit_reached)
 
 
-def valid_depth_cloud(msg, ros_now_ns, previous_stamp):
+def valid_depth_cloud(msg, ros_now_ns, previous_stamp,
+                      optical_frame='camera_depth_optical_frame'):
     stamp = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
     age = (ros_now_ns - stamp) / 10**9
     if (stamp <= previous_stamp or not -.05 <= age < 1.
-            or msg.header.frame_id != 'camera_depth_optical_frame'
+            or msg.header.frame_id != optical_frame
             or not msg.width or not msg.height or msg.point_step < 4
             or msg.row_step < msg.width * msg.point_step
             or len(msg.data) < msg.height * msg.row_step):
@@ -55,7 +71,8 @@ def valid_depth_cloud(msg, ros_now_ns, previous_stamp):
               and f.count == 1 and 0 <= f.offset <= msg.point_step - 4), None)
     if z is None:
         return None
-    # Sample across the whole image; reject empty/invalid depth frames.
+    # A fresh, correctly formed cloud can have no returns (range limit, glass,
+    # or a nearby object). Track measurement coverage independently of transport.
     total = msg.width * msg.height
     stride = max(1, total // 256)
     valid = samples = 0
@@ -66,7 +83,7 @@ def valid_depth_cloud(msg, ros_now_ns, previous_stamp):
                                    col * msg.point_step + z.offset)[0]
         samples += 1
         valid += math.isfinite(depth) and depth > 0
-    return (stamp, max(0., age)) if valid >= max(1, math.ceil(samples * .01)) else None
+    return stamp, max(0., age), valid, samples
 
 
 def boot():
@@ -75,7 +92,13 @@ def boot():
     mode.add_argument('--supervised', action='store_true', help='enable physical motion')
     mode.add_argument('--stop', action='store_true', help='stop the active native session')
     parser.add_argument('--rgbd', action='store_true', help='fuse the front Astra S depth cloud')
-    parser.add_argument('--rgb-preview', action='store_true', help='publish a 5 Hz JPEG front camera preview')
+    parser.add_argument('--sensor', choices=('lidar','fusion','depth'),
+                        help='select independent navigation sensor mode')
+    parser.add_argument('--localization',choices=('wheel-imu','rtabmap'),default='wheel-imu',
+                        help='RTAB-Map for any sensor mode; default retains existing localization')
+    parser.add_argument('--rgb-preview', action='store_true', help='publish a throttled JPEG front camera preview')
+    parser.add_argument('--voice', action='store_true', help='play local Mandarin motion and task prompts')
+    parser.add_argument('--voice-device', default='plughw:CARD=Device,DEV=0')
     parser.add_argument('--depth-memory', action='store_true',
                         help='fuse OctoMap obstacle memory into navigation and exploration maps')
     parser.add_argument('--explore-radius', type=float, default=0.,
@@ -93,6 +116,15 @@ def boot():
     parser.add_argument('--check-seconds', type=float, default=0.,
                         help='minimum disabled-motion observation time after exploration starts')
     args = parser.parse_args()
+    if args.sensor is None:
+        args.sensor = 'fusion' if args.rgbd else 'lidar'
+    elif args.rgbd and args.sensor != 'fusion':
+        parser.error('--rgbd is compatible only with --sensor fusion')
+    args.rgbd = args.sensor != 'lidar'
+    if args.sensor == 'depth':
+        args.depth_memory = True
+    if args.localization == 'rtabmap' and args.sensor == 'fusion':
+        args.depth_memory = True
     if args.depth_memory and not args.rgbd:
         parser.error('--depth-memory requires --rgbd')
     if args.rgb_preview and not args.rgbd:
@@ -119,7 +151,10 @@ def boot():
                 (session_dir/'STOP').touch(exist_ok=True)
                 print('stop requested',session_dir)
         return
-    for device,serial in [(PORT,'0002'),(LIDAR_PORT,'0001')]:
+    devices = [(PORT,'0002')]
+    if args.sensor != 'depth':
+        devices.append((LIDAR_PORT,'0001'))
+    for device,serial in devices:
         tty = Path(device).resolve(strict=True).name
         require(Path('/sys/class/tty',tty,'device/../serial').read_text().strip()==serial,'wrong device')
         require(sp.run(['fuser',device]).returncode==1,'serial busy')
@@ -135,7 +170,10 @@ def boot():
         'source /opt/ros/humble/setup.bash; source "$1/local_setup.bash"; shift; exec /usr/bin/python3 -Bu "$@"',
         'room',str(EXTERNAL/'explore_326cf8a0/install'),str(HERE/'native_room.py'),
         '--worker',str(folder),*(['--rgbd'] if args.rgbd else []),
+        *(['--depth-only'] if args.sensor=='depth' else []),
+        '--localization',args.localization,
         *(['--rgb-preview'] if args.rgb_preview else []),
+        *(['--voice'] if args.voice else []),'--voice-device',args.voice_device,
         *(['--depth-memory'] if args.depth_memory else []),
         '--explore-radius',str(args.explore_radius),
         '--max-explore-goals',str(args.max_explore_goals),
@@ -147,12 +185,13 @@ def boot():
 
 def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=False,
             explore_radius=0., max_explore_goals=0, hybrid_3d=False, hd_depth_hz=5.,
-            octomap_resolution=0.05, rgb_preview=False):
+            octomap_resolution=0.05, rgb_preview=False, depth_only=False,
+            localization='wheel-imu', voice_enabled=False, voice_device='plughw:CARD=Device,DEV=0'):
     import rclpy
     from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy, ReliabilityPolicy
     from rclpy.action import ActionClient
     from rclpy.executors import SingleThreadedExecutor
-    from nav2_msgs.action import NavigateToPose
+    from nav2_msgs.action import NavigateToPose, Spin
     from lifecycle_msgs.srv import ChangeState
     from std_srvs.srv import Trigger, SetBool
     from std_msgs.msg import Bool, String
@@ -163,10 +202,14 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     from rclpy.time import Time
     from tf2_ros import Buffer, TransformListener
     from explore_lite_msgs.msg import ExploreStatus
-    from mapping import bounded_grid, merge_occupied_grid, return_checkpoints, save_grid
+    from mapping import bounded_grid, known_forward_corridor, merge_depth_projection, merge_occupied_grid, return_checkpoints, save_grid
     require(folder.parent==CASE/'docs/evidence/8T/driver/nav' and folder.resolve()==folder
             and os.environ['ROS_LOCALHOST_ONLY']=='1' and os.environ['ROS_DOMAIN_ID']=='90','bad session')
     live = folder.name.endswith('-native')
+    use_rtabmap = localization == 'rtabmap'
+    optical_frame = 'camera_color_optical_frame' if use_rtabmap else 'camera_depth_optical_frame'
+    print('sensor mode', 'depth' if depth_only else 'fusion' if rgbd else 'lidar',flush=True)
+    print('localization',localization if use_rtabmap or depth_only else 'laser-slam',flush=True)
     cores = sorted(os.sched_getaffinity(0))
     if len(cores) >= 3:
         os.sched_setaffinity(0, cores[:-1])
@@ -176,6 +219,7 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     health_executor = SingleThreadedExecutor()
     health_executor.add_node(health_node)
     children = {}
+    activated = []
     state = {}
     gyro = []
     bias = None
@@ -184,6 +228,18 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     latest_sensor = QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT)
     imu_pub = node.create_publisher(Imu,'/nav_imu',5)
     started = now()
+    from resource_sample import ResourceSampler
+    resources = ResourceSampler(folder,started,cores,children,state)
+    from voice_prompts import VoicePrompts
+    voice = VoicePrompts(HERE/'audio',voice_device,folder/'voice.log',enabled=voice_enabled)
+
+    def set_voice(request, response):
+        voice.set_enabled(request.data)
+        response.success = True
+        response.message = 'voice enabled' if request.data else 'voice disabled'
+        return response
+
+    node.create_service(SetBool,'/room/voice_enabled',set_voice)
     trace = (folder/'motion_trace.csv').open('w',newline='',buffering=1)
     writer = csv.writer(trace)
     writer.writerow(['t_s','kind','vx_mps','wz_radps','gyro_z_radps'])
@@ -198,11 +254,15 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         else:
             msg.angular_velocity.z -= bias
             msg.angular_velocity_covariance[8] = .0001
+            state['actual_yaw_rate'] = msg.angular_velocity.z
+            state['yaw_rate_stamp'] = now()
             imu_pub.publish(msg)
 
     def output(msg):
         trace_row('cmd',f'{msg.linear.x:.6f}',f'{msg.angular.z:.6f}')
         state['last'] = (msg.linear.x,msg.angular.z)
+        if voice and state.get('enabled'):
+            voice.motion(msg.linear.x,msg.angular.z)
         if any(state['last']) and 'moving' not in state:
             state['moving'] = now()
             print('monitor first velocity',state['last'],flush=True)
@@ -210,6 +270,14 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     def odom(msg):
         trace_row('odom',f'{msg.twist.twist.linear.x:.6f}',f'{msg.twist.twist.angular.z:.6f}')
         state['odom_stamp'] = now()
+        position = msg.pose.pose.position
+        state['odom_position'] = (position.x,position.y)
+        q = msg.pose.pose.orientation
+        yaw = math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+        previous_yaw = state.get('odom_yaw',yaw)
+        state['odom_rotation'] = state.get('odom_rotation',0.)+math.atan2(
+            math.sin(yaw-previous_yaw),math.cos(yaw-previous_yaw))
+        state['odom_yaw'] = yaw
         if state.get('checking') and any(abs(v) > .001 for v in (
                 msg.twist.twist.linear.x, msg.twist.twist.linear.y, msg.twist.twist.angular.z)):
             state['check_motion'] = True
@@ -221,12 +289,36 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     home = None
     exploration_poses = []
     collecting_exploration_poses = True
-    if explore_radius:
+    if explore_radius or use_rtabmap:
         tf_buffer = Buffer()
         tf_listener = TransformListener(tf_buffer,node)
+    if depth_only and explore_radius:
+        known_clear_pub = node.create_publisher(Bool,'/room/depth_known_clear',1)
+        def publish_known_clear():
+            grid = state.get('fused_grid')
+            vx, wz = state.get('last',(0.,0.))
+            clear = False
+            if (active and grid is not None and 0. < vx <= .05 and abs(wz)<=.12
+                    and now()-state.get('depth_stamp',0)<.55
+                    and tf_buffer.can_transform('map','base_footprint',Time())):
+                stamped = tf_buffer.lookup_transform('map','base_footprint',Time())
+                stamp = stamped.header.stamp.sec + stamped.header.stamp.nanosec/1e9
+                age = node.get_clock().now().nanoseconds/1e9-stamp
+                p, q = stamped.transform.translation, stamped.transform.rotation
+                yaw = math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+                clear = -.2 <= age <= .7 and known_forward_corridor(grid,p.x,p.y,yaw)
+            if clear != state.get('known_clear',False):
+                state['known_clear'] = clear
+                print('depth known corridor',clear,f't={now()-started:.3f}',flush=True)
+            known_clear_pub.publish(Bool(data=clear))
+        node.create_timer(.15,publish_known_clear)
+    if explore_radius:
         pose_trace = (folder/'pose_trace.csv').open('w',newline='',buffering=1)
         pose_writer = csv.writer(pose_trace)
         pose_writer.writerow(['t_s','tf_sec','tf_nanosec','x_m','y_m','qx','qy','qz','qw','phase'])
+        correction_trace = (folder/'map_odom_trace.csv').open('w',newline='',buffering=1)
+        correction_writer = csv.writer(correction_trace)
+        correction_writer.writerow(['t_s','tf_sec','tf_nanosec','x_m','y_m','qx','qy','qz','qw','phase'])
 
         def record_pose(stamped=None):
             if home is None:
@@ -239,6 +331,12 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             pose_writer.writerow([f'{now()-started:.6f}',stamped.header.stamp.sec,
                                   stamped.header.stamp.nanosec,p.x,p.y,q.x,q.y,q.z,q.w,
                                   'exploration' if collecting_exploration_poses else 'return'])
+            if tf_buffer.can_transform('map','odom_combined',Time()):
+                correction = tf_buffer.lookup_transform('map','odom_combined',Time())
+                cp, cq = correction.transform.translation, correction.transform.rotation
+                correction_writer.writerow([f'{now()-started:.6f}',correction.header.stamp.sec,
+                                            correction.header.stamp.nanosec,cp.x,cp.y,cq.x,cq.y,cq.z,cq.w,
+                                            state.get('phase','startup')])
             if collecting_exploration_poses:
                 exploration_poses.append((p.x,p.y,q.x,q.y,q.z,q.w))
 
@@ -267,15 +365,67 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
 
     def update_map(key, msg):
         state[key] = msg
+        if use_rtabmap:
+            if key in ('rtabmap_grid','grid'):
+                state['grid'] = msg
+            if 'grid' not in state:
+                return
+            base = state['grid']
+            if fused_pub is None:
+                publish_boundary(base)
+                return
+            merged = base
+            if 'projection' in state and tf_buffer.can_transform('map','odom_combined',Time()):
+                transform = tf_buffer.lookup_transform('map','odom_combined',Time()).transform
+                p,q = transform.translation,transform.rotation
+                yaw = math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+                projection = state['projection']
+                correction = (p.x,p.y,yaw)
+                previous = state.get('rtab_fusion_inputs')
+                if (previous is not None and previous[2]==correction
+                        and previous[0].info==base.info and previous[0].data==base.data
+                        and previous[1].info==projection.info and previous[1].data==projection.data):
+                    return
+                x,y,width,height,data = merge_depth_projection(base,projection,(p.x,p.y),yaw)
+                merged = OccupancyGrid()
+                merged.header = base.header
+                merged.info = copy.deepcopy(base.info)
+                merged.info.origin.position.x = x
+                merged.info.origin.position.y = y
+                merged.info.width = width
+                merged.info.height = height
+                merged.data = data
+                state['rtab_fusion_inputs'] = (base,projection,correction)
+            state['fused_grid'] = merged
+            fused_pub.publish(merged)
+            publish_boundary(merged)
+            return
+        if depth_only and key == 'projection':
+            # Pure depth uses the odometry-localized OctoMap projection as
+            # the measured navigation map. No partial-scan matching is used.
+            state['grid'] = msg
+            state['fused_grid'] = msg
+            fused_pub.publish(msg)
+            publish_boundary(msg)
+            return
         if key=='grid' and not depth_memory:
             publish_boundary(msg)
-        if fused_pub is None or 'grid' not in state or 'projection' not in state:
+        if fused_pub is None or 'grid' not in state:
             return
         base = state['grid']
         merged = OccupancyGrid()
+        # In depth-only mode use measured 3D projection free space as the
+        # planning surface; a narrow virtual scan can cover much less area.
+        if depth_only and 'projection' in state:
+            base, occupied = state['projection'], state['grid']
+        else:
+            occupied = state.get('projection')
         merged.header = base.header
         merged.info = base.info
-        merged.data = merge_occupied_grid(base,state['projection'])
+        # The projection can legitimately be empty until the camera sees an
+        # in-range surface. Start exploration on the measured laser map.
+        merged.data = (merge_occupied_grid(base,occupied)
+                       if occupied is not None else list(base.data))
         previous = state.get('fused_grid')
         if previous is not None and previous.info == merged.info and previous.data == merged.data:
             return
@@ -284,6 +434,9 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         publish_boundary(merged)
 
     node.create_subscription(OccupancyGrid,'/map',lambda m:update_map('grid',m),durable)
+    if use_rtabmap:
+        node.create_subscription(OccupancyGrid,'/room/rtabmap_grid',
+                                 lambda m:update_map('rtabmap_grid',m),durable)
     if depth_memory:
         node.create_subscription(OccupancyGrid,'/projected_map',lambda m:update_map('projection',m),durable)
     def driver_enabled(msg):
@@ -292,7 +445,7 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             state['check_enabled'] = True
     health_node.create_subscription(Bool,'/ascend_r550_driver/enabled',driver_enabled,1)
     health_node.create_subscription(String,'/ascend_r550_driver/stop_reason',
-                             lambda m:state.update(stop_reason=m.data),1)
+                             lambda m:state.update(stop_reason=m.data,reason_stamp=now()),1)
     node.create_subscription(Twist,SAFE,output,1)
     def explore_status(message):
         state['status'] = message.status
@@ -301,24 +454,41 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     node.create_subscription(ExploreStatus,'/explore/status',explore_status,durable)
     if rgbd:
         from octomap_msgs.msg import Octomap
+        depth_health = (folder/'depth_health.csv').open('w',newline='',buffering=1)
+        depth_writer = csv.writer(depth_health)
+        depth_writer.writerow(['t_s','source_age_s','transport_valid','valid_points','sampled_points'])
         def depth(msg):
-            checked = valid_depth_cloud(msg, health_node.get_clock().now().nanoseconds,
-                                        state.get('depth_source_stamp', 0))
+            received = now()
+            ros_ns = health_node.get_clock().now().nanoseconds
+            source_ns = msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec
+            checked = valid_depth_cloud(msg, ros_ns,
+                                        state.get('depth_source_stamp', 0),optical_frame)
+            depth_writer.writerow([f'{received-started:.3f}',f'{(ros_ns-source_ns)/1e9:.3f}',
+                                   int(checked is not None),
+                                   checked[2] if checked else '',checked[3] if checked else ''])
             if checked is not None:
-                stamp, age = checked
-                state.update(depth_source_stamp=stamp, depth_stamp=now()-age)
+                stamp, age, valid, samples = checked
+                state['depth_frames'] = state.get('depth_frames',0)+1
+                if valid:
+                    state['depth_nonempty'] = state.get('depth_nonempty',0)+1
+                if received-state.get('depth_stamp',0)>=.7:
+                    state['depth_stable_since'] = received
+                state.update(depth_source_stamp=stamp, depth_stamp=received-age)
         health_node.create_subscription(PointCloud2,'/room/depth_navigation',
                                  depth,latest_sensor)
         node.create_subscription(Octomap,'/octomap_binary',
                                  lambda msg:state.update(octomap_bytes=len(msg.data)),durable)
     nav = ActionClient(node,NavigateToPose,'/navigate_to_pose')
     successful_goals = set()
+    failed_goals = set()
     if explore_radius:
         def navigation_status(message):
             state['navigation_busy'] = any(s.status in (GoalStatus.STATUS_ACCEPTED,
                 GoalStatus.STATUS_EXECUTING,GoalStatus.STATUS_CANCELING) for s in message.status_list)
             successful_goals.update(bytes(s.goal_info.goal_id.uuid) for s in message.status_list
                                     if s.status==GoalStatus.STATUS_SUCCEEDED)
+            failed_goals.update(bytes(s.goal_info.goal_id.uuid) for s in message.status_list
+                                if s.status==GoalStatus.STATUS_ABORTED)
         node.create_subscription(GoalStatusArray,'/navigate_to_pose/_action/status',navigation_status,durable)
     health_thread = threading.Thread(target=health_executor.spin,daemon=True)
     health_thread.start()
@@ -327,16 +497,30 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         # other work shares the remaining CPUs; moving feedback never waits
         # behind a scan match or point cloud callback on the reserved core.
         if len(cores) >= 3:
-            core = cores[-1:] if name=='driver' else cores[:-1]
+            # Keep serial I/O on its designated core, but let lightweight
+            # sensor acquisition use that core instead of overloading Nav2.
+            core = cores[-1:] if name in ('driver','laser','depth_camera','depth_throttle','depth_scan') else cores[:-1]
         else:
             core = cores
         with (folder/(name+'.log')).open('x') as log:
             overlay = {'laser': ATLAS.parent, 'depth_camera': CASE/'ros2/astra_ws/install'}.get(name)
             prefix = ['bash','-ec','source "$1/setup.bash"; shift; exec "$@"',name,str(overlay)] if overlay else []
+            if name == 'rtabmap':
+                prefix = ['env',
+                    'AMENT_PREFIX_PATH='+str(RTABMAP_PREFIX)+':'+os.environ.get('AMENT_PREFIX_PATH',''),
+                    'LD_LIBRARY_PATH='+':'.join(map(str,(RTABMAP_PREFIX/'lib',
+                        RTABMAP_PREFIX/'lib/aarch64-linux-gnu',
+                        RTABMAP_ROOT/'usr/lib/aarch64-linux-gnu')))+':'+os.environ.get('LD_LIBRARY_PATH','')]
+            if name == 'collision_monitor' and use_rtabmap and rgbd and not depth_only:
+                prefix = ['env',
+                    'AMENT_PREFIX_PATH='+str(COLLISION_ESCAPE)+':'+os.environ.get('AMENT_PREFIX_PATH',''),
+                    'LD_LIBRARY_PATH='+str(COLLISION_ESCAPE/'lib')+':'+os.environ.get('LD_LIBRARY_PATH','')]
             priority = ['nice','-n','10'] if name.startswith('octomap') else []
-            if name in ('depth_camera','planner_server','explore_lite'):
+            if name in ('planner_server','explore_lite'):
                 priority = ['nice','-n','3']
-            cli_tool = name.startswith('fixed_') or name in ('depth_camera','depth_throttle','octomap_throttle','slam_scan_throttle')
+            if name == 'rtabmap':
+                priority = ['nice','-n','5']
+            cli_tool = name.startswith('fixed_') or name in ('depth_camera','depth_throttle','depth_scan','octomap_throttle','slam_scan_throttle')
             children[name] = sp.Popen(['setpriv','--pdeathsig','SIGINT','taskset','-c',','.join(map(str,core)),*priority,*prefix,str(exe),
                                        *([] if cli_tool else ['--ros-args']),*map(str,args)],stdout=log,stderr=sp.STDOUT,
                                       start_new_session=(name=='depth_camera'))
@@ -346,7 +530,14 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             fusion.extend(['--params-file',CFG/'depth_memory.yaml'])
         if explore_radius and name=='planner_server':
             fusion.extend(['--params-file',CFG/'bounded_exploration.yaml'])
-        start(name,ROS/package/name,'--params-file',CFG/'nav.yaml',*args,'--params-file',CFG/'room.yaml',*fusion)
+        if depth_only:
+            fusion.extend(['--params-file',CFG/'depth_only.yaml'])
+        executable = ROS/package/name
+        if name == 'collision_monitor' and use_rtabmap and rgbd and not depth_only:
+            executable = COLLISION_ESCAPE/'lib'/package/name
+            require(executable.is_file(),'run prepare_collision_escape.sh before fusion navigation')
+            print('Directional reverse collision monitor:',executable,flush=True)
+        start(name,executable,'--params-file',CFG/'nav.yaml',*args,'--params-file',CFG/'room.yaml',*fusion)
     def spin(seconds,done=lambda:False):
         until = now()+seconds
         while now()<until and not done():
@@ -359,7 +550,10 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                     raise DriverDisabled('driver reported disabled: '+state.get('stop_reason','unknown'))
                 require(now()-state['heartbeat']<1.,'driver status heartbeat overdue')
                 if rgbd:
-                    require(now()-state.get('depth_stamp',0)<1.,'depth cloud timeout')
+                    # Collision Monitor already stops on stale sensor data.
+                    # Escalate to task cancellation only for sustained outages.
+                    if now()-state.get('depth_stamp',0)>=DEPTH_SUPERVISOR_TIMEOUT:
+                        raise DepthUnavailable('depth cloud timeout')
             if state.get('checking'):
                 require(not state.get('check_enabled') and state.get('enabled') is False
                         and now()-state.get('heartbeat',0)<1.,
@@ -382,7 +576,8 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         resume_pub.publish(Bool(data=True))
         def acknowledged():
             return (state['status_revision']>revision
-                    and state['status']==ExploreStatus.EXPLORATION_IN_PROGRESS)
+                    and state['status'] in (ExploreStatus.EXPLORATION_IN_PROGRESS,
+                                            ExploreStatus.EXPLORATION_COMPLETE))
         spin(8.,acknowledged)
         require(acknowledged(),'exploration resume not acknowledged')
     def activate(name):
@@ -390,7 +585,33 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             request = ChangeState.Request()
             request.transition.id = step
             call('/'+name+'/change_state',ChangeState,request)
+        activated.append(name)
         print('active',name,flush=True)
+
+    def shutdown_navigation():
+        # The motor is already stopped. End lifecycle work before destroying
+        # the ROS context, while map and sensor publishers still exist.
+        for name in reversed(activated):
+            if children[name].poll() is not None:
+                continue
+            client = node.create_client(ChangeState,'/'+name+'/change_state')
+            try:
+                require(client.wait_for_service(timeout_sec=2.),'lifecycle unavailable')
+                for step in (4,2):
+                    request = ChangeState.Request()
+                    request.transition.id = step
+                    future = client.call_async(request)
+                    until = now()+8.
+                    while not future.done() and now()<until:
+                        rclpy.spin_once(node,timeout_sec=.05)
+                    require(future.done() and future.result().success,
+                            f'lifecycle transition {step} failed')
+                print('navigation lifecycle cleaned',name,flush=True)
+            except Exception as error:
+                cleanup_errors['lifecycle_'+name] = repr(error)
+                print('navigation lifecycle cleanup error',name,repr(error),flush=True)
+            finally:
+                node.destroy_client(client)
     cleanup_errors = {}
     stopped = set()
     def stop(name):
@@ -452,10 +673,11 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
     signal.signal(signal.SIGINT,interrupt)
     (folder/'RUNNING').write_text(str(os.getpid()))
     try:
-        start('laser',ATLAS/'lib/lslidar_driver/lslidar_driver_node',
-              '-r','__ns:=/x10','-r','__node:=lslidar_driver_node','--params-file',
-              CFG/'lidar_m10p_top.yaml')
-        for frame in ('laser','base_link','gyro_link'):
+        if not depth_only:
+            start('laser',ATLAS/'lib/lslidar_driver/lslidar_driver_node',
+                  '-r','__ns:=/x10','-r','__node:=lslidar_driver_node','--params-file',
+                  CFG/'lidar_m10p_top.yaml')
+        for frame in ('base_link','gyro_link') if depth_only else ('laser','base_link','gyro_link'):
             start('fixed_'+frame,ROS/'tf2_ros/static_transform_publisher',
                   '--frame-id','base_footprint','--child-frame-id',frame,
                   '--x','.121' if frame=='laser' else '0','--z','.22' if frame=='laser' else '0',
@@ -466,17 +688,32 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                   '--x','.205','--z','.15','--ros-args','-r','__node:=fixed_camera_link')
             start('depth_camera',Path('/opt/ros/humble/bin/ros2'),
                   'launch',CASE/'ros2/astra_preview/preview.launch.py',
-                  f'enable_color:={str(rgb_preview).lower()}','publish_previews:=false',
+                  f'enable_color:={str(rgb_preview or use_rtabmap).lower()}','publish_previews:=false',
+                  *([f'color_width:={depth_width}',f'color_height:={depth_width * 3 // 4}',
+                     'depth_align:=true','color_depth_sync:=true'] if use_rtabmap else []),
                   *(['publish_rgb_preview:=true'] if rgb_preview else []),
+                  *(['rgb_preview_hz:=1.0'] if rgb_preview and use_rtabmap else []),
                   f'depth_width:={depth_width}',f'depth_height:={depth_width * 3 // 4}',
                   f'pointcloud_decimation:={depth_width // 80}',
                   *(['publish_depth_preview:=true',f'depth_preview_hz:={hd_depth_hz}']
                     if hybrid_3d else []))
             start('depth_throttle',ROS/'topic_tools/throttle',
-                  'messages','/camera/preview/depth/points','8.0','/room/depth_navigation')
+                  'messages','/camera/preview/depth/points','5.0','/room/depth_navigation')
             spin(25.,lambda:'depth_stamp' in state)
             require(now()-state.get('depth_stamp',0)<1.,'depth cloud unavailable')
-        start('driver',DRIVER,'-p','port:='+PORT,'-p','calibration_axis:=room','-r','cmd_vel:='+SAFE)
+        if depth_only:
+            start('fixed_depth_scan',ROS/'tf2_ros/static_transform_publisher',
+                  '--frame-id','camera_color_frame' if use_rtabmap else 'base_footprint',
+                  '--child-frame-id','depth_scan',
+                  *([] if use_rtabmap else ['--x','.205','--z','.15']),
+                  '--ros-args','-r','__node:=fixed_depth_scan')
+            start('depth_scan',Path('/usr/bin/python3'),HERE/'depth_scan.py',
+                  '--optical-frame',optical_frame,'--diagnostics',folder/'depth_visibility.csv',
+                  '--input-topic','/room/depth_navigation','--hz','10')
+        start('driver',DRIVER,'-p','port:='+PORT,'-p','calibration_axis:=room',
+              *(['-p','depth_only:=true','-r','scan:=/room/depth_visibility']
+                if depth_only else []),*(['-p','recovery_spin_enabled:=true'] if rgbd and not depth_only else []),
+              '-r','cmd_vel:='+SAFE)
         def stationary_gyro():
             return len(gyro)>=60 and max(map(abs,gyro[-60:]))<.04
         spin(10.,stationary_gyro)
@@ -485,7 +722,29 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         require(abs(bias)<.01,'IMU bias')
         server('robot_localization','ekf_node','-r','__node:=ekf_filter_node',
                '-r','odometry/filtered:=/odom_combined')
-        if rgbd or explore_radius:
+        if use_rtabmap:
+            executable = RTABMAP_PREFIX/'lib/rtabmap_slam/rtabmap'
+            require(executable.is_file(),'RTAB-Map overlay missing; run prepare_rtabmap.sh')
+            mode_params = ['--params-file',CFG/('rtabmap_depth.yaml' if depth_only else
+                                               'rtabmap_fusion.yaml' if rgbd else 'rtabmap_lidar.yaml')]
+            grid_topic = '/room/rtabmap_grid' if depth_memory else '/map'
+            start('rtabmap',executable,'--params-file',CFG/'rtabmap.yaml',*mode_params,
+                  '-p','database_path:='+str(folder/'rtabmap.db'),
+                  '-r','rgb/image:=/camera/color/image_raw',
+                  '-r','depth/image:=/camera/depth/image_raw',
+                  '-r','rgb/camera_info:=/camera/color/camera_info',
+                  '-r','scan:=/scan','-r','grid_map:='+grid_topic,
+                  '-r','map:='+grid_topic,
+                  '-r','octomap_binary:=/room/rtabmap_octomap_binary',
+                  '-r','octomap_full:=/room/rtabmap_octomap_full',
+                  '-r','octomap_grid:=/room/rtabmap_octomap_grid')
+            spin(30.,lambda:'grid' in state)
+            require('grid' in state,'RTAB-Map grid unavailable')
+        elif depth_only:
+            start('fixed_depth_map',ROS/'tf2_ros/static_transform_publisher',
+                  '--frame-id','map','--child-frame-id','odom_combined',
+                  '--ros-args','-r','__node:=fixed_depth_map')
+        elif rgbd or explore_radius:
             # SLAM only needs keyframe-rate scans at walking speed. Collision
             # monitoring and the obstacle layers continue to use raw /scan.
             start('slam_scan_throttle',ROS/'topic_tools/throttle',
@@ -493,22 +752,27 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             server('slam_toolbox','async_slam_toolbox_node','-r','/scan:=/room/slam_scan')
         else:
             server('slam_toolbox','async_slam_toolbox_node')
-        spin(12.,lambda:'grid' in state)
-        require('grid' in state,'map unavailable')
+        if not depth_only:
+            spin(12.,lambda:'grid' in state)
+            require('grid' in state,'map unavailable')
         if rgbd:
             start('octomap_throttle',ROS/'topic_tools/throttle',
-                  'messages','/room/depth_navigation','0.5' if depth_memory else '4.0','/room/octomap_points')
+                  'messages','/room/depth_navigation',
+                  '0.5' if use_rtabmap and depth_only else '0.25' if use_rtabmap else '1.0' if depth_only else '0.5' if depth_memory else '4.0',
+                  '/room/octomap_points')
             projection = ['-p','occupancy_min_z:=0.05','-p','occupancy_max_z:=1.0'] if depth_memory else []
             start('octomap_server',ROS/'octomap_server/octomap_server_node',
-                  '-p','frame_id:=map','-p',f'resolution:={octomap_resolution}',
+                  '-p','frame_id:=odom_combined' if use_rtabmap else 'frame_id:=map',
+                  '-p',f'resolution:={octomap_resolution}',
                   '-p','sensor_model.max_range:=2.0',*projection,
                   '-r','cloud_in:=/room/octomap_points')
-            spin(15.,lambda:state.get('octomap_bytes',0)>0)
-            require(state.get('octomap_bytes',0)>0,'octomap unavailable')
+            spin(8.,lambda:state.get('octomap_bytes',0)>0)
+            if not state.get('octomap_bytes',0):
+                print('octomap waiting for in-range depth returns; laser map active',flush=True)
             if depth_memory:
                 spin(15.,lambda:'fused_grid' in state)
                 require('fused_grid' in state,'fused occupancy map unavailable')
-            print('octomap active',f'resolution={octomap_resolution}',flush=True)
+            print('octomap started',f'resolution={octomap_resolution}',flush=True)
             if hybrid_3d:
                 print('hybrid3d active',f'depth={depth_width}x{depth_width * 3 // 4}',
                       f'compressed_hz={hd_depth_hz}',flush=True)
@@ -530,8 +794,9 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         server('nav2_velocity_smoother','velocity_smoother','-r','cmd_vel:=/room/nav_vel',
                '-r','cmd_vel_smoothed:=/room/smoothed')
         server('nav2_collision_monitor','collision_monitor')
-        server('nav2_bt_navigator','bt_navigator','-p','default_nav_to_pose_bt_xml:='+str(CFG/'room.xml'),
-               '-p','default_nav_through_poses_bt_xml:='+str(CFG/'room.xml'))
+        bt_xml = CFG/('depth_room.xml' if depth_only else 'fusion_room.xml' if rgbd else 'room.xml')
+        server('nav2_bt_navigator','bt_navigator','-p','default_nav_to_pose_bt_xml:='+str(bt_xml),
+               '-p','default_nav_through_poses_bt_xml:='+str(bt_xml))
         for name in ('planner_server','controller_server','behavior_server','velocity_smoother',
                      'collision_monitor','bt_navigator'):
             activate(name)
@@ -545,7 +810,8 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             if not live:
                 spin(15.)
         # Humble TimedBehavior creates a publisher for each plugin, including Wait.
-        for topic,sources,sink in [('/room/nav_vel',['controller_server','behavior_server','behavior_server','behavior_server'],'velocity_smoother'),
+        behavior_publishers = ['behavior_server']*(3 if depth_only else 4)
+        for topic,sources,sink in [('/room/nav_vel',['controller_server',*behavior_publishers],'velocity_smoother'),
                                    ('/room/smoothed',['velocity_smoother'],'collision_monitor'),
                                    (SAFE,['collision_monitor'],'ascend_r550_driver')]:
             pubs = [e.node_name for e in node.get_publishers_info_by_topic(topic)]
@@ -555,6 +821,8 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         explore_topic = '/room/exploration_map' if explore_radius else '/room/fused_map'
         explore_params = ['-p','costmap_topic:='+explore_topic,
                           '-p','costmap_updates_topic:='+explore_topic+'_updates'] if depth_memory or explore_radius else []
+        if depth_only:
+            explore_params.extend(['-p','min_frontier_size:=0.35'])
         if live and explore_radius:
             # Discover the explorer and its action connections with the motor
             # disabled. Use explore_lite's own pause/resume interface to avoid
@@ -589,26 +857,189 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         spin(.4)
         require(state.get('last')==(0.,0.) and state.get('enabled')==live,'neutral handshake failed')
         active = live
+        recoveries = 0
+        total_recoveries = 0
+        recovery_position = None
+        recovery_heading = None
+
+        def begin_recovery(error):
+            nonlocal active, recoveries
+            active = False
+            position = state.get('odom_position')
+            if (position is not None and recovery_position is not None
+                    and math.dist(position,recovery_position)>=.5):
+                recoveries = 0
+            if (rgbd and recovery_heading is not None
+                    and abs(state.get('odom_rotation',0.)-recovery_heading)>=.8):
+                recoveries = 0
+            if isinstance(error, DepthUnavailable) and state.get('enabled'):
+                call('/ascend_r550_driver/hold_navigation',Trigger,Trigger.Request())
+            spin(2.,lambda: state.get('enabled') is False and
+                 state.get('stop_reason') not in (None,'enabled') and
+                 now()-state.get('reason_stamp',0)<.5)
+            reason = state.get('stop_reason')
+            require(state.get('enabled') is False and
+                    now()-state.get('reason_stamp',0)<.5 and
+                    recovery_allowed(reason,recoveries,total_recoveries),
+                    'unrecoverable driver fault: '+str(reason))
+            print('driver protection detected',reason,recoveries+1,flush=True)
+            if voice:
+                voice.say('recover',urgent=True)
+
+        def finish_recovery():
+            nonlocal active, recoveries, total_recoveries, recovery_position, recovery_heading
+            # The driver checks stationarity, feedback, voltage, scan and fault
+            # eligibility atomically. Manual disable revokes the permission.
+            deadline = now()+12.
+            recovered = False
+            while now()<deadline:
+                spin(.25)
+                require(recovery_allowed(state.get('stop_reason'),recoveries,total_recoveries),
+                        'driver recovery revoked')
+                if rgbd and (now()-state.get('depth_stamp',0)>=.5 or
+                             now()-state.get('depth_stable_since',now())<DEPTH_RECOVERY_STABLE_SECONDS):
+                    continue
+                zero.publish(Twist())
+                try:
+                    call('/ascend_r550_driver/recover_navigation',Trigger,Trigger.Request())
+                    recovered = True
+                    break
+                except RuntimeError as error:
+                    if str(error)!='/ascend_r550_driver/recover_navigation failed':
+                        raise
+            require(recovered,'driver recovery timed out')
+            for _ in range(5):
+                zero.publish(Twist())
+                spin(.035)
+            spin(3.,lambda:state.get('enabled') is True and state.get('last')==(0.,0.))
+            require(state.get('enabled') is True and state.get('last')==(0.,0.),
+                    'recovery neutral handshake failed')
+            recoveries += 1
+            total_recoveries += 1
+            recovery_position = state.get('odom_position')
+            recovery_heading = state.get('odom_rotation')
+            active = True
+            print('driver protection resumed',recoveries,total_recoveries,flush=True)
+
         if not live:
             state.pop('moving', None)
             state['checking'] = True
+        if live and depth_only and explore_radius:
+            state['phase'] = 'observation'
+            # A forward-facing camera needs several headings to seed the map.
+            # Nav2 Spin and the collision monitor remain responsible for motion.
+            scanner = ActionClient(node,Spin,'/spin')
+            require(scanner.wait_for_server(timeout_sec=5.),'depth observation spin unavailable')
+            start_heading = state.get('odom_rotation',0.)
+            observation_deadline = now()+180.
+            while now()<observation_deadline:
+                remaining = 2*math.pi-(state.get('odom_rotation',0.)-start_heading)
+                if remaining < .15:
+                    break
+                goal = Spin.Goal()
+                goal.target_yaw = float(min(math.pi/2,remaining))
+                goal.time_allowance.sec = 35
+                accepted = scanner.send_goal_async(goal)
+                result = None
+                try:
+                    spin(10.,accepted.done)
+                    require(accepted.done() and accepted.result().accepted,'depth observation spin rejected')
+                    result = accepted.result().get_result_async()
+                    spin(40.,result.done)
+                    if not result.done():
+                        cancelled = accepted.result().cancel_goal_async()
+                        spin(8.,cancelled.done)
+                        spin(10.,result.done)
+                        require(result.done(),'depth observation action did not stop')
+                    if result.result().status!=GoalStatus.STATUS_SUCCEEDED:
+                        print('depth observation spin incomplete',result.result().status,flush=True)
+                        break
+                    if use_rtabmap:
+                        # Integrate a stationary RGB-D keyframe at each heading.
+                        spin(1.5)
+                except DriverDisabled as error:
+                    begin_recovery(error)
+                    spin(10.,accepted.done)
+                    require(accepted.done(),'depth observation acceptance unknown')
+                    if accepted.result().accepted:
+                        result = result or accepted.result().get_result_async()
+                        if not result.done():
+                            cancelled = accepted.result().cancel_goal_async()
+                            spin(8.,cancelled.done)
+                            spin(10.,result.done)
+                        require(result.done(),'depth observation cancellation failed')
+                    finish_recovery()
+            print('depth observation angle',state.get('odom_rotation',0.)-start_heading,flush=True)
+            scanner.destroy()
         if live and explore_radius:
             resume_exploration()
         else:
             start('explore_lite',EXPLORER,'--params-file',CFG/'explore_lite.yaml',*explore_params)
         last_save = now()
+        state['phase'] = 'exploration'
+        if voice and live:
+            voice.say('explore')
         print('exploration', 'live' if live else 'disabled',flush=True)
         goal_limit_reached = False
+        pause_requested_at = None
+        progress_position = state.get('odom_position')
+        progress_at = now()
+        failed_at_progress = len(failed_goals)
+        observed_failed = len(failed_goals)
         while True:
-            spin(.1)
+            try:
+                spin(.1)
+            except DriverDisabled as error:
+                if not (live and explore_radius):
+                    raise
+                begin_recovery(error)
+                if state.get('status')=='exploration_paused' and not goal_limit_reached:
+                    break
+                revision = state.get('status_revision',0)
+                resume_pub.publish(Bool(data=False))
+                spin(8.,lambda:state.get('status_revision',0)>revision
+                     and state.get('status')=='exploration_paused'
+                     and not state.get('navigation_busy',False))
+                require(state.get('status_revision',0)>revision and
+                        state.get('status')=='exploration_paused' and
+                        not state.get('navigation_busy',False),'exploration pause failed')
+                finish_recovery()
+                if goal_limit_reached or (max_explore_goals and len(successful_goals)>=max_explore_goals):
+                    goal_limit_reached = True
+                    break
+                resume_exploration()
+                progress_at = now()
+                continue
             if (live and max_explore_goals and not goal_limit_reached
                     and state.get('status')==ExploreStatus.EXPLORATION_IN_PROGRESS
                     and len(successful_goals)>=max_explore_goals):
                 goal_limit_reached = True
+                pause_requested_at = now()
                 print('teaching observation goals completed',len(successful_goals),flush=True)
                 resume_pub.publish(Bool(data=False))
+            if live and explore_radius and not goal_limit_reached:
+                position = state.get('odom_position')
+                if position is not None and (progress_position is None or
+                        math.dist(position,progress_position)>=.10):
+                    progress_position = position
+                    progress_at = now()
+                    failed_at_progress = len(failed_goals)
+                # Let the explorer blacklist a failed depth frontier and try
+                # another. Bound repeated failures without physical progress.
+                if rgbd and len(failed_goals)>observed_failed:
+                    observed_failed = len(failed_goals)
+                    if observed_failed-failed_at_progress<=4:
+                        progress_at = now()
+                if (state.get('status')==ExploreStatus.EXPLORATION_IN_PROGRESS
+                        and now()-progress_at>=(120. if rgbd else 90.)):
+                    goal_limit_reached = True
+                    pause_requested_at = now()
+                    print('exploration stalled; returning with partial map',flush=True)
+                    resume_pub.publish(Bool(data=False))
             if live and state.get('status') in ('exploration_complete','exploration_paused'):
                 break
+            if pause_requested_at is not None:
+                require(now()-pause_requested_at<15.,'explorer did not acknowledge pause')
             if not live:
                 elapsed = now()-last_save
                 if elapsed >= check_seconds and 'moving' in state:
@@ -620,6 +1051,8 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                     save_grid(state['fused_grid'],folder,'snapshot_fused')
                 last_save = now()
         print('end',state.get('status'),flush=True)
+        completed_exploration_goals = len(successful_goals)
+        print('exploration goals completed',completed_exploration_goals,flush=True)
         if live and home is not None and return_home_requested(state.get('status'),goal_limit_reached):
             # End the explorer before sending the home action; only one client
             # may submit navigation goals during this transition.
@@ -628,9 +1061,13 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             spin(15.,lambda:not state.get('navigation_busy',False))
             require(not state.get('navigation_busy',False),'exploration action still active')
             collecting_exploration_poses = False
+            state['phase'] = 'return'
+            if voice:
+                voice.say('returning',urgent=True)
             goals = []
             origin = (home.pose.position.x,home.pose.position.y)
-            for x,y,qx,qy,qz,qw in return_checkpoints(exploration_poses,origin):
+            for x,y,qx,qy,qz,qw in return_checkpoints(exploration_poses,origin,
+                                                       spacing=.35 if depth_only else .5 if rgbd else .8):
                 waypoint = PoseStamped()
                 waypoint.header.frame_id = 'map'
                 waypoint.pose.position.x = x
@@ -640,24 +1077,148 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                 waypoint.pose.orientation.z = qz
                 waypoint.pose.orientation.w = qw
                 goals.append(waypoint)
-            goals.append(home)
             print('returning to start',flush=True)
-            for index,goal in enumerate(goals,1):
-                goal.header.stamp = node.get_clock().now().to_msg()
-                request = NavigateToPose.Goal()
-                request.pose = goal
-                print('return waypoint',index,len(goals),goal.pose.position.x,goal.pose.position.y,flush=True)
-                accepted = nav.send_goal_async(request)
+
+            def cancel_return(accepted, result):
                 spin(15.,accepted.done)
-                require(accepted.done() and accepted.result().accepted,'return goal rejected')
-                result = accepted.result().get_result_async()
-                while not result.done():
-                    spin(.1)
-                if result.result().status!=GoalStatus.STATUS_SUCCEEDED:
-                    if goal is home:
-                        raise RuntimeError('return navigation failed')
-                    print('return waypoint unavailable; Nav2 will plan to next recorded point',index,flush=True)
+                require(accepted.done(),'return goal acceptance unknown')
+                handle = accepted.result()
+                if not handle.accepted:
+                    return
+                if result is None:
+                    result = handle.get_result_async()
+                if not result.done():
+                    cancelled = handle.cancel_goal_async()
+                    spin(8.,cancelled.done)
+                    require(cancelled.done(),'return cancel unavailable')
+                    spin(15.,result.done)
+                require(result.done(),'return action cancellation failed')
+
+            def navigate_return(goal):
+                while True:
+                    goal.header.stamp = node.get_clock().now().to_msg()
+                    request = NavigateToPose.Goal()
+                    request.pose = goal
+                    accepted = nav.send_goal_async(request)
+                    result = None
+                    try:
+                        spin(15.,accepted.done)
+                        require(accepted.done(),'return goal acceptance unknown')
+                        if not accepted.result().accepted:
+                            return False
+                        result = accepted.result().get_result_async()
+                        deadline = now()+300.
+                        last_position = state.get('odom_position')
+                        last_progress = now()
+                        while not result.done() and now()<deadline:
+                            spin(.1)
+                            position = state.get('odom_position')
+                            if position is not None and (last_position is None or
+                                    math.dist(position,last_position)>=.10):
+                                last_position = position
+                                last_progress = now()
+                            if now()-last_progress>=(120. if rgbd else 90.):
+                                break
+                        if not result.done():
+                            cancel_return(accepted,result)
+                            return False
+                        return result.result().status==GoalStatus.STATUS_SUCCEEDED
+                    except DriverDisabled as error:
+                        begin_recovery(error)
+                        cancel_return(accepted,result)
+                        spin(8.,lambda:not state.get('navigation_busy',False))
+                        require(not state.get('navigation_busy',False),'return action still active')
+                        finish_recovery()
+
+            # All sensor modes attempt a current-map global plan first.
+            # A blocked route can use this session's measured waypoints.
+            if not navigate_return(home):
+                print('return via recorded waypoints',flush=True)
+                if goals:
+                    try:
+                        current = tf_buffer.lookup_transform('map','base_footprint',Time()).transform.translation
+                        nearest = min(range(len(goals)),key=lambda i: math.hypot(
+                            goals[i].pose.position.x-current.x,goals[i].pose.position.y-current.y))
+                        goals = goals[nearest:]
+                    except Exception as error:
+                        print('return pose unavailable; keeping recorded route',repr(error),flush=True)
+                for index,goal in enumerate(goals,1):
+                    print('return waypoint',index,len(goals),goal.pose.position.x,goal.pose.position.y,flush=True)
+                    if not navigate_return(goal):
+                        print('return waypoint unavailable; trying next recorded point',index,flush=True)
+                require(navigate_return(home),'return navigation failed')
+            # The exploration goal checker permits an arbitrary arrival yaw.
+            # Restore the measured starting heading using the same Nav2 safety
+            # chain and verify both position and orientation after settling.
+            def heading(q):
+                return math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
+
+            def heading_error():
+                current = tf_buffer.lookup_transform('map','base_footprint',Time()).transform
+                difference = heading(home.pose.orientation)-heading(current.rotation)
+                return math.atan2(math.sin(difference),math.cos(difference))
+
+            spin(2.,lambda:state.get('last')==(0.,0.) and not state.get('navigation_busy',False))
+            for _ in range(5):
+                zero.publish(Twist())
+                spin(.05)
+            call('/ascend_r550_driver/align_heading',SetBool,SetBool.Request(data=True))
+            scanner = ActionClient(node,Spin,'/spin')
+            try:
+                require(scanner.wait_for_server(timeout_sec=5.),'heading alignment action unavailable')
+                for _ in range(10):
+                    delta = heading_error()
+                    if abs(delta)<=.12:
+                        break
+                    goal = Spin.Goal()
+                    goal.target_yaw = float(max(-math.pi/2,min(math.pi/2,delta)))
+                    goal.time_allowance.sec = 35
+                    accepted = scanner.send_goal_async(goal)
+                    result = None
+                    try:
+                        spin(10.,accepted.done)
+                        require(accepted.done() and accepted.result().accepted,'heading alignment rejected')
+                        result = accepted.result().get_result_async()
+                        deadline = now()+40.
+                        direction = math.copysign(1.,delta)
+                        while not result.done() and now()<deadline:
+                            spin(.04)
+                            remaining = direction*heading_error()
+                            rate = direction*state.get('actual_yaw_rate',0.)
+                            if now()-state.get('yaw_rate_stamp',0.)<.2 and rate>.08:
+                                # The physical chassis continues to rotate while
+                                # the action and serial velocity stream decelerate.
+                                if remaining <= .10 + .38*rate:
+                                    break
+                        if not result.done():
+                            cancel_return(accepted,result)
+                        # Measure only after the actual angular velocity settles.
+                        spin(1.5)
+                        settled_at = now()
+                        settle_deadline = now()+5.
+                        while now()<settle_deadline:
+                            spin(.05)
+                            if abs(state.get('actual_yaw_rate',1.))>.04:
+                                settled_at = now()
+                            elif (now()-state.get('yaw_rate_stamp',0.)<.2
+                                  and now()-settled_at>=.4):
+                                break
+                    except DriverDisabled as error:
+                        begin_recovery(error)
+                        cancel_return(accepted,result)
+                        finish_recovery()
+                final_heading_error = heading_error()
+                print(f'return heading error={math.degrees(final_heading_error):.2f} deg',flush=True)
+                require(abs(final_heading_error)<=.15,'return heading alignment failed')
+                aligned = tf_buffer.lookup_transform('map','base_footprint',Time()).transform.translation
+                require(math.hypot(aligned.x-home.pose.position.x,aligned.y-home.pose.position.y)<=.25,
+                        'return position outside acceptance after heading alignment')
+            finally:
+                scanner.destroy()
+                call('/ascend_r550_driver/align_heading',SetBool,SetBool.Request(data=False))
             print('returned to start',flush=True)
+            if voice:
+                voice.say('arrived',urgent=True)
             try:
                 stamped = tf_buffer.lookup_transform('map','base_footprint',Time())
                 record_pose(stamped)
@@ -668,14 +1229,19 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                       f'residual={residual:.3f}',flush=True)
             except Exception as error:
                 print('return pose unavailable',repr(error),flush=True)
+        if live and max_explore_goals:
+            require(completed_exploration_goals>=max_explore_goals,
+                    f'exploration incomplete: {completed_exploration_goals}/{max_explore_goals}')
     finally:
         active = False
+        state['phase'] = 'cleanup'
         # Stop the physical output first, even during a lifecycle failure.
         try:
             stop('driver')
         except BaseException as error:
             cleanup_errors['driver'] = repr(error)
             print('cleanup error driver',repr(error),file=sys.stderr,flush=True)
+        shutdown_navigation()
         # Freeze the OctoMap input before saving or tearing down its server.
         try:
             stop('octomap_throttle')
@@ -715,9 +1281,21 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         trace.close()
         if explore_radius:
             pose_trace.close()
+            correction_trace.close()
         nav.destroy()
         health_executor.shutdown(timeout_sec=2.)
         health_thread.join(timeout=2.)
+        resources.close()
+        if voice:
+            voice.say('failed' if sys.exc_info()[0] is not None else 'stopped',
+                      urgent=sys.exc_info()[0] is not None)
+            voice.close()
+        if rgbd:
+            depth_health.close()
+            print('depth coverage',state.get('depth_nonempty',0),
+                  'nonempty of',state.get('depth_frames',0),'fresh frames',flush=True)
+            if not state.get('octomap_bytes',0):
+                cleanup_errors['depth_mapping'] = 'no 3D map produced'
         health_node.destroy_node()
         node.destroy_node()
         rclpy.shutdown()
@@ -729,7 +1307,11 @@ if __name__=='__main__':
     if len(sys.argv)>=3 and sys.argv[1]=='--worker':
         parser = argparse.ArgumentParser()
         parser.add_argument('--rgbd', action='store_true')
+        parser.add_argument('--depth-only', action='store_true')
+        parser.add_argument('--localization',choices=('wheel-imu','rtabmap'),default='wheel-imu')
         parser.add_argument('--rgb-preview', action='store_true')
+        parser.add_argument('--voice', action='store_true')
+        parser.add_argument('--voice-device', default='plughw:CARD=Device,DEV=0')
         parser.add_argument('--depth-memory', action='store_true')
         parser.add_argument('--explore-radius', type=float, default=0.)
         parser.add_argument('--max-explore-goals', type=int, default=0)
@@ -741,6 +1323,7 @@ if __name__=='__main__':
         mode = parser.parse_args(sys.argv[3:])
         session(Path(sys.argv[2]),mode.rgbd,mode.depth_width,mode.check_seconds,mode.depth_memory,
                 mode.explore_radius,mode.max_explore_goals,mode.hybrid_3d,mode.hd_depth_hz,
-                mode.octomap_resolution,mode.rgb_preview)
+                mode.octomap_resolution,mode.rgb_preview,mode.depth_only,mode.localization,
+                mode.voice,mode.voice_device)
     else:
         boot()

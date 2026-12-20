@@ -9,6 +9,7 @@ import time
 import rclpy
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import Bool
 from std_srvs.srv import SetBool, Trigger
 from test_shutdown import IDLE, ZERO, drain
 
@@ -19,9 +20,15 @@ def test():
     master, slave = pty.openpty()
     ground = len(sys.argv) > 2
     room = ground and sys.argv[2]=='room'
+    depth = ground and sys.argv[2]=='depth'
+    fusion = ground and sys.argv[2]=='fusion'
     args = ['-p', 'calibration_axis:=forward'] if ground else []
     if room:
         args = ['-p','calibration_axis:=room']
+    if depth:
+        args = ['-p','calibration_axis:=room','-p','depth_only:=true']
+    if fusion:
+        args = ['-p','calibration_axis:=room','-p','recovery_spin_enabled:=true']
     proc = subprocess.Popen([sys.argv[1], '--ros-args', '-p', 'port:=' + os.ttyname(slave),
                              '-p', 'pty_control:=true', *args], stdout=subprocess.PIPE)
     try:
@@ -78,6 +85,61 @@ def test():
             pump(.2)
             move.linear.x = .1
             forward = bytes.fromhex('7b 00 00 00 64 00 00 00 00 1f 7d')
+        if fusion:
+            select = node.create_client(Trigger,'/ascend_r550_driver/select_navigation')
+            assert service(select,Trigger.Request())
+            assert service(arm,enable)
+            pump(.15,Twist())
+            turn = Twist()
+            turn.angular.z = .18
+            data = pump(.25,turn)
+            assert any(data[i+3:i+9]==bytes.fromhex('0000000000b4') for i in range(0,len(data),11))
+            turn.angular.z = .30
+            pump(.15,turn)
+            data = pump(.20,Twist())
+            assert data and data==ZERO*(len(data)//11)
+            node.destroy_node()
+            return
+        if depth:
+            select = node.create_client(Trigger,'/ascend_r550_driver/select_navigation')
+            assert not service(select,Trigger.Request())  # physical laser frame rejected
+            scan.header.frame_id = 'depth_scan'
+            scan.ranges = [1.] * 81
+            pump(.25)
+            assert service(select,Trigger.Request())
+            assert service(arm,enable)
+            spin = Twist()
+            spin.angular.z = .25
+            data = pump(.20,spin)
+            assert data and data==ZERO*(len(data)//11)
+            pump(.15,Twist())
+            data = pump(.25,spin)
+            assert any(data[i+3:i+9]==bytes.fromhex('0000000000fa') for i in range(0,len(data),11))
+            scan.ranges = [float('nan')] * 81
+            pump(.65,Twist())
+            forward_depth = Twist()
+            forward_depth.linear.x = .05
+            data = pump(.25,forward_depth)
+            assert data and data==ZERO*(len(data)//11)
+            known = node.create_publisher(Bool,'/room/depth_known_clear',1)
+            pump(.1,Twist())
+            known.publish(Bool(data=True))
+            data = pump(.25,forward_depth)
+            assert any(data[i+3:i+9]==bytes.fromhex('002800000000') for i in range(0,len(data),11))
+            pump(.45,Twist())
+            data = pump(.20,forward_depth)
+            assert data and data==ZERO*(len(data)//11)
+            data = pump(.25,spin)
+            assert any(data[i+3:i+9]==bytes.fromhex('0000000000fa') for i in range(0,len(data),11))
+            scan.ranges = [1.] * 81
+            pump(.20,Twist())
+            reverse = Twist()
+            reverse.linear.x = -.03
+            pump(.20,reverse)
+            data = pump(.20,spin)
+            assert data and data==ZERO*(len(data)//11)
+            node.destroy_node()
+            return
         if room:
             assert not service(arm,enable)
             choices = {k:node.create_client(Trigger,'/ascend_r550_driver/select_'+k)
@@ -113,6 +175,9 @@ def test():
             # geometry belongs to Collision Monitor, not the serial driver.
             data = pump(.25,nav)
             assert any(data[i+3:i+9]==bytes.fromhex('0046000000dc') for i in range(0,len(data),11))
+            nav.linear.x,nav.angular.z = .10,.40
+            data = pump(.25,nav)
+            assert any(data[i+3:i+9]==bytes.fromhex('006400000190') for i in range(0,len(data),11))
             pump(.16,Twist())
             data = pump(.18,Twist())
             assert data and data==ZERO*(len(data)//11)
@@ -121,6 +186,28 @@ def test():
             pump(.45)
             data = pump(.20,nav)
             assert data and data==ZERO*(len(data)//11)
+            recovery = node.create_client(Trigger,'/ascend_r550_driver/recover_navigation')
+            pump(1.05,Twist())
+            assert service(recovery,Trigger.Request())
+            data = pump(.20,nav)
+            assert data and data==ZERO*(len(data)//11)
+            pump(.15,Twist())
+            data = pump(.20,nav)
+            assert any(data[i+3:i+9]==bytes.fromhex('006400000190') for i in range(0,len(data),11))
+            pump(.15,Twist())
+            alignment = node.create_client(SetBool,'/ascend_r550_driver/align_heading')
+            assert service(alignment,SetBool.Request(data=True))
+            turn = Twist()
+            turn.angular.z = .18
+            data = pump(.25,turn)
+            assert any(data[i+3:i+9]==bytes.fromhex('0000000000b4') for i in range(0,len(data),11))
+            pump(.15,Twist())
+            assert service(alignment,SetBool.Request(data=False))
+            data = pump(.20,turn)
+            assert data and data==ZERO*(len(data)//11)
+            assert service(arm,SetBool.Request(data=False))
+            pump(1.05,Twist())
+            assert not service(recovery,Trigger.Request())
             assert clear_after_settle()
             assert service(choices['reverse_track'],Trigger.Request())
             assert service(arm,enable)

@@ -57,7 +57,9 @@ def send(node):
         elif topic == '/tf_static':
             message = TFMessage(transforms=[
                 t for t in message.transforms
-                if t.child_frame_id.startswith('camera_') and t.child_frame_id != 'camera_link'])
+                if (t.child_frame_id.startswith('camera_') and t.child_frame_id != 'camera_link')
+                or t.child_frame_id == 'depth_scan'
+                or (t.header.frame_id == 'map' and t.child_frame_id == 'odom_combined')])
             if not message.transforms:
                 return
         data = serialize_message(message)

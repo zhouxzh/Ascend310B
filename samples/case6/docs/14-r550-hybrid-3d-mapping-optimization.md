@@ -4,7 +4,7 @@
 
 本方案用于案例 6 的 R550 智能小车。昇腾 310B 保持自主导航、定位、二维建图和低分辨率三维障碍记忆，在电脑端增加高分辨率三维地图重建，降低板端可视化转发负担，改善三维地图的细节和视觉效果。已有的 Nav2、SLAM Toolbox 和 OctoMap 继续使用，现有 CANN 与 conda 环境不作修改。
 
-本文原是待实现的工程方案；2026-12-19 晚已实现可选的边端双分辨率三维建图链路并完成静态、在线自主导航实测，结果和未覆盖的验证项见文末“实施与实测结果”。下表保留方案制定时的配置和既有测量。
+本文原是待实现的工程方案；本轮 晚已实现可选的边端双分辨率三维建图链路并完成静态、在线自主导航实测，结果和未覆盖的验证项见文末“实施与实测结果”。下表保留方案制定时的配置和既有测量。
 
 | 项目 | 当前基线 |
 | --- | --- |
@@ -19,7 +19,7 @@
 | 电脑 CPU 短时观察 | RViz2 显示容器约 244%，包含接收、模型发布和渲染；100% 为一个逻辑 CPU 核 |
 | 板端内存 | 当时约 1.4 GiB 已用、5.7 GiB 可用 |
 
-CPU 数据来自 2026-12-19 20:34 融合导航运行期间的 `ps` 进程累计平均值与一次 3 秒 `top` 采样，用于确定优化方向。融合导航主进程还有任务调度和地图发布等工作，不能把其全部 CPU 归为三维建图。长时稳定性与新方案的节省幅度均待验证。
+CPU 数据来自 本轮 融合导航运行期间的 `ps` 进程累计平均值与一次 3 秒 `top` 采样，用于确定优化方向。融合导航主进程还有任务调度和地图发布等工作，不能把其全部 CPU 归为三维建图。长时稳定性与新方案的节省幅度均待验证。
 
 5 cm OctoMap 体素将占用空间量化为 5 cm 立方体；80×60 的点云只有 4800 个采样位置。两者共同限制三维地图细节。提高相机原始分辨率时，如果点云继续降采样为 80×60，三维位置采样数依然只有 4800 个。高精度地图还受到实际深度测量噪声、相机内参、TF 时间误差及相机视场的影响。提高地图分辨率需要与实际数据质量一同验收。
 
@@ -71,7 +71,7 @@ flowchart LR
 
 ## 数据传输与时序设计
 
-现有 `native_room.py` 的 ROS 控制图为 `ROS_DOMAIN_ID=90`、`ROS_LOCALHOST_ONLY=1`。相机 DDS 预览已配置域 78，电脑 RViz2 的现有 SSH 接收域为 91。继续将板端控制图保留在本机，新增的网络数据桥只转发允许的感知和定位话题。优先复用仓库 `ros2/astra_preview/board.xml`、`docker.xml` 及其 Cyclone DDS 单播配置，在两端实际 IP 更新后进行测试。采用明确的单向域桥或实测等价的转发方式，将以下数据从板端读入对电脑的感知数据域，禁止反向转发控制、动作服务及电脑的投影地图至板端控制图。
+现有 `native_room.py` 的 ROS 控制图为 `ROS_DOMAIN_ID=90`、`ROS_LOCALHOST_ONLY=1`。相机 DDS 预览已配置域 78，电脑 RViz2 的现有 SSH 接收域为 91。继续将板端控制图保留在本机，新增的网络数据桥只转发允许的感知和定位话题。优先复用仓库 `ros2/astra_preview/board.xml`、`docker.xml` 的 Cyclone DDS 单播配置，在对应的 `.local.xml` 副本中填写两端实际 IP 后进行测试。采用明确的单向域桥或实测等价的转发方式，将以下数据从板端读入对电脑的感知数据域，禁止反向转发控制、动作服务及电脑的投影地图至板端控制图。
 
 | 数据 | 通道或来源 | 频率目标 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ flowchart LR
 | `ros2/astra_preview/board.xml`、`docker.xml` | 复用既有单播 DDS 配置，必要时增加命名明确的专用网络配置，按新板实际 IP 调整 |
 | `ros2/rviz/run_live.sh`、`map_relay.py` | 统一入口，增加可选高清模式并避免重复转发板端大体素/点云；现有模式保持可用 |
 | `ros2/rviz/live.rviz`、`r550.urdf`、STL 和调色板 | 复用统一文件及已保存视角，将高清体素数据接入原有显示项；若需新增显示项，在已有配置中维护 |
-| `ros2/astra_preview/Dockerfile` | 如桌面镜像缺少指定 ROS 包，则在已有镜像构建文件补充所需桌面依赖；优先复用 `case6-astra-dds:humble` |
+| `ros2/astra_preview/Dockerfile` | 如桌面镜像缺少指定 ROS 包，则在已有镜像构建文件补充所需桌面依赖；统一复用 `smart-car:humble` |
 | `docs/evidence/8T/driver/nav/` | 板端独立记录每组实测及地图；电脑高精度地图和传输性能报告按对应会话保存在案例现有 `docs/evidence/` |
 
 具体新选项名称和启动方式在实现后以真实 CLI 为准。本方案阶段不创建第二套 RViz2 模型、另一套底盘程序或另一份正式导航入口。正式建图显示继续由 [run_live.sh](../ros2/rviz/run_live.sh) 负责。现有构建与启动方法见[融合导航接手记录](13-r550-fused-navigation-handoff.md)和[模型与 RViz2 配置](12-r550-sensor-model-and-rviz.md)。
@@ -161,7 +161,7 @@ flowchart LR
 
 ## 实施与实测结果
 
-2026-12-19 晚实现了可选双分辨率数据支路（方案 B），没有修改 CANN、conda、驱动速度上限或板端 5 cm OctoMap 归属。电脑端只接收单向感知、定位和显示数据，不发布任何底盘/动作/控制服务；通信采用实测等价的 SSH 单向流，板端控制图仍为域 90 本机回环，电脑端为域 91 本机，不向板端回灌。
+本轮 晚实现了可选双分辨率数据支路（方案 B），没有修改 CANN、conda、驱动速度上限或板端 5 cm OctoMap 归属。电脑端只接收单向感知、定位和显示数据，不发布任何底盘/动作/控制服务；通信采用实测等价的 SSH 单向流，板端控制图仍为域 90 本机回环，电脑端为域 91 本机，不向板端回灌。
 
 ### 实测摘要
 
@@ -183,7 +183,7 @@ flowchart LR
 | --- | --- |
 | `ros2/astra_preview/preview.launch.py` | 新增独立 `publish_depth_preview`、`depth_preview_hz`，只在启用时用 `topic_tools/throttle` 与 `image_transport republish raw compressedDepth`，从同一相机驱动产生压缩深度；原 RGB/预览开关与 80×60 导航点云保留 |
 | `ros2/src/ascend_r550_navigation/native_room.py` | 新增 `--hybrid-3d`、`--hd-depth-hz`，可独立选择 320/640 深度并记录启用状态；不改变导航速度、足迹、看门狗或恢复行为。正式运行使用 320×240、请求 6 Hz 的压缩支路，导航点云仍为 80×60 |
-| `ros2/rviz/run_live.sh` | 保留原调用；新增 `--hybrid` 高清模式。默认容器 `case6-astra-dds:humble`，不启用高清时仍走原 `map_relay.py` |
+| `ros2/rviz/run_live.sh` | 保留原调用；可选 `--hybrid` 高清模式。使用固定镜像 `smart-car:humble`，不启用高清时走 `map_relay.py` |
 | `ros2/rviz/hybrid_relay.py` | 板端只订阅压缩深度、CameraInfo、TF、融合二维图、激光和局部代价地图；电脑端解码 16UC1 PNG、用 2 倍纵横降采样到 160×120，经 `depth_image_proc` 生成点云，再由独立 `/desktop_octomap`（2.5 cm）构建高清 OctoMap。退出时调用 `octomap_saver_node` 保存 `desktop_final.bt`，并写 `desktop_metrics.json` 与可选原始流记录 |
 | `ros2/astra_preview/Dockerfile` | 在原镜像基础上补充 `image-proc`、`depth-image-proc`、`topic-tools`、`octomap-server`、`octomap-msgs` |
 | `tests/test_hybrid_mapping.py` | 3 项静态合同检查通过：支路不出现控制话题/服务、选项默认关闭且不影响原导航、镜像与桌面节点依赖齐全 |
@@ -194,23 +194,23 @@ flowchart LR
 
 | 会话/输出目录 | 原始深度与请求 | 实际压缩深度 | 解码/失败 | 桌面 OctoMap |
 | --- | --- | ---: | ---: | --- |
-| `20261219-204849-hybrid-check` → `docs/evidence/desktop-3d/20261219-204849-b1-static/` | 640×480，请求 5 Hz | 979 帧，头部时间戳跨度 254.67 s，**3.84 Hz**；平均 67509 B/帧 | 979 / 0 | 2.5 cm，接收时 24722 节点；`desktop_final.bt` 9288 B，SHA-256 `ae4ccca2cec03435f1f884acee1e8e9f833c52b574bfb8a066ff142f3360a969` |
-| `20261219-205428-hybrid-check` → `docs/evidence/desktop-3d/20261219-205427-b1-320-static/` | 320×240，请求 5 Hz，桌面 2 倍降采样 | 723 帧，头部时间戳跨度 157.35 s，**4.59 Hz**；平均 27348 B/帧 | 723 / 0 | 2.5 cm，接收时 17787 节点；`desktop_final.bt` 7746 B，SHA-256 `e13a58179e49ae4453efc6283c0d4d7efd566dff35dd44dd7e3e08acef216f1a` |
+| `run-045-hybrid-check` → `docs/evidence/desktop-3d/run-045-b1-static/` | 640×480，请求 5 Hz | 979 帧，头部时间戳跨度 254.67 s，**3.84 Hz**；平均 67509 B/帧 | 979 / 0 | 2.5 cm，接收时 24722 节点；`desktop_final.bt` 9288 B，SHA-256 `ae4ccca2cec03435f1f884acee1e8e9f833c52b574bfb8a066ff142f3360a969` |
+| `run-047-hybrid-check` → `docs/evidence/desktop-3d/run-046-b1-320-static/` | 320×240，请求 5 Hz，桌面 2 倍降采样 | 723 帧，头部时间戳跨度 157.35 s，**4.59 Hz**；平均 27348 B/帧 | 723 / 0 | 2.5 cm，接收时 17787 节点；`desktop_final.bt` 7746 B，SHA-256 `e13a58179e49ae4453efc6283c0d4d7efd566dff35dd44dd7e3e08acef216f1a` |
 
 640×480 请求 5 Hz 只得到约 3.84 Hz；同板同负载下，320×240 请求 5 Hz 约 4.59 Hz。板端 CPU 观察与方案中的降级条件一致，因此正式联跑选 **320×240 原始深度、桌面 160×120 点云、2.5 cm OctoMap**，不把插值或桌面加密误称为新的传感器精度。请求 10 Hz 的 640 档没有通过，不再叠加上调；正式联跑把 320 档请求值设为 6 Hz，实测得到 5.18 Hz。两档解码失败均为 0，CameraInfo 尺寸与解码深度一致，帧时间使用原始 ROS header stamp，TF 只按该时间查询，部分早期/队列满帧由 `desktop_octomap` 明确记录丢弃，没有用“当前时刻位姿”代替历史帧时间。
 
 ### 正式双端自主导航
 
-`observed-pass`，3 m 限界单次正式验证：板端 `20261219-205823-hybrid-nav3m` 启动 `native_room.py --rgbd --depth-width 320 --hybrid-3d --hd-depth-hz 6.0 --depth-memory --explore-radius 3.0 --max-explore-goals 5 --supervised`，电脑端由 `CASE6_HYBRID_DECIMATION=2 CASE6_HYBRID_RES=0.025 bash ros2/rviz/run_live.sh --hybrid HwHiAiUser@192.168.1.116 -i <key> ...` 接收并显示；桌面证据目录 `docs/evidence/desktop-3d/20261219-2059-hybrid-nav/`。
+`observed-pass`，3 m 限界单次正式验证：板端 `run-048-hybrid-nav3m` 启动 `native_room.py --rgbd --depth-width 320 --hybrid-3d --hd-depth-hz 6.0 --depth-memory --explore-radius 3.0 --max-explore-goals 5 --supervised`，电脑端由 `CASE6_HYBRID_DECIMATION=2 CASE6_HYBRID_RES=0.025 bash ros2/rviz/run_live.sh --hybrid board-user@192.0.2.10 -i <key> ...` 接收并显示；桌面证据目录 `docs/evidence/desktop-3d/run-050-hybrid-nav/`。
 
 - 导航结果：同一会话 5 个不同探索目标全部成功，日志 `teaching observation goals completed 5`、`returning to start`、`returned to start`；返航终态 `(0.205, −0.083)` m，对本轮起点估计残差 **0.222 m**，为 SLAM/TF 估计值而非外部卷尺真值。全程 **0 次驱动 invalid、0 次保护暂停/恢复**；驱动接收 `valid=5498,bad_bcc=0,bad_tail=0,discarded=0`，末帧写零。命令范围 `vx∈[−0.050,0.070] m/s`、`wz∈[−0.220,0.220] rad/s`；原始轮速反馈约 `vx∈[−0.098,0.121] m/s`、`wz∈[−0.597,0.631] rad/s`；IMU 航向角速度 `∈[−0.502,0.609] rad/s`，无样本达到 0.65 rad/s。与早前非高清 3 m 会话（1 次保护恢复）相比，本会话未触发保护；线路/物理起点不同，不能把这一点单独归因为高清支路。
-- 板端地图：融合二维图 263×271 格、0.04 m，已知 22209 格（约 35.53 m²）、自由 17961、占用 4248；`final_fused.pgm` SHA-256 `d01c8b142c2d140595e9ad9d5a9b031c568cb97b5a1ed248a93b774e4e4c3011`。5 cm `final.bt` 由 `octomap_saver` 报告读取 73252 节点、写出 40852 节点，17187 B，SHA-256 `6f02f9701e789bacb39fcdbb8dc5c4df41a0693147ba4f8fc3468c04960ecbed`。板端 5 cm 地图仍保留在 `docs/evidence/8T/driver/nav/20261219-205824-native/`。
+- 板端地图：融合二维图 263×271 格、0.04 m，已知 22209 格（约 35.53 m²）、自由 17961、占用 4248；`final_fused.pgm` SHA-256 `d01c8b142c2d140595e9ad9d5a9b031c568cb97b5a1ed248a93b774e4e4c3011`。5 cm `final.bt` 由 `octomap_saver` 报告读取 73252 节点、写出 40852 节点，17187 B，SHA-256 `6f02f9701e789bacb39fcdbb8dc5c4df41a0693147ba4f8fc3468c04960ecbed`。板端 5 cm 地图仍保留在 `docs/evidence/8T/driver/nav/run-049-native/`。
 - 电脑地图：压缩深度接收 **1527 帧**、解码成功 1527、失败 0，有效时间跨度 294.61 s、**5.18 Hz**；2.5 cm 独立 `/desktop_octomap` 在保存时报告 340476 节点、写出 207964 节点，`desktop_final.bt` **78631 B**，SHA-256 `859efddfd3a1dc1367d0bfc1f0f106412c455441a97310521820ee619e151628`。与板端同一会话的 17 KB / 5 cm 图相比，体素更细且文件包含更多三维结构；两者输入链和过滤范围不同，不能用文件大小直接声称精度提升百分比。
 - 显示：原有 `live.rviz` 的 `/occupied_cells_vis_array` 接收电脑端独立地图标记，`/camera/preview/depth/points` 接收电脑端 160×120 点云；实时 RViz 与映射节点在电脑容器中运行。若干帧在启动/高 CPU 阶段被 `octomap_server` 的消息过滤器丢弃（日志明确记录），未向板端回传任何地图/控制，板端自主导航与返航不依赖电脑。
 
 ### 资源与网络测量
 
-`observed`。以 1 s 间隔采样板端 `/proc` 与桌面 `docker stats`，正式导航会话共 335 个板端样本（约 334 s；运行期间约 295 s 有深度数据）和 117 个容器样本。100% 表示一个逻辑核；板端可见 4 个逻辑 CPU。以下均来自 `docs/evidence/desktop-3d/20261219-2059-hybrid-nav/` 内的 `board_metrics.jsonl`、`desktop_metrics.json` 与 `desktop_container_stats.csv`；采样脚本与汇总见本页实现说明。
+`observed`。以 1 s 间隔采样板端 `/proc` 与桌面 `docker stats`，正式导航会话共 335 个板端样本（约 334 s；运行期间约 295 s 有深度数据）和 117 个容器样本。100% 表示一个逻辑核；板端可见 4 个逻辑 CPU。以下均来自 `docs/evidence/desktop-3d/run-050-hybrid-nav/` 内的 `board_metrics.jsonl`、`desktop_metrics.json` 与 `desktop_container_stats.csv`；采样脚本与汇总见本页实现说明。
 
 | 观测对象 | 平均值 | P95 | 峰值 | 备注 |
 | --- | ---: | ---: | ---: | --- |
@@ -237,9 +237,9 @@ flowchart LR
 
 根据教师要求，案例 6 教学主线采用**板端单分辨率三维建图（方案 A）**。具体为 320×240 原始深度、80×60 导航点云及一套板端 OctoMap，电脑只运行已有 RViz2 订阅显示。5 cm 为已验证的移动任务基线，2.5 cm 是本页后续静止对照试验选定的精细建图分辨率。SLAM Toolbox 仍构建 4 cm 二维地图，供 Nav2 规划使用。
 
-方案 A 已在 2026-12-19 的两轮有人监护任务中完成五目标自主探索、自动返航及二维/三维地图保存。实测见[融合导航实测记录](13-r550-fused-navigation-handoff.md#受控暂停恢复与最终实车结果)。
+方案 A 已在本轮的两轮有人监护任务中完成五目标自主探索、自动返航及二维/三维地图保存。实测见[融合导航实测记录](13-r550-fused-navigation-handoff.md#受控暂停恢复与最终实车结果)。
 
-| 实测项目 | 5 m 会话 `20261219-202521-native` | 3 m 会话 `20261219-203113-native` |
+| 实测项目 | 5 m 会话 `run-043-native` | 3 m 会话 `run-044-native` |
 | --- | ---: | ---: |
 | 成功探索目标 | 5 | 5 |
 | 估计返航位置距离起点 | 0.183 m | 0.155 m |
@@ -296,9 +296,9 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
 电脑端使用实际板卡 IP 运行已有标准显示脚本：
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116 \
-  -i ~/.ssh/ascend310b_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
+cd /path/to/Ascend310/samples/case6
+bash ros2/rviz/run_live.sh board-user@192.0.2.10 \
+  -i ~/.ssh/id_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
 ```
 
 教学正文以原始深度像素、点云大小、体素空间量化、板端处理及传输负载的实际数据为主线，解释 320×240、80×60 与 2.5 cm 的选择。计算值、配置帧率、实测速率及具体不足各自明确记录。分辨率调整应在独立的单地图实验中进行并保持其他变量一致，以便判断精细度和性能的实际代价。
@@ -309,7 +309,7 @@ bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116 \
 
 ## 单分辨率 5 cm 与 2.5 cm 板端实测对照
 
-2026-12-19 21:54–22:01 在同一块 Ascend310B4 / 8T、同一静止场景连续执行两次禁电建图。程序通过新增的 `--octomap-resolution` 参数选择单一板端 OctoMap 分辨率，默认值仍为 0.05 m，避免改变现有运行入口的行为。两轮保持 320×240 深度图、80×60 导航点云、8 Hz 导航点云配置、0.5 Hz OctoMap 输入配置、4 cm 二维地图及原有 SSH RViz2 显示链路，未启用电脑端建图。每轮禁电观察 120 s，资源和话题在节点启动后采样 60 s。先对启动配置及 ROS 话题测量，再保存实际三维地图。两轮均返回退出码 0，串口非零帧数均为 0，没有实车运动。CANN、conda 环境保持原样。
+本轮 在同一块 Ascend310B4 / 8T、同一静止场景连续执行两次禁电建图。程序通过新增的 `--octomap-resolution` 参数选择单一板端 OctoMap 分辨率，默认值仍为 0.05 m，避免改变现有运行入口的行为。两轮保持 320×240 深度图、80×60 导航点云、8 Hz 导航点云配置、0.5 Hz OctoMap 输入配置、4 cm 二维地图及原有 SSH RViz2 显示链路，未启用电脑端建图。每轮禁电观察 120 s，资源和话题在节点启动后采样 60 s。先对启动配置及 ROS 话题测量，再保存实际三维地图。两轮均返回退出码 0，串口非零帧数均为 0，没有实车运动。CANN、conda 环境保持原样。
 
 | 实测指标 | 5 cm | 2.5 cm |
 | --- | ---: | ---: |
@@ -340,14 +340,14 @@ CPU 单核百分比来自 `/proc` 间隔采样，去掉首次无差值记录后�
 板端对照原始记录：
 
 - `docs/evidence/8T/driver/nav/voxel-comparison/5cm/`、`25mm/`：`board_metrics.jsonl`、`topics.json`、`session.log`。
-- `docs/evidence/8T/driver/nav/20261219-215415-native-check/`：5 cm 地图、节点日志、正常退出；`final.bt` SHA-256 `8ccf83c39e3b1f1e560c792883c6f802af5410c5ecf6023ac92520fe7e0680bd`。
-- `docs/evidence/8T/driver/nav/20261219-215801-native-check/`：2.5 cm 地图、节点日志、正常退出；`final.bt` SHA-256 `2a9c188178acbeff97baa85faa183e5f09944333ad915a23f66ff05b3f80b020`。
+- `docs/evidence/8T/driver/nav/run-051-native-check/`：5 cm 地图、节点日志、正常退出；`final.bt` SHA-256 `8ccf83c39e3b1f1e560c792883c6f802af5410c5ecf6023ac92520fe7e0680bd`。
+- `docs/evidence/8T/driver/nav/run-052-native-check/`：2.5 cm 地图、节点日志、正常退出；`final.bt` SHA-256 `2a9c188178acbeff97baa85faa183e5f09944333ad915a23f66ff05b3f80b020`。
 
 两份地图已复制到电脑 `tmp/case6-voxel-comparison/` 并核对哈希，板端报告是原始证据位置。局部地图、桌面显示数据和报告不进入 Git。关键实验数据已写入案例 6 教材。
 
 ## 2.5 cm 单分辨率自主探索实车观测
 
-2026-12-19 22:06–22:09，Ascend310B4 / 8T 执行 `--rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025 --explore-radius 5.0 --max-explore-goals 5 --supervised`。电脑端沿用标准 RViz2 显示，OctoMap、SLAM 与 Nav2 均运行在开发板。实际保存分辨率为 0.025 m。任务完成三个探索目标后返航失败，退出码 1（`observed-fail`），二维和三维地图已保存。
+本轮，Ascend310B4 / 8T 执行 `--rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025 --explore-radius 5.0 --max-explore-goals 5 --supervised`。电脑端沿用标准 RViz2 显示，OctoMap、SLAM 与 Nav2 均运行在开发板。实际保存分辨率为 0.025 m。任务完成三个探索目标后返航失败，退出码 1（`observed-fail`），二维和三维地图已保存。
 
 | 指标 | 实测值 |
 | --- | ---: |
@@ -367,11 +367,11 @@ CPU 单核百分比来自 `/proc` 间隔采样，去掉首次无差值记录后�
 
 资源统计使用 OctoMap 进程存在期间的 125 个有效 `/proc` 间隔样本（截至 125.118 s）。无线数据量包括接口上的全部发送流量。此次运动场景的地图规模增加，OctoMap CPU 平均值高于静止实验的 10.48%。运动期间未独立采样点云频率，静止对照中的 6.95 Hz 仍是静止实测值。未见资源耗尽，任务失败原因见[文档 13](13-r550-fused-navigation-handoff.md#25-cm-单分辨率实车探索与返航切换故障)。
 
-原始路径为板端 `docs/evidence/8T/driver/nav/20261219-220626-native/`，资源与退出码位于 `20261219-220625-25mm-5m-five-goals/`。`final.bt` SHA-256 为 `8a0a1002c010a323addf8066b929bad0e17a843185dc22d4984076832a5d1fa0`，`final_fused.pgm` SHA-256 为 `a34890419c130a93e8a079386c726ce36fb0b2743ee3d9aa3ff23e2012dee328`。
+原始路径为板端 `docs/evidence/8T/driver/nav/run-054-native/`，资源与退出码位于 `run-053-25mm-5m-five-goals/`。`final.bt` SHA-256 为 `8a0a1002c010a323addf8066b929bad0e17a843185dc22d4984076832a5d1fa0`，`final_fused.pgm` SHA-256 为 `a34890419c130a93e8a079386c726ce36fb0b2743ee3d9aa3ff23e2012dee328`。
 
 ## 2.5 cm 五目标自主探索与返航验收
 
-2026-12-19 22:14–22:25，用户将车放回原点，使用修订任务协调程序及相同单分辨率命令完成全流程（`observed-pass`）。五处探索目标及一个返航目标均由 Nav2 成功完成，最终估计位姿 `(0.138,0.065)` m，距初始位姿 0.153 m；退出码 0，最后底盘反馈为零，串口释放。
+本轮，用户将车放回原点，使用修订任务协调程序及相同单分辨率命令完成全流程（`observed-pass`）。五处探索目标及一个返航目标均由 Nav2 成功完成，最终估计位姿 `(0.138,0.065)` m，距初始位姿 0.153 m；退出码 0，最后底盘反馈为零，串口释放。
 
 | 指标 | 实测值 |
 | --- | ---: |
@@ -392,4 +392,4 @@ CPU 单核百分比来自 `/proc` 间隔采样，去掉首次无差值记录后�
 
 采样窗口为 OctoMap 进程存在期间 654 次间隔采样，实际约 654.537 s。相较静止场景，运动建图产生更多节点，平均 OctoMap CPU 从 10.48% 增至 21.94%，未出现内存耗尽。全程存在三次驱动保护恢复、三次 Nav2 探索目标失败及间歇 TF 外推警告，任务仍完成。动态点云频率未独立测量；静止场景 6.95 Hz 不能代替运动实测。当前正式教学选择 2.5 cm 单一板端 OctoMap，电脑仅显示，保持其他输入分辨率及速度设置。本次 CANN 和 conda 未修改。
 
-板端会话 `docs/evidence/8T/driver/nav/20261219-221415-native/`，采样与退出记录 `20261219-221414-25mm-5m-retry/`。`final.bt` SHA-256 `387ab6e574ef1a4cf367a1e5f674230fa605d39c1bdb7ef05535d074cc9c5d0e`，`final_fused.pgm` SHA-256 `9a884a88dcb5d4862e9c6175ac7006db87a84fa0259c4974c2443bf0f81becc3`。
+板端会话 `docs/evidence/8T/driver/nav/run-056-native/`，采样与退出记录 `run-055-25mm-5m-retry/`。`final.bt` SHA-256 `387ab6e574ef1a4cf367a1e5f674230fa605d39c1bdb7ef05535d074cc9c5d0e`，`final_fused.pgm` SHA-256 `9a884a88dcb5d4862e9c6175ac7006db87a84fa0259c4974c2443bf0f81becc3`。

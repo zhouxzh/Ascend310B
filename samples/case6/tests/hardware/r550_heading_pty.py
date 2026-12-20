@@ -18,7 +18,7 @@ from chassis.r550_heading import Heading
 
 def smoke(axis):
     sign = -1 if axis == "right" else 1
-root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(root/'ros2/src/ascend_r550_driver/test'))
     from test_shutdown import IDLE, ZERO, drain
     master, slave = pty.openpty()

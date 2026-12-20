@@ -18,8 +18,9 @@ using Clear = std_srvs::srv::Trigger;
 struct Control {
   SerialPort &port;
   rclcpp::Subscription<Twist>::SharedPtr sub;
-  rclcpp::Service<Enable>::SharedPtr enable;
+  rclcpp::Service<Enable>::SharedPtr enable, align_heading;
   rclcpp::Service<Clear>::SharedPtr clear;
+  rclcpp::Service<Clear>::SharedPtr recover, hold;
   rclcpp::executors::SingleThreadedExecutor executor;
   rclcpp::Node::SharedPtr node;
   const Time warm = Clock::now() + 2s;
@@ -27,9 +28,15 @@ struct Control {
   bool primed{};
   rmw_gid_t source{};
   std::string axis;
+  bool depth_only;
+  bool recovery_spin_enabled;
   std::vector<rclcpp::Service<Clear>::SharedPtr> selectors;
   bool selected = false;
   bool neutral = false;
+  bool manual_stop = false;
+  bool depth_observation = false;
+  bool heading_alignment = false;
+  NavigationGyroGuard navigation_gyro;
   int direction = 0;
   Reason previous = Reason::waiting;
   Time report_at{};
@@ -37,16 +44,22 @@ struct Control {
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr reason_pub;
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan;
   Time scan_at{};
+  Time depth_returns_at{};
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr known_clear;
+  Time known_clear_at{};
+
+  auto scan_timeout() const { return depth_only ? 550ms : 350ms; }
 
   bool fresh_scan(Time t) const {
-    return !scan || (scan->get_publisher_count() == 1 && t - scan_at < 350ms);
+    return !scan || (scan->get_publisher_count() == 1 && t - scan_at < scan_timeout());
   }
 
   bool allowed(Velocity v) const {
-    if (axis == "navigation")
-      // Match room.yaml's smoother envelope with one milli-unit tolerance.
-      return v.vx >= -.051 && v.vx <= .071 && std::abs(v.wz) <= .221 &&
-             (v.vx != 0 || v.wz == 0);
+    if (axis == "navigation") {
+      if (heading_alignment) return !v.vx && std::abs(v.wz) <= .221;
+      if (recovery_spin_enabled && !v.vx) return std::abs(v.wz) <= .221;
+      return depth_only ? depth_navigation_allowed(v) : navigation_allowed(v);
+    }
     if (axis == "reverse_track")
       return v.vx <= 0 && v.vx >= -.05 && std::abs(v.wz) <= .091 &&
              std::abs(v.wz) * .32 <= -v.vx + 1e-9;
@@ -63,7 +76,9 @@ struct Control {
   }
 
   explicit Control(rclcpp::Node::SharedPtr n, SerialPort &p)
-      : port(p), node(n), axis(n->get_parameter("calibration_axis").as_string()) {
+      : port(p), node(n), axis(n->get_parameter("calibration_axis").as_string()),
+        depth_only(n->declare_parameter<bool>("depth_only", false)),
+        recovery_spin_enabled(n->declare_parameter<bool>("recovery_spin_enabled", false)) {
     executor.add_node(node);
     if (axis == "room") {
       // One executor serializes selection, enable and velocity callbacks.
@@ -88,16 +103,25 @@ struct Control {
       scan = n->create_subscription<sensor_msgs::msg::LaserScan>("scan",
         rclcpp::SensorDataQoS().keep_last(1), [this](const sensor_msgs::msg::LaserScan &m) {
           const double age = (node->now() - rclcpp::Time(m.header.stamp)).seconds();
-          if (age >= -.05 && age < .35 && m.header.frame_id == "laser" &&
-              std::count_if(m.ranges.begin(), m.ranges.end(), [](float r) {
-                return std::isfinite(r) && r > .15f && r < 20.f;
-              }) >= 100) {
+          const auto valid = std::count_if(m.ranges.begin(), m.ranges.end(), [](float r) {
+            return std::isfinite(r) && r > .15f && r < 20.f;
+          });
+          if (age >= -.05 && age < std::chrono::duration<double>(scan_timeout()).count() &&
+              m.header.frame_id == (depth_only ? "depth_scan" : "laser") &&
+              (depth_only ? m.ranges.size() == 81 : valid >= 100)) {
             // Age the scan from its own timestamp in every axis mode. Charging
             // the receive-time window on top of an already old stamp would
-            // admit nearly two 350 ms periods.
+            // admit nearly two freshness periods.
             scan_at = Clock::now() - std::chrono::duration_cast<Clock::duration>(
                 std::chrono::duration<double>(std::max(0.,age)));
+            if (depth_only && valid >= 6) depth_returns_at = scan_at;
           }
+        });
+    }
+    if (depth_only) {
+      known_clear = n->create_subscription<std_msgs::msg::Bool>("/room/depth_known_clear", 1,
+        [this](const std_msgs::msg::Bool &message) {
+          known_clear_at = message.data ? Clock::now() : Time{};
         });
     }
     sub = n->create_subscription<Twist>("cmd_vel", rclcpp::QoS(1).reliable(),
@@ -110,7 +134,15 @@ struct Control {
         Velocity cmd{v.linear.x, v.angular.z, v.linear.y, v.linear.z, v.angular.x, v.angular.y};
         // A fresh neutral command is required after each enable.
         if (!primed) {
-          if (cmd.vx || cmd.wz || !encode(cmd)) return g.stop(Reason::invalid, now);
+          if (!allowed(cmd) || !encode(cmd)) return g.stop(Reason::invalid, now);
+          if (cmd.vx || cmd.wz) {
+            if (axis != "navigation") return g.stop(Reason::invalid, now);
+            // A queued valid command may precede the neutral recovery handshake.
+            // Keep the motor at zero and wait for a neutral command from the
+            // sole publisher; the queued command is never executed.
+            g.command({}, 1, now);
+            return;
+          }
           source = id;
           primed = true;
         }
@@ -118,20 +150,33 @@ struct Control {
           return g.stop(Reason::sources, now);
         // The smoother can finish linear deceleration before yaw deceleration.
         // Never turn in place or send a sub-mm/s arc as a pure yaw command.
-        if (axis == "navigation" && std::abs(cmd.vx) < .001 &&
-            std::abs(cmd.wz) <= .221 && encode(cmd)) cmd = {};
-        if (!allowed(cmd) || !fresh_scan(now)) {
-          g.stop(Reason::invalid, now);
+        if (axis == "navigation" && !depth_only && !heading_alignment &&
+            (!recovery_spin_enabled || cmd.vx != 0) && std::abs(cmd.vx) < .001 &&
+            std::abs(cmd.wz) <= navigation_yaw_limit && encode(cmd)) cmd = {};
+        if (!allowed(cmd) || !encode(cmd) || !fresh_scan(now)) {
+          g.stop(!allowed(cmd) || !encode(cmd) ? Reason::invalid : Reason::stale_scan, now);
           std::cerr << "invalid command vx=" << cmd.vx << " wz=" << cmd.wz
                     << " fresh_scan=" << fresh_scan(now) << '\n';
           return;
         }
         if (axis == "navigation") {
+          // An empty but fresh depth frame can occur during an observation
+          // turn. Only translation requires measured finite depth returns.
+          if (depth_only && cmd.vx > 0 && now - depth_returns_at >= scan_timeout()) {
+            if (known_clear && known_clear->get_publisher_count() == 1 &&
+                now - known_clear_at < 400ms && cmd.vx <= .05 && std::abs(cmd.wz) <= .12) {
+              cmd.vx = std::min(cmd.vx, .04);
+            } else {
+              cmd = {};
+            }
+          }
           int sign = (cmd.vx > 0) - (cmd.vx < 0);
           // Do not queue a reversal while the wheels are still coasting.
           if (sign && direction && sign != direction && !g.ready(now)) cmd = {};
           else if (sign) direction = sign;
           neutral = !cmd.vx && !cmd.wz;
+          if (!neutral) depth_observation = (depth_only || heading_alignment || recovery_spin_enabled) &&
+                                            !cmd.vx && cmd.wz != 0;
         }
         g.command(cmd, 1, now);
       });
@@ -140,6 +185,8 @@ struct Control {
         auto &g = port.guard();
         auto now = Clock::now();
         if (!req->data) {
+          manual_stop = true;
+          heading_alignment = false;
           selected = false;
           if (g.reason() == Reason::enabled) g.stop(Reason::stopped, now);
           res->success = true;
@@ -151,6 +198,10 @@ struct Control {
           port.latest && port.latest->volts > 10.8 && port.latest->volts < 12.7 &&
           std::abs(port.latest->gyro[2]) < .07 && g.enable(1, now);
         if (res->success) {
+          manual_stop = false;
+          heading_alignment = false;
+          navigation_gyro.reset();
+          depth_observation = false;
           selected = false;
           armed = now;
           primed = false;
@@ -159,9 +210,46 @@ struct Control {
         }
         res->message = res->success ? "send neutral first" : "not ready or fault latched";
       });
+    align_heading = n->create_service<Enable>("~/align_heading",
+      [this](Enable::Request::SharedPtr req, Enable::Response::SharedPtr res) {
+        auto &g = port.guard();
+        auto now = Clock::now();
+        res->success = !req->data || (axis == "navigation" && g.reason() == Reason::enabled &&
+                       one() && fresh_scan(now) && neutral);
+        if (res->success) {
+          heading_alignment = req->data;
+          depth_observation = false;
+          g.command({}, 1, now);
+        }
+        res->message = res->success ? "heading alignment updated" : "navigation must be neutral";
+      });
     clear = n->create_service<Clear>("~/clear_fault",
       [this](Clear::Request::SharedPtr, Clear::Response::SharedPtr res) {
         res->success = one() && port.guard().clear_fault(Clock::now());
+      });
+    hold = n->create_service<Clear>("~/hold_navigation",
+      [this](Clear::Request::SharedPtr, Clear::Response::SharedPtr res) {
+        auto &g = port.guard();
+        res->success = axis == "navigation" && !manual_stop &&
+                       (g.reason() == Reason::enabled || recoverable_navigation_fault(g.reason()));
+        if (res->success && g.reason() == Reason::enabled) g.stop(Reason::sensor_hold, Clock::now());
+      });
+    recover = n->create_service<Clear>("~/recover_navigation",
+      [this](Clear::Request::SharedPtr, Clear::Response::SharedPtr res) {
+        auto &g = port.guard();
+        auto now = Clock::now();
+        res->success = axis == "navigation" && !manual_stop &&
+          recoverable_navigation_fault(g.reason()) && one() && fresh_scan(now) &&
+          port.latest && port.latest->volts > 10.8 && port.latest->volts < 12.7 &&
+          std::abs(port.latest->gyro[2]) < .07 && g.ready(now) && g.enable(1, now);
+        if (res->success) {
+          navigation_gyro.reset();
+          depth_observation = false;
+          primed = false;
+          neutral = false;
+          direction = 0;
+          armed = now;
+        }
       });
     port.on_write = [](const CommandFrame &f, Time t) {
       std::cout << "tx " << std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -175,7 +263,8 @@ struct Control {
     auto &g = port.guard();
     auto now = Clock::now();
     const char *names[] = {"waiting","enabled","stopped","stale_feedback",
-                             "stale_command","disabled","invalid","sources","disconnected"};
+                             "stale_command","disabled","invalid","sources","disconnected",
+                             "overspeed","stale_scan","sensor_hold"};
     if (previous == Reason::enabled && g.reason() != previous) {
       std::cerr << "disarmed reason=" << names[static_cast<unsigned>(g.reason())]
                 << " scan_ok=" << fresh_scan(now);
@@ -196,15 +285,17 @@ struct Control {
     if (g.reason() != Reason::enabled) return;
     const bool navigation = axis == "navigation";
     if (!one()) g.stop(Reason::sources, now);
+    else if (!fresh_scan(now)) g.stop(Reason::stale_scan, now);
     else if ((!navigation && now - armed >= (axis.empty() ? 62s : (axis == "forward" || axis == "track" || axis == "reverse_track") ? 9s : 16s)) ||
-             !fresh_scan(now) || !port.latest || port.latest->volts <= 10.8 ||
-             port.latest->volts >= 12.7 || std::abs(port.latest->gyro[2]) >=
-               (axis.empty() ? 1.65 : axis == "forward" || navigation ? .65 : 1.65) ||
+             !port.latest || port.latest->volts <= 10.8 ||
+             port.latest->volts >= 12.7) g.stop(Reason::invalid, now);
+    else if ((navigation ? navigation_gyro.exceeded(port.latest->gyro[2],now,depth_observation) :
+               std::abs(port.latest->gyro[2]) >= (axis == "forward" ? .65 : 1.65)) ||
              (!axis.empty() && (std::abs(port.latest->vx) > ((axis == "forward" || axis == "track" || navigation) ? .20 : .09) ||
                                 std::abs(port.latest->wz) > (axis == "forward" ? .80 : 1.8))))
-      g.stop(Reason::invalid, now);
+      g.stop(Reason::overspeed, now);
     // Maintain zero while waiting for the initial neutral command or while
-    // Nav2 is idle. The first received command must still be neutral, and
+    // Nav2 is idle. Motion requires a neutral handshake, and
     // every moving command expires after 300 ms without a new message.
     else if (navigation && (!primed || neutral)) g.command({}, 1, now);
   }

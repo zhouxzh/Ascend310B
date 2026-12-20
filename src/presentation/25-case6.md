@@ -4,7 +4,6 @@ theme: ascend310
 paginate: true
 size: 16:9
 author: "周贤中"
-email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
 footer: "案例 6：智能小车"
 ---
@@ -13,7 +12,7 @@ footer: "案例 6：智能小车"
 
 # 案例 6：智能小车
 
-<div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
+<div class="byline">周贤中</div>
 
 ## 从一张道路图像到车道线和场景分类
 
@@ -139,7 +138,7 @@ python scripts/download_models.py --check && python app.py
 <div class="source"><a href="../experiment/case6.html#src-experiment-case6-h22">教材中的首次实验</a></div>
 
 <!--
-检查 ATC 输出的目标 SoC。脚本如果复用已有 OM，先确认它属于本板的算力目录。在电脑终端执行 ssh -N -L 7860:127.0.0.1:7860 HwHiAiUser@开发板IP，保持连接。
+检查 ATC 输出的目标 SoC。脚本如果复用已有 OM，先确认它属于本板的算力目录。在电脑终端执行 `ssh -N -L 7860:127.0.0.1:7860 board-user@192.0.2.10`，将示例地址和账号替换为实际值，并保持连接。
 -->
 
 ---

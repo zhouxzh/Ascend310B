@@ -1,0 +1,76 @@
+/* R550: retain the upstream viewers and arrange the four teaching topics. */
+.grid:has([data-r550-topic="/perception/semantic_slam_map"]) .card[data-r550-topic] .card-title {
+  box-sizing: border-box;
+  width: calc(100% - 100px);
+  white-space: nowrap;
+}
+
+@media (min-width: 740px) {
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(240px, auto);
+    gap: 14px;
+    padding: 16px;
+    box-sizing: border-box;
+    height: max(630px, calc(100dvh - 64px)) !important;
+  }
+
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) > .card {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    transition: none !important;
+  }
+
+  .grid > [data-r550-topic="/perception/semantic_slam_map"] { grid-area: 1 / 1 / 4 / 2; }
+  .grid > [data-r550-topic="/camera/color/image_raw"] { grid-area: 1 / 2 / 2 / 3; }
+  .grid > :is([data-r550-topic="/perception/semantic_points"], [data-r550-topic="/camera/preview/depth/points"], [data-r550-topic="/perception/depth_points"]) { grid-area: 2 / 2 / 3 / 3; }
+  .grid > [data-r550-topic="/scan"] { grid-area: 3 / 2 / 4 / 3; }
+
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) .card[data-r550-topic] > .card-content {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #232328;
+  }
+
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) .card[data-r550-topic] > .card-content > div {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) .card[data-r550-topic] .card-content img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) :is([data-r550-topic="/scan"], [data-r550-topic="/perception/semantic_points"], [data-r550-topic="/camera/preview/depth/points"], [data-r550-topic="/perception/depth_points"]) .card-content > div > div {
+    width: min(100%, calc((max(630px, 100dvh - 64px) - 60px) / 3 - 48px)) !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    padding-bottom: 0 !important;
+  }
+}
+
+@media (max-width: 739px) {
+  .grid:has([data-r550-topic="/perception/semantic_slam_map"]) .card[data-r550-topic] {
+    width: calc(100% - 24px) !important;
+    margin: 12px;
+  }
+}

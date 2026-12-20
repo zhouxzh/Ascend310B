@@ -4,7 +4,7 @@
 
 当前有人监护的正式链路是 `native_room.py`：Nav2 与行为树 → 速度平滑 → 碰撞监控 → `/room/safe_cmd_vel` → 自研驱动 → STM32。视觉感知、Gradio 页面和 NPU 推理不在这条速度链上。本文的运动结论只来自 8T；20T 未验证。
 
-2026-12-19 最后部署的融合导航配置将速度范围调整为前进 0.10 m/s、倒车 0.08 m/s、转向上限 0.40 rad/s，规划最小半径 0.25 m。驱动 CTest 7/7 通过；新组合实车尚未验收，较早的 0.09 rad/s 和 0.05 m/s 配置记录仅对应历史会话。最新边界和接手步骤见[融合自主探索、三维建图与返航](13-r550-fused-navigation-handoff.md)。
+本轮 最后部署的融合导航配置将速度范围调整为前进 0.10 m/s、倒车 0.08 m/s、转向上限 0.40 rad/s，规划最小半径 0.25 m。驱动 CTest 7/7 通过；新组合实车尚未验收，较早的 0.09 rad/s 和 0.05 m/s 配置记录仅对应历史会话。最新边界和接手步骤见[融合自主探索、三维建图与返航](13-r550-fused-navigation-handoff.md)。
 
 > **旧配置记录，当前以[原生导航](07-r550-native-navigation.md)和[纯激光雷达建图实测](08-r550-pure-lidar-mapping.md)为准。** 早期试验曾把倒车和原地旋转一并禁用，沿用 42 cm 转向门槛，并在导航中启用全向 `BodyStop` 停车区。现在只有原地旋转继续禁用；倒车弧线和 `BackUp` 已纳入当前导航，碰撞保护只保留方向性 `FootprintApproach`。旧记录中的 0.50 m/s、0.50 rad/s 悬空指标也不是当前导航设定值。
 
@@ -45,12 +45,12 @@ Humble 基础包和导航/建图依赖需按官方签名源安装。8T 当前环
 M10P 驱动和串口库不包含在自研驱动包内。当前 `native_room.py` 固定从轮趣 Atlas 工作空间加载雷达驱动：
 
 ```text
-/home/HwHiAiUser/Documents/Ascend310/workspaces/case6/r550-atlas/install/lslidar_driver
+~/Documents/Ascend310/workspaces/case6/r550-atlas/install/lslidar_driver
 ```
 
 更换开发板并将雷达移至顶层后，导航入口改用案例自身的 [M10P 顶层雷达配置](../ros2/src/ascend_r550_navigation/config/lidar_m10p_top.yaml)。配置通过 USB 序列号 `0001` 的稳定设备路径连接雷达，发布完整 360° 的 `/scan`，测距范围仍为原厂 ROS 配置的 0.15～50 m，不启用车体角度掩码和额外点云坐标预处理。安装外参由 TF 单独提供。
 
-新 8T 开发板（无线 MAC `28:f5:2b:a7:e0:2c`）两次各 12 秒的 M10P 原始串口采集均收到约 144 圈扫描。移至顶层后，正后方 180°～190° 的有效回波比例 99.4%，中位距离 0.299 m，最短有效距离 0.243 m。后方数据未出现连续角域的大面积缺失。原始报文读取期间未向雷达或底盘发送任何运动控制指令。用户现场确认新扫描面离地 220 mm，旋转中心仍在轮轴前方 121 mm，左右居中且朝向不变。当前静态 TF 更新为 `(0.121, 0, 0.220)` m，RPY 全零；RViz 模型同步抬高雷达 70 mm。此板尚未编译 Atlas 雷达节点，顶层 YAML 已同步并核对哈希，ROS 2 `/scan` 发布待部署雷达驱动后验收。
+新 8T 开发板（无线 MAC `网卡-02`）两次各 12 秒的 M10P 原始串口采集均收到约 144 圈扫描。移至顶层后，正后方 180°～190° 的有效回波比例 99.4%，中位距离 0.299 m，最短有效距离 0.243 m。后方数据未出现连续角域的大面积缺失。原始报文读取期间未向雷达或底盘发送任何运动控制指令。现场测量确认新扫描面离地 220 mm，旋转中心仍在轮轴前方 121 mm，左右居中且朝向不变。当前静态 TF 更新为 `(0.121, 0, 0.220)` m，RPY 全零；RViz 模型同步抬高雷达 70 mm。此板尚未编译 Atlas 雷达节点，顶层 YAML 已同步并核对哈希，ROS 2 `/scan` 发布待部署雷达驱动后验收。
 
 在新板独立 ROS 域中启动静态 TF 进行验证，`tf2_echo base_footprint laser` 实测平移为 `[0.121, 0.000, 0.220]`，旋转四元数为 `[0.000, 0.000, 0.000, 1.000]`。验证后退出测试 TF 进程，底盘未启动。
 
@@ -58,7 +58,7 @@ M10P 驱动和串口库不包含在自研驱动包内。当前 `native_room.py` 
 
 新板原生 APT 安装 PCL 和雷达依赖的模拟结果会升级 33 个已有系统包并新增 311 个包。为隔离这些依赖，准备了 [雷达独立构建目录](../ros2/lidar_driver/)，采用 Linux ARM64 的 `ros:humble-ros-base` 容器并使用板端 host 网络加入 DDS 域 78。板端已收到原轮趣 Atlas 源码子集 `lslidar_driver` 5.1.1 和 `lslidar_msgs`（归档 SHA-256 `e1fbcf8d855706afff9f95606028d7274877107c894f72b81eb9f21dd0fe2a65`），保存于 `ros2/lidar_ws/src/`。板端拉取 Docker Hub 超时后，在电脑下载相同的 ARM64 ROS 镜像并离线同步，镜像归档 SHA-256 `09684fed0118d59148948ef2a09622342d5e8392dda206a9a68b33a2e6a28a72` 已在板端验证通过。导入镜像期间 SSH 与 ICMP 连接中断，局域网未重新发现该板 MAC，串口也未连接；雷达编译与 ROS 2 `/scan` 尚未验收。联合 [RViz2 配置](../ros2/rviz/combined.rviz) 已准备，精确叠加雷达和深度点云仍需确认相机安装外参。
 
-重新开机后，镜像导入成功，PCL 依赖在独立容器内安装完成，`lslidar_msgs` 编译成功。在原厂 `lslidar_driver` C++ 编译过程中再次发生网络失联。失联前已完成板端 Case 6 全目录备份，归档包含 1964 个条目、292381429 字节，SHA-256 为 `c860c5eaf1189e00571788000d596428e5f4bcf019a4fcf0f3e3cd93e82201bf`；系统配置和 CANN、conda、APT 环境复现清单另存于本地 Git 忽略的 `samples/case6/docs/evidence/board-backup/8t-e02c-20261219-105524/`。板端 CANN 和 conda 软件包没有被替换，容器构建尚未完成，`/scan` 仍待验证。
+重新开机后，镜像导入成功，PCL 依赖在独立容器内安装完成，`lslidar_msgs` 编译成功。在原厂 `lslidar_driver` C++ 编译过程中再次发生网络失联。失联前已完成板端 Case 6 全目录备份，归档包含 1964 个条目、292381429 字节，SHA-256 为 `c860c5eaf1189e00571788000d596428e5f4bcf019a4fcf0f3e3cd93e82201bf`；系统配置和 CANN、conda、APT 环境复现清单另存于本地 Git 忽略的 `samples/case6/docs/evidence/board-backup/8t-board-run-003/`。板端 CANN 和 conda 软件包没有被替换，容器构建尚未完成，`/scan` 仍待验证。
 
 用户现场确认 Astra S 位于车体前缘、左右居中、水平朝前，扫描中心离地约 150 mm。采用当前 URDF 底板前缘估算 X 为 0.205 m，设置 `base_footprint → camera_link` 平移为 `(0.205, 0, 0.150)` m、RPY 全零。板端 `robot_state_publisher` 发布该变换及激光雷达固定关节，`tf2_echo` 实测连接到 `camera_depth_optical_frame` 后平移仍为上述值，光学坐标转换四元数为 `[-0.5, 0.5, -0.5, 0.5]`。这一处为联合 RViz 可视化所用的初始外参，正式点云融合前仍需测量或标定。联合 RViz 窗口已打开，失联前相机已成功恢复采集。
 
@@ -74,7 +74,7 @@ M10P 驱动和串口库不包含在自研驱动包内。当前 `native_room.py` 
 
 | 用途 | 固定位置或值 |
 | --- | --- |
-| 案例根目录 | `/home/HwHiAiUser/Ascend310B/samples/case6` |
+| 案例根目录 | `~/Ascend310B/samples/case6` |
 | 自研驱动构建产物 | `ros2/external/room_driver/install`，不是 `ros2/install` |
 | 固定版本 explore_lite 工作空间 | `ros2/external/explore_326cf8a0/install` |
 | 房间探索器覆盖层 | `ros2/external/room_explorer/install` |
@@ -86,7 +86,7 @@ M10P 驱动和串口库不包含在自研驱动包内。当前 `native_room.py` 
 当前构建顺序如下。`build_explore_lite.sh` 只在首次构建或清空外部工作空间后需要；它按固定提交准备上游包。`build_room_driver.sh` 用 CMake 在本机编译自研驱动、运行 CTest，并安装到 `ros2/external/room_driver/install`；它不修改系统包、登录脚本或 CANN/conda 环境。
 
 ```bash
-cd /home/HwHiAiUser/Ascend310B/samples/case6
+cd ~/Ascend310B/samples/case6
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -101,7 +101,7 @@ bash "$N/build_room_explorer.sh"
 先跑不发运动的检查模式，再在有人监护、可立即断电的条件下运行实车模式：
 
 ```bash
-cd /home/HwHiAiUser/Ascend310B/samples/case6
+cd ~/Ascend310B/samples/case6
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -179,17 +179,19 @@ python -B "$N/native_room.py" --stop           # 另一个终端请求正常停�
 | 发布 | `/ascend_r550_driver/enabled`（`Bool`） | `room` 模式约 10 Hz，表示驱动内部是否处于使能状态，不是停车反馈 |
 | 服务 | `~/enable`（`SetBool`） | `True` 请求使能，`False` 撤销目标并停车；返回成功不等于车轮已停稳 |
 | 服务 | `~/clear_fault`（`Trigger`） | 仅在未使能、未断线且反馈静止新鲜时清除故障锁存；不回放旧命令 |
+| 服务 | `~/hold_navigation`、`~/recover_navigation`（`Trigger`） | 导航传感器异常时停驱，并在可恢复原因、静止反馈、新鲜扫描、单一控制源及正常电压下重新使能 |
+| 发布 | `~/stop_reason`（`String`） | 驱动状态及停驱原因，10 Hz |
 | 服务 | `~/select_forward`、`~/select_left`、`~/select_right` | `room` 模式下选择独立动作轴；只能在待命/停止态选择 |
 | 服务 | `~/select_navigation` | 当前 `native_room.py` 使用的选择服务；选择后才允许一次使能 |
 | 服务 | `~/select_track`、`~/select_reverse_track` | 旧分段试验的兼容选择项，不是当前原生导航入口 |
 
-`room` 模式下，选择服务成功要求当前处于待命/停止态、命令话题只有一个发布者且扫描新鲜；成功后会记录本次动作轴，失败则保持原轴。使能成功即消耗这次选择，下一次使能必须重新选择；使能失败不会消耗选择。`clear_fault` 只把状态退回等待，不自动恢复使能；正式流程随后重新选择并显式使能。当前原生导航只使用 `select_navigation`，不会热切换到纯转向模式。
+`room` 模式下，选择服务成功要求当前处于待命/停止态、命令话题只有一个发布者且扫描新鲜；成功后会记录本次动作轴，失败则保持原轴。显式使能成功即消耗这次选择，下一次显式使能必须重新选择；使能失败不会消耗选择。`clear_fault` 只把状态退回等待。导航故障恢复由专用服务原子完成，人工停驱会撤销自动恢复权限。当前原生导航只使用 `select_navigation`，避免热切换到纯转向模式。
 
 ### 使能、命令与故障状态
 
 使能前，驱动和启动器分两层检查静止性：`native_room.py` 最多等 10 秒，要求最近 60 帧原始 `gz` 都小于 0.04 rad/s，且 60 帧均值绝对值小于 0.01 rad/s，随后才计算偏置；`/imu/data_raw` 在偏置节点外保持原始值。驱动自身在 `enable` 时还要求最近反馈连续三帧速度为零、反馈年龄小于 150 ms、当前 `abs(gz) < 0.07 rad/s`、电压在窗口内、`/scan` 新鲜、命令话题只有一个发布者，且已完成至少 2 秒预热（`room` 模式还要先选择动作轴）。上电后的前约 10 秒是 STM32 初始化时间，不应在这段时间发运动命令。
 
-使能后第一条速度消息必须是中性零速，驱动借此绑定发布者 GID；之前缓存的非零旧目标不会执行。之后每条 `cmd_vel` 都重新检查单一发布者、有限值、模式允许范围和扫描新鲜度。本地修订后的导航允许范围为 `vx ∈ [-0.051, 0.071] m/s`、`|wz| ≤ 0.221 rad/s`，并且拒绝纯偏航。RPP 的期望速度是 0.07 m/s，速度平滑器输出上限为前进 0.07 m/s、倒车 0.05 m/s、偏航 ±0.22 rad/s。独立标定模式中，`forward` 只允许 `vx ∈ [0, 0.10]` 且无偏航，`left`/`right` 只允许对应方向的纯转向且 `|wz| ≤ 0.40 rad/s`。历史悬空测试的 ±0.50 m/s、±0.50 rad/s 属于诊断量。导航范围修订待板端验证。
+使能后第一条速度消息必须是中性零速，驱动借此绑定发布者 GID；之前缓存的非零旧目标不会执行。之后每条 `cmd_vel` 都重新检查单一发布者、有限值、模式允许范围和扫描新鲜度。导航允许范围为 `vx ∈ [-0.08, 0.10] m/s`、`|wz| ≤ 0.401 rad/s`，并且拒绝纯偏航。RPP 的期望速度是 0.07 m/s，速度平滑器输出上限为前进 0.07 m/s、倒车 0.05 m/s、偏航 ±0.22 rad/s。独立标定模式中，`forward` 只允许 `vx ∈ [0, 0.10]` 且无偏航，`left`/`right` 只允许对应方向的纯转向且 `|wz| ≤ 0.40 rad/s`。历史悬空测试的 ±0.50 m/s、±0.50 rad/s 属于诊断量。
 
 进入使能后，正常停车零速可保持待命；但任何非零命令超过 300 ms 没有再发布，或者反馈超过 150 ms 没有新有效帧，都会撤销目标、写零并锁存故障。导航模式还要持续满足扫描年龄小于 350 ms；扫描超时、多个发布者、电压越界、`abs(gz)` 超限、轮速反馈异常或动作切换都会走同一停机路径。导航模式不设固定使能期限，由命令、反馈、扫描和电压等门限持续约束；独立标定模式有使能时限：`forward` 约 9 秒、左右转约 16 秒，超时即撤销使能。当前导航换向时，必须同时满足最近三帧零反馈和**距最近一次非零命令至少 1 秒**；命令写出非零帧或任何一轮速度非零都会清掉静止计数。这个 1 秒门限覆盖实测约 0.7–0.8 秒的起步响应，避免把“尚未起步”误判为“已经停稳”。
 

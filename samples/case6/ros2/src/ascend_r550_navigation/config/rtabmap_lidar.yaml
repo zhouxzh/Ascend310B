@@ -1,0 +1,19 @@
+rtabmap:
+  ros__parameters:
+    subscribe_depth: false
+    subscribe_rgb: false
+    subscribe_scan: true
+    qos_scan: 2
+    "Reg/Strategy": "1"
+    "Kp/MaxFeatures": "-1"
+    "RGBD/NeighborLinkRefining": "true"
+    "RGBD/ProximityBySpace": "true"
+    "RGBD/MaxLoopClosureDistance": "0.25"
+    "Icp/CorrespondenceRatio": "0.35"
+    "Icp/MaxCorrespondenceDistance": "0.15"
+    "Icp/MaxTranslation": "0.15"
+    "Icp/MaxRotation": "0.20"
+    "Grid/Sensor": "0"
+    "Grid/RangeMin": "0.15"
+    "Grid/RangeMax": "5.0"
+    "Grid/3D": "false"

@@ -1,0 +1,35 @@
+digraph BoardMapping {
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=11, dpi=180,
+         pad="0.08", nodesep="0.23", ranksep="0.32", splines=polyline, bgcolor=white];
+  node [fontname="Microsoft YaHei", fontsize=11, shape=box, style="rounded,filled",
+        margin="0.12,0.07", fillcolor="#E5EFFA", color="#456B94", fontcolor="#172B3D"];
+  edge [color="#435B70", arrowsize=0.68];
+
+  depth [label="Astra S\n320×240 深度图", fillcolor="#EEF2F6"];
+  lidar [label="M10P 激光扫描\n里程计与 IMU", fillcolor="#EEF2F6"];
+  cloud [label="板端降采样\n80×60 XYZ 点云"];
+  slam [label="板端 SLAM\n4 cm 二维地图及 TF"];
+  local [label="局部代价地图\n碰撞监控"];
+  octomap [label="板端 OctoMap\n5 cm 体素"];
+  fusion [label="融合二维地图", fillcolor="#DFF3EA", color="#40745F"];
+  nav [label="Nav2 / explore_lite\n规划与自动返航", fillcolor="#FFF0CC", color="#92713A"];
+  ssh [label="SSH 数据转发"];
+  rviz [label="电脑 Docker RViz2", fillcolor="#EAE5F8", color="#665A8C"];
+
+  depth -> cloud;
+  lidar -> slam;
+  cloud -> local;
+  cloud -> octomap;
+  octomap -> fusion;
+  slam -> fusion;
+  fusion -> nav;
+  octomap -> ssh;
+  fusion -> ssh;
+  cloud -> ssh;
+  slam -> ssh;
+  ssh -> rviz;
+  {rank=same; depth; lidar}
+  {rank=same; cloud; slam}
+  {rank=same; local; octomap}
+  {rank=same; nav; ssh}
+}

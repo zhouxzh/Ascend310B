@@ -32,24 +32,24 @@ M10P 雷达数据的 `header.frame_id` 为 `laser`，驱动保留 360° 扫描�
 
 ### 更换上位机安装高度后的雷达复查
 
-2026-12-19，用户将系统移到另一块香橙派 AIpro 8T（无线 MAC `28:f5:2b:a7:e9:a0`），新板安装位置更高。先停止自主导航启动，单独运行雷达驱动进行静止实测。两批各 120 帧、1667 束完整圆周扫描，接收频率 11.04 Hz 和 10.80 Hz，所有 10° 扇区均有有效回波。第一批全圈均未检测到小于 0.30 m 的有效近处回波，后方 ±45° 的最近有效回波为 0.459 m。第二批后方 1° 区间中，仅 −168° 与 −167° 未取得有效回波，其余区间可以接收环境反射。未观察到大范围后方遮挡（`observed-pass`），两处细小缺测是否由安装结构引起尚需使用已知反射目标验证。雷达最小量程仍为 0.15 m，小于该距离的车体遮挡不能仅凭没有近距回波排除。证据位于板端 `docs/evidence/8T/driver/nav/20261219-154035-rear-scan/rear_scan.json` 与 `20261219-154110-rear-scan/rear_scan.json`。
+本轮，将系统移到另一块香橙派 AIpro 8T（无线 MAC `网卡-03`），新板安装位置更高。先停止自主导航启动，单独运行雷达驱动进行静止实测。两批各 120 帧、1667 束完整圆周扫描，接收频率 11.04 Hz 和 10.80 Hz，所有 10° 扇区均有有效回波。第一批全圈均未检测到小于 0.30 m 的有效近处回波，后方 ±45° 的最近有效回波为 0.459 m。第二批后方 1° 区间中，仅 −168° 与 −167° 未取得有效回波，其余区间可以接收环境反射。未观察到大范围后方遮挡（`observed-pass`），两处细小缺测是否由安装结构引起尚需使用已知反射目标验证。雷达最小量程仍为 0.15 m，小于该距离的车体遮挡不能仅凭没有近距回波排除。证据位于板端 `docs/evidence/8T/driver/nav/run-019-rear-scan/rear_scan.json` 与 `run-020-rear-scan/rear_scan.json`。
 
-将高过雷达扫描面的纸箱放到用户确认的右后方约 60–80 cm 后，复扫 120 帧，频率 10.83 Hz，−168°、−167° 仍持续缺测，−170° 至 −160° 整扇区最近有效回波为 2.624 m，未得到预期的箱体距离（`observed-fail`）。本次结果不能排除局部遮挡，待直接后方已知目标复测。原始证据为 `docs/evidence/8T/driver/nav/20261219-154226-rear-box/rear_scan.json`。
+将高过雷达扫描面的纸箱放到用户确认的右后方约 60–80 cm 后，复扫 120 帧，频率 10.83 Hz，−168°、−167° 仍持续缺测，−170° 至 −160° 整扇区最近有效回波为 2.624 m，未得到预期的箱体距离（`observed-fail`）。本次结果不能排除局部遮挡，待直接后方已知目标复测。原始证据为 `docs/evidence/8T/driver/nav/run-021-rear-box/rear_scan.json`。
 
 用户进一步确认正后方为墙体，雷达中心至墙体约 1 m。纸箱复扫中 −180° 至 −170° 的最小有效值为 3.004 m、+170° 至 +180° 为 1.275 m，和现场近墙距离不完全一致。后向感知无法完成已知目标验收（`observed-fail`），需复核新开发板及线缆是否进入雷达扫描面、雷达物理朝向是否匹配当前 TF，并以无遮挡的已知墙面重复验证，之后恢复实车自主探索。未调整雷达角度屏蔽或最小量程。
 
-以实际后墙为参照再次短时扫描 30 帧，10.82 Hz，后方 ±45° 内全部 1° 区间至少获得一次有效回波，之前的两个缺测角度也恢复；正后方 −180° 至 −170° 与 +170° 至 +180° 的中位距离分别为 0.662 m 和 0.667 m，邻近 −170° 至 −160° 与 −160° 至 −150° 的中位距离为 1.058 m、1.053 m。当前后向扫描可正常获取墙体及环境回波，未观察到持续扇区遮挡（`observed-pass`）。用户提供的墙距为约值。记录 `docs/evidence/8T/driver/nav/20261219-154559-rear-wall/rear_scan.json`。
+以实际后墙为参照再次短时扫描 30 帧，10.82 Hz，后方 ±45° 内全部 1° 区间至少获得一次有效回波，之前的两个缺测角度也恢复；正后方 −180° 至 −170° 与 +170° 至 +180° 的中位距离分别为 0.662 m 和 0.667 m，邻近 −170° 至 −160° 与 −160° 至 −150° 的中位距离为 1.058 m、1.053 m。当前后向扫描可正常获取墙体及环境回波，未观察到持续扇区遮挡（`observed-pass`）。用户提供的墙距为约值。记录 `docs/evidence/8T/driver/nav/run-022-rear-wall/rear_scan.json`。
 
 ## 更换开发板后的启动顺序
 
 板端使用 ROS 2 Humble 系统环境，目录为 `~/Ascend310B/samples/case6`。先按[深度相机驱动与预览文档](05-r550-astra-s-rgbd-camera.md)复用已编译的 Astra S 工作空间 `ros2/astra_ws`，按[底盘导航文档](07-r550-native-navigation.md)核对当前雷达驱动和串口。当前 M10P 容器使用 `case6-m10p:humble`，稳定串口路径为 `/dev/serial/by-id/usb-WCH.CN_USB_Single_Serial_0001-if00`，更换硬件后用 `ls -l /dev/serial/by-id/` 核对。
 
-本次 DDS 使用域 78、Cyclone DDS 单播。当前电脑地址为 `192.168.1.77`，板端为 `192.168.1.100`，更换开发板后根据实际局域网 IP 调整以下文件。
+本次 DDS 使用域 78、Cyclone DDS 单播。示例电脑地址为 `192.0.2.20`，板端示例地址为 `192.0.2.10`。复制 `board.xml` 和 `docker.xml` 为对应的 `.local.xml` 副本后，根据实际局域网 IP 调整以下文件，本地副本已被 Git 忽略。
 
 | 配置文件 | 需核对的字段 |
 | --- | --- |
-| `ros2/astra_preview/board.xml` | `NetworkInterface`（当前 `wlan0`），`Peers`（电脑及板端地址） |
-| `ros2/astra_preview/docker.xml` | `ExternalNetworkAddress`（电脑 LAN IP），`Peers`（新板 LAN IP），容器网卡 `eth0` |
+| `ros2/astra_preview/board.local.xml` | `NetworkInterface`（当前 `wlan0`），`Peers`（电脑及板端地址） |
+| `ros2/astra_preview/docker.local.xml` | `ExternalNetworkAddress`（电脑 LAN IP），`Peers`（新板 LAN IP），容器网卡 `eth0` |
 | `ros2/astra_ws/dds/board.xml` | M10P 容器和模型发布脚本使用此路径，内容与更新后的板端配置一致 |
 
 在开发板上，同步修改后的板端配置，在三个独立终端分别执行以下命令。已运行的相机、雷达或对应 TF 发布节点可直接复用。联合传感器显示使用下列感知节点，无需启动底盘电机驱动。
@@ -57,7 +57,7 @@ M10P 雷达数据的 `header.frame_id` 为 `laser`，驱动保留 360° 扫描�
 ```bash
 cd ~/Ascend310B/samples/case6
 mkdir -p ros2/astra_ws/dds
-cp ros2/astra_preview/board.xml ros2/astra_ws/dds/board.xml
+cp ros2/astra_preview/board.local.xml ros2/astra_ws/dds/board.xml
 ```
 
 ```bash
@@ -82,17 +82,17 @@ bash ros2/lidar_driver/run_model.sh
 
 ## Windows 电脑启动 Docker RViz2
 
-在启用了 WSL2、WSLg 和 Docker Desktop WSL 集成的电脑上，从 WSL 终端进入本地 case6 仓库位置。例如本机使用 `D:\Github\Ascend310`。
+在启用了 WSL2、WSLg 和 Docker Desktop WSL 集成的电脑上，从 WSL 终端进入本地 case6 仓库位置。例如本机使用 `<本地仓库路径>`。
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-docker image inspect case6-astra-dds:humble >/dev/null
+cd /path/to/Ascend310/samples/case6
+docker image inspect smart-car:humble >/dev/null
 ```
 
-如镜像尚不存在，可在电脑端通过现有 Dockerfile 创建一次。
+如镜像尚不存在，可按[镜像创建与复用教程](17-smart-car-docker-image.md)在电脑端创建一次。
 
 ```bash
-docker build -t case6-astra-dds:humble ros2/astra_preview
+docker build --platform linux/amd64 -t smart-car:humble ros2/astra_preview
 ```
 
 启动联合视图。
@@ -101,7 +101,7 @@ docker build -t case6-astra-dds:humble ros2/astra_preview
 bash ros2/rviz/run_combined.sh
 ```
 
-脚本使用本地镜像 `case6-astra-dds:humble`，将模型目录只读挂载到 `/robot`，将 DDS 配置目录只读挂载到 `/viewer`，使用 WSLg X11 显示窗口，将 UDP 26910–26929 端口映射至电脑，运行 `rviz2 -d /robot/combined.rviz`。如已存在同名容器，可使用 `docker restart case6-combined-rviz` 重新加载当前文件。修改模型配色或 RViz 配置后重新打开窗口即可生效，无需重新构建任何驱动镜像。
+脚本使用本地镜像 `smart-car:humble`，将模型目录只读挂载到 `/robot`，将 DDS 配置目录只读挂载到 `/viewer`，使用 WSLg X11 显示窗口，将 UDP 26910–26929 端口映射至电脑，运行 `rviz2 -d /robot/combined.rviz`。如已存在同名容器，可使用 `docker restart smart-car-combined-rviz` 重新加载当前文件。修改模型配色或 RViz 配置后重新打开窗口即可生效，无需重新构建任何驱动镜像。
 
 ## RViz2 显示配置与检查
 
@@ -152,13 +152,13 @@ docker exec case6-combined-rviz bash -lc '
 | 预存视角 | `Top view`、`Follow R550`、`Room` |
 | 窗口大小 | 1180 × 800 px |
 
-2026-12-19 核对电脑正在运行的 `r550-live-rviz`，实际进程为 `rviz2 -d /robot/live.rviz`，以及本地 URDF 模型发布器。三个容器内文件 SHA-256 均与本地文件一致，说明实际使用项目配置（`observed-pass`）。不同会话中的地图范围、车体位置、收到的点云和 TF 可能改变画面，手动改变视角也会影响显示；如需恢复统一外观，从同一脚本重新启动。运行中的配置不需在 RViz2 中再次保存。
+本轮 核对电脑正在运行的 `r550-live-rviz`，实际进程为 `rviz2 -d /robot/live.rviz`，以及本地 URDF 模型发布器。三个容器内文件 SHA-256 均与本地文件一致，说明实际使用项目配置（`observed-pass`）。不同会话中的地图范围、车体位置、收到的点云和 TF 可能改变画面，手动改变视角也会影响显示；如需恢复统一外观，从同一脚本重新启动。运行中的配置不需在 RViz2 中再次保存。
 
 板端已按[原生导航文档](07-r550-native-navigation.md)运行建图、发布地图和定位后，在电脑 WSL 终端执行以下命令。导航进程自行占用雷达串口，单独预览使用的 `case6-m10p` 容器须先释放串口。启动查看器只订阅数据，无需再次启动传感器或运动节点。
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116 -i ~/.ssh/ascend310b_ed25519
+cd /path/to/Ascend310/samples/case6
+bash ros2/rviz/run_live.sh board-user@192.0.2.10 -i ~/.ssh/id_ed25519
 ```
 
 换板时按实际 IP 修改 SSH 目标，确认 WSL 中已配置密钥登录。查看器复用上述桌面镜像，板端需要已有 `~/Ascend310B/samples/case6` 和 ROS 2 Humble。脚本通过 SSH 标准输入临时运行订阅端，使用板端本机域 90 的 Cyclone DDS（`cyclonedds_room.xml`），桌面容器 `r550-live-rviz` 在隔离域 91 内恢复地图、激光、TF、局部代价地图、深度点云及 OctoMap 标记，使用本地 URDF 和 `robot_state_publisher` 发布模型固定变换。此视图独立于域 78 的相机 DDS 预览。
@@ -186,8 +186,8 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py --supervised --rgbd
 
 ```bash
 # 电脑 WSL，仅启动显示端
-cd /mnt/d/Github/Ascend310/samples/case6
-bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.100 -i ~/.ssh/ascend310b_ed25519
+cd /path/to/Ascend310/samples/case6
+bash ros2/rviz/run_live.sh board-user@192.0.2.10 -i ~/.ssh/id_ed25519
 ```
 
 三维地图使用 `map` 坐标系、5 cm 体素、2 m 深度测距上限。板端使用 ROS 2 topic_tools 将深度点云的三维建图支路限制到 4 Hz，Nav2 和 Collision Monitor 订阅原始点云话题。OctoMap 发布 `/occupied_cells_vis_array`，SSH 转发器以最高 1 Hz 传至桌面，RViz2 的 `OctoMap 3D occupancy` 显示累计障碍体素，`Astra S 3D point cloud` 显示实时点。两者可以独立开关。相机只朝前且安装较低，三维地图覆盖取决于相机视场和实际运动轨迹。会话停止时，板端自动保存 `final.bt`。需要保存运行中的快照时，在开发板另一终端进入相应会话报告目录执行：
@@ -198,4 +198,4 @@ export ROS_DOMAIN_ID=90 ROS_LOCALHOST_ONLY=1
 ros2 run octomap_server octomap_saver_node --ros-args -p octomap_path:="$PWD/snapshot.bt"
 ```
 
-2026-12-19 曾在桌面验证 OctoMap 2.3.1，历史地图保留于本地 `samples/case6/docs/evidence/3d-maps/room_desktop_final.bt`。随后在 8T 板通过 APT 安装 OctoMap 与 topic_tools，共新增 8 个包，0 个升级、0 个移除。板端禁用电机验证会话 `20261219-123313-native-check` 的 OctoMap 节流支路实测约 3.7 Hz，自动保存 `final.bt` 时收到了 1334 节点地图。实车融合自主探索会话 `20261219-123424-native` 已启动，板端保存 `snapshot.bt` 时为 3911 个树节点、5 cm 分辨率。桌面域 91 中 RViz2 确认订阅板端标记话题，实际收到非空体素数组，进程列表只有转发器、机器人模型及 RViz2 等显示端节点（`observed-pass`）。完整房间的三维覆盖仍需继续验证。
+本轮 曾在桌面验证 OctoMap 2.3.1，历史地图保留于本地 `samples/case6/docs/evidence/3d-maps/room_desktop_final.bt`。随后在 8T 板通过 APT 安装 OctoMap 与 topic_tools，共新增 8 个包，0 个升级、0 个移除。板端禁用电机验证会话 `run-009-native-check` 的 OctoMap 节流支路实测约 3.7 Hz，自动保存 `final.bt` 时收到了 1334 节点地图。实车融合自主探索会话 `run-010-native` 已启动，板端保存 `snapshot.bt` 时为 3911 个树节点、5 cm 分辨率。桌面域 91 中 RViz2 确认订阅板端标记话题，实际收到非空体素数组，进程列表只有转发器、机器人模型及 RViz2 等显示端节点（`observed-pass`）。完整房间的三维覆盖仍需继续验证。

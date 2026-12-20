@@ -10,7 +10,8 @@
     <Discovery>
       <ParticipantIndex>auto</ParticipantIndex>
       <MaxAutoParticipantIndex>9</MaxAutoParticipantIndex>
-      <Peers><Peer Address="192.168.1.77"/><Peer Address="192.168.1.100"/></Peers>
+      <!-- Example addresses; replace with the actual controller and board LAN addresses. -->
+      <Peers><Peer Address="192.0.2.20"/><Peer Address="192.0.2.10"/></Peers>
     </Discovery>
   </Domain>
 </CycloneDDS>

@@ -9,6 +9,32 @@ figure:has(> .cann-detail) {
   margin-inline: 0;
 }
 
+/* Case 6 figures share the article width; compact maps and portrait flows retain readable scale. */
+.vp-page:has(.case6-benchmark-chart) figure {
+  margin-inline: 0;
+}
+
+.vp-page:has(.case6-benchmark-chart) figure figcaption {
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+img.case6-benchmark-chart,
+img.case6-textbook-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+img.case6-compact-figure {
+  display: block;
+  width: min(100%, 22rem);
+  height: auto;
+  margin-inline: auto;
+}
+
 img.cann-detail {
   width: min(100%, 34rem);
   height: auto;

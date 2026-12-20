@@ -1,13 +1,13 @@
 # Measured half width. Rear estimate = model rear + length discrepancy.
-# Explicit asymmetric padding: retain 20 mm at the front and sides, and
-# 5 mm at the rear. Nav2 checks the same polygon for planning and recovery.
+# Measured body envelope with 5 mm margin at all sides. A larger margin
+# previously placed nearby objects inside the footprint, blocking escape.
 global_costmap:
   global_costmap:
     ros__parameters:
       footprint_padding: 0.0
-      footprint: "[[-0.075,-0.140],[-0.075,0.140],[0.307,0.140],[0.307,-0.140]]"
+      footprint: "[[-0.075,-0.125],[-0.075,0.125],[0.292,0.125],[0.292,-0.125]]"
 local_costmap:
   local_costmap:
     ros__parameters:
       footprint_padding: 0.0
-      footprint: "[[-0.075,-0.140],[-0.075,0.140],[0.307,0.140],[0.307,-0.140]]"
+      footprint: "[[-0.075,-0.125],[-0.075,0.125],[0.292,0.125],[0.292,-0.125]]"

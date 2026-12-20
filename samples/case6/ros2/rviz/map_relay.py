@@ -26,6 +26,9 @@ TOPICS = (
     ('/tf_static', TFMessage, QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL)),
     ('/occupied_cells_vis_array', MarkerArray, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)),
     ('/camera/live/color/image_raw/compressed', CompressedImage, qos_profile_sensor_data),
+    ('/perception/semantic_points', PointCloud2, qos_profile_sensor_data),
+    ('/perception/semantic_markers', MarkerArray, QoSProfile(depth=2)),
+    ('/perception/person_markers', MarkerArray, QoSProfile(depth=2)),
 )
 
 
@@ -57,8 +60,12 @@ def send(node):
         elif topic == '/tf_static':
             # The local URDF already publishes the chassis and camera mount.
             message = TFMessage(transforms=[t for t in message.transforms
-                                             if t.child_frame_id.startswith('camera_')
-                                             and t.child_frame_id != 'camera_link'])
+                                             if (t.child_frame_id.startswith('camera_')
+                                                 and t.child_frame_id != 'camera_link')
+                                             or t.child_frame_id == 'depth_scan'
+                                             or (t.header.frame_id == 'map' and t.child_frame_id == 'odom_combined')
+                                             or (os.environ.get('CASE6_STATIC_SEMANTIC') == '1'
+                                                 and t.header.frame_id == 'map' and t.child_frame_id == 'base_footprint')])
             if not message.transforms:
                 return
         data = serialize_message(message)
@@ -105,14 +112,20 @@ def receive(node):
                               '/robot/r550.urdf'])
     try:
         config = '/robot/live.rviz'
-        if os.environ.get('CASE6_SHOW_RGB')=='1':
+        show_rgb = os.environ.get('CASE6_SHOW_RGB') == '1'
+        static_semantic = os.environ.get('CASE6_STATIC_SEMANTIC') == '1'
+        if show_rgb or static_semantic:
             from pathlib import Path
             import yaml
             settings = yaml.safe_load(Path(config).read_text())
             for display in settings['Visualization Manager']['Displays']:
-                if display['Name']=='Astra S live RGB':
+                if show_rgb and display['Name']=='Astra S live RGB':
                     display['Enabled'] = display['Value'] = True
-            config = '/tmp/r550-live-rgb.rviz'
+                if static_semantic and display['Name'] in ('Semantic voxels', 'Semantic objects', 'Person tracks', 'Semantic grid'):
+                    display['Enabled'] = display['Value'] = True
+                if static_semantic and display['Name'] in ('Live map', 'Local obstacle costmap', 'OctoMap 3D occupancy', 'Astra S 3D point cloud'):
+                    display['Enabled'] = display['Value'] = False
+            config = '/tmp/r550-live-semantic.rviz' if static_semantic else '/tmp/r550-live-rgb.rviz'
             Path(config).write_text(yaml.safe_dump(settings,sort_keys=False))
         viewer = subprocess.Popen(['rviz2', '-d', config])
         try:

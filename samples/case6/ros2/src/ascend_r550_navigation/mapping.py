@@ -25,6 +25,16 @@ def cell(grid, x, y):
     return -1
 
 
+def known_forward_corridor(grid, x, y, yaw):
+    """Check the front swept strip against measured free occupancy cells."""
+    stride = min(.025, grid.info.resolution / 2.)
+    distances = np.linspace(.292, .452, math.ceil(.16 / stride)+1)
+    sides = np.linspace(-.155, .155, math.ceil(.31 / stride)+1)
+    c, s = math.cos(yaw), math.sin(yaw)
+    return all(0 <= cell(grid, x+c*d-s*l, y+s*d+c*l) <= 19
+               for d in distances for l in sides)
+
+
 def choose(grid, costs, x, y, yaw, clearance):
     """Only select a mapped endpoint with a clear inflated approach."""
     c, s = math.cos(yaw), math.sin(yaw)
@@ -96,6 +106,55 @@ def bounded_grid(grid, center_x, center_y, radius):
     data = np.asarray(grid.data,dtype=np.int8).reshape(info.height,info.width).copy()
     data[outside] = 100
     return data.ravel().tolist()
+
+
+def merge_depth_projection(base, projection, translation, yaw):
+    """Resample odometry-frame depth evidence onto the map grid.
+
+    Return an axis-aligned union. The graph-optimized SLAM map owns its
+    observed cells; odometry-frame history fills only unobserved regions.
+    Current obstacle detection remains in the live Nav2 sensor layers.
+    """
+    a, b = base.info, projection.info
+    resolution = a.resolution
+    c, s = math.cos(yaw), math.sin(yaw)
+    rotation = np.array([[c, -s], [s, c]])
+    offset = np.asarray(translation)
+    bo = np.array([b.origin.position.x, b.origin.position.y])
+    ao = np.array([a.origin.position.x, a.origin.position.y])
+    corners = bo + np.array([[0, 0], [b.width*b.resolution, 0],
+                             [0, b.height*b.resolution],
+                             [b.width*b.resolution, b.height*b.resolution]])
+    corners = corners @ rotation.T + offset
+    lower = np.floor((np.minimum(ao, corners.min(axis=0))-ao)/resolution + 1e-6).astype(int)
+    upper = np.ceil((np.maximum(ao + [a.width*resolution, a.height*resolution],
+                                corners.max(axis=0))-ao)/resolution - 1e-6).astype(int)
+    origin = ao + lower*resolution
+    width, height = upper-lower
+    merged = np.full((height, width), -1, dtype=np.int8)
+    source = np.asarray(projection.data,dtype=np.int8).reshape(b.height,b.width)
+    columns = origin[0]+(np.arange(width)+.5)*resolution-offset[0]
+    rows = origin[1]+(np.arange(height)+.5)*resolution-offset[1]
+    local_x = (c*columns[None,:]+s*rows[:,None]-bo[0])/b.resolution
+    local_y = (-s*columns[None,:]+c*rows[:,None]-bo[1])/b.resolution
+    x,y = np.floor(local_x).astype(int),np.floor(local_y).astype(int)
+    valid = (x>=0)&(x<b.width)&(y>=0)&(y<b.height)
+    merged[valid] = source[y[valid],x[valid]]
+    # Preserve occupied evidence at rotated cell boundaries by also checking
+    # adjacent source samples. Never turn an occupied cell into free space.
+    for dx,dy in ((-.49,-.49),(-.49,.49),(.49,-.49),(.49,.49)):
+        sx = np.floor(local_x+(c*dx+s*dy)*resolution/b.resolution).astype(int)
+        sy = np.floor(local_y+(-s*dx+c*dy)*resolution/b.resolution).astype(int)
+        inside = (sx>=0)&(sx<b.width)&(sy>=0)&(sy<b.height)
+        occupied = np.zeros(merged.shape,dtype=bool)
+        occupied[inside] = source[sy[inside],sx[inside]]>=65
+        merged[occupied] = 100
+    x0,y0 = -lower
+    target = merged[y0:y0+a.height,x0:x0+a.width]
+    primary = np.asarray(base.data,dtype=np.int8).reshape(a.height,a.width)
+    observed = primary>=0
+    target[observed] = primary[observed]
+    return float(origin[0]),float(origin[1]),int(width),int(height),merged.ravel().tolist()
 
 
 def return_checkpoints(poses, home, spacing=0.8):

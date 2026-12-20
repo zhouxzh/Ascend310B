@@ -1,0 +1,21 @@
+digraph SmartCarRGBD {
+  graph [rankdir=LR, fontname="Microsoft YaHei", fontsize=12, dpi=180,
+         pad="0.10", nodesep="0.38", ranksep="0.55", splines=ortho, bgcolor=white];
+  node [fontname="Microsoft YaHei", fontsize=11, margin="0.12,0.08", height="0.45",
+        shape=box, style="rounded,filled", fillcolor="#E8F1FC", color="#456B94"];
+  edge [fontname="Microsoft YaHei", fontsize=10, color="#435B70", arrowsize=0.7];
+  rgbd [label="RGB-D 相机\n彩色与对齐深度"];
+  ekf [label="轮式里程计与 IMU\nEKF 运动估计"];
+  slam [label="RTAB-Map\n视觉约束与位姿图", fillcolor="#E1F4E8", color="#35795A"];
+  grid [label="视觉地图优先\n融合规划地图"];
+  projection [label="OctoMap 深度投影\n里程计坐标"];
+  scan [label="前向虚拟扫描\n局部障碍检测"];
+  nav [label="Nav2\n探索与自动返航", fillcolor="#FFF0C2", color="#94731F"];
+  lidar [label="静止激光扫描\n运动前后独立评估", style="rounded,dashed,filled", fillcolor="#F5F7FA", color="#64748B"];
+  rgbd -> slam -> grid -> nav;
+  ekf -> slam;
+  ekf -> projection;
+  rgbd -> projection -> grid;
+  rgbd -> scan -> nav;
+  {rank=same; rgbd; ekf; lidar}
+}

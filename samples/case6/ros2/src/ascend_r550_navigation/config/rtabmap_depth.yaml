@@ -1,0 +1,7 @@
+rtabmap:
+  ros__parameters:
+    # Keep visual features and RGB-D registration at their existing resolution.
+    # Navigation needs a 2D occupancy grid; OctoMap retains the 3D map separately.
+    "Rtabmap/DetectionRate": "0.7"
+    "Grid/CellSize": "0.05"
+    "Grid/3D": "false"

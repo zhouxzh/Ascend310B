@@ -1,0 +1,62 @@
+diff --git a/nav2_collision_monitor/src/polygon.cpp b/nav2_collision_monitor/src/polygon.cpp
+index 664e03c..6d6d7d8 100644
+--- a/nav2_collision_monitor/src/polygon.cpp
++++ b/nav2_collision_monitor/src/polygon.cpp
+@@ -180,8 +180,22 @@ double Polygon::getCollisionTime(
+   Pose pose = {0.0, 0.0, 0.0};
+   Velocity vel = velocity;
+ 
+-  // Array of points transformed to the frame concerned with pose on each simulation step
+-  std::vector<Point> points_transformed = collision_points;
++  // A low-speed straight reverse can escape an existing front overlap.
++  // Such points move monotonically toward the front edge and out of the body.
++  // Keep every rear/side point and every point outside the initial footprint
++  // in the original full-footprint collision simulation. Curved motion and
++  // forward motion retain the upstream behavior.
++  const bool straight_reverse = velocity.x < 0.0 && velocity.x >= -0.05 &&
++    velocity.y == 0.0 && velocity.tw == 0.0;
++  std::vector<Point> motion_points;
++  motion_points.reserve(collision_points.size());
++  for (const auto & point : collision_points) {
++    if (straight_reverse && point.x > 0.0 && isPointInside(point)) {
++      continue;
++    }
++    motion_points.push_back(point);
++  }
++  std::vector<Point> points_transformed = motion_points;
+ 
+   // Check static polygon
+   if (getPointsInside(points_transformed) >= max_points_) {
+@@ -194,7 +208,7 @@ double Polygon::getCollisionTime(
+     // NOTE: vel is changing during the simulation
+     projectState(simulation_time_step_, pose, vel);
+     // Transform collision_points to the frame concerned with current robot pose
+-    points_transformed = collision_points;
++    points_transformed = motion_points;
+     transformPoints(pose, points_transformed);
+     // If the collision occurred on this stage, return the actual time before a collision
+     // as if robot was moved with given velocity
+diff --git a/nav2_collision_monitor/test/polygons_test.cpp b/nav2_collision_monitor/test/polygons_test.cpp
+index 87576dd..0f0d3c9 100644
+--- a/nav2_collision_monitor/test/polygons_test.cpp
++++ b/nav2_collision_monitor/test/polygons_test.cpp
+@@ -629,6 +629,19 @@ TEST_F(Tester, testPolygonGetCollisionTime)
+   // Collision already appeared: collision time should be 0
+   EXPECT_NEAR(polygon_->getCollisionTime(points, vel), 0.0, EPSILON);
+ 
++  // A low-speed straight reverse escapes the initial front overlap, while
++  // rotation, a rear overlap, or a newly approached rear obstacle still stop.
++  vel = {-0.05, 0.0, 0.0};
++  points = {{0.49, -0.01}, {0.49, 0.01}};
++  EXPECT_LT(polygon_->getCollisionTime(points, vel), 0.0);
++  vel.tw = 0.1;
++  EXPECT_NEAR(polygon_->getCollisionTime(points, vel), 0.0, EPSILON);
++  vel.tw = 0.0;
++  points = {{-0.49, -0.01}, {-0.49, 0.01}};
++  EXPECT_NEAR(polygon_->getCollisionTime(points, vel), 0.0, EPSILON);
++  points = {{0.49, -0.01}, {0.49, 0.01}, {-0.52, -0.01}, {-0.52, 0.01}};
++  EXPECT_NEAR(polygon_->getCollisionTime(points, vel), 0.4, 2 * SIMULATION_TIME_STEP);
++
+   // All points are out of simulation prediction
+   vel = {0.5, 0.0, 0.0};  // 0.5 m/s forward movement
+   // Two points 0.6 m ahead the footprint (0.5 m)

@@ -2,21 +2,21 @@
 
 ## 最新验收状态
 
-2026-12-19 19:46（板端时间）用户重新上电后恢复连接。板卡改为从原旧板 DHCP 地址 `192.168.1.116` 上线的另一块 Orange Pi AIpro 8T（无线 MAC `28:f5:2b:a7:e9:a0`），Windows OpenSSH 调试密钥被拒绝，改用 WSL 已有密钥 `~/.ssh/ascend310b_ed25519` 登录。18:34 失联原因仍未确定，不能归因为驱动故障。
+重新上电后，核对设备标识并通过已有授权 SSH 密钥恢复了另一块 Orange Pi AIpro 8T 的连接。此前失联原因尚未确定。
 
-**截至 20:35，5 m 与 3 m 两种限界的完整实车流程均已通过，但各自都触发过一次角速度保护，靠受控暂停/恢复继续完成。** 5 m 会话 `20261219-202521-native` 自主完成 5 个目标并从约 `(1.30, 0.47)` m 返回，日志 `returned to start`，恢复后的终态估计位置 `(0.170, 0.068)` m，距本轮起点 `0.183 m`；3 m 会话 `20261219-203113-native` 自主完成 5 个目标并从约 `(0.33, 1.08)` m 返回，日志 `returned to start`，终态估计位置 `(0.117, 0.103)` m，距起点 `0.155 m`。两者都只触发一次保护并恢复一次，未达到三次恢复上限；所有实车会话退出后均确认串口无占用、进程退出、最后写零。返航精度是位姿估计残差，不是外部卷尺或定位真值。
+**截至本次统计，5 m 与 3 m 两种限界的完整实车流程均已通过，但各自都触发过一次角速度保护，靠受控暂停/恢复继续完成。** 5 m 会话 `run-043-native` 自主完成 5 个目标并从约 `(1.30, 0.47)` m 返回，日志 `returned to start`，恢复后的终态估计位置 `(0.170, 0.068)` m，距本轮起点 `0.183 m`；3 m 会话 `run-044-native` 自主完成 5 个目标并从约 `(0.33, 1.08)` m 返回，日志 `returned to start`，终态估计位置 `(0.117, 0.103)` m，距起点 `0.155 m`。两者都只触发一次保护并恢复一次，未达到三次恢复上限；所有实车会话退出后均确认串口无占用、进程退出、最后写零。返航精度是位姿估计残差，不是外部卷尺或定位真值。
 
 | 项目 | 接手时应使用的配置或证据 |
 | --- | --- |
 | 目标板 | Ascend310B4 / 8T，Orange Pi AIpro，Ubuntu 22.04 arm64，ROS 2 Humble |
-| 无线 MAC | `28:f5:2b:a7:e9:a0`，最近一次 IP `192.168.1.116` |
-| 板端工作目录 | `/home/HwHiAiUser/Ascend310B/samples/case6` |
+| 设备标识 | 本次复测使用的 8T 开发板 |
+| 板端工作目录 | `~/Ascend310B/samples/case6` |
 | 系统环境 | 现有 CANN 与 `ascend` conda 环境，禁止在本次导航调试中升级或重建 |
 | 源码 | 基线提交 `cea6ee4b8de16c3c269097b0cb85b987699c3911`，叠加当前本地工作树的未提交 case6 改动（`offline-debug`） |
 | 最新构建 | CTest 7/7，耗时 51.69 s；驱动二进制 SHA-256 `8c82bbc04b949a7b03223f30282bc5597e8b1f6abd119f03cd98a21f95e9f299` |
-| 最新 5 m 五目标复测 | `docs/evidence/8T/driver/nav/20261219-202521-teaching-recovery5/session.log` → `20261219-202521-native/`；5 次成功、1 次受控恢复、`returned to start`，残差 0.183 m |
-| 最新 3 m 五目标复测 | `docs/evidence/8T/driver/nav/20261219-203113-teaching-3m/session.log` → `20261219-203113-native/`；5 次成功、1 次受控恢复、`returned to start`，残差 0.155 m |
-| 最新成功保存的地图 | 3 m 会话 `20261219-203113-native/` 的 `final.pgm`、`final_fused.pgm`、`final.bt`；5 m 会话同名文件也保留在 `20261219-202521-native/` |
+| 最新 5 m 五目标复测 | `docs/evidence/8T/driver/nav/run-043-teaching-recovery5/session.log` → `run-043-native/`；5 次成功、1 次受控恢复、`returned to start`，残差 0.183 m |
+| 最新 3 m 五目标复测 | `docs/evidence/8T/driver/nav/run-044-teaching-3m/session.log` → `run-044-native/`；5 次成功、1 次受控恢复、`returned to start`，残差 0.155 m |
+| 最新成功保存的地图 | 3 m 会话 `run-044-native/` 的 `final.pgm`、`final_fused.pgm`、`final.bt`；5 m 会话同名文件也保留在 `run-043-native/` |
 
 当前工作树包含尚未提交的开发和调试改动，不具备固定公开提交的发布复现证据。复测使用现有部署的文件，发布前再固化并核对源码版本。
 
@@ -63,29 +63,29 @@
 
 | 会话 | 实际观测 | 证据状态 |
 | --- | --- | --- |
-| `20261219-160941-native` | Nav2 10 个目标成功、2 个失败；融合地图已知 32246 格（51.6 m²），保存二维与三维地图 | `observed-pass` 部分探索，未验收自动返航 |
-| `20261219-164335-native` | 5 m 模式曾成功 9 个探索目标，返航因起点致命占用及倒车受阻失败 | `observed-fail` 完整流程 |
-| `20261219-170345-native-check` | 原生全局足迹清除和局部 VoxelLayer 禁电回归，非零串口帧 0，二维、融合和三维地图保存，退出码 0 | `observed-pass` 禁电检查 |
-| `20261219-181254-native` | 近墙起点的 Nav2 `DriveOnHeading` 前进脱困成功，随后 TF 查询阻塞、控制指令断流，驱动 `stale_command` | `observed-fail` 连续探索 |
-| `20261219-181532-native` | 降低 SLAM、深度和 OctoMap 支路负载后，仍因 `stale_command` 中断；二维和三维图已保存 | `observed-fail` 连续探索 |
-| `20261219-182113-native` | RPP 缩短 TF 查询、EKF TF 偏移、控制链分核，首次出现约 250 ms 串口写帧间隔，驱动 `stale_feedback` | `observed-fail` 连续探索 |
-| `20261219-182352-native` | Cyclone DDS 默认自动参与者索引耗尽，驱动启动失败；随后配置 `MaxAutoParticipantIndex=40` | `observed-fail` 启动，后续启动已通过 |
-| `20261219-182537-native` | Cyclone DDS 全部导航节点激活，控制器 6 次短 TF 外推失败、1 次控制循环超频告警，无 `stale_command` 或 `stale_feedback` 停车；最终角速度异常触发 `invalid` | `observed-pass` 启动和通信改善；`observed-fail` 运动任务 |
-| `20261219-183402-teaching-5-goals` | 最新 0.40 rad/s 版 CTest 7/7 后启动，随后 SSH 超时、ARP 未发现原 MAC；节点和实车结果未知 | `blocked`，需恢复连接 |
+| `run-029-native` | Nav2 10 个目标成功、2 个失败；融合地图已知 32246 格（51.6 m²），保存二维与三维地图 | `observed-pass` 部分探索，未验收自动返航 |
+| `run-030-native` | 5 m 模式曾成功 9 个探索目标，返航因起点致命占用及倒车受阻失败 | `observed-fail` 完整流程 |
+| `run-031-native-check` | 原生全局足迹清除和局部 VoxelLayer 禁电回归，非零串口帧 0，二维、融合和三维地图保存，退出码 0 | `observed-pass` 禁电检查 |
+| `run-032-native` | 近墙起点的 Nav2 `DriveOnHeading` 前进脱困成功，随后 TF 查询阻塞、控制指令断流，驱动 `stale_command` | `observed-fail` 连续探索 |
+| `run-033-native` | 降低 SLAM、深度和 OctoMap 支路负载后，仍因 `stale_command` 中断；二维和三维图已保存 | `observed-fail` 连续探索 |
+| `run-034-native` | RPP 缩短 TF 查询、EKF TF 偏移、控制链分核，首次出现约 250 ms 串口写帧间隔，驱动 `stale_feedback` | `observed-fail` 连续探索 |
+| `run-035-native` | Cyclone DDS 默认自动参与者索引耗尽，驱动启动失败；随后配置 `MaxAutoParticipantIndex=40` | `observed-fail` 启动，后续启动已通过 |
+| `run-036-native` | Cyclone DDS 全部导航节点激活，控制器 6 次短 TF 外推失败、1 次控制循环超频告警，无 `stale_command` 或 `stale_feedback` 停车；最终角速度异常触发 `invalid` | `observed-pass` 启动和通信改善；`observed-fail` 运动任务 |
+| `run-037-teaching-5-goals` | 最新 0.40 rad/s 版 CTest 7/7 后启动，随后 SSH 超时、ARP 未发现原 MAC；节点和实车结果未知 | `blocked`，需恢复连接 |
 
-## 2026-12-19 晚恢复后的实车结果
+## 本轮 晚恢复后的实车结果
 
-`observed-pass`。恢复连接后的禁电检查 `20261219-195705-native-check` 在最新 RGB-D、OctoMap、融合地图、5 m 边界与 Nav2 全部激活后以退出码 0 收尾；发送记录 1174 条，非零运动命令 0 条，三个地图文件保存成功。首次禁电检查 `195146-native-check` 发现 `depth_camera` 在 SIGINT 超时后被 SIGTERM 结束，原收尾逻辑把预期的 `-15` 误记为失败；现仅对实际发送过的信号对应的退出码免除误报，SIGSEGV 等异常仍报错。同时修复 Humble `topic_tools/throttle` 在关闭时可能因 rclcpp 上下文失效而 SIGABRT 的问题：只对无状态节流子进程直接终止。两处均为收尾健壮性修改，不改变运动限值或保护阈值。
+`observed-pass`。恢复连接后的禁电检查 `run-038-native-check` 在最新 RGB-D、OctoMap、融合地图、5 m 边界与 Nav2 全部激活后以退出码 0 收尾；发送记录 1174 条，非零运动命令 0 条，三个地图文件保存成功。首次禁电检查 `历史会话-native-check` 发现 `depth_camera` 在 SIGINT 超时后被 SIGTERM 结束，原收尾逻辑把预期的 `-15` 误记为失败；现仅对实际发送过的信号对应的退出码免除误报，SIGSEGV 等异常仍报错。同时修复 Humble `topic_tools/throttle` 在关闭时可能因 rclcpp 上下文失效而 SIGABRT 的问题：只对无状态节流子进程直接终止。两处均为收尾健壮性修改，不改变运动限值或保护阈值。
 
-`observed-fail`，完整五目标。`20261219-195855-native` 使用原 0.10 m/s、0.40 rad/s 配置，自主完成目标 `(1.19, −0.75)` 和 `(0.54, −0.90)`（到达日志位置约 `(1.08, −0.68)`、`(0.62, −0.94)` m），向 `(1.41, 1.75)` m 行驶时驱动撤销使能。最后非零串口指令为 `vx=0.080 m/s, wz=−0.370 rad/s`；驱动记录 `disarmed reason=invalid scan_ok=1 volts=11.973 gyro=−0.70953 vx=0.061 wz=−0.765`，`/ascend_r550_driver/enabled` 触发主程序 `driver reported disabled` 并收尾。该轮保存的融合地图为 224×300 格、0.04 m，已知 21360 格（约 34.18 m²），占用 2582 格、自由 18778 格；`final.bt` 11097 字节。未到 5 个目标，未进入返航。板端目录为 `docs/evidence/8T/driver/nav/20261219-195855-native/`。
+`observed-fail`，完整五目标。`run-039-native` 使用原 0.10 m/s、0.40 rad/s 配置，自主完成目标 `(1.19, −0.75)` 和 `(0.54, −0.90)`（到达日志位置约 `(1.08, −0.68)`、`(0.62, −0.94)` m），向 `(1.41, 1.75)` m 行驶时驱动撤销使能。最后非零串口指令为 `vx=0.080 m/s, wz=−0.370 rad/s`；驱动记录 `disarmed reason=invalid scan_ok=1 volts=11.973 gyro=−0.70953 vx=0.061 wz=−0.765`，`/ascend_r550_driver/enabled` 触发主程序 `driver reported disabled` 并收尾。该轮保存的融合地图为 224×300 格、0.04 m，已知 21360 格（约 34.18 m²），占用 2582 格、自由 18778 格；`final.bt` 11097 字节。未到 5 个目标，未进入返航。板端目录为 `docs/evidence/8T/driver/nav/run-039-native/`。
 
-`observed-pass`，返航分支单目标。为继续验证自动返航，把原 `0.10/0.40` 配置收紧到 0.07 m/s、0.22 rad/s、0.32 m 转弯半径和更低加减速后，会话 `20261219-201028-native` 在当前位置作为本轮 `home`。它自主完成目标 `(−0.70, −0.50)` m（到达日志位置约 `(−0.60, −0.49)` m），日志依次出现 `teaching observation goals completed 1`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(−0.61, −0.49)` m 指向捕获的 `(0,0)` 位姿，Nav2 动作状态成功。未独立测量最终残差，不能把动作成功写成亚厘米返航精度。1715 条串口发送全部在 `vx∈[-0.050,0.070] m/s`、`wz∈[-0.220,0.220] rad/s` 内，末帧为零，无 `disarmed`/`stale_*`；融合地图 270×233 格、已知 20386 格（约 32.62 m²）、占用 2021 格、自由 18365 格，`final.bt` 8665 字节。该轮收尾曾因 `slam_scan_throttle` SIGABRT 返回非零退出码，随后已修复，尚待再跑一次干净的退出码 0 复验。
+`observed-pass`，返航分支单目标。为继续验证自动返航，把原 `0.10/0.40` 配置收紧到 0.07 m/s、0.22 rad/s、0.32 m 转弯半径和更低加减速后，会话 `run-040-native` 在当前位置作为本轮 `home`。它自主完成目标 `(−0.70, −0.50)` m（到达日志位置约 `(−0.60, −0.49)` m），日志依次出现 `teaching observation goals completed 1`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(−0.61, −0.49)` m 指向捕获的 `(0,0)` 位姿，Nav2 动作状态成功。未独立测量最终残差，不能把动作成功写成亚厘米返航精度。1715 条串口发送全部在 `vx∈[-0.050,0.070] m/s`、`wz∈[-0.220,0.220] rad/s` 内，末帧为零，无 `disarmed`/`stale_*`；融合地图 270×233 格、已知 20386 格（约 32.62 m²）、占用 2021 格、自由 18365 格，`final.bt` 8665 字节。该轮收尾曾因 `slam_scan_throttle` SIGABRT 返回非零退出码，随后已修复，尚待再跑一次干净的退出码 0 复验。
 
-`observed-fail`，降速后的完整五目标。会话 `20261219-201304-native` 按相同保守配置完成第 1 个目标（约 `(−0.04, 0.41)` m），向 `(−0.57, 0.03)` m 行进时再次 `disarmed reason=invalid scan_ok=1 volts=11.934 gyro=0.68555 vx=−0.054 wz=0.684`。故障前最后一个非零指令只到 `vx=−0.050 m/s, wz=0.158 rad/s`，实际角速度反馈却约为指令的 4.3 倍并越过既有 0.65 rad/s 保护。此次收尾日志只出现预期信号退出，确认收尾修复未掩盖 `driver reported disabled`。该轮融合地图 234×228 格、已知 17143 格（约 27.43 m²）、占用 1619 格、自由 15524 格，`final.bt` 5861 字节；仍在第 1 个目标后失败，未返航。结论：**单纯降低 ROS 角速度上限没有解决实车角速度超调，不能通过放宽驱动保护继续跑。** 下一步应先取得连续的“指令—轮速—IMU 航向角速度”同步记录，定位下位机速度环、编码器反馈或机械/地面因素，再决定是否调参；本页不把下位机 PI 或固件认定为已确认根因。
+`observed-fail`，降速后的完整五目标。会话 `run-041-native` 按相同保守配置完成第 1 个目标（约 `(−0.04, 0.41)` m），向 `(−0.57, 0.03)` m 行进时再次 `disarmed reason=invalid scan_ok=1 volts=11.934 gyro=0.68555 vx=−0.054 wz=0.684`。故障前最后一个非零指令只到 `vx=−0.050 m/s, wz=0.158 rad/s`，实际角速度反馈却约为指令的 4.3 倍并越过既有 0.65 rad/s 保护。此次收尾日志只出现预期信号退出，确认收尾修复未掩盖 `driver reported disabled`。该轮融合地图 234×228 格、已知 17143 格（约 27.43 m²）、占用 1619 格、自由 15524 格，`final.bt` 5861 字节；仍在第 1 个目标后失败，未返航。结论：**单纯降低 ROS 角速度上限没有解决实车角速度超调，不能通过放宽驱动保护继续跑。** 下一步应先取得连续的“指令—轮速—IMU 航向角速度”同步记录，定位下位机速度环、编码器反馈或机械/地面因素，再决定是否调参；本页不把下位机 PI 或固件认定为已确认根因。
 
 桌面显示使用仓库内 `ros2/rviz/run_live.sh` 和已有 Docker 镜像；在上述实车运动中实际建立了 `r550-live-rviz` 容器，日志收到并绘制实时 `/map`、激光和局部代价地图，软件渲染有少量 TF/队列丢弃警告。会话保护停机后传感器和导航节点按设计退出，RViz 只保留最后一帧；查看离线结果可使用 `tmp/case6-map-view/show.py` 的保存地图方式，不应把停止后的空白或静态画面误认为驱动未启动。
 
-`182537-native` 记录的实际最终同批数据为命令 `vx=0.030 m/s、wz=-0.090 rad/s`，反馈 `vx=0.058 m/s、wz=-0.746 rad/s、gyro=-0.70127 rad/s`，电压 11.177 V。驱动触发既有陀螺门限并写零。真实反馈与发送指令不同，能够证明超调现象；不能单凭该记录断言 PI 增益、积分残留、速度死区或传输重发中的哪项为终极根因。最新 0.40 rad/s 方案的同类反馈尚待采集。
+`run-036-native` 记录的实际最终同批数据为命令 `vx=0.030 m/s、wz=-0.090 rad/s`，反馈 `vx=0.058 m/s、wz=-0.746 rad/s、gyro=-0.70127 rad/s`，电压 11.177 V。驱动触发既有陀螺门限并写零。真实反馈与发送指令不同，能够证明超调现象；不能单凭该记录断言 PI 增益、积分残留、速度死区或传输重发中的哪项为终极根因。最新 0.40 rad/s 方案的同类反馈尚待采集。
 
 该会话保存了 147×250 格、0.04 m 分辨率的融合地图，13878 个已知格（约 22.20 m²），817 个占用格、13061 个自由格；`final.bt` 为 2972 字节。板端及本地复制文件 SHA-256 一致：融合 PGM 为 `6689eb3ca9336c08c35e826cea028e0b99cfda1cc285a22574912833ac2c0deb`，BT 为 `908e3f5f5d89b4ecf967803900f846720a549ec0b7687d267a5024bea4b68f54`。本地临时查看副本位于 `tmp/case6-map-view/`，以板端报告目录作为原始证据位置；已知面积也不能代替五目标或房间覆盖率。
 
@@ -105,7 +105,7 @@ last -x | head -10
 ls -l /dev/wheeltec_controller /dev/wheeltec_lidar
 fuser /dev/wheeltec_controller /dev/wheeltec_lidar
 pgrep -af native_room.py
-tail -80 docs/evidence/8T/driver/nav/20261219-183402-teaching-5-goals/session.log
+tail -80 docs/evidence/8T/driver/nav/run-037-teaching-5-goals/session.log
 sha256sum ros2/external/room_driver/install/lib/ascend_r550_driver/r550_driver
 ```
 
@@ -122,9 +122,9 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
 在电脑 WSL 的案例目录中启动 Docker RViz2，地址按恢复后的 IP 替换。模型、相机和雷达坐标详见[传感器模型文档](12-r550-sensor-model-and-rviz.md)。
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116 \
-  -i ~/.ssh/ascend310b_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
+cd /path/to/Ascend310/samples/case6
+bash ros2/rviz/run_live.sh board-user@192.0.2.10 \
+  -i ~/.ssh/id_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
 ```
 
 接手时优先检查会话日志和异常事件，RViz2 由现场人员观察。`native_room.py --stop` 由另一个激活 `ascend` 的终端执行，软件停止不替代独立的硬件断电。不要为一次正常探索反复人工发送固定距离、固定角度的运动消息。
@@ -144,24 +144,24 @@ bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116 \
 
 ## 受控暂停恢复与最终实车结果
 
-`observed-pass`。2026-12-19 晚完成如下改动并在板端禁用电机回归 `20261219-202257-native-check`：退出码 0，1163 条发送记录全零，`motion_trace.csv` 有 2383 行（`cmd` 190、`odom` 1106、`imu` 1087）。`native_room.py` 记录 `/room/smoothed` 命令、`/odom` 底盘轮速反馈和 `/imu/data_raw` 原始陀螺的 CSV 遥测；订阅已有原始数据，不改控制量。驱动失能时不再直接销毁会话：暂停 explore_lite 并等待当前导航动作取消，轮询 `clear_fault`（要求三帧零反馈、反馈新鲜、距最后运动命令至少 1 s），经 `/room/smoothed` 送零、重新选择导航轴和使能后恢复；同一探索会话最多恢复 3 次，超过、清除失败或重使能失败仍报错退出。保护阈值 `0.65 rad/s` 未放宽，原收尾信号分类和 `*_throttle` 清理修复保留。
+`observed-pass`。本轮 晚完成如下改动并在板端禁用电机回归 `run-042-native-check`：退出码 0，1163 条发送记录全零，`motion_trace.csv` 有 2383 行（`cmd` 190、`odom` 1106、`imu` 1087）。`native_room.py` 记录 `/room/smoothed` 命令、`/odom` 底盘轮速反馈和 `/imu/data_raw` 原始陀螺的 CSV 遥测；订阅已有原始数据，不改控制量。驱动失能时不再直接销毁会话：暂停 explore_lite 并等待当前导航动作取消，轮询 `clear_fault`（要求三帧零反馈、反馈新鲜、距最后运动命令至少 1 s），经 `/room/smoothed` 送零、重新选择导航轴和使能后恢复；同一探索会话最多恢复 3 次，超过、清除失败或重使能失败仍报错退出。保护阈值 `0.65 rad/s` 未放宽，原收尾信号分类和 `*_throttle` 清理修复保留。
 
-`observed-pass`，完整 5 m。`20261219-202521-native` 从 `(0,0)` 开始，`--explore-radius 5.0 --max-explore-goals 5`，记录约 228.26 s。平滑器命令始终在 `vx∈[−0.050,0.070] m/s`、`wz∈[−0.220,0.220] rad/s` 内；原始反馈峰值约 `|wz|=0.697 rad/s`、`|gyro|=0.676 rad/s`。约 85.2 s 处出现一次角速度越限，驱动记录 `disarmed reason=invalid scan_ok=1 volts=11.882 gyro=−0.65784 vx=0.056 wz=−0.691`，随后停车回零；主程序只恢复 1 次（`driver protection detected; pausing 1`、`driver protection resumed 1`），恢复后到结束 `|gyro|≤0.506 rad/s`、`|wz|≤0.540 rad/s`。Nav2 记录 5 个目标成功，日志 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(1.30,0.47)` m 回到记录的 `(0,0)`，最终 TF 位姿 `(0.170,0.068)` m，残差 **0.183 m**。原始 SLAM 栅格 224×309、0.04 m，已知 25003 格、自由 22690、占用 2313；融合栅格已知 25586 格（约 40.94 m²）、自由 20356、占用 5230。`final_fused.pgm` SHA-256 `9bce4c1da9a06ed78f206fe31ebdc1fcc95612cc409d0fae80637973f99fab85`，`final.bt` 21115 字节、SHA-256 `4acb3b999ca325f4f865d9ee26da894d3ec795170e262a3a5def6254bdf2ab74`；`motion_trace.csv` 10168 行、328381 字节，SHA-256 `fcf9426d343dbfe147bed3fe732aa52f4161fe06ac1337ed6de406403049a3ce`。
+`observed-pass`，完整 5 m。`run-043-native` 从 `(0,0)` 开始，`--explore-radius 5.0 --max-explore-goals 5`，记录约 228.26 s。平滑器命令始终在 `vx∈[−0.050,0.070] m/s`、`wz∈[−0.220,0.220] rad/s` 内；原始反馈峰值约 `|wz|=0.697 rad/s`、`|gyro|=0.676 rad/s`。约 85.2 s 处出现一次角速度越限，驱动记录 `disarmed reason=invalid scan_ok=1 volts=11.882 gyro=−0.65784 vx=0.056 wz=−0.691`，随后停车回零；主程序只恢复 1 次（`driver protection detected; pausing 1`、`driver protection resumed 1`），恢复后到结束 `|gyro|≤0.506 rad/s`、`|wz|≤0.540 rad/s`。Nav2 记录 5 个目标成功，日志 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(1.30,0.47)` m 回到记录的 `(0,0)`，最终 TF 位姿 `(0.170,0.068)` m，残差 **0.183 m**。原始 SLAM 栅格 224×309、0.04 m，已知 25003 格、自由 22690、占用 2313；融合栅格已知 25586 格（约 40.94 m²）、自由 20356、占用 5230。`final_fused.pgm` SHA-256 `9bce4c1da9a06ed78f206fe31ebdc1fcc95612cc409d0fae80637973f99fab85`，`final.bt` 21115 字节、SHA-256 `4acb3b999ca325f4f865d9ee26da894d3ec795170e262a3a5def6254bdf2ab74`；`motion_trace.csv` 10168 行、328381 字节，SHA-256 `fcf9426d343dbfe147bed3fe732aa52f4161fe06ac1337ed6de406403049a3ce`。
 
-`observed-pass`，完整 3 m 缩小范围。`20261219-203113-native` 从 `(0,0)` 开始，`--explore-radius 3.0 --max-explore-goals 5`，记录约 208.96 s。命令范围保持 `vx∈[−0.050,0.070] m/s`、`wz∈[−0.220,0.220] rad/s`；原始 IMU 陀螺范围约 `[−0.714,0.451] rad/s`，约 74.4 s 处两个采样超过 0.65 rad/s 后触发一次 `disarmed reason=invalid ... gyro=−0.699405 vx=0.059 wz=−0.727`；受控暂停/恢复 1 次成功后，约 8 s 后 `|gyro|≤0.527 rad/s`，到结束未再 invalid。Nav2 记录 5 个探索目标加 1 个返航目标成功，日志 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(0.33,1.08)` m 回到记录的 `(0,0)`，最终 TF `(0.117,0.103)` m，残差 **0.155 m**。融合栅格 128×266、0.04 m，已知 20456 格（约 32.73 m²）、自由 16815、占用 3641；原始 SLAM 已知 19624 格、自由 17940、占用 1684。`final_fused.pgm` SHA-256 `cff68bd2edfcf40ebf7633f6766105313a6d6b1dfd309792926f38b76a807177`，`final.bt` 15173 字节、SHA-256 `f2c6c14ae105b6d423d26c901990b7088fb1d55fb778bfebec69c5aa31ae363a`；`motion_trace.csv` 10181 行、330935 字节，SHA-256 `ed61db5b9e45068a94c198fc6c47ee8fe11e1708098bfec542370d9a963ac6e4`。
+`observed-pass`，完整 3 m 缩小范围。`run-044-native` 从 `(0,0)` 开始，`--explore-radius 3.0 --max-explore-goals 5`，记录约 208.96 s。命令范围保持 `vx∈[−0.050,0.070] m/s`、`wz∈[−0.220,0.220] rad/s`；原始 IMU 陀螺范围约 `[−0.714,0.451] rad/s`，约 74.4 s 处两个采样超过 0.65 rad/s 后触发一次 `disarmed reason=invalid ... gyro=−0.699405 vx=0.059 wz=−0.727`；受控暂停/恢复 1 次成功后，约 8 s 后 `|gyro|≤0.527 rad/s`，到结束未再 invalid。Nav2 记录 5 个探索目标加 1 个返航目标成功，日志 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`；返航从约 `(0.33,1.08)` m 回到记录的 `(0,0)`，最终 TF `(0.117,0.103)` m，残差 **0.155 m**。融合栅格 128×266、0.04 m，已知 20456 格（约 32.73 m²）、自由 16815、占用 3641；原始 SLAM 已知 19624 格、自由 17940、占用 1684。`final_fused.pgm` SHA-256 `cff68bd2edfcf40ebf7633f6766105313a6d6b1dfd309792926f38b76a807177`，`final.bt` 15173 字节、SHA-256 `f2c6c14ae105b6d423d26c901990b7088fb1d55fb778bfebec69c5aa31ae363a`；`motion_trace.csv` 10181 行、330935 字节，SHA-256 `ed61db5b9e45068a94c198fc6c47ee8fe11e1708098bfec542370d9a963ac6e4`。
 
 两轮均通过有人监护测试，驱动自身保护仍保留，且仅凭“5 个目标成功”不能声称整个房间已经无盲区覆盖；运动残差是 SLAM/TF 估计值，没有外部真值。两轮会话的正常结束证据为 `RUNNING` 标记移除、地图落盘、`cleanup signaled ...` 仅为无状态节流进程与 `depth_camera` 的预期信号，无异常栈或 `cleanup exit`；外层 `timeout` 的 shell 退出码未单独落盘，不把该项写成独立测量值。3 m 结果在桌面 Docker RViz 中保存查看；5 m 与 3 m 的原始报告均在板端 `docs/evidence/8T/driver/nav/`。
 
 ## 2.5 cm 单分辨率实车探索与返航切换故障
 
-`observed-fail`。`20261219-220626-native` 使用 2.5 cm 板端 OctoMap，探索半径 5 m、目标数量 5。Nav2 成功到达 `(0.44,-0.52)`、`(0.96,-1.64)`、`(-0.12,-1.42)` 三个目标。期间底盘先后三次报告 invalid 并暂停恢复，其中两次记录的角速度反馈分别为 0.672、-0.697 rad/s。第三次恢复时 `native_room.py` 仍读取上一次的 `exploration_paused` 状态，提前退出探索循环。返航目标 `(0,0)` 已发给 Nav2，但约 1.8 s 后 explore_lite 又提交 `(1.10,2.30)` 新探索目标，导致目标抢占和返航失败。最终退出码为 1，底盘已停止、串口已释放。5 个目标和自动返航没有完成。融合地图已知 24706 格（39.53 m²），三维地图正常保存，资源实测见[文档 14](14-r550-hybrid-3d-mapping-optimization.md#25-cm-单分辨率自主探索实车观测)。
+`observed-fail`。`run-054-native` 使用 2.5 cm 板端 OctoMap，探索半径 5 m、目标数量 5。Nav2 成功到达 `(0.44,-0.52)`、`(0.96,-1.64)`、`(-0.12,-1.42)` 三个目标。期间底盘先后三次报告 invalid 并暂停恢复，其中两次记录的角速度反馈分别为 0.672、-0.697 rad/s。第三次恢复时 `native_room.py` 仍读取上一次的 `exploration_paused` 状态，提前退出探索循环。返航目标 `(0,0)` 已发给 Nav2，但约 1.8 s 后 explore_lite 又提交 `(1.10,2.30)` 新探索目标，导致目标抢占和返航失败。最终退出码为 1，底盘已停止、串口已释放。5 个目标和自动返航没有完成。融合地图已知 24706 格（39.53 m²），三维地图正常保存，资源实测见[文档 14](14-r550-hybrid-3d-mapping-optimization.md#25-cm-单分辨率自主探索实车观测)。
 
 修正 `native_room.py` 的任务协调逻辑。每次恢复探索后等待一次新发布的 `exploration_in_progress` 状态，避免旧暂停消息结束任务；任务数量达到上限时停止探索器进程，等待 Nav2 当前动作结束后再发送返航目标，避免两个客户端竞争。保留原有 Nav2 运动控制及配置。局部逻辑回归验证旧暂停、新暂停均不能确认恢复，新的恢复状态可以确认，缺失确认时返回错误。已有三项建图契约测试通过，本地和板端 Python 语法检查通过。修订源码 SHA-256 为 `a32298bedc971e2b0be39df50774921dfc846117d9a9987bd8b308b165c7f88e`，已同步到板端并核对一致。依据用户指令本轮不再启动电机，修正后的动态返航尚未实车验证。
 
-修订后用户将车回到原点，`20261219-221415-native` 实车回归 `observed-pass`。成功探索五个目标，依次为 `(1.38,-1.64)`、`(0.26,-1.67)`、`(0.69,1.01)`、`(0.51,0.64)`、`(0.47,0.96)`。三次驱动保护恢复后均继续探索，三次 Nav2 目标失败后重新规划。日志明确记录 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`。返航从 `(0.42,0.90)` 到 `(0,0)`，最终 TF `(0.138,0.065)`，残差 0.153 m。返航阶段未出现探索目标抢占。原始地图 223×310、0.04 m、已知 26303 格；融合地图已知 27327 格、自由 21289、占用 6038，即已知面积 43.72 m²。2.5 cm OctoMap 保存 131099 B，板端平均 CPU 21.94%，其余资源、哈希及原始报告见[文档 14](14-r550-hybrid-3d-mapping-optimization.md#25-cm-五目标自主探索与返航验收)。最后七条写出帧为零，底盘串口释放、`RUNNING` 清除、退出码 0。仍存在间歇 TF 外推和三次角速度过限记录，未宣称动态导航毫无异常或全房间完全覆盖。
+修订后用户将车回到原点，`run-056-native` 实车回归 `observed-pass`。成功探索五个目标，依次为 `(1.38,-1.64)`、`(0.26,-1.67)`、`(0.69,1.01)`、`(0.51,0.64)`、`(0.47,0.96)`。三次驱动保护恢复后均继续探索，三次 Nav2 目标失败后重新规划。日志明确记录 `teaching observation goals completed 5`、`end exploration_paused`、`returning to start`、`returned to start`。返航从 `(0.42,0.90)` 到 `(0,0)`，最终 TF `(0.138,0.065)`，残差 0.153 m。返航阶段未出现探索目标抢占。原始地图 223×310、0.04 m、已知 26303 格；融合地图已知 27327 格、自由 21289、占用 6038，即已知面积 43.72 m²。2.5 cm OctoMap 保存 131099 B，板端平均 CPU 21.94%，其余资源、哈希及原始报告见[文档 14](14-r550-hybrid-3d-mapping-optimization.md#25-cm-五目标自主探索与返航验收)。最后七条写出帧为零，底盘串口释放、`RUNNING` 清除、退出码 0。仍存在间歇 TF 外推和三次角速度过限记录，未宣称动态导航毫无异常或全房间完全覆盖。
 
 ## 双分辨率高清三维支路联跑
 
 本节保留此前双端对照实验。案例教学主线按教师要求采用板端单一三维地图，静止对照 5 cm 与 2.5 cm 均正常退出且没有非零底盘帧，2.5 cm 选作精细建图教学实验。其 OctoMap 平均 CPU 10.48%、导航点云实测 6.95 Hz、无线平均发送 1.221 Mbit/s，详细数据及 `--octomap-resolution` 入口见[文档 14](14-r550-hybrid-3d-mapping-optimization.md#单分辨率-5-cm-与-25-cm-板端实测对照)。5 cm 的 5 m 与 3 m 实车工作流及 2.5 cm 的 5 m 实车工作流均已经通过。接手时使用标准 `run_live.sh` 读取板端地图，正式教学显式选择 `--octomap-resolution 0.025`。
 
-`observed-pass`。2026-12-19 20:58–21:03 在同一台 R550 上按[三维建图优化方案](14-r550-hybrid-3d-mapping-optimization.md)执行 `20261219-205823-hybrid-nav3m` → `20261219-205824-native`：`--depth-width 320 --hybrid-3d --hd-depth-hz 6.0 --rgbd --depth-memory --explore-radius 3.0 --max-explore-goals 5 --supervised`。320×240 深度及 80×60 导航点云保持不变，增加 5.18 Hz（请求 6 Hz）压缩深度支路；板端 5 cm OctoMap、SLAM、Nav2 与返航继续独立运行。Nav2 完成 5 个目标并 `returned to start`，最终 TF 位姿 `(0.205, −0.083)` m，残差 0.222 m；全程 **0 次 invalid、0 次受控暂停**，原始陀螺范围 `[−0.502, 0.609] rad/s`，末帧为零。电脑端 1527 帧解码成功、0 失败，独立 2.5 cm `/desktop_octomap` 保存 `desktop_final.bt` 78631 B（接收时 340476 节点，写出 207964 节点，SHA-256 `859efddfd3a1dc1367d0bfc1f0f106412c455441a97310521820ee619e151628`）。完整实现、资源/网络数字、已知丢弃帧与未执行的矩阵项见方案 14。
+`observed-pass`。本轮 在同一台 R550 上按[三维建图优化方案](14-r550-hybrid-3d-mapping-optimization.md)执行 `run-048-hybrid-nav3m` → `run-049-native`：`--depth-width 320 --hybrid-3d --hd-depth-hz 6.0 --rgbd --depth-memory --explore-radius 3.0 --max-explore-goals 5 --supervised`。320×240 深度及 80×60 导航点云保持不变，增加 5.18 Hz（请求 6 Hz）压缩深度支路；板端 5 cm OctoMap、SLAM、Nav2 与返航继续独立运行。Nav2 完成 5 个目标并 `returned to start`，最终 TF 位姿 `(0.205, −0.083)` m，残差 0.222 m；全程 **0 次 invalid、0 次受控暂停**，原始陀螺范围 `[−0.502, 0.609] rad/s`，末帧为零。电脑端 1527 帧解码成功、0 失败，独立 2.5 cm `/desktop_octomap` 保存 `desktop_final.bt` 78631 B（接收时 340476 节点，写出 207964 节点，SHA-256 `859efddfd3a1dc1367d0bfc1f0f106412c455441a97310521820ee619e151628`）。完整实现、资源/网络数字、已知丢弃帧与未执行的矩阵项见方案 14。

@@ -86,6 +86,47 @@ Visualization Manager:
         Durability Policy: Volatile
         Depth: 1
       Value: false
+    - Class: rviz_default_plugins/Grid
+      Name: Semantic grid
+      Enabled: false
+      Reference Frame: map
+      Cell Size: 0.5
+      Plane Cell Count: 16
+      Color: 92; 115; 125
+      Alpha: 0.4
+      Value: false
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Semantic voxels
+      Enabled: false
+      Topic:
+        Value: /perception/semantic_points
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Flat Squares
+      Size (m): 0.04
+      Color Transformer: RGB8
+      Use Fixed Frame: true
+      Decay Time: 0
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Semantic objects
+      Enabled: false
+      Topic:
+        Value: /perception/semantic_markers
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 2
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Person tracks
+      Enabled: false
+      Topic:
+        Value: /perception/person_markers
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 2
+      Value: false
   Tools:
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera

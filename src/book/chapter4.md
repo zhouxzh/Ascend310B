@@ -114,7 +114,7 @@ acl.finalize()
 运行该脚本：
 
 ```bash
-(base) HwHiAiUser@orangepiaipro:~/Documents/samples/chapter4$ python check_ascend_device.py 
+(base) board-user@board-example:~/Documents/samples/chapter4$ python check_ascend_device.py
 Found 1 Ascend devices.
 ```
 该示例代码演示了 PyACL 应用的基础生命周期：包括环境初始化、查询硬件资源（NPU 数量）以及最后的资源释放。对于昇腾 310B 处理器的开发板，其可用 NPU 设备数量为 1，程序输出结果与硬件实际情况一致。

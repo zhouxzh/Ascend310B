@@ -1,6 +1,8 @@
 # Qwen2.5 静态 ONNX/ACL 验证记录
 
-本记录对应 2026-08-23 在 `192.168.1.90`（Ascend 310B4/8T）进行的 Qwen2.5-0.5B
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+本记录对应 2026-08-23 在 `192.0.2.10`（Ascend 310B4/8T）进行的 Qwen2.5-0.5B
 无 Torch 移植批次。它是独立于 TinyLlama 历史批次的新证据集；TinyLlama 的结果不会
 被复制到本记录。
 
@@ -21,14 +23,14 @@ Qwen2.5 的外部 CPU 导出、静态 ONNX 检查、板端 ATC、OM descriptor�
 
 | 项目 | 实测值 |
 | --- | --- |
-| 目标 | `HwHiAiUser@192.168.1.90` |
+| 目标 | `board-user@192.0.2.10` |
 | 芯片/规格 | `Ascend310B4` / `8T` |
 | CANN | `8.0.0` |
 | Python | `3.10.12`（板端默认）；ACL 服务使用隔离 `case9-acl-om` 环境 |
 | ACL | `import acl` 通过 |
 | 禁止包 | `torch`、`torch_npu`、`torchaudio`、`transformers`、`onnxruntime`、`mindspore`、`mindtorch`、`vllm`、`mindie` 未导入 |
 | 诊断 | `npu-smi` 显示 `Health: Alarm`；这是已知诊断状态，不单独否决本批次，实际 ACL/ATC 结果单独判定 |
-| 板端工作目录 | `/home/HwHiAiUser/case9-qwen25` |
+| 板端工作目录 | `/home/board-user/case9-qwen25` |
 
 启动服务时显式执行了 `source /usr/local/Ascend/ascend-toolkit/set_env.sh`、激活
 `case9-acl-om` 并设置 `PYTHONNOUSERSITE=1`。没有安装 Torch、TorchNPU、Torchaudio、
@@ -47,10 +49,10 @@ Transformers、ONNX Runtime、MindSpore、vLLM、MindIE 或自定义 OPP。
 
 ## 外部模型和导出
 
-控制机使用 `C:\Users\zhoux\anaconda3\envs\sci-agent`，仅运行 CPU 导出/检查；该环境
+控制机使用 `C:\Users\local-user\anaconda3\envs\sci-agent`，仅运行 CPU 导出/检查；该环境
 没有 CUDA。模型通过 ModelScope 对象存储取得，因 Hugging Face 直连超时，本批次不能把
 ModelScope 文件下载 revision 冒充成已经验证的 Hugging Face commit。模型文件和 tokenizer
-均留在控制机的 `C:\Users\zhoux\case9-qwen25-build\model`，没有提交 Git。
+均留在控制机的 `C:\Users\local-user\case9-qwen25-build\model`，没有提交 Git。
 
 | 工件 | 大小 | SHA-256 |
 | --- | ---: | --- |
@@ -68,14 +70,14 @@ ModelScope 文件下载 revision 冒充成已经验证的 Hugging Face commit。
 | 项目 | 实测值 |
 | --- | --- |
 | 文件 | `qwen25-static-2048.onnx` |
-| 控制机路径 | `C:\Users\zhoux\case9-qwen25-build\onnx-full\qwen25-static-2048.onnx` |
+| 控制机路径 | `C:\Users\local-user\case9-qwen25-build\onnx-full\qwen25-static-2048.onnx` |
 | 大小 | `1,269,330,329` bytes |
 | SHA-256 | `9887d67ad36179ef8d451a1226adc35011ad7093e65b1b49cf2ab1888163c43f` |
 | opset | `17` |
 | 输入 | `input_ids`, `attention_mask`, `position_ids`: `int64 [1,2048]` |
 | 输出 | `logits`: `float16 [1,2048,151936]` |
 | 图检查 | 无动态维度、无 external initializer、无未放行算子 |
-| contract 报告 | `C:\Users\zhoux\case9-qwen25-build\reports\qwen25-full-contract-2048.json` |
+| contract 报告 | `C:\Users\local-user\case9-qwen25-build\reports\qwen25-full-contract-2048.json` |
 
 板端同步后重新计算的 ONNX SHA 与控制机一致。加入输入/输出 byte-size 后，当前
 full-context contract JSON 的 SHA-256 为
@@ -193,7 +195,7 @@ RAG_ENABLED=false
 ```text
 text_chat_app.py PID = 6693
 gateway 7866 PID = 6644
-浏览器地址 = http://192.168.1.90:7865/
+浏览器地址 = http://192.0.2.10:7865/
 ```
 
 从 Windows 控制机访问 `/` 和 `/health` 均返回 HTTP 200。`POST /api/chat` 的真实 SSE
@@ -222,7 +224,7 @@ gateway 7866 PID = 6644
 
 ## 控制机回归
 
-以下检查在 Windows 控制机完成，使用 `C:\Users\zhoux\anaconda3\envs\sci-agent`，不
+以下检查在 Windows 控制机完成，使用 `C:\Users\local-user\anaconda3\envs\sci-agent`，不
 调用 ACL、ATC 或板端硬件：
 
 | 检查 | 结果 |

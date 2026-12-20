@@ -1,8 +1,10 @@
 # Qwen2.5 优化案例检索与 last-logits 验证
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录范围
 
-本文记录 2026-08-23 在 `192.168.1.90`（Ascend310B4/8T、CANN 8.0.0）上对 Qwen2.5
+本文记录 2026-08-23 在 `192.0.2.10`（Ascend310B4/8T、CANN 8.0.0）上对 Qwen2.5
 静态全上下文图进行的第一轮低风险优化，以及对 GitHub/Hugging Face 类似方案的核查。
 板端没有安装 Torch、TorchNPU、Torchaudio、Transformers、ONNX Runtime、MindSpore、
 vLLM、MindIE 或自定义 OPP。现有 full-context 服务保持在 `127.0.0.1:8082`，优化候选
@@ -34,7 +36,7 @@ JSON 和 SSE 接口。它把公开 logits 从 `[1,2048,151936]` 收窄为 `[1,1,
 | 1024 | 1,263,023,352 | `bbd85ce8af9ef332e4135678de3b72a9e134b4c4655f5281e9b95f0cee7ce70b` | 约 4.6 s |
 | 512 | 1,261,442,290 | `8966c00e87c20ddb549fc7ca99e32d006b85f3f45b23d1f288e7fe26e829e586` | 约 2.0 s |
 
-路径为 `C:\Users\zhoux\case9-qwen25-build\onnx-short\`。同一输入下两者与 2048
+路径为 `C:\Users\local-user\case9-qwen25-build\onnx-short\`。同一输入下两者与 2048
 候选的 logits max diff 为 0、top-5 一致；这只是 CPU/ORT 参考，尚未证明板端 NPU 收益。
 若进入板端，优先 1024 以保留更多对话上下文，512 只作为低延迟实验；两者都必须新建
 独立 OM 和端口，不能覆盖 2048 证据。
@@ -55,7 +57,7 @@ last_logits [1,1,V]
 `full_context_static` 契约仍读取 `output[0,length-1,:]`。mask 必须是非空的左对齐二值前缀，
 因此不会隐式截断或改变 prompt。
 
-本地控制机使用 `C:\Users\zhoux\anaconda3\envs\sci-agent` 做 ONNX 图处理和 CPU 对照；
+本地控制机使用 `C:\Users\local-user\anaconda3\envs\sci-agent` 做 ONNX 图处理和 CPU 对照；
 开发板只使用原生 ACL、NumPy 和既有 tokenizer。优化后的 ONNX 已在板端由原始板端 ONNX
 直接生成，避免再次传输 1.2 GB 文件。
 
@@ -92,8 +94,8 @@ ATC 使用的固定命令为：
 
 ```bash
 atc --framework=5 \
-  --model=/home/HwHiAiUser/case9-qwen25/artifacts/optimized-last-logits/qwen25-static-2048-last.onnx \
-  --output=/home/HwHiAiUser/case9-qwen25/artifacts/optimized-last-logits/qwen25-static-2048-last-retry2 \
+  --model=/home/board-user/case9-qwen25/artifacts/optimized-last-logits/qwen25-static-2048-last.onnx \
+  --output=/home/board-user/case9-qwen25/artifacts/optimized-last-logits/qwen25-static-2048-last-retry2 \
   --input_format=ND \
   --input_shape="input_ids:1,2048;attention_mask:1,2048;position_ids:1,2048" \
   --soc_version=Ascend310B4 \

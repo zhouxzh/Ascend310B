@@ -1,6 +1,8 @@
 # 当前 8T 板 MindNLP Loader 能力探针
 
-_检查日期：2026-09-04｜板卡：原 Ascend310B4 / 8T｜当前地址：`192.168.11.14`｜范围：只读兼容性检查_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_检查日期：2026-09-04｜板卡：原 Ascend310B4 / 8T｜当前地址：`192.0.2.11`｜范围：只读兼容性检查_
 
 ## 检查边界
 
@@ -8,7 +10,7 @@ _检查日期：2026-09-04｜板卡：原 Ascend310B4 / 8T｜当前地址：`192
 权重完整、模型成功加载、NPU 生成、OpenAI API、中文质量或性能通过。探针没有下载或
 实例化任何模型，也没有启动 Case9 服务、修改端口或改变 Python/CANN 环境。
 
-这是此前 `192.168.1.90`/`192.168.8.178` 所指同一块物理 8T 板的新 IP；不是新硬件，
+这是此前 `192.0.2.10`/`192.0.2.12` 所指同一块物理 8T 板的新 IP；不是新硬件，
 因此历史模型性能数据不重复计为一组新的硬件结果。
 
 ## 固定环境
@@ -20,7 +22,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate base
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 unset PYTHONNOUSERSITE
-export PYTHONPATH=/home/HwHiAiUser/case9-mindspore-chat
+export PYTHONPATH=/home/board-user/case9-mindspore-chat
 python scripts/probe_mindnlp_loaders.py
 ```
 
@@ -59,7 +61,7 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 `cann-version.txt` 记录 runtime/compiler/OPP 均为 `8.0.0`。原始报告也保留在板端：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/
   loader-capability-20260904T072000Z/
 ```
 

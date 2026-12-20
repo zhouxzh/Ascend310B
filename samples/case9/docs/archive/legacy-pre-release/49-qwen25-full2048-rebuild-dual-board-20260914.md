@@ -1,5 +1,7 @@
 # Qwen2.5 Full-Context 2048 Rebuild: Dual-Board Record
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## Scope
 
 This record covers a fresh controller-side export of the fixed-length Qwen2.5
@@ -11,14 +13,14 @@ The two boards were tested separately:
 
 | Board | Address at test time | SoC / tier | Result scope |
 | --- | --- | --- | --- |
-| 8T | `192.168.1.135` | Ascend 310B4 / 8T | ONNX integrity and ATC memory boundary |
-| 20T | `192.168.1.95` (earlier), `192.168.1.101` (latest) | Ascend 310B1 / 20T | ONNX integrity, ATC, ACL descriptor, JSON/SSE smoke |
+| 8T | `192.0.2.30` | Ascend 310B4 / 8T | ONNX integrity and ATC memory boundary |
+| 20T | `192.0.2.21` (earlier), `192.0.2.20` (latest) | Ascend 310B1 / 20T | ONNX integrity, ATC, ACL descriptor, JSON/SSE smoke |
 
 `Health: Alarm` was present in `npu-smi` snapshots on both boards and was
 recorded as diagnostics only.
 
 The endpoint address must not be used to infer board tier. A fresh, isolated
-SSH check at `192.168.1.101` reported hostname `orangepiaipro-20t`, device
+SSH check at `192.0.2.20` reported hostname `orangepiaipro-20t`, device
 `Ascend310B1`, and 23,673 MB device memory. It is therefore the 20T board's
 new address, not a replacement address for the unavailable 8T board. The SSH
 host key was checked in a temporary known-hosts file; no global SSH trust
@@ -116,7 +118,7 @@ reports remain ignored by Git.
 
 ## 20T Eight-Token Follow-up
 
-The 20T board was rechecked at `192.168.1.101` with the same verified B1 OM,
+The 20T board was rechecked at `192.0.2.20` with the same verified B1 OM,
 the same CANN 8.0/base environment, and a loopback-only candidate service on
 `127.0.0.1:18084`. This was a bounded follow-up, not a formal performance
 campaign: one JSON request and one SSE request each used greedy decoding,
@@ -157,7 +159,7 @@ The copied 20T ATC, descriptor, API, service, and NPU reports are stored below
 by Git.
 
 The intended test of this B1 OM on the 8T B4 board has not run. Before the
-verified local OM could be uploaded to 8T, `192.168.1.135` became unreachable:
+verified local OM could be uploaded to 8T, `192.0.2.30` became unreachable:
 ICMP reported `DestinationHostUnreachable` and no ARP entry was present. The
 state is therefore `not-run` due to board network unavailability, not a
 cross-SoC incompatibility result. If it is later tested, it must be labelled a

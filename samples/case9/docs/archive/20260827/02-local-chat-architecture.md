@@ -1,5 +1,7 @@
 # 本地中文聊天架构与操作边界
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 服务边界
 
 本地聊天服务是 `local_app.py`，与现有的受鉴权 `app.py` 网关独立运行：
@@ -10,7 +12,7 @@ Windows 浏览器
   -> PulseAudio: C922 麦克风 / USB 喇叭
   -> sherpa-onnx: Zipformer 中文 ASR / Huayan VITS TTS
   -> case9 gateway :7861
-  -> no-Torch ACL/OM LLM :8081（当前 `.90` 隔离验证；最终迁移才用 :8080）
+  -> no-Torch ACL/OM LLM :8081（当前 `192.0.2.10` 隔离验证；最终迁移才用 :8080）
 ```
 
 浏览器只发送 WebSocket 控制消息和接收文本状态，绝不调用
@@ -139,9 +141,9 @@ opset、所有输入输出、动态维度、past-key/value 布局、外部数据
 `src-board/provision_qwen25_kv102_board.sh` 和 `scripts/run_repro_chain.sh`；
 具体路径、哈希、环境前置条件和候选/正式端口边界见
 [`20-qwen25-kv1024-reproducibility-bundle.md`](20-qwen25-kv1024-reproducibility-bundle.md)。
-下面的 TinyLlama/`.90` 命令仅保留为历史实验记录，不是当前替换板的启动入口。
+下面的 TinyLlama/`192.0.2.10` 命令仅保留为历史实验记录，不是当前替换板的启动入口。
 
-先在另一个终端启动已通过 TinyLlama ACL/OM 门禁的本地 LLM；历史 `.90` 只绑定 loopback
+先在另一个终端启动已通过 TinyLlama ACL/OM 门禁的本地 LLM；历史 `192.0.2.10` 只绑定 loopback
 的隔离端口：
 
 ```bash
@@ -168,8 +170,8 @@ bash scripts/run_xiaozhi_gateway.sh --host 127.0.0.1 --port 7861
 bash scripts/run_local_chat.sh --host 0.0.0.0 --port 7862
 ```
 
-当前替换板 `.178` 的文字验证地址为 `http://192.168.8.178:7863/`；音频页面仍规划为
-`http://192.168.8.178:7862/`。历史 `.90` 地址和结果仅作为归档证据。启动任一 ACL/OM 环节失败时停止本地 LLM
+当前替换板 `192.0.2.12` 的文字验证地址为 `http://192.0.2.12:7863/`；音频页面仍规划为
+`http://192.0.2.12:7862/`。历史 `192.0.2.10` 地址和结果仅作为归档证据。启动任一 ACL/OM 环节失败时停止本地 LLM
 验收；严禁将该失败伪装为 CPU、云端、Torch 或另一模型的成功。网关通过后才恢复文本聊天，
 再进入 ASR/TTS 音频测试。
 

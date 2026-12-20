@@ -1,10 +1,12 @@
 # Case9 聊天模型 Profile 运行手册
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _适用范围：候选 MindSpore 文本服务｜更新日期：2026-08-29｜正式入口不变_
 
 本手册用于在开发板上逐个启动和验证 MindSpore chat Profile。当前新增批次优先使用
-20T `192.168.1.101` 的隔离环境 `case9-ms240-cann80`，再把轻量模型单独回归到
-8T `192.168.1.90`；Qwen1.5-1.8B、Qwen2 和 InternLM2 的 loader/权重门必须逐项记录。
+20T `192.0.2.20` 的隔离环境 `case9-ms240-cann80`，再把轻量模型单独回归到
+8T `192.0.2.10`；Qwen1.5-1.8B、Qwen2 和 InternLM2 的 loader/权重门必须逐项记录。
 使用 `scripts/run_mindspore_board_campaign.sh --board 20t|8t` 选择板卡，不能把
 20T 结果复制为 8T 证据。InternLM2 禁止 `trust_remote_code`，Yi 1.5 1.5B Chat
 因源仓库不存在保持 conditional/blocked。
@@ -37,7 +39,7 @@ flowchart LR
 
 ## 2. 板端准备
 
-在 `192.168.1.90`（B4/8T；`.11.14`/`.178` 为历史地址）或 `.101`（B1/20T；`.95`/`.210` 为旧地址）上，用同一个 shell 执行。20T 当前验收使用隔离环境，而不是历史 `base`：
+在 `192.0.2.10`（B4/8T；`192.0.2.11`/`192.0.2.12` 为历史地址）或 `192.0.2.20`（B1/20T；`192.0.2.21`/`192.0.2.22` 为旧地址）上，用同一个 shell 执行。20T 当前验收使用隔离环境，而不是历史 `base`：
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -195,7 +197,7 @@ Qwen1.5 Profile 的 `npu_model` 必须与注册表的 `board_soc` 精确匹配
 1 次稳定性/1 次性能参数，只证明严格 health 身份契约，不替代完整性能、长输出或人工
 质量验收。
 
-历史补丁批次在 `.90` 受控重启后的 worker PID 为 `90531`；`qwen-post-mask-20260829n`
+历史补丁批次在 `192.0.2.10` 受控重启后的 worker PID 为 `90531`；`qwen-post-mask-20260829n`
 再次通过 health、JSON、SSE、长输出、稳定性、性能、错误和协议机器门。随后板端出现
 `DRV_LPM_FAULT 0x80E3A203`，该 PID 退出；恢复批次记录的 worker PID 为 `15897`。恢复批次
 `qwen-lpm-recovery-20260829r` 只使用缩小参数验证服务恢复和接口契约，不改变 dirty-base
@@ -211,8 +213,8 @@ Qwen1.5 Profile 的 `npu_model` 必须与注册表的 `board_soc` 精确匹配
 CASE9_ALLOW_EXPERIMENTAL=1 bash scripts/case9-modelctl.sh switch qwen1.5-0.5b-mindspore
 ```
 
-其他候选：DeepSeek 当前为 `blocked`。`.95` 的固定工件和临时 API 机器门已经有隔离
-证据，但中文质量、正式候选链和 dirty-base 准入尚未完成；`.210` 仅是旧地址。
+其他候选：DeepSeek 当前为 `blocked`。`192.0.2.21` 的固定工件和临时 API 机器门已经有隔离
+证据，但中文质量、正式候选链和 dirty-base 准入尚未完成；`192.0.2.22` 仅是旧地址。
 TinyLlama 也已因长输出/机器质量门失败标记为 `blocked`。两者的 `switch` 请求都会被
 CLI 拒绝，直到新的完整验收证据更新注册表。不要用
 `CASE9_ALLOW_EXPERIMENTAL=1` 绕过该门。
@@ -223,7 +225,7 @@ CLI 必须只停止自己状态文件中记录、且命令行匹配的旧 PID；
 启动新 worker、轮询 `/health`、原子写入活动状态、清空会话。新 worker 健康检查失败时
 自动回滚上一个已验证 Profile；回滚也失败则保持 fail-closed，并保留两个批次的日志。
 
-已经在 `.90` 做过一次 Qwen -> TinyLlama -> Qwen 的成功冒烟和一次 Qwen stop/restart；
+已经在 `192.0.2.10` 做过一次 Qwen -> TinyLlama -> Qwen 的成功冒烟和一次 Qwen stop/restart；
 它不替代失败回滚或 watchdog 验收。开始新的操作前先读取 `status`，若返回
 `group_isolated=false`、`group_alive=false` 或 `stale=true`，不要手工猜测 PID，应保留状态
 文件和日志后按故障记录处理。
@@ -236,8 +238,8 @@ CLI 必须只停止自己状态文件中记录、且命令行匹配的旧 PID；
 重新发起请求。该段描述的是已实现的保护逻辑，不等同于切换、回滚或 watchdog 验收门已
 通过，相关门仍须以原始报告为准。
 
-DeepSeek 命令仅适用于 `.95`（Ascend310B1/20T）。`.210` 是旧请求地址；若 `.95` 不可达、
-SoC/CANN 不匹配或工件未锁定，应保持 `blocked`，不要在当前 8T `.90` 代跑。
+DeepSeek 命令仅适用于 `192.0.2.21`（Ascend310B1/20T）。`192.0.2.22` 是旧请求地址；若 `192.0.2.21` 不可达、
+SoC/CANN 不匹配或工件未锁定，应保持 `blocked`，不要在当前 8T `192.0.2.10` 代跑。
 
 ## 5. 直接检查服务 API
 
@@ -326,7 +328,7 @@ bash scripts/case9-modelctl.sh stop
 | 首 token 很慢 | 首次权重加载、官方模型缓存和 `max_new_tokens` | 区分加载延迟与 steady-state；不要扩大 token 上限 |
 | SSE 重复文本 | 检查服务是否发送累计全文 | 修复前缀差量逻辑，重新执行 G3 |
 | 切换后旧 PID 仍在 | 查看命令行和状态文件 | 只终止匹配 PID；确认 NPU 释放后再启动 |
-| `.95` 无法连接 | SSH、CANN、SoC 和磁盘快照；`.210` 仅为旧地址 | DeepSeek 保持 `blocked`，不在 8T 替代测试 |
+| `192.0.2.21` 无法连接 | SSH、CANN、SoC 和磁盘快照；`192.0.2.22` 仅为旧地址 | DeepSeek 保持 `blocked`，不在 8T 替代测试 |
 
 ## 10. 参考与边界
 

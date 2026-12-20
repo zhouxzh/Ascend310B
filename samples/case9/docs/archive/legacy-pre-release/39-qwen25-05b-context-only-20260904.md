@@ -1,11 +1,13 @@
 # Qwen2.5 0.5B 当前地址 context-only 诊断
 
-_测试日期：2026-09-04｜板卡：Ascend310B4 / 8T｜地址：192.168.11.14｜结论：诊断完成，严格准入仍阻断_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_测试日期：2026-09-04｜板卡：Ascend310B4 / 8T｜地址：192.0.2.11｜结论：诊断完成，严格准入仍阻断_
 
 ## 测试边界
 
-本记录补充同一块 8T 开发板在地址变更后的 Qwen2.5-0.5B 诊断。`192.168.11.14`
-是当前地址，旧的 `192.168.1.90` 和 `192.168.8.178` 是同一硬件的历史地址；本批次
+本记录补充同一块 8T 开发板在地址变更后的 Qwen2.5-0.5B 诊断。`192.0.2.11`
+是当前地址，旧的 `192.0.2.10` 和 `192.0.2.12` 是同一硬件的历史地址；本批次
 不是新的硬件性能结果。
 
 只使用板端现有 `base` 环境、MindSpore 2.4.10、MindNLP 0.4.1 和 CANN 8.0.0。
@@ -38,7 +40,7 @@ python scripts/qwen25_15_memory_gate.py \
   --root "$ROOT" \
   --registry "$ROOT/configs/chat_model_profiles.json" \
   --profile qwen2.5-0.5b-mindspore \
-  --board-ip 192.168.11.14 \
+  --board-ip 192.0.2.11 \
   --prompt '你好，请用一句话介绍你自己。' \
   --max-tokens 2 --context-only --generation-timeout 300 \
   --output "$OUT/report.json"
@@ -55,7 +57,7 @@ repro/mindspore-chat-20260904/reports/board8t/
 板端原始目录为：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/
   ip-20260904/qwen25-05-context-only-clean-20260904T073649Z/
 ```
 

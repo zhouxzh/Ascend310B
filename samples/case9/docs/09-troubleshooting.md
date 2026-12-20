@@ -343,7 +343,7 @@
 - 根因状态：`hypothesis`。当前证据支持“框架/驱动清理不完全导致同一boot内存累积”是直接风险机制；板端MATA RAS是独立的硬件/驱动风险线索。尚未复现真正整板死机，不能确定两者谁是最终根因。
 - 修复：统一worker的`close()`新增释放模型引用、Python GC、调用`mindspore.ms_memory_recycle()`与`mindspore.hal.empty_cache()`；注册SIGTERM优雅停机，health新增`memory_recycle_status`。本地回归15项通过；板端日志确认收到SIGTERM并记录`ms_memory_recycle+hal.empty_cache`，但干净重启后的加载→停止对照仍从2266升至4976 MB，残留约2710 MB。
 - 当前结论：worker生命周期修复已生效，但设备记账仍未回到基线；根因继续标为`hypothesis`，下一层应检查MindSpore/CANN/驱动的设备内存生命周期，不能继续通过重复模型切换扩大风险。
-- 证据路径：板端`/home/HwHiAiUser/Documents/ascend-edge-chat-ms-8t/reports/serial-debug-qwen15-20261101T1512/`；256-token请求实际完成256、`length`。Qwen2.5-0.5B资产通过校验，但首次启动因可用HBM 7576 MB低于8192 MB门而在权重加载前停止。
+- 证据路径：板端`~/Documents/ascend-edge-chat-ms-8t/reports/serial-debug-qwen15-20261101T1512/`；256-token请求实际完成256、`length`。Qwen2.5-0.5B资产通过校验，但首次启动因可用HBM 7576 MB低于8192 MB门而在权重加载前停止。
 
 ## CASE9-ISS-20261101-05：20T 2048全上下文FP16 PyACL OM输出损坏
 

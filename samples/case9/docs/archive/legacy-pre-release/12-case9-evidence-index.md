@@ -1,6 +1,8 @@
 # Case9 证据索引
 
-_本索引以 2026-10-15 的当前 20T 验收和历史双板证据为入口。8T 报告采集于历史地址 `.178`/`.11.14`，当前地址为 `192.168.1.90`；这些地址属于同一块板。20T 当前地址为 `192.168.1.101`，`.95` 与 `.210` 为历史地址。当前 20T 上 Qwen1.5 MindSpore 与 Qwen2.5 静态 KV ACL 已分别完成完整机器门验收；前者是当前文字聊天首选，后者功能可用但明显偏慢。两者仍属于实验性结果，不自动切换正式入口。历史缺口、Lite、Qwen3 和其他候选的结论保留在各自记录中。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_本索引以 2026-10-15 的当前 20T 验收和历史双板证据为入口。8T 报告采集于历史地址 `192.0.2.12`/`192.0.2.11`，当前地址为 `192.0.2.10`；这些地址属于同一块板。20T 当前地址为 `192.0.2.20`，`192.0.2.21` 与 `192.0.2.22` 为历史地址。当前 20T 上 Qwen1.5 MindSpore 与 Qwen2.5 静态 KV ACL 已分别完成完整机器门验收；前者是当前文字聊天首选，后者功能可用但明显偏慢。两者仍属于实验性结果，不自动切换正式入口。历史缺口、Lite、Qwen3 和其他候选的结论保留在各自记录中。_
 
 ---
 
@@ -21,7 +23,7 @@ _本索引以 2026-10-15 的当前 20T 验收和历史双板证据为入口。8T
 | [27-case9-dual-board-gap-completion-plan.md](27-case9-dual-board-gap-completion-plan.md) | 双板模型缺口、统一协议和完成判据 | 当前补测计划 |
 | [28-case9-dual-board-gap-validation-record.md](28-case9-dual-board-gap-validation-record.md) | 缺口批次账本、已有数据和 not-run/blocked 矩阵 | Qwen1.5/20T、Tiny20、DeepSeek/8T 报告及 Qwen2.5 身份记录已归档 |
 | [29-tinyllama-huggingface-publication.md](29-tinyllama-huggingface-publication.md) | TinyLlama 发布工件、哈希和已知问题 | 已发布为历史实验工件；中文和长输出门禁仍失败 |
-| [30-orange-pi-mindspore-online-inventory.md](30-orange-pi-mindspore-online-inventory.md) | `192.168.3.10` Online 示例、环境和 Case9 适配映射 | 4 个文本示例（含 MiniCPM3）；Janus-Pro 保留为多模态后续 |
+| [30-orange-pi-mindspore-online-inventory.md](30-orange-pi-mindspore-online-inventory.md) | `192.0.2.31` Online 示例、环境和 Case9 适配映射 | 4 个文本示例（含 MiniCPM3）；Janus-Pro 保留为多模态后续 |
 | [31-mindspore-llm-candidate-inventory.md](31-mindspore-llm-candidate-inventory.md) | HF/Modelers/官方 Orange Pi 候选、证据等级和条件候选 | 首批 8 个原生候选 + 9 个条件条目 |
 | [32-mindspore-llm-candidate-validation-plan.md](32-mindspore-llm-candidate-validation-plan.md) | 双板执行顺序、环境边界和 G0-G8 门禁 | 新候选统一验收计划 |
 | [33-mindspore-llm-candidate-validation-record.md](33-mindspore-llm-candidate-validation-record.md) | 逐板状态、报告模板和候选 UI 判定 | 持续追加的实测账本 |
@@ -29,7 +31,7 @@ _本索引以 2026-10-15 的当前 20T 验收和历史双板证据为入口。8T
 | [35-qwen3-loader-compatibility-check-20260903.md](35-qwen3-loader-compatibility-check-20260903.md) | 当前 MindNLP Qwen3 loader 能力检查 | 8T loader `blocked` |
 | [36-qwen25-1.5b-8t-preflight-20260904.md](36-qwen25-1.5b-8t-preflight-20260904.md) | Qwen2.5-1.5B 固定 revision、小文件哈希、配置和 Qwen2 loader 预检（历史阶段） | 历史配置门 `not-run`；后续完整权重内存门见 [docs/37](37-qwen25-1.5b-8t-memory-gate-20260904.md) |
 | [37-qwen25-1.5b-8t-memory-gate-20260904.md](37-qwen25-1.5b-8t-memory-gate-20260904.md) | Qwen2.5-1.5B 完整权重内存门、环境污染复盘和重启后正确 CANN 复测 | 8T `blocked`；重启批次生成期 `Alloc failed`，API/质量/性能仍 `not-run` |
-| [38-mindnlp-loader-capability-20260904.md](38-mindnlp-loader-capability-20260904.md) | 历史 `.11.14` 采集时的 MindNLP 类/架构只读探针 | Qwen3 loader 缺失；MiniCPM3 类可见但 20T 工件和运行仍 `not-run` |
+| [38-mindnlp-loader-capability-20260904.md](38-mindnlp-loader-capability-20260904.md) | 历史 `192.0.2.11` 采集时的 MindNLP 类/架构只读探针 | Qwen3 loader 缺失；MiniCPM3 类可见但 20T 工件和运行仍 `not-run` |
 | [39-qwen25-05b-context-only-20260904.md](39-qwen25-05b-context-only-20260904.md) | Qwen2.5-0.5B 当前地址 context-only 加载和短生成 | 加载/短生成观察完成；严格 placement、API、质量和性能仍 `blocked`/`not-run` |
 | [40-8t-mindspore-llm-strict-test-plan.md](40-8t-mindspore-llm-strict-test-plan.md) | 8T 当前地址的严格 G0-G8 测试边界和停止条件 | 当前执行计划；不绕过设备/环境阻断 |
 | [41-8t-mindspore-llm-strict-validation-record.md](41-8t-mindspore-llm-strict-validation-record.md) | 8T 重启、G0 环境、LPM fault 和门禁账本 | 2026-09-06 G0 `blocked`；MindNLP 缺失、版本不匹配、无 worker |
@@ -56,13 +58,13 @@ _本索引以 2026-10-15 的当前 20T 验收和历史双板证据为入口。8T
 MindSpore 候选包为 `repro/mindspore-chat-20260829/`，最近同步批次为
 `mindspore-chat-final-20260830e`，清单 `392/392` 通过 SHA-256（当前管理项
 `source=124`、`board8t=170`，旧 20T 管理项仍为 `0`，历史保留 `98`）。DeepSeek 新的
-独立复现包为 `repro/deepseek-r1-20t-20260830/`，包含 `.95` 的模型、环境和 API 报告。
+独立复现包为 `repro/deepseek-r1-20t-20260830/`，包含 `192.0.2.21` 的模型、环境和 API 报告。
 本轮缺口报告集中在 `repro/case9-dual-board-gap-20260830/`：Qwen1.5/20T 与
 DeepSeek/8T 已完成机器验收；TinyLlama/20T 已生成报告但机器门失败。
 仓库中的文档不会把
 不存在的板端文件或未运行的门禁写成通过。
 
-当前地址 `192.168.1.90` 的只读 G0/G1 复核证据（同一块
+当前地址 `192.0.2.10` 的只读 G0/G1 复核证据（同一块
 Ascend310B4/8T，非新板、非性能重测）如下。报告文件本身已在控制机复现目录中做
 SHA-256 校验；它们只证明工件和环境 provenance，不替代模型加载、API、质量或性能门：
 
@@ -94,7 +96,7 @@ Qwen2.5-0.5B 的补充短生成目录为
 `14993/15610 MB` 和 `Alloc failed` 见验收记录 §7.11，因此重模型加载和长压测继续暂停。
 
 2026-09-06 当前地址的 DeepSeek `context1024` 配置级复核报告保留在板端：
-`/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-context1024-exploratory-20260906T/`。
+`/home/board-user/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-context1024-exploratory-20260906T/`。
 该独立进程 5/5 工件校验、加载 `58.292903 s`、一 token 生成 `14.023559 s`（输出
 `您好`），报告 SHA-256 为
 `3d20d659eaaa0ba6ff3583f3bfebf0aaca0b98e6dc0d0fba6eee5fee5688fd33`，运行日志 SHA-256 为
@@ -108,7 +110,7 @@ DeepSeek 早先带 B1 目标元数据的 G0/G1 文件被标为排除，不作为
 
 ## 🧪 当前双板证据
 
-2026-09-14 的新 20T ACL 批次已补齐 `.95` 的 B1 原生 Static-KV OM 运行证据：工件
+2026-09-14 的新 20T ACL 批次已补齐 `192.0.2.21` 的 B1 原生 Static-KV OM 运行证据：工件
 `6bca884f...6298609` 在 `Ascend310B1 / 20T` 上完成 descriptor、ACL execute、JSON/SSE、
 `8/16/24/32` token 长输出、10 轮稳定性与 `2+30` 性能。2-token SSE 测量的首事件
 p50/p95 为 `4721.046/4736.121 ms`，总耗时 p50/p95 为 `4734.774/4749.877 ms`，吞吐
@@ -118,20 +120,20 @@ p50/p95 为 `0.422/0.423 token/s`。这是 `experimental_dirty_base` 结果，�
 
 | 板卡 | 工件 | 短批次报告 | 已支持的结论 | 不可推出 |
 | --- | --- | --- | --- | --- |
-| `192.168.1.90`（历史 `.11.14`；报告采集 `.178`） | B4 OM，SHA `f6650e52...1140eb8` | `reports/full-campaign/board8t/20260827T113500Z/acceptance.json`; `usage-perf/...124500Z...`; `reports/board8t/candidate/`; `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/acceptance.json` | Qwen2.5 锁/descriptor、ACL smoke、JSON/SSE、长输出、10 轮稳定性；另有 DeepSeek/8T MindSpore 缺口批次 9/9 机器门、10 轮稳定性和 2+30 性能（总耗时 p50/p95 `3938.489/4008.768 ms`，吞吐 p50/p95 `0.510/0.517 token/s`） | 中文事实正确性和人工质量仍需单独说明；正式提升未执行；不声称存在 `20260827T130500Z-chain/` 目录 |
-| `192.168.1.90` Qwen2.5 MindSpore 诊断（历史批次 `.11.14`） | Qwen2.5-0.5B Safetensors，SHA `fdf756fa...fb7fe`；严格复测报告 SHA `9f979283...e359c9` | `repro/mindspore-chat-20260904/reports/board8t/qwen2.5-0.5b-strict-placement-20260904-v2/`；[docs/34](34-qwen25-0.5b-mindspore-8t-loader-smoke-20260903.md) | 六文件、CANN `acl/te/hccl`、expected/actual B4 通过；运行中设备内存约 `5705 -> 12520/15610 MB` | `ProviderUnavailable: ... no explicit Ascend placement evidence`，exit 1，generation/API/质量/性能未运行；历史 context-only 旁证不构成准入 |
-| `192.168.8.178` | 同一块 B4/8T 的旧采集地址 | 同上原始报告 provenance | 不作为当前连接入口 | 不应当当成第二块板 |
-| `192.168.8.210` | B1 OM，SHA `6bca884f...6298609` | `reports/full-campaign/board20t/20260827T113500Z/acceptance.json`; `usage-perf/...124500Z...`; `...130500Z-chain-retry/`（历史 provenance） | 同上；dirty-base；这些路径属于旧地址采集批次，不代表当前连接状态 | 干净生产环境、正式提升 |
-| `192.168.1.101`（当前 20T；`.95` 为历史地址） | DeepSeek FP16 权重，SHA `706e1bfd...3419c`；Ascend310B1 | 历史 DeepSeek/Qwen1.5/TinyLlama 报告保留在相应复现目录；本轮 Qwen1.5 与 Qwen2.5 的完整报告见 [docs/50](50-current-model-acceptance-20261015.md) | 当前 Qwen1.5 MindSpore 与 Qwen2.5 ACL 均已完成完整机器门；前者为当前文字候选首选，后者仅作功能验证。DeepSeek/TinyLlama 的 `.95` 历史结果不自动提升为当前可用结论 | 中文推理/事实质量与人工质量仍需单独说明；TinyLlama 保持 `blocked`；正式网关/UI 未启动，不能写成正式准入 |
+| `192.0.2.10`（历史 `192.0.2.11`；报告采集 `192.0.2.12`） | B4 OM，SHA `f6650e52...1140eb8` | `reports/full-campaign/board8t/20260827T113500Z/acceptance.json`; `usage-perf/...124500Z...`; `reports/board8t/candidate/`; `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/acceptance.json` | Qwen2.5 锁/descriptor、ACL smoke、JSON/SSE、长输出、10 轮稳定性；另有 DeepSeek/8T MindSpore 缺口批次 9/9 机器门、10 轮稳定性和 2+30 性能（总耗时 p50/p95 `3938.489/4008.768 ms`，吞吐 p50/p95 `0.510/0.517 token/s`） | 中文事实正确性和人工质量仍需单独说明；正式提升未执行；不声称存在 `20260827T130500Z-chain/` 目录 |
+| `192.0.2.10` Qwen2.5 MindSpore 诊断（历史批次 `192.0.2.11`） | Qwen2.5-0.5B Safetensors，SHA `fdf756fa...fb7fe`；严格复测报告 SHA `9f979283...e359c9` | `repro/mindspore-chat-20260904/reports/board8t/qwen2.5-0.5b-strict-placement-20260904-v2/`；[docs/34](34-qwen25-0.5b-mindspore-8t-loader-smoke-20260903.md) | 六文件、CANN `acl/te/hccl`、expected/actual B4 通过；运行中设备内存约 `5705 -> 12520/15610 MB` | `ProviderUnavailable: ... no explicit Ascend placement evidence`，exit 1，generation/API/质量/性能未运行；历史 context-only 旁证不构成准入 |
+| `192.0.2.12` | 同一块 B4/8T 的旧采集地址 | 同上原始报告 provenance | 不作为当前连接入口 | 不应当当成第二块板 |
+| `192.0.2.22` | B1 OM，SHA `6bca884f...6298609` | `reports/full-campaign/board20t/20260827T113500Z/acceptance.json`; `usage-perf/...124500Z...`; `...130500Z-chain-retry/`（历史 provenance） | 同上；dirty-base；这些路径属于旧地址采集批次，不代表当前连接状态 | 干净生产环境、正式提升 |
+| `192.0.2.20`（当前 20T；`192.0.2.21` 为历史地址） | DeepSeek FP16 权重，SHA `706e1bfd...3419c`；Ascend310B1 | 历史 DeepSeek/Qwen1.5/TinyLlama 报告保留在相应复现目录；本轮 Qwen1.5 与 Qwen2.5 的完整报告见 [docs/50](50-current-model-acceptance-20261015.md) | 当前 Qwen1.5 MindSpore 与 Qwen2.5 ACL 均已完成完整机器门；前者为当前文字候选首选，后者仅作功能验证。DeepSeek/TinyLlama 的 `192.0.2.21` 历史结果不自动提升为当前可用结论 | 中文推理/事实质量与人工质量仍需单独说明；TinyLlama 保持 `blocked`；正式网关/UI 未启动，不能写成正式准入 |
 
 完整批次参数为长输出 `8/16/24/32/48/64/80`、稳定性 10 轮、性能 2+30；
 `usageperf` 报告提供 token/s。工程定性复核估计约 9/10 可理解，但硬件探测存在事实错误，
 正式人工签字尚未完成，因此不能把可理解度等同于事实正确性。
 
-Qwen2.5 历史复现包最近同步批次为 `20260829T012933Z`，schema 3 共 129 个条目。当前 8T `192.168.1.90`
-（历史报告地址 `.11.14`/`.178`）已恢复可达，
+Qwen2.5 历史复现包最近同步批次为 `20260829T012933Z`，schema 3 共 129 个条目。当前 8T `192.0.2.10`
+（历史报告地址 `192.0.2.11`/`192.0.2.12`）已恢复可达，
 7 个明确列出的候选日志/响应文件已进入 `reports/board8t/candidate/` 并完成本地 SHA-256
-校验；旧批次的 `.210` raw 同步仍 pending，不能解释为当前 `.95` 不可达。当前双板缺口包
+校验；旧批次的 `192.0.2.22` raw 同步仍 pending，不能解释为当前 `192.0.2.21` 不可达。当前双板缺口包
 `repro/case9-dual-board-gap-20260830/` 的 `bundle-manifest.json` 与 `SHA256SUMS.txt`
 已完成 `197/197` 文件校验；完整批次和
 `usageperf` 的四份 JSON 继续作为 `local-verified` 条目记录。人工中文质量签字仍为 `not-run`，工程定性复核
@@ -165,7 +167,7 @@ OM 必须绑定 `Ascend310B4` 或 `Ascend310B1` 的 ATC provenance。跨 SoC 短
 ## 🧭 依赖和硬件边界
 
 - Qwen2.5 ACL 路线和 ACL/OM 候选不在板端安装或运行 Torch、Torch-NPU、Torchaudio、Transformers、ONNX Runtime、vLLM、MindIE 或未经审核 OPP。
-- MindSpore Profile 路线仅复用 `.90` 已存在的 `base` 环境；不删除或升级其既有包，并将该环境明确标记为 `experimental_dirty_base`，适配代码不导入 Torch 或其他推理框架。
+- MindSpore Profile 路线仅复用 `192.0.2.10` 已存在的 `base` 环境；不删除或升级其既有包，并将该环境明确标记为 `experimental_dirty_base`，适配代码不导入 Torch 或其他推理框架。
 - 不把 CPU、云端或其他模型作为 NPU 失败时的自动回退。
 - 不把 `Health: Alarm` 单独当作失败或通过；保存真实 `npu-smi` 快照和具体错误。
 - 不将 B4 与 B1 的性能、内存、稳定性或中文质量合并排名。
@@ -182,10 +184,10 @@ OM 必须绑定 `Ascend310B4` 或 `Ascend310B1` 的 ATC provenance。跨 SoC 短
 ## 🧭 双板缺口矩阵（2026-08-30）
 
 本节只汇总当前“已测”和“尚缺”的组合，不新增未经报告支持的结果。当前地址为
-8T `192.168.1.90`（历史地址 `.11.14`，采集 `.178`）和 20T `192.168.1.95`（历史请求
-`.210`）。
+8T `192.0.2.10`（历史地址 `192.0.2.11`，采集 `192.0.2.12`）和 20T `192.0.2.21`（历史请求
+`192.0.2.22`）。
 
-| 路线 | 模型 | 8T B4 / `.90`（历史 `.11.14`） | 20T B1 / `.95` |
+| 路线 | 模型 | 8T B4 / `192.0.2.10`（历史 `192.0.2.11`） | 20T B1 / `192.0.2.21` |
 | --- | --- | --- | --- |
 | ONNX→OM→ACL | Qwen2.5 Static-KV 1024 | 已有完整 ACL/API/性能证据；当前身份复核 `passed`（identity-only） | 有历史 B1 完整证据；当前身份复核 `blocked`（当前工件缺失） |
 | MindNLP/MindSpore | Qwen1.5-0.5B-Chat | 历史报表 9/9，但严格身份门 8/9 待补证，当前 `blocked` | 缺口批次 9/9 机器门；总耗时 p50/p95 `1329.830/1440.076 ms`，吞吐 p50/p95 `1.505/1.619 token/s`；人工质量待审，`experimental_dirty_base` |

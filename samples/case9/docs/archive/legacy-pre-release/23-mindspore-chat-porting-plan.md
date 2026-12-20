@@ -1,6 +1,8 @@
 # Case9 MindSpore 聊天模型逐个移植计划
 
-_版本：1.8｜更新日期：2026-09-04｜状态：8T 当前地址 `192.168.1.90`（历史 `.11.14`/`.178`） 已完成 Qwen2.5-0.5B loader/NPU 活动诊断但严格 placement 阻断；Qwen2.5-1.5B 重启后的正确 CANN 诊断在生成阶段因 `Alloc failed:481482240` 阻断，后续服务门禁仍未执行；Qwen3 loader 检查阻断；正式候选链和人工准入仍待完成_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_版本：1.8｜更新日期：2026-09-04｜状态：8T 当前地址 `192.0.2.10`（历史 `192.0.2.11`/`192.0.2.12`） 已完成 Qwen2.5-0.5B loader/NPU 活动诊断但严格 placement 阻断；Qwen2.5-1.5B 重启后的正确 CANN 诊断在生成阶段因 `Alloc failed:481482240` 阻断，后续服务门禁仍未执行；Qwen3 loader 检查阻断；正式候选链和人工准入仍待完成_
 
 > 本文保留首批三模型的历史移植计划。当前候选范围已扩展到 Qwen2.5、Qwen3 和
 > 20T 专用 MiniCPM3；新的候选清单、双板验收顺序和持续账本分别见
@@ -44,11 +46,11 @@ Profile，但不能调用切换接口，也不会收到管理密钥。任何时�
 
 | Profile | 上游模型/来源 | 验收板卡 | 初始限制 | 预期状态 |
 | --- | --- | --- | --- | --- |
-| `qwen1.5-0.5b-mindspore` | `Qwen/Qwen1.5-0.5B-Chat` | `192.168.1.90`，Ascend310B4/8T（历史报告 `.11.14`/`.178`） | context 1024；默认 32；上限 64；greedy | `experimental_dirty_base`；b 批次报表 9/9，但严格身份门按 8/9（health/snapshot 缺少 `npu_model`）待补证；post-restart d/e 与 post-mask n 小批次通过，候选链和进程组切换已冒烟；人工质量/准入待定 |
-| `tinyllama-1.1b-mindspore` | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | `192.168.1.90`，Ascend310B4/8T（历史报告 `.11.14`/`.178`） | context 1024；默认 32；上限 64；greedy | `blocked`；b 批次 8/9，32-token 长输出含 replacement character；已有切换冒烟仅作历史证据，当前 CLI 禁止激活 |
-| `deepseek-r1-qwen-1.5b-mindspore` | `MindSpore-Lab/DeepSeek-R1-Distill-Qwen-1.5B`（实际 FP16 源：`MindSpore-Lab/DeepSeek-R1-Distill-Qwen-1.5B-FP16`，modelers） | `192.168.1.95`，Ascend310B1/20T（`192.168.8.210` 为旧请求地址） | FP16/context 1024；默认 32、上限 64、greedy；revision `0a28897fe71fdd30de350b667ae588601a85990f`；权重 SHA-256 `706e1bfd7cb0680fbf73df6a2506766e447246e4291d7054c8b395dc3583419c`；shared dirty-base | `blocked`：隔离加载、短稳定性、API 契约和 reduced/full 性能证据已留存；中文推理/事实质量未过，正式网关/UI 未启动 |
-| `qwen2.5-0.5b-mindspore` | `Qwen/Qwen2.5-0.5B-Instruct`，固定 revision `7ae557604adf67be50417f59c2c2f167def9a775` | `192.168.1.90`，Ascend310B4/8T（旧 `.11.14`/`.178` 为同板别名） | 权重/tokenizer/config 已锁定；context 1024；greedy | `blocked`：context-only loader 和并发 NPU 活动已记录，但没有显式 placement metadata；未启动 API |
-| `qwen2.5-1.5b-mindspore` | `Qwen/Qwen2.5-1.5B-Instruct`，固定 revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | `192.168.1.90`，Ascend310B4/8T（旧 `.11.14`/`.178` 为同板别名） | 七个文件已同步并通过 SHA-256；context 1024；greedy | `blocked`：正确 CANN v2/v3b/v4 曾加载并生成短文本；重启后生成阶段 `Alloc failed:481482240`，placement、API、长输出、稳定性、质量、性能仍 `not-run`；首轮 SIGSEGV 为 PYTHONPATH 污染历史证据，见 [内存门记录](37-qwen25-1.5b-8t-memory-gate-20260904.md) |
+| `qwen1.5-0.5b-mindspore` | `Qwen/Qwen1.5-0.5B-Chat` | `192.0.2.10`，Ascend310B4/8T（历史报告 `192.0.2.11`/`192.0.2.12`） | context 1024；默认 32；上限 64；greedy | `experimental_dirty_base`；b 批次报表 9/9，但严格身份门按 8/9（health/snapshot 缺少 `npu_model`）待补证；post-restart d/e 与 post-mask n 小批次通过，候选链和进程组切换已冒烟；人工质量/准入待定 |
+| `tinyllama-1.1b-mindspore` | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | `192.0.2.10`，Ascend310B4/8T（历史报告 `192.0.2.11`/`192.0.2.12`） | context 1024；默认 32；上限 64；greedy | `blocked`；b 批次 8/9，32-token 长输出含 replacement character；已有切换冒烟仅作历史证据，当前 CLI 禁止激活 |
+| `deepseek-r1-qwen-1.5b-mindspore` | `MindSpore-Lab/DeepSeek-R1-Distill-Qwen-1.5B`（实际 FP16 源：`MindSpore-Lab/DeepSeek-R1-Distill-Qwen-1.5B-FP16`，modelers） | `192.0.2.21`，Ascend310B1/20T（`192.0.2.22` 为旧请求地址） | FP16/context 1024；默认 32、上限 64、greedy；revision `0a28897fe71fdd30de350b667ae588601a85990f`；权重 SHA-256 `706e1bfd7cb0680fbf73df6a2506766e447246e4291d7054c8b395dc3583419c`；shared dirty-base | `blocked`：隔离加载、短稳定性、API 契约和 reduced/full 性能证据已留存；中文推理/事实质量未过，正式网关/UI 未启动 |
+| `qwen2.5-0.5b-mindspore` | `Qwen/Qwen2.5-0.5B-Instruct`，固定 revision `7ae557604adf67be50417f59c2c2f167def9a775` | `192.0.2.10`，Ascend310B4/8T（旧 `192.0.2.11`/`192.0.2.12` 为同板别名） | 权重/tokenizer/config 已锁定；context 1024；greedy | `blocked`：context-only loader 和并发 NPU 活动已记录，但没有显式 placement metadata；未启动 API |
+| `qwen2.5-1.5b-mindspore` | `Qwen/Qwen2.5-1.5B-Instruct`，固定 revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | `192.0.2.10`，Ascend310B4/8T（旧 `192.0.2.11`/`192.0.2.12` 为同板别名） | 七个文件已同步并通过 SHA-256；context 1024；greedy | `blocked`：正确 CANN v2/v3b/v4 曾加载并生成短文本；重启后生成阶段 `Alloc failed:481482240`，placement、API、长输出、稳定性、质量、性能仍 `not-run`；首轮 SIGSEGV 为 PYTHONPATH 污染历史证据，见 [内存门记录](37-qwen25-1.5b-8t-memory-gate-20260904.md) |
 | `qwen3-0.6b-mindspore`、`qwen3-1.7b-mindspore` | `MindSpore-Lab` Modelers 候选 | 8T 当前板先做 loader 检查 | context 1024；首轮关闭 thinking | `blocked`：MindNLP 0.4.1 没有 Qwen3 loader；不下载/不升级 |
 
 每个 Profile 必须单独记录模型 revision、tokenizer、配置、权重路径、环境指纹、
@@ -109,7 +111,7 @@ POST /v1/chat/completions
 
 ### 6.2 Qwen1.5 首个基线
 
-先在当前 8T 地址 `192.168.1.90` 上冻结 `base` 包清单和 CANN/NPU 快照，复用已经下载的官方 Qwen1.5
+先在当前 8T 地址 `192.0.2.10` 上冻结 `base` 包清单和 CANN/NPU 快照，复用已经下载的官方 Qwen1.5
 权重前，补齐不可变 revision、文件哈希和 tokenizer 记录。完成单 token、JSON、SSE、
 长输出、稳定性、性能及中文探测后，才可试运行统一候选链。
 
@@ -120,7 +122,7 @@ POST /v1/chat/completions
 
 ### 6.4 DeepSeek
 
-实际隔离实验在 `192.168.1.95`（Ascend310B1/20T）完成；`192.168.8.210` 仅是旧请求地址。
+实际隔离实验在 `192.0.2.21`（Ascend310B1/20T）完成；`192.0.2.22` 仅是旧请求地址。
 已锁定 FP16 revision/工件并完成 MindSpore/Ascend 加载、1/4-token smoke、10 轮短请求
 稳定性、JSON/SSE 契约和 20T/记录的 8T 对比。该证据不等于 8T 移植、完整中文质量或
 正式候选链通过；共享 `base`、中文推理/事实质量和人工准入仍使 Profile 保持 `blocked`，
@@ -162,7 +164,7 @@ experimental_dirty_base, admitted, blocked, not-run
 需要人工批准，不能由测试脚本自动设置。
 
 当前证据边界：候选网关鉴权、候选文字 UI、JSON/SSE 转发已有一次 HTTP 冒烟记录；DeepSeek
-在 `.95` 的临时 `service-test` 已完成 9/9 机器 API 门（含 2 次预热 + 30 次 SSE、错误边界
+在 `192.0.2.21` 的临时 `service-test` 已完成 9/9 机器 API 门（含 2 次预热 + 30 次 SSE、错误边界
 和客户端中断），但这不是正式网关/UI 链或中文质量门；
 Qwen -> Tiny -> Qwen 的旧 worker 进程组停止、资源释放和新 worker 健康启动也已有一次
 板端冒烟记录。浏览器会话清空、失败回滚和 watchdog 进程级处置仍是独立的 `not-run`

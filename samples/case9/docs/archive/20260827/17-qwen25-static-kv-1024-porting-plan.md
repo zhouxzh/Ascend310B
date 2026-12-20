@@ -1,11 +1,13 @@
 # Qwen2.5 静态 KV 1024 移植计划
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 文档边界
 
 本文定义 Qwen2.5-0.5B 静态 KV decode 候选的集成边界；实测结果以
 [`18-qwen25-static-kv-1024-validation-record.md`](18-qwen25-static-kv-1024-validation-record.md)
 为准。
-审计日期为 2026-08-23，目标板为 `192.168.1.90`（Ascend310B4/8T，CANN
+审计日期为 2026-08-23，目标板为 `192.0.2.10`（Ascend310B4/8T，CANN
 `8.0.0`）。实施结果已记录在 [`18-qwen25-static-kv-1024-validation-record.md`](18-qwen25-static-kv-1024-validation-record.md)：
 板端隔离候选的 ONNX/ATC/OM/ACL/NPU/API/UI 门已通过，中文探测为 8/10；同协议性能
 对照改善 48.79%/48.70%，正式入口已受控提升。本文中的预期 shape 和端口仍不能替代验证记录中的实测

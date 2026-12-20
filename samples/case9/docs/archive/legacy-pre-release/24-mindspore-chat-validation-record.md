@@ -1,6 +1,8 @@
 # Case9 MindSpore 聊天模型实测验收账本
 
-_记录版本：2.1｜更新日期：2026-09-04｜当前结论：Qwen/Tiny 已完成一轮板端机器协议测试，Qwen post-restart d/e、post-mask n 小批次和 Qwen -> Tiny -> Qwen 切换冒烟通过；Tiny 长输出失败，现已标记 blocked 并禁止再次激活；DeepSeek 已在实际可达的 20T（192.168.1.95）完成隔离 NPU 短生成、稳定性、9/9 API 机器门和完整 2+30 SSE 性能对照，但中文质量仍未通过；8T 随后发生可重复的 LPM fault，Qwen 仅完成受控恢复烟测，硬件稳定性仍未通过；2026-09-04 的当前地址 G0/G1 与 Qwen2.5 context-only 诊断仅补充 provenance，不改变既有准入结论_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_记录版本：2.1｜更新日期：2026-09-04｜当前结论：Qwen/Tiny 已完成一轮板端机器协议测试，Qwen post-restart d/e、post-mask n 小批次和 Qwen -> Tiny -> Qwen 切换冒烟通过；Tiny 长输出失败，现已标记 blocked 并禁止再次激活；DeepSeek 已在实际可达的 20T（192.0.2.21）完成隔离 NPU 短生成、稳定性、9/9 API 机器门和完整 2+30 SSE 性能对照，但中文质量仍未通过；8T 随后发生可重复的 LPM fault，Qwen 仅完成受控恢复烟测，硬件稳定性仍未通过；2026-09-04 的当前地址 G0/G1 与 Qwen2.5 context-only 诊断仅补充 provenance，不改变既有准入结论_
 
 本文只记录已经产生的报告和可复核的板端事实。`passed` 仅表示对应机器检查通过，
 不表示中文回答正确、服务适合生产或已经获准进入模型选择器。`human_review` 和
@@ -10,9 +12,9 @@ _记录版本：2.1｜更新日期：2026-09-04｜当前结论：Qwen/Tiny 已�
 
 | Profile | 板卡 | 本批次状态 | 已有证据 | 当前边界 |
 | --- | --- | --- | --- | --- |
-| `qwen1.5-0.5b-mindspore` | `192.168.1.90`，Ascend310B4 / 8T（历史报告地址 `.11.14`/.178） | 历史批次 `passed`（9/9 完整机器门；d/e 与 n 小批次通过），当前 Profile `blocked` | 板端/本地 artifact verifier 7/7；历史 `/health`、`/v1/models`、JSON、SSE、8/16/32/64 长输出、10 轮稳定性、2+30 性能、错误边界和协议中断检查；当前地址 G0/工件复核；严格 placement 诊断记录模型未暴露显式 Ascend placement | 历史健康快照缺 `npu_model`，当前严格 placement fail-closed；共享 `base` 是 `experimental_dirty_base`，人工质量仍 `pending`，不得激活 |
-| `tinyllama-1.1b-mindspore` | `192.168.1.90`，Ascend310B4 / 8T（历史报告地址 `.11.14`/`.178`） | `failed`（8/9 机器门），Profile `blocked` | 板端/本地 artifact verifier 7/7；基础 API、SSE、错误边界、协议中断、稳定性和性能请求可完成 | `max_tokens=32` 输出含 `U+FFFD`，`quality_machine=7/10`；已有切换仅为历史证据，当前 CLI 禁止激活 |
-| `deepseek-r1-qwen-1.5b-mindspore` | `192.168.1.95`，Ascend310B1 / 20T（`.210` 为旧地址） | `blocked`（隔离实验已运行） | 固定 Modelers revision、权重哈希、MindSpore/Ascend 加载、短生成、10 轮稳定性、临时 OpenAI API 9/9 机器门、2+30 SSE 性能和中文探测原始报告 | 中文回答仍在推理前缀截断或出现事实错误；正式网关/UI 未运行；共享 `base` 为 dirty-base，不能直接准入 |
+| `qwen1.5-0.5b-mindspore` | `192.0.2.10`，Ascend310B4 / 8T（历史报告地址 `192.0.2.11`/.178） | 历史批次 `passed`（9/9 完整机器门；d/e 与 n 小批次通过），当前 Profile `blocked` | 板端/本地 artifact verifier 7/7；历史 `/health`、`/v1/models`、JSON、SSE、8/16/32/64 长输出、10 轮稳定性、2+30 性能、错误边界和协议中断检查；当前地址 G0/工件复核；严格 placement 诊断记录模型未暴露显式 Ascend placement | 历史健康快照缺 `npu_model`，当前严格 placement fail-closed；共享 `base` 是 `experimental_dirty_base`，人工质量仍 `pending`，不得激活 |
+| `tinyllama-1.1b-mindspore` | `192.0.2.10`，Ascend310B4 / 8T（历史报告地址 `192.0.2.11`/`192.0.2.12`） | `failed`（8/9 机器门），Profile `blocked` | 板端/本地 artifact verifier 7/7；基础 API、SSE、错误边界、协议中断、稳定性和性能请求可完成 | `max_tokens=32` 输出含 `U+FFFD`，`quality_machine=7/10`；已有切换仅为历史证据，当前 CLI 禁止激活 |
+| `deepseek-r1-qwen-1.5b-mindspore` | `192.0.2.21`，Ascend310B1 / 20T（`192.0.2.22` 为旧地址） | `blocked`（隔离实验已运行） | 固定 Modelers revision、权重哈希、MindSpore/Ascend 加载、短生成、10 轮稳定性、临时 OpenAI API 9/9 机器门、2+30 SSE 性能和中文探测原始报告 | 中文回答仍在推理前缀截断或出现事实错误；正式网关/UI 未运行；共享 `base` 为 dirty-base，不能直接准入 |
 
 Qwen 和 Tiny 的验收脚本是只读 campaign，要求服务已经启动，`process_management` 为
 `none`。因此历史报告中的 `passed`/`failed` 不包含服务启动、停止、切换或回滚的证明；
@@ -23,7 +25,7 @@ Qwen 和 Tiny 的验收脚本是只读 campaign，要求服务已经启动，`pr
 ## 2. 实测环境指纹
 
 两批报告均采集于同一块 B4/8T 板。报告时间为 UTC；此前活动地址为
-当前入口为 `192.168.1.90`，历史地址为 `.11.14`；早期 `.178` 也是同一块板的历史地址，
+当前入口为 `192.0.2.10`，历史地址为 `192.0.2.11`；早期 `192.0.2.12` 也是同一块板的历史地址，
 不是第二个测试节点。IP 变化不产生新的性能批次。
 
 | 字段 | Qwen 批次 | Tiny 批次 |
@@ -117,8 +119,8 @@ Tiny 的板端下载批次另外保存了 SHA-256 清单和来源记录：
 
 ### 3.3 DeepSeek
 
-历史计划中的 DeepSeek Profile 曾指向 `192.168.8.210`、可变 `main` revision，因而
-保持 `blocked`。本轮发现同一块 20T 板的实际 WLAN 地址为 `192.168.1.95`，并在隔离
+历史计划中的 DeepSeek Profile 曾指向 `192.0.2.22`、可变 `main` revision，因而
+保持 `blocked`。本轮发现同一块 20T 板的实际 WLAN 地址为 `192.0.2.21`，并在隔离
 目录完成了固定 Modelers revision `0a28897fe71fdd30de350b667ae588601a85990f` 的工件
 同步和 NPU 实测。原始配置、权重、运行副本、环境快照及报告集中在
 [`26-deepseek-20t-validation-20260830.md`](26-deepseek-20t-validation-20260830.md)
@@ -235,7 +237,7 @@ d/e 两批都只使用 2-token 长输出、1 次稳定性和 1 次性能测量�
 
 ### 4.5 LPM fault 后的受控恢复（2026-08-29）
 
-在 post-mask 批次之后，`.90` 板端内核日志出现 Ascend 驱动低功耗路径异常：
+在 post-mask 批次之后，`192.0.2.10` 板端内核日志出现 Ascend 驱动低功耗路径异常：
 `DRV_LPM_FAULT fault=0x80E3A203`，blackbox 模块为 `lpm`，描述为
 `lpm get current error`。已观察到至少三次带时间戳的事件（本地时间
 `22:42:56`、`22:47:58`、`22:52:59`）；原 worker `90531` 退出并释放监听端口，不能把该
@@ -262,7 +264,7 @@ d/e 两批都只使用 2-token 长输出、1 次稳定性和 1 次性能测量�
 
 ### 4.6 控制器安全加固与当前只读核验（2026-08-30）
 
-在不重启候选服务的情况下，`case9-modelctl.sh` 已完成本地安全回归并部署到 `.90`：
+在不重启候选服务的情况下，`case9-modelctl.sh` 已完成本地安全回归并部署到 `192.0.2.10`：
 启动 journal、`worker.pid`、`worker.pgid` 和活动 state 现在都是持久化硬门；缺失、非法、
 不一致或符号链接 sidecar 会 fail-closed，只有确认进程已退出且进程组为空才允许清理。
 持久化失败时会停止已知 worker，无法安全停止则保留失败指针，不启动无跟踪 worker。
@@ -276,9 +278,9 @@ worker `4378`（`PID=PGID=SID`）、候选网关 `8463`、文字 UI `8578` 均�
 
 同日 `2026-08-30T01:09:55Z` 的短复核：对 `127.0.0.1:8090/v1/chat/completions` 发送
 `max_tokens=2`、greedy 中文请求，HTTP `200`，返回内容为“您好！”，`completion_tokens=2`；
-这是单次 API smoke，不计入新的性能或稳定性批次。对 `192.168.8.210` 的 SSH 连接再次检查
+这是单次 API smoke，不计入新的性能或稳定性批次。对 `192.0.2.22` 的 SSH 连接再次检查
 返回 `No route to host`（退出码 `255`）。该地址是旧记录；随后确认 20T 的 WLAN 地址为
-`192.168.1.95`，并在独立目录完成了 DeepSeek 工件和 NPU 实测。详见第 3.3 节及
+`192.0.2.21`，并在独立目录完成了 DeepSeek 工件和 NPU 实测。详见第 3.3 节及
 [20T 独立验证记录](26-deepseek-20t-validation-20260830.md)；这些结果不改变 Profile 的
 `blocked` 状态。
 
@@ -383,7 +385,7 @@ Qwen 和 Tiny 的 artifact verifier 已分别在控制机和板端缓存根目�
 
 ### 7.1 2026-09-03 地址变更后的新增诊断
 
-确认 `192.168.11.14` 与历史 `192.168.1.90`/`192.168.8.178` 是同一块
+确认 `192.0.2.11` 与历史 `192.0.2.10`/`192.0.2.12` 是同一块
 Ascend310B4/8T 板，因此没有把 IP 变化伪造为新的性能批次。新增的
 Qwen2.5-0.5B MindSpore 诊断使用固定 revision 和本地工件，模型加载
 `48.223862 s`，16 token 中文生成 `27.194196 s`；并发 `npu-smi` 采样观察到
@@ -450,9 +452,9 @@ python scripts/mindspore_chat_acceptance.py \
 Tiny 使用同样流程，但必须保留中文/英文质量分栏，并在长输出出现 replacement
 character 时停止准入流程；本轮对应目录为
 [`tiny-full-20260829b`](../repro/mindspore-chat-20260829/reports/board8t/tiny-full-20260829b/)。
-DeepSeek 的 20T 隔离实测已在 `.95` 完成；`.210` 仅保留为旧地址证据。临时 API 服务的
+DeepSeek 的 20T 隔离实测已在 `192.0.2.21` 完成；`192.0.2.22` 仅保留为旧地址证据。临时 API 服务的
 机器门和完整 2+30 SSE 性能已通过，但正式候选网关/UI、人工质量复核和共享 `base` 风险
-审批仍未完成，不能在 `.90` 代替 20T 结果，也不能据此接入 XiaoZhi。
+审批仍未完成，不能在 `192.0.2.10` 代替 20T 结果，也不能据此接入 XiaoZhi。
 
 ## 9. 失败处理和证据保存
 

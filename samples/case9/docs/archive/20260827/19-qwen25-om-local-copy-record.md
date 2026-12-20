@@ -1,8 +1,10 @@
 # Qwen2.5 静态 KV OM 本地副本记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录范围
 
-本文记录从 Ascend 310B4 开发板 `192.168.1.90` 同步回 Windows 控制机的
+本文记录从 Ascend 310B4 开发板 `192.0.2.10` 同步回 Windows 控制机的
 Qwen2.5 静态 KV 1024 OM 工件及其最小 provenance 文件。同步目标是保留可审计的
 本地副本，不改变板端正式服务，也不把 OM 声明为可在 Windows CPU 上直接运行的模型。
 
@@ -12,7 +14,7 @@ Qwen2.5 静态 KV 1024 OM 工件及其最小 provenance 文件。同步目标是
 
 | 项目 | 板端来源 | 本地副本 | bytes | SHA-256 |
 | --- | --- | --- | ---: | --- |
-| OM | `/home/HwHiAiUser/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.om` | `artifacts/qwen25-kv-1024/board/qwen25-static-kv-1024-v2.om` | 1,266,010,586 | `f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8` |
+| OM | `/home/board-user/case9-qwen25-kv1024/artifacts/qwen25-static-kv-1024-v2.om` | `artifacts/qwen25-kv-1024/board/qwen25-static-kv-1024-v2.om` | 1,266,010,586 | `f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8` |
 | OM lock | `.../artifacts/qwen25-static-kv-1024-v2.om.lock.json` | `artifacts/qwen25-kv-1024/board/qwen25-static-kv-1024-v2.om.lock.json` | 1,421 | `7d6b35de8261ce3e5f077a6d6d3b6e19df43a2fba2470a2ef30c0d217a8c2770` |
 | OM descriptor contract | `.../contracts/qwen25-static-kv-1024-v2-om-contract.json` | `contracts/qwen25-kv-1024/board/qwen25-static-kv-1024-v2-om-contract.json` | 32,172 | `923255c717165a2529e15563f2acd5cb1e31b67769e2a4afa4d3233053e310b6` |
 | ATC log | `.../logs/atc-retry1-20260823T110028Z.log` | `reports/qwen25-kv-1024/board/atc-retry1-20260823T110028Z.log` | 22,289 | `e100b16935e0ca9438b08968a832388bd4d02302047867ad832a4917189c286a` |

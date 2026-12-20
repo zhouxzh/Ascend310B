@@ -1,5 +1,7 @@
 # Case9 双板模型缺口验证记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _记录版本：1.1｜日期：2026-08-30｜状态：`completed`（缺口证据已归档；部分组合明确为 `blocked`/`not-run`）_
 
 本文是补测账本。表中的“已有证据”来自此前独立批次；“缺口批次”均在产生原始
@@ -10,8 +12,8 @@ _记录版本：1.1｜日期：2026-08-30｜状态：`completed`（缺口证据�
 
 | 板卡 | 当前 IP | 历史 IP | SoC/算力 | 备注 |
 | --- | --- | --- | --- | --- |
-| 8T | `192.168.1.90` | `192.168.11.14`、`192.168.8.178` | `Ascend310B4 / 8T` | 同一块板，IP 变化不自动产生新性能批次；历史报告仍按采集地址引用 |
-| 20T | `192.168.1.95` | `192.168.8.210` | `Ascend310B1 / 20T` | `.210` 不作为当前连接入口；需以 `.95` 的原始快照为准 |
+| 8T | `192.0.2.10` | `192.0.2.11`、`192.0.2.12` | `Ascend310B4 / 8T` | 同一块板，IP 变化不自动产生新性能批次；历史报告仍按采集地址引用 |
+| 20T | `192.0.2.21` | `192.0.2.22` | `Ascend310B1 / 20T` | `192.0.2.22` 不作为当前连接入口；需以 `192.0.2.21` 的原始快照为准 |
 
 两板均曾记录 `Health: Alarm`；该字段仅为诊断信息，不单独判定成功或失败。
 
@@ -21,8 +23,8 @@ _记录版本：1.1｜日期：2026-08-30｜状态：`completed`（缺口证据�
 
 | 组合 | 工件身份 | 已有证据 | 缺口批次状态 |
 | --- | --- | --- | --- |
-| Qwen2.5 Static-KV / B4 `.90` | ONNX SHA `b4870df5...d1a3c0e`；B4 OM SHA `f6650e52...1140eb8` | 完整 ACL、JSON/SSE、长输出、稳定性和性能；历史采集地址 `.178` | `passed`（当前身份只读复核；报告 `repro/case9-dual-board-gap-20260830/identity-input/board8t-qwen25-current-identity.json`，SHA `738e2788...d2474`；不重跑历史性能） |
-| Qwen2.5 Static-KV / B1 `.95` | 历史 B1 ONNX SHA `b4870df5...d1a3c0e`；OM SHA `6bca884f...6298609` | 历史 B1 完整批次，采集地址为 `.210` | `blocked`（当前身份报告 `repro/case9-dual-board-gap-20260830/identity-input/board20t-qwen25-current-identity.json`，SHA `2f556e06...b751eb`；当前板无 ONNX/OM/contract/lock，未执行 ACL load） |
+| Qwen2.5 Static-KV / B4 `192.0.2.10` | ONNX SHA `b4870df5...d1a3c0e`；B4 OM SHA `f6650e52...1140eb8` | 完整 ACL、JSON/SSE、长输出、稳定性和性能；历史采集地址 `192.0.2.12` | `passed`（当前身份只读复核；报告 `repro/case9-dual-board-gap-20260830/identity-input/board8t-qwen25-current-identity.json`，SHA `738e2788...d2474`；不重跑历史性能） |
+| Qwen2.5 Static-KV / B1 `192.0.2.21` | 历史 B1 ONNX SHA `b4870df5...d1a3c0e`；OM SHA `6bca884f...6298609` | 历史 B1 完整批次，采集地址为 `192.0.2.22` | `blocked`（当前身份报告 `repro/case9-dual-board-gap-20260830/identity-input/board20t-qwen25-current-identity.json`，SHA `2f556e06...b751eb`；当前板无 ONNX/OM/contract/lock，未执行 ACL load） |
 | B4 OM 在 B1、B1 OM 在 B4 | 同上 | 仅有历史跨 SoC compatibility 说明 | `not-run`（本批次不执行跨 SoC 互载，不作为 native 结果） |
 
 历史性能参考：B4 总耗时 p50/p95 `8693.731/8707.133 ms`、吞吐 `0.230 token/s`；
@@ -32,11 +34,11 @@ B1 总耗时 p50/p95 `6486.422/6506.085 ms`、吞吐 `0.308 token/s`。详细报
 
 ### 2.2 MindNLP/MindSpore
 
-| 模型 | 8T（当前 `.90`，历史采集地址 `.11.14`/`.178`） | 20T `.95` |
+| 模型 | 8T（当前 `192.0.2.10`，历史采集地址 `192.0.2.11`/`192.0.2.12`） | 20T `192.0.2.21` |
 | --- | --- | --- |
-| Qwen1.5-0.5B-Chat | 历史报表 9/9，但严格身份门 8/9 待补证；总耗时 p50/p95 `1412.236/1603.883 ms`，吞吐 `1.420 token/s`；`experimental_dirty_base` | `.95` 缺口 `passed`，9/9 机器门；总耗时 p50/p95 `1329.830/1440.076 ms`，首事件 p50/p95 `661.419/754.165 ms`，吞吐 p50/p95 `1.505/1.619 token/s`；报告见下表，人工质量待审，仍为 `experimental_dirty_base` |
-| TinyLlama-1.1B-Chat | 已有批次：总耗时 p50/p95 `3114.857/3185.731 ms`，吞吐 `0.642 token/s`；长输出含 `U+FFFD`，`blocked` | `.95` 缺口 `failed`，8/9 机器门；总耗时 p50/p95 `1939.938/2003.937 ms`，首事件 p50/p95 `1938.973/2003.336 ms`，吞吐 p50/p95 `1.031/1.044 token/s`；32/48 token UTF-8 失败、中文机器质量 7/10，保持 `blocked` |
-| DeepSeek-R1-Distill-Qwen-1.5B FP16 | `.90` 缺口 `passed`，9/9 机器门；总耗时 p50/p95 `3938.489/4008.768 ms`，首事件 p50/p95 `3932.103/4002.231 ms`，吞吐 p50/p95 `0.510/0.517 token/s`；报告见下表，人工质量待审，`experimental_dirty_base` | 完整临时 API：总耗时 p50/p95 `2484.751/2557.242 ms`，吞吐 `0.805 token/s`；中文质量未通过，`blocked` |
+| Qwen1.5-0.5B-Chat | 历史报表 9/9，但严格身份门 8/9 待补证；总耗时 p50/p95 `1412.236/1603.883 ms`，吞吐 `1.420 token/s`；`experimental_dirty_base` | `192.0.2.21` 缺口 `passed`，9/9 机器门；总耗时 p50/p95 `1329.830/1440.076 ms`，首事件 p50/p95 `661.419/754.165 ms`，吞吐 p50/p95 `1.505/1.619 token/s`；报告见下表，人工质量待审，仍为 `experimental_dirty_base` |
+| TinyLlama-1.1B-Chat | 已有批次：总耗时 p50/p95 `3114.857/3185.731 ms`，吞吐 `0.642 token/s`；长输出含 `U+FFFD`，`blocked` | `192.0.2.21` 缺口 `failed`，8/9 机器门；总耗时 p50/p95 `1939.938/2003.937 ms`，首事件 p50/p95 `1938.973/2003.336 ms`，吞吐 p50/p95 `1.031/1.044 token/s`；32/48 token UTF-8 失败、中文机器质量 7/10，保持 `blocked` |
+| DeepSeek-R1-Distill-Qwen-1.5B FP16 | `192.0.2.10` 缺口 `passed`，9/9 机器门；总耗时 p50/p95 `3938.489/4008.768 ms`，首事件 p50/p95 `3932.103/4002.231 ms`，吞吐 p50/p95 `0.510/0.517 token/s`；报告见下表，人工质量待审，`experimental_dirty_base` | 完整临时 API：总耗时 p50/p95 `2484.751/2557.242 ms`，吞吐 `0.805 token/s`；中文质量未通过，`blocked` |
 
 上表的 MindNLP 性能批次不是完全同一 prompt/token 数，跨模型数值只作各自记录。
 DeepSeek 8T 与 20T 的 4-token 直接对照使用相同协议，20T p50 延迟约低 22.9%、吞吐
@@ -49,9 +51,9 @@ DeepSeek 8T 与 20T 的 4-token 直接对照使用相同协议，20T p50 延迟�
 
 | 板卡/模型 | `max_tokens` | 实际 completion tokens | `finish_reason` | UTF-8 | `valid_for_budget` | 记录 |
 | --- | ---: | ---: | --- | --- | --- | --- |
-| `.95` Qwen1.5 | 64 | 55 | `stop` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/long-output.json` |
-| `.95` TinyLlama | 64 | 64 | `length` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/long-output.json` |
-| DeepSeek（当前 `.90`；历史 `.11.14`） | 64 | 64 | `length` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/long-output.json` |
+| `192.0.2.21` Qwen1.5 | 64 | 55 | `stop` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/long-output.json` |
+| `192.0.2.21` TinyLlama | 64 | 64 | `length` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/long-output.json` |
+| DeepSeek（当前 `192.0.2.10`；历史 `192.0.2.11`） | 64 | 64 | `length` | `true` | `true` | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/long-output.json` |
 
 TinyLlama 同一批次的 32 和 48 token 行分别为 `utf8_valid=false`、
 `valid_for_budget=false`；不能因为 64-token 行恢复为有效就清除失败状态。
@@ -61,7 +63,7 @@ TinyLlama 同一批次的 32 和 48 token 行分别为 `utf8_valid=false`、
 | 证据 | 路径 |
 | --- | --- |
 | Qwen2.5 双板 ACL | [`repro/qwen25-kv1024-dual-board-20260827/reports/usage-perf/`](../repro/qwen25-kv1024-dual-board-20260827/reports/usage-perf/) |
-| Qwen2.5 当前身份（`.90`/`.95`） | [`repro/case9-dual-board-gap-20260830/identity-input/`](../repro/case9-dual-board-gap-20260830/identity-input/) |
+| Qwen2.5 当前身份（`192.0.2.10`/`192.0.2.21`） | [`repro/case9-dual-board-gap-20260830/identity-input/`](../repro/case9-dual-board-gap-20260830/identity-input/) |
 | 8T Qwen1.5 | [`repro/mindspore-chat-20260829/reports/board8t/qwen-full-20260829b/`](../repro/mindspore-chat-20260829/reports/board8t/qwen-full-20260829b/) |
 | 8T TinyLlama | [`repro/mindspore-chat-20260829/reports/board8t/tiny-full-20260829b/`](../repro/mindspore-chat-20260829/reports/board8t/tiny-full-20260829b/) |
 | 20T Qwen1.5 缺口 | [`repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/`](../repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/) |
@@ -80,12 +82,12 @@ TinyLlama 同一批次的 32 和 48 token 行分别为 `utf8_valid=false`、
 
 | run_id | 板卡/IP | 模型/路线 | G0-G8 汇总 | 性能报告 | 原始报告/日志 | 当前状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `deepseek-8t-gap-20260830` | 当前 `192.168.1.90`（历史 `.11.14`/`.178`） | DeepSeek / MindNLP | 9/9 机器门；JSON/SSE/长输出/稳定性/协议通过；中文机器 10/10，人工待审 | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/performance.json`；总耗时 p50/p95 `3938.489/4008.768 ms`，吞吐 `0.510/0.517 token/s` | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/acceptance.json`（68,211 bytes，SHA `6f04a998980dbf2c872f0c470178af6e028d48da3c8af36d21fab08b30f43ab1`）；64 tokens 实际 64，`length`，UTF-8 有效 | `passed` + `experimental_dirty_base` |
-| `qwen20-gap-20260830` | `.95` / `192.168.1.95` | Qwen1.5 / MindNLP | 9/9 机器门；JSON/SSE/长输出/稳定性/协议通过；中文机器 10/10，人工待审 | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/performance.json`；总耗时 p50/p95 `1329.830/1440.076 ms`，吞吐 `1.505/1.619 token/s` | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/acceptance.json`（68,315 bytes，SHA `978864c6ddab8d7944d318748abaa1a00145c2ce6d5dcb6b6b1b40014b62e1c4`）；64 tokens 实际 55，`stop`，UTF-8 有效 | `passed` + `experimental_dirty_base` |
-| `tiny20-gap-20260830` | `.95` / `192.168.1.95` | TinyLlama / MindNLP | 8/9 机器门；JSON/SSE/稳定性/协议通过，长输出失败；中文机器 7/10 | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/performance.json`；总耗时 p50/p95 `1939.938/2003.937 ms`，吞吐 `1.031/1.044 token/s` | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/acceptance.json`（66,436 bytes，SHA `b160e2d36d734a7f94c6e92722e97eb02c26f5de468480ac625808b54f0d97db`）；64 tokens 实际 64，`length`，UTF-8 有效；32/48 行无效 | `failed` / `blocked` |
-| `identity-20260830T105928Z` | `.90` / `192.168.1.90` | Qwen2.5 OM 当前身份 | 只读身份、ACL 导入、descriptor 和工件哈希通过；不执行推理 | 不重跑历史性能 | `identity-input/board8t-qwen25-current-identity.json`（2,074 bytes，SHA `738e2788...d2474`） | `passed`（identity-only） |
-| `identity-20260830T105959Z` | `.95` / `192.168.1.95` | Qwen2.5 OM 当前身份 | 工件搜索和环境快照完成；当前 ONNX/OM/contract/lock 缺失，未执行 ACL load | 不重跑 | `identity-input/board20t-qwen25-current-identity.json`（1,676 bytes，SHA `2f556e06...b751eb`） | `blocked` |
-| `cross-soc-20260830` | `.90` ↔ `.95` | Qwen2.5 B4/B1 跨 SoC 互载 | 有意不执行；仅保留历史 compatibility 说明 | 不适用 | 本记录第 2.1 节及历史跨板文档 | `not-run` |
+| `deepseek-8t-gap-20260830` | 当前 `192.0.2.10`（历史 `192.0.2.11`/`192.0.2.12`） | DeepSeek / MindNLP | 9/9 机器门；JSON/SSE/长输出/稳定性/协议通过；中文机器 10/10，人工待审 | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/performance.json`；总耗时 p50/p95 `3938.489/4008.768 ms`，吞吐 `0.510/0.517 token/s` | `repro/case9-dual-board-gap-20260830/reports/board8t/deepseek-r1-qwen-1.5b-mindspore/deepseek-8t-gap-20260830/acceptance.json`（68,211 bytes，SHA `6f04a998980dbf2c872f0c470178af6e028d48da3c8af36d21fab08b30f43ab1`）；64 tokens 实际 64，`length`，UTF-8 有效 | `passed` + `experimental_dirty_base` |
+| `qwen20-gap-20260830` | `192.0.2.21` / `192.0.2.21` | Qwen1.5 / MindNLP | 9/9 机器门；JSON/SSE/长输出/稳定性/协议通过；中文机器 10/10，人工待审 | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/performance.json`；总耗时 p50/p95 `1329.830/1440.076 ms`，吞吐 `1.505/1.619 token/s` | `repro/case9-dual-board-gap-20260830/reports/board20t/qwen1.5-0.5b-mindspore/qwen20-gap-20260830/acceptance.json`（68,315 bytes，SHA `978864c6ddab8d7944d318748abaa1a00145c2ce6d5dcb6b6b1b40014b62e1c4`）；64 tokens 实际 55，`stop`，UTF-8 有效 | `passed` + `experimental_dirty_base` |
+| `tiny20-gap-20260830` | `192.0.2.21` / `192.0.2.21` | TinyLlama / MindNLP | 8/9 机器门；JSON/SSE/稳定性/协议通过，长输出失败；中文机器 7/10 | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/performance.json`；总耗时 p50/p95 `1939.938/2003.937 ms`，吞吐 `1.031/1.044 token/s` | `repro/case9-dual-board-gap-20260830/reports/board20t/tinyllama-1.1b-mindspore/tiny20-gap-20260830/acceptance.json`（66,436 bytes，SHA `b160e2d36d734a7f94c6e92722e97eb02c26f5de468480ac625808b54f0d97db`）；64 tokens 实际 64，`length`，UTF-8 有效；32/48 行无效 | `failed` / `blocked` |
+| `identity-20260830T105928Z` | `192.0.2.10` / `192.0.2.10` | Qwen2.5 OM 当前身份 | 只读身份、ACL 导入、descriptor 和工件哈希通过；不执行推理 | 不重跑历史性能 | `identity-input/board8t-qwen25-current-identity.json`（2,074 bytes，SHA `738e2788...d2474`） | `passed`（identity-only） |
+| `identity-20260830T105959Z` | `192.0.2.21` / `192.0.2.21` | Qwen2.5 OM 当前身份 | 工件搜索和环境快照完成；当前 ONNX/OM/contract/lock 缺失，未执行 ACL load | 不重跑 | `identity-input/board20t-qwen25-current-identity.json`（1,676 bytes，SHA `2f556e06...b751eb`） | `blocked` |
+| `cross-soc-20260830` | `192.0.2.10` ↔ `192.0.2.21` | Qwen2.5 B4/B1 跨 SoC 互载 | 有意不执行；仅保留历史 compatibility 说明 | 不适用 | 本记录第 2.1 节及历史跨板文档 | `not-run` |
 
 ### 4.1 每个缺口批次必须填写的字段
 
@@ -119,13 +121,13 @@ MindNLP 缺口结果共享 dirty `base`，最多标为 `experimental_dirty_base`
 
 1. Qwen1.5/20T、TinyLlama/20T、DeepSeek/8T 均有真实 acceptance、性能和 64-token
    长输出报告；TinyLlama 的失败门原样保留为 `blocked`；
-2. Qwen2.5 `.90` 当前身份为 `passed`（只读），`.95` 因当前工件缺失为 `blocked`；
-3. 跨 SoC 互载明确为 `not-run`，历史 `.210` 只作 provenance；
+2. Qwen2.5 `192.0.2.10` 当前身份为 `passed`（只读），`192.0.2.21` 因当前工件缺失为 `blocked`；
+3. 跨 SoC 互载明确为 `not-run`，历史 `192.0.2.22` 只作 provenance；
 4. 每个缺口数字都有报告路径和 SHA-256，教程矩阵区分 B4/B1 native、跨 SoC
    compatibility、MindNLP dirty-base 和中文质量；复现包 `SHA256SUMS.txt` 与
    `bundle-manifest.json` 的 `197/197` 项已重新生成并通过当前文件校验；
 5. 正式 `8080 -> 7861 -> 7865` 入口未被本批次测试脚本自动切换。
 
-仍未完成且不属于本轮证据闭环的事项：人工中文质量签字、干净环境准入、Qwen2.5 `.95`
+仍未完成且不属于本轮证据闭环的事项：人工中文质量签字、干净环境准入、Qwen2.5 `192.0.2.21`
 工件恢复、跨 SoC 互载和正式网关/UI 切换。它们必须另行批准，不能从本记录的机器门
 结果推导。

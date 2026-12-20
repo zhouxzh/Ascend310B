@@ -1,12 +1,14 @@
 # Case9 历史测试结果归档
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录目的
 
 本文按时间和候选归档前序测试，明确每项证据属于协议、静态检查、工件完整性、真实
 ACL/NPU、音频 I/O、质量还是计划状态。历史结果用于解释决策和失败原因，不自动升级
 为当前模型或当前板的验收结论。
 
-特别注意：`192.168.8.178` 是旧开发板，`192.168.1.90` 是当前开发板。两者虽然都
+特别注意：`192.0.2.12` 是旧开发板，`192.0.2.10` 是当前开发板。两者虽然都
 报告为 Ascend310B4/8T，仍必须分别引用报告、源文件 SHA、进程和端口。跨板复制结果
 会破坏证据边界。
 
@@ -15,15 +17,15 @@ ACL/NPU、音频 I/O、质量还是计划状态。历史结果用于解释决策
 | 时间 | 板卡/范围 | 结果类别 | 结论和文档 |
 | --- | --- | --- | --- |
 | 2026-08-20 | 替换板；网关协议 | `passed`（协议） | 受控 stub 验证 `/health`、Bearer 鉴权、JSON/SSE 和局域网访问；没有真实 LLM、ATC、ACL 或 NPU 推理。见 [`docs/01`](01-board-gateway-acceptance.md)。 |
-| 2026-08-21 | `.178`；本地音频基础检查 | `passed`（设备 I/O） | C922 采集 16,000 样本、RMS 41.5，USB sink 静音播放通过；没有 10 条中文 PTT 闭环。见 [`docs/03`](03-local-chat-validation.md)。 |
-| 2026-08-21 | `.178`；Qwen GGUF/llama.cpp | `artifact-passed / build-failed` | Qwen2.5 GGUF 哈希通过；llama.cpp CANN 在 CANN 8.0 缺头文件，未生成 `llama-server`。见下文。 |
-| 2026-08-21 | `.178`；Qwen1.5 通用 ONNX | `blocked` | 文件内容完整，但 51 输入/49 输出、动态 KV 和未放行 `Sigmoid` 不满足 ACL contract；未执行 ATC/OM/ACL。见 [`docs/07`](07-acl-om-validation-record.md)。 |
-| 2026-08-21 | `.178`；TinyLlama 预编译 OM | `api-passed / Chinese not-admitted` | descriptor、真实 ACL execute、NPU 生成、8080 JSON/SSE 和 7861 网关通过；中文探测失败，10 轮观察有内存增长。见 [`docs/09`](09-tinyllama-acl-om-validation-record.md)。 |
-| 2026-08-21 | `.178`；文字页面 | `passed`（页面/SSE） | 页面和文字请求返回完整 delta；不代表中文质量、音频或小智。见 [`docs/10`](10-text-chat-ui.md)。 |
-| 2026-08-22 | `.90`；代码审核和隔离复核 | `passed`（实验链路） | 独立 `case9-acl-om` 在 8081 完成 Tiny smoke/API，7861 网关和 7863 文字页回归通过；中文质量未接纳，10 轮稳定性未执行。见 [`docs/11`](11-code-review-optimization-and-board-192-168-1-90.md)。 |
-| 2026-08-23 | `.90`；Qwen2.5 静态 FP16 ONNX | `contract/ATC/ACL/API/isolated-gateway-passed` | 外部 CPU 导出、静态图检查、Ascend310B4 ATC、OM descriptor、真实单 token 生成、8082 JSON/SSE 和 7864 隔离网关通过；中文质量和稳定性未完成。见 [`docs/15`](15-qwen25-static-onnx-validation-record.md)。 |
-| 2026-08-23 | `.90`；Qwen2.5 last-logits 优化候选 | `optimization/ATC/ACL/API-passed; speedup-unproven` | 通过公开输出收窄、独立 8083 descriptor、ACL/NPU、JSON/SSE 和原图 token 对照；固定 2048 主体计算仍保留，中文质量、稳定性和正式切换未完成。见 [`docs/16`](16-qwen25-optimization-research-and-last-logits-validation.md)。 |
-| 2026-08-23 | `.90`；Qwen2.5 静态 KV 1024 FP32 候选 | `artifact/ATC/ACL/NPU/API/UI/formal-passed; Chinese 8/10` | 板端完成原子传输、Ascend310B4 ATC、OM descriptor、真实 ACL/NPU、隔离 JSON/SSE、网关/UI、同协议性能对照和正式 `8080 -> 7861 -> 7865` 提升；p50/p95 改善 48.79%/48.70%。早期传输复位作为历史失败保留。见 [`docs/18`](18-qwen25-static-kv-1024-validation-record.md)。 |
+| 2026-08-21 | `192.0.2.12`；本地音频基础检查 | `passed`（设备 I/O） | C922 采集 16,000 样本、RMS 41.5，USB sink 静音播放通过；没有 10 条中文 PTT 闭环。见 [`docs/03`](03-local-chat-validation.md)。 |
+| 2026-08-21 | `192.0.2.12`；Qwen GGUF/llama.cpp | `artifact-passed / build-failed` | Qwen2.5 GGUF 哈希通过；llama.cpp CANN 在 CANN 8.0 缺头文件，未生成 `llama-server`。见下文。 |
+| 2026-08-21 | `192.0.2.12`；Qwen1.5 通用 ONNX | `blocked` | 文件内容完整，但 51 输入/49 输出、动态 KV 和未放行 `Sigmoid` 不满足 ACL contract；未执行 ATC/OM/ACL。见 [`docs/07`](07-acl-om-validation-record.md)。 |
+| 2026-08-21 | `192.0.2.12`；TinyLlama 预编译 OM | `api-passed / Chinese not-admitted` | descriptor、真实 ACL execute、NPU 生成、8080 JSON/SSE 和 7861 网关通过；中文探测失败，10 轮观察有内存增长。见 [`docs/09`](09-tinyllama-acl-om-validation-record.md)。 |
+| 2026-08-21 | `192.0.2.12`；文字页面 | `passed`（页面/SSE） | 页面和文字请求返回完整 delta；不代表中文质量、音频或小智。见 [`docs/10`](10-text-chat-ui.md)。 |
+| 2026-08-22 | `192.0.2.10`；代码审核和隔离复核 | `passed`（实验链路） | 独立 `case9-acl-om` 在 8081 完成 Tiny smoke/API，7861 网关和 7863 文字页回归通过；中文质量未接纳，10 轮稳定性未执行。见 [`docs/11`](11-code-review-optimization-and-board-192-168-1-90.md)。 |
+| 2026-08-23 | `192.0.2.10`；Qwen2.5 静态 FP16 ONNX | `contract/ATC/ACL/API/isolated-gateway-passed` | 外部 CPU 导出、静态图检查、Ascend310B4 ATC、OM descriptor、真实单 token 生成、8082 JSON/SSE 和 7864 隔离网关通过；中文质量和稳定性未完成。见 [`docs/15`](15-qwen25-static-onnx-validation-record.md)。 |
+| 2026-08-23 | `192.0.2.10`；Qwen2.5 last-logits 优化候选 | `optimization/ATC/ACL/API-passed; speedup-unproven` | 通过公开输出收窄、独立 8083 descriptor、ACL/NPU、JSON/SSE 和原图 token 对照；固定 2048 主体计算仍保留，中文质量、稳定性和正式切换未完成。见 [`docs/16`](16-qwen25-optimization-research-and-last-logits-validation.md)。 |
+| 2026-08-23 | `192.0.2.10`；Qwen2.5 静态 KV 1024 FP32 候选 | `artifact/ATC/ACL/NPU/API/UI/formal-passed; Chinese 8/10` | 板端完成原子传输、Ascend310B4 ATC、OM descriptor、真实 ACL/NPU、隔离 JSON/SSE、网关/UI、同协议性能对照和正式 `8080 -> 7861 -> 7865` 提升；p50/p95 改善 48.79%/48.70%。早期传输复位作为历史失败保留。见 [`docs/18`](18-qwen25-static-kv-1024-validation-record.md)。 |
 
 ## 结果分类规则
 
@@ -47,8 +49,8 @@ SSE 两个 delta 及 `[DONE]` 均通过；上游返回的是合成文本，不�
 
 ### 文字页面
 
-前端在 Windows 上完成 `npm ci`、`npm test`（4/4）和 `npm run build`。`.178` 的
-文字页面冒烟观察到 `start`、一个完整 `delta` 和 `done`，约 26.5 秒；`.90` 后续在
+前端在 Windows 上完成 `npm ci`、`npm test`（4/4）和 `npm run build`。`192.0.2.12` 的
+文字页面冒烟观察到 `start`、一个完整 `delta` 和 `done`，约 26.5 秒；`192.0.2.10` 后续在
 `0.0.0.0:7863` 完成 health/config/static、SSE、history/clear 和 104 个 Web/协议
 测试（1 个跳过）。页面无浏览器鉴权，只适合实验网络；网关 token 保留在板端。
 
@@ -56,7 +58,7 @@ SSE 两个 delta 及 `[DONE]` 均通过；上游返回的是合成文本，不�
 
 ## 音频、ASR 和 TTS 历史结果
 
-在旧板 `.178` 的 `case9-local-chat` 环境中，基础设备和运行时检查记录为：
+在旧板 `192.0.2.12` 的 `case9-local-chat` 环境中，基础设备和运行时检查记录为：
 
 | 检查 | 实测结果 | 证据边界 |
 | --- | --- | --- |
@@ -67,8 +69,8 @@ SSE 两个 delta 及 `[DONE]` 均通过；上游返回的是合成文本，不�
 | 10 条中文 PTT | `待执行` | 不能用静态测试或文本 API 代替 |
 | p50/p95 | `未完成` | 没有 ASR 完成、LLM 首 token、TTS 首音频和总时延分位数 |
 
-`.178` 的 `local_app` 文本回归曾播放文本回复的 TTS，但没有 `ptt_start`、麦克风采集
-或 ASR；`.90` 本轮没有启动音频服务。音频路径必须等新的 LLM 通过后单独验收，且不能
+`192.0.2.12` 的 `local_app` 文本回归曾播放文本回复的 TTS，但没有 `ptt_start`、麦克风采集
+或 ASR；`192.0.2.10` 本轮没有启动音频服务。音频路径必须等新的 LLM 通过后单独验收，且不能
 把设备采样成功写成语音聊天闭环。
 
 ## Qwen GGUF 与 llama.cpp 历史结果
@@ -127,17 +129,17 @@ TinyLlama 的完整双板归档见 [`docs/13`](13-tinyllama-complete-validation-
 
 | 板卡 | 端口 | ACL/NPU | JSON/SSE/网关 | 中文 | 稳定性 |
 | --- | --- | --- | --- | --- | --- |
-| `.178` | Tiny 最终 `8080`，网关 `7861` | 真实 execute 通过 | 通过 | 英文回退和 `U+FFFD`，`failed/not-admitted` | 10/10 无崩溃，但 NPU/HugePages 增长，`passed-with-risk` |
-| `.90` | Tiny 隔离 `8081`，网关 `7861`，文字页 `7863` | 真实 smoke 通过 | 通过 | 观察到 `我是�����`，正式中文质量门未接纳 | 10 轮未执行，仅单次前后快照 |
+| `192.0.2.12` | Tiny 最终 `8080`，网关 `7861` | 真实 execute 通过 | 通过 | 英文回退和 `U+FFFD`，`failed/not-admitted` | 10/10 无崩溃，但 NPU/HugePages 增长，`passed-with-risk` |
+| `192.0.2.10` | Tiny 隔离 `8081`，网关 `7861`，文字页 `7863` | 真实 smoke 通过 | 通过 | 观察到 `我是�����`，正式中文质量门未接纳 | 10 轮未执行，仅单次前后快照 |
 
-`.178` 报告的早期 API 表写有 `max_tokens<=32`；代码审核后为控制单请求延迟，当前
-服务和 `.90` 网关统一为 `max_tokens<=8`。两条记录必须按源 SHA 和时间分别引用，
+`192.0.2.12` 报告的早期 API 表写有 `max_tokens<=32`；代码审核后为控制单请求延迟，当前
+服务和 `192.0.2.10` 网关统一为 `max_tokens<=8`。两条记录必须按源 SHA 和时间分别引用，
 不能用新限制改写旧实验，也不能用旧限制推断当前接口。
 
 ## Qwen2.5 静态 ONNX 批次（2026-08-23）
 
 这是一轮独立于 TinyLlama 和旧 Qwen1.5 的新候选验证，目标板为
-`192.168.1.90`（Ascend310B4/8T，CANN `8.0.0`）。模型在控制机的 `sci-agent` 环境
+`192.0.2.10`（Ascend310B4/8T，CANN `8.0.0`）。模型在控制机的 `sci-agent` 环境
 以 CPU、FP16、batch 1、固定序列长度 2048 导出；开发板只使用无 Torch 的
 `case9-acl-om` 和原生 ACL。ModelScope 传输 revision 为
 `13448952dbdab7a1627d0680ecd207535d889a23`，不能将其写成已核实的 Hugging Face
@@ -175,7 +177,7 @@ Opus、ASR、TTS 或真实 ESP32 语音闭环。暂停原因是：
 
 ## 源码和报告版本边界
 
-`.178` 的 TinyLlama 报告绑定旧同步源 SHA；当前工作树的 runtime、service 和启动脚本
+`192.0.2.12` 的 TinyLlama 报告绑定旧同步源 SHA；当前工作树的 runtime、service 和启动脚本
 已发生变化。逐文件对照见 [`docs/12`](12-case9-evidence-index.md)。历史报告应只用于
 描述当时的代码和工件，不应被重写成当前源码的测试报告。新一轮测试必须把以下字段
 写进同一报告：
@@ -201,7 +203,7 @@ Qwen2.5 静态 KV 1024 条目不再视为未完成；它的回滚工件和进一
 | Qwen2.5 静态 KV 1024 FP32 候选 | `artifact/ATC/descriptor/ACL/NPU/API/UI/formal-passed`; 中文探测 8/10，性能 p50/p95 改善 48.79%/48.70%；已正式部署 | 正式 `8080 -> 7861 -> 7865` 持续运行；候选 `~/case9-qwen25-kv1024`、8084/7867/7868、OM `1,266,010,586` bytes、SHA `f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8` 和回滚报告均保留。后续只做独立质量/性能改进，不得复用 1024 last-logits 工件 |
 | Qwen2.5 静态 KV 1024 在 20T/310B1 | `artifact/ATC/descriptor/ACL/API/性能通过（实验性）`; JSON 5/5，p50/p95 `7751.579/7751.770 ms`，相对 8T 静态 KV 历史基线改善 30.415%/30.570%；dirty base 限定 | 独立 B1 OM `1,266,009,438` bytes，SHA `6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609`；证据见 `docs/21` 和 `repro/qwen25-kv1024-20260825/reports/board20t/`。base 中既有 Torch/MindSpore 未删除，未通过干净环境生产门；不切换正式 `8080 -> 7861 -> 7865` |
 | ONNX 数值参考 | `not-run` | 仅在外部构建/控制机执行，板端不装 Torch |
-| `.90` Tiny 10 轮稳定性 | `not-run` | 重新记录 PID、FD、RSS、NPU 内存和 HugePages |
+| `192.0.2.10` Tiny 10 轮稳定性 | `not-run` | 重新记录 PID、FD、RSS、NPU 内存和 HugePages |
 | 本地音频闭环 | `not-run`/待模型通过 | 10 条中文 PTT，记录人工可理解计数和 p50/p95 |
 | XiaoZhi | 暂停 | 先完成无 Torch 依赖审计和设备可用性确认 |
 

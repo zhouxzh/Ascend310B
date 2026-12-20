@@ -1,5 +1,7 @@
 # MindSpore 本地模型镜像与换板复现
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 目的和边界
 
 本地镜像根固定为 `models/mindspore/<profile>/<revision>/`。该目录由 `.gitignore`
@@ -12,7 +14,7 @@
 
 ## WSL 同步
 
-Windows 的私钥为 `C:\Users\zhoux\.ssh\id_rsa`。WSL 的 DrvFS 权限通常不满足 OpenSSH
+Windows 的私钥为 `C:\Users\local-user\.ssh\id_rsa`。WSL 的 DrvFS 权限通常不满足 OpenSSH
 要求；同步脚本只为本次执行创建权限为 `0600` 的临时副本，退出时删除。它不会复制 home
 目录，也不用 `--delete`。
 

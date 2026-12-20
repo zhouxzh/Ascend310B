@@ -1,12 +1,14 @@
 # MindSpore Lite 2.5.0 Ascend MobileNetV2 构建烟测记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 本记录只覆盖 8T 开发板上的隔离 MindSpore Lite 运行时探针，不改变 Case9
 正式 ACL 基线、MindSpore LLM Profile 或网关入口。模型和日志仍留在板端，
 不提交 Git。
 
 ## 结论摘要
 
-在同一块 `Ascend310B4 / 8T` 开发板（当前地址 `192.168.1.90`）上，创建了
+在同一块 `Ascend310B4 / 8T` 开发板（当前地址 `192.0.2.10`）上，创建了
 独立 conda 环境 `case9-mslite250`，安装并校验了官方 Linux-aarch64、Python 3.9、
 CPU/Ascend 云侧推理 wheel。以下两层通过：
 
@@ -41,13 +43,13 @@ CPU/Ascend 云侧推理 wheel。以下两层通过：
 
 | 项目 | 实测值 |
 | --- | --- |
-| 主机/地址 | `orangepiaipro` / `192.168.1.90` |
+| 主机/地址 | `orangepiaipro` / `192.0.2.10` |
 | SoC/算力 | `Ascend310B4` / `8T` |
 | 架构/内核 | `aarch64` / `Linux 5.10.0+` |
 | `npu-smi` | `25.2.0` |
 | CANN toolkit | `/usr/local/Ascend/ascend-toolkit/latest`，目录版本 `8.0.0` |
 | CANN 内部版本 | `Version=7.6.0.1.220`，`version_dir=8.0.0` |
-| Lite 环境 | `/home/HwHiAiUser/.conda/envs/case9-mslite250` |
+| Lite 环境 | `/home/board-user/.conda/envs/case9-mslite250` |
 | Python | `3.9.25` |
 | NumPy | `2.0.2`，来自 Lite 环境 |
 | Lite wheel | `mindspore_lite-2.5.0-cp39-cp39-linux_aarch64.whl` |
@@ -65,8 +67,8 @@ Lite wheel 的官方地址为：
 板端工件和原始日志目录：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-lite-2.5.0/artifacts/
-/home/HwHiAiUser/case9-mindspore-lite-2.5.0/reports/board8t/
+/home/board-user/case9-mindspore-lite-2.5.0/artifacts/
+/home/board-user/case9-mindspore-lite-2.5.0/reports/board8t/
 ```
 
 ## 安装过程
@@ -81,14 +83,14 @@ conda create --yes --no-default-packages -n case9-mslite250 python=3.9 pip numpy
 conda activate case9-mslite250
 export PYTHONNOUSERSITE=1
 pip install --no-deps --no-index \
-  /home/HwHiAiUser/case9-mindspore-lite-2.5.0/artifacts/mindspore_lite-2.5.0-cp39-cp39-linux_aarch64.whl
+  /home/board-user/case9-mindspore-lite-2.5.0/artifacts/mindspore_lite-2.5.0-cp39-cp39-linux_aarch64.whl
 ```
 
 首次安装命令未先设置 `PYTHONNOUSERSITE`，pip 曾看见用户 site 并卸载了原有
 `mindspore-lite 2.2.11`；这不是新 conda 环境所需的变更。已从官方 2.2.11
 wheel 重新下载、核对上述字节数和 SHA-256，并使用 base 解释器的
 `--user --ignore-installed --no-deps` 恢复到
-`/home/HwHiAiUser/.local/lib/python3.9/site-packages`。复核结果为版本
+`/home/board-user/.local/lib/python3.9/site-packages`。复核结果为版本
 `2.2.11`；新环境在 `PYTHONNOUSERSITE=1` 下仍报告版本 `2.5.0`。
 传输过程中产生的 33086800-byte 不完整文件改名为
 `mindspore_lite-2.2.11-cp39-cp39-linux_aarch64.whl.failed-transfer-33086800`，
@@ -146,7 +148,7 @@ context.ascend.device_id = 0
 ```python
 model = mslite.Model()
 model.build_from_file(
-    "/home/HwHiAiUser/case9-mindspore-lite-2.5.0/artifacts/mobilenetv2.mindir",
+    "/home/board-user/case9-mindspore-lite-2.5.0/artifacts/mobilenetv2.mindir",
     mslite.ModelType.MINDIR,
     context,
 )

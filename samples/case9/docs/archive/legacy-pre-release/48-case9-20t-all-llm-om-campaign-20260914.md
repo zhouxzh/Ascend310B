@@ -1,6 +1,8 @@
 # Case9 20T 全量 LLM OM 测试批次（2026-09-14）
 
-_目标：在当前 20T 板 `192.168.1.95` 上对已识别的 Case9 LLM OM 工件逐个执行原生 ACL 运行验证；本记录在测试开始时建立，只有实际命令、报告和哈希可将门禁状态从 `not-run` 更新。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_目标：在当前 20T 板 `192.0.2.21` 上对已识别的 Case9 LLM OM 工件逐个执行原生 ACL 运行验证；本记录在测试开始时建立，只有实际命令、报告和哈希可将门禁状态从 `not-run` 更新。_
 
 ---
 
@@ -10,10 +12,10 @@ _目标：在当前 20T 板 `192.168.1.95` 上对已识别的 Case9 LLM OM 工�
 sample 的视觉、音频或多模态 OM，也不把 ONNX、Safetensors、MindSpore 权重或不存在的
 模型文件计作 OM。
 
-- 目标板：`HwHiAiUser@192.168.1.95`，主机名 `orangepiaipro-20t`
+- 目标板：`board-user@192.0.2.21`，主机名 `orangepiaipro-20t`
 - SoC：`Ascend310B1 / 20T`
 - CANN：`8.0.0`；本轮在同一 shell 中显式加载 `set_env.sh`
-- 批次根目录：`/home/HwHiAiUser/case9-om-20t-20260914`
+- 批次根目录：`/home/board-user/case9-om-20t-20260914`
 - 运行边界：只加载既有 OM 并用原生 ACL 测试；**不运行 ATC、不重新导出 ONNX、不重新转换 OM**
 - 正式链路：`8080 -> 7861 -> 7865` 保持不变；候选服务只使用新建的 loopback 临时端口
 
@@ -42,7 +44,7 @@ flowchart LR
 
 ## 📦 工件范围和身份
 
-所有 SHA-256 都是完整工件的既有身份记录，而不是本轮 `.95` 板端验证结果。本轮必须在
+所有 SHA-256 都是完整工件的既有身份记录，而不是本轮 `192.0.2.21` 板端验证结果。本轮必须在
 目标板再次验证字节数和 SHA-256；只有校验完成才可读取 descriptor 或调用
 `acl.mdl.execute`。
 
@@ -130,13 +132,13 @@ G0 或 G1 未通过时，标记该工件为 `blocked` 并停止该工件的后�
 5. 将每次实际结果追加到本文件，并把可复核报告路径、字节数、SHA-256 和失败日志登记到
    [Case9 证据索引](12-case9-evidence-index.md)。
 
-历史 `.210` 的 20T 记录可作为背景和对照，但不能替代本批次 `.95` 上的原始报告。历史
+历史 `192.0.2.22` 的 20T 记录可作为背景和对照，但不能替代本批次 `192.0.2.21` 上的原始报告。历史
 性能也不能填入 G7；本轮必须以同一工件、实际运行时、明确 warmup/loops 和新的原始时间戳
 报告重新计算。
 
 ## 已观测的 20T 测试结果
 
-以下结果均在 `2026-09-14` 的 `192.168.1.95` / `orangepiaipro-20t` 上实际执行。板端为
+以下结果均在 `2026-09-14` 的 `192.0.2.21` / `orangepiaipro-20t` 上实际执行。板端为
 `Ascend310B1 / 20T`，CANN 为 `8.0.0`，Python 为 `3.9.2`。`base` 已存在
 Torch、Torch-NPU、Torchaudio 和 MindSpore；本轮 ACL 路径未导入这些包，但必须标为
 `experimental_dirty_base`，不能据此提升为生产环境结论。
@@ -146,8 +148,8 @@ Torch、Torch-NPU、Torchaudio 和 MindSpore；本轮 ACL 路径未导入这些�
 | `qwen25-kv1024-b1-native` | 通过，`6bca884f...6298609` | 通过，51 输入/49 输出 | 通过 | 完整通过 | 原生 20T 实验结果 |
 | `qwen25-kv1024-b4-compat` | 通过，`f6650e52...1140eb8` | 通过 | 通过，1 token，`你好` | 未运行 | B4 到 B1 compatibility experiment |
 | `tinyllama-b4-compat` | 通过，`604e47c5...eda967` | 通过，4 输入/3 输出 | 通过，1 token | 未运行 | B4 到 B1 compatibility experiment；不准入中文聊天 |
-| `qwen25-full2048-b4-compat` | 未开始 | 未开始 | 未开始 | 未开始 | `blocked`：目标板、本地复现包均无工件；原 8T `.90` 和 HF 清单当前不可达 |
-| `qwen25-lastlogits2048-b4-compat` | 未开始 | 未开始 | 未开始 | 未开始 | `blocked`：目标板、本地复现包均无工件；原 8T `.90` 和 HF 清单当前不可达 |
+| `qwen25-full2048-b4-compat` | 未开始 | 未开始 | 未开始 | 未开始 | `blocked`：目标板、本地复现包均无工件；原 8T `192.0.2.10` 和 HF 清单当前不可达 |
+| `qwen25-lastlogits2048-b4-compat` | 未开始 | 未开始 | 未开始 | 未开始 | `blocked`：目标板、本地复现包均无工件；原 8T `192.0.2.10` 和 HF 清单当前不可达 |
 
 ### B1 原生 Qwen2.5 Static-KV 1024
 
@@ -171,7 +173,7 @@ Torch、Torch-NPU、Torchaudio 和 MindSpore；本轮 ACL 路径未导入这些�
 | 吞吐 | p50 `0.422 token/s`，p95 `0.423 token/s` |
 
 原始报告在板端：
-`/home/HwHiAiUser/case9-om-20t-20260914/reports/qwen25-b1-native-acceptance/full-20260914/`。
+`/home/board-user/case9-om-20t-20260914/reports/qwen25-b1-native-acceptance/full-20260914/`。
 明确 allowlist 回传的副本在本地忽略目录：
 `repro/qwen25-kv1024-dual-board-20260827/reports/board20t/20260914-full/full-20260914/`。
 
@@ -188,20 +190,20 @@ TinyLlama 的 descriptor 和一 token execute 均成功，但输出是换行符�
 
 ### 未取得的 2048 工件
 
-本轮没有重新 ATC。目标板在 `/home/HwHiAiUser` 的定向查询没有找到 `qwen25-static-2048.om`
+本轮没有重新 ATC。目标板在 `/home/board-user` 的定向查询没有找到 `qwen25-static-2048.om`
 或 `qwen25-static-2048-last-retry2.om`；控制机复现包也没有这两份文件。历史 8T 来源
-`192.168.1.90` 的 SSH 和 Hugging Face 仓库清单查询在本次检查时均超时。因此它们的状态是
+`192.0.2.10` 的 SSH 和 Hugging Face 仓库清单查询在本次检查时均超时。因此它们的状态是
 工件获取阻断，而不是 OM、ACL、模型或 20T 硬件不支持。取得原始文件、contract 和 tokenizer
 后，必须先重复 G0，再运行专用 legacy compatibility runner。
 
 ## 🔗 已有证据和后续更新
 
 - B1/B4 静态 KV 工件、双板边界和历史报告：[Qwen2.5 双板验证](01-qwen25-dual-board-validation.md)、[复现与同步](02-qwen25-reproducibility-and-sync.md)
-- 当前 `.95` 的历史身份检查和旧批次缺口：[双板缺口验证记录](28-case9-dual-board-gap-validation-record.md)
+- 当前 `192.0.2.21` 的历史身份检查和旧批次缺口：[双板缺口验证记录](28-case9-dual-board-gap-validation-record.md)
 - B4 full-context 和 last-logits 的历史转换、ACL 与性能边界：[归档优化记录](archive/20260827/16-qwen25-optimization-research-and-last-logits-validation.md)
 - 全部 Case9 证据入口：[Case9 证据索引](12-case9-evidence-index.md)
 
 本文件建立时，本批次没有记录任何新的 OM descriptor、ACL execute、API、稳定性或性能
-通过结果。后续只追加由 `192.168.1.95` 实际执行产生的报告；若缺少工件、网络传输中断、
+通过结果。后续只追加由 `192.0.2.21` 实际执行产生的报告；若缺少工件、网络传输中断、
 ACL 初始化失败或服务异常，按具体门记录 `blocked` 或 `failed`，不扩大为其他板、其他
 OM 或其他框架的不支持结论。

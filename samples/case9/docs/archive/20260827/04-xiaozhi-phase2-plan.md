@@ -1,5 +1,7 @@
 # XiaoZhi Phase 2 Board Scaffold (Deferred)
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## Scope
 
 This document defines a paused deployment scaffold for a future real XiaoZhi
@@ -16,8 +18,8 @@ They must not run concurrent board-microphone or board-speaker tests.
 | XiaoZhi source | `$HOME/case9-xiaozhi/xiaozhi-esp32-server` |
 | XiaoZhi conda env | `case9-xiaozhi` with Python 3.10 |
 | Case9 gateway | `http://127.0.0.1:7861/v1` |
-| Device WebSocket | `ws://192.168.8.178:8000/xiaozhi/v1/` |
-| OTA endpoint | `http://192.168.8.178:8003/xiaozhi/ota/` |
+| Device WebSocket | `ws://192.0.2.12:8000/xiaozhi/v1/` |
+| OTA endpoint | `http://192.0.2.12:8003/xiaozhi/ota/` |
 
 ## Pinned Source And Configuration
 

@@ -518,7 +518,7 @@ default_model=qwen1.5-0.5b-chat
 <div class="source"><a href="../experiment/case9.html#case9-chat">教材 · 在网页上完成两轮对话</a></div>
 
 <!--
-在电脑执行 ssh -N -L 7865:127.0.0.1:7865 HwHiAiUser@开发板IP 并保持连接。Shift+Enter换行。默认模型最多可选256个词元，其他模型可能不同。
+在电脑执行 ssh -N -L 7865:127.0.0.1:7865 board-user@192.0.2.10，将示例账号和地址换成实际值并保持连接。Shift+Enter换行。默认模型最多可选256个词元，其他模型可能不同。
 -->
 
 ---

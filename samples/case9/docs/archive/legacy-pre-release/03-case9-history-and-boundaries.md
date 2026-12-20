@@ -1,6 +1,8 @@
 # Case9 历史结果、候选模型与边界
 
-_保留早期候选、失败原因和暂停范围。8T 当前地址为 `192.168.1.90`；`.11.14` 与 `.178` 都是同一块板的历史地址。20T 当前地址为 `192.168.1.101`，`.95` 与 `.210` 是同一块板的历史地址；历史结果不自动提升当前板的状态。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_保留早期候选、失败原因和暂停范围。8T 当前地址为 `192.0.2.10`；`192.0.2.11` 与 `192.0.2.12` 都是同一块板的历史地址。20T 当前地址为 `192.0.2.20`，`192.0.2.21` 与 `192.0.2.22` 是同一块板的历史地址；历史结果不自动提升当前板的状态。_
 
 ---
 
@@ -20,8 +22,8 @@ _保留早期候选、失败原因和暂停范围。8T 当前地址为 `192.168.
 | Qwen1.5 通用 ONNX | 静态 contract/算子门阻断，未变成当前模型 | [07-acl-om-validation-record.md](archive/20260827/07-acl-om-validation-record.md) |
 | Qwen2.5 2048/full-context | ACL/API 证据属于性能基线，固定 2048 主体计算慢 | [15-qwen25-static-onnx-validation-record.md](archive/20260827/15-qwen25-static-onnx-validation-record.md) |
 | last-logits | 仅减少输出传输，未解决固定上下文主体计算 | [16-qwen25-optimization-research-and-last-logits-validation.md](archive/20260827/16-qwen25-optimization-research-and-last-logits-validation.md) |
-| `.178`/`.11.14`/`.90` 静态 KV（历史别名） | 同一块 B4/8T 板的地址变更；完整双板证据采集于 `.178`，历史入口为 `.11.14`，当前入口为 `.90` | [18-qwen25-static-kv-1024-validation-record.md](archive/20260827/18-qwen25-static-kv-1024-validation-record.md) |
-| MindSpore 聊天 Profiles | Qwen1.5 `.90` 历史报表 9/9 但严格身份门 8/9 待补证，`.95` 缺口批次 9/9；TinyLlama 两板均 `blocked`（`.95` 缺口 8/9，长输出含 `U+FFFD`）；DeepSeek `.90` 缺口 9/9，`.95` 中文质量/dirty-base 仍 `blocked`；8T 另有重复 LPM fault 诊断，人工质量和准入待签字 | [24-mindspore-chat-validation-record.md](24-mindspore-chat-validation-record.md) |
+| `192.0.2.12`/`192.0.2.11`/`192.0.2.10` 静态 KV（历史别名） | 同一块 B4/8T 板的地址变更；完整双板证据采集于 `192.0.2.12`，历史入口为 `192.0.2.11`，当前入口为 `192.0.2.10` | [18-qwen25-static-kv-1024-validation-record.md](archive/20260827/18-qwen25-static-kv-1024-validation-record.md) |
+| MindSpore 聊天 Profiles | Qwen1.5 `192.0.2.10` 历史报表 9/9 但严格身份门 8/9 待补证，`192.0.2.21` 缺口批次 9/9；TinyLlama 两板均 `blocked`（`192.0.2.21` 缺口 8/9，长输出含 `U+FFFD`）；DeepSeek `192.0.2.10` 缺口 9/9，`192.0.2.21` 中文质量/dirty-base 仍 `blocked`；8T 另有重复 LPM fault 诊断，人工质量和准入待签字 | [24-mindspore-chat-validation-record.md](24-mindspore-chat-validation-record.md) |
 
 ## 🗓️ 决策时间线
 
@@ -104,9 +106,9 @@ worker -> NPU`，与 Qwen2.5 的 `8084` ACL 候选后端互斥。Profile 使用�
 
 | Profile | 板卡 | 当前边界 |
 | --- | --- | --- |
-| `qwen1.5-0.5b-mindspore` | `.90` B4/8T；`.95` B1/20T | `.90` b 批次报表 9/9，但严格身份门 8/9 待补证；重启 d/e 小批次均 10/10，artifact verifier 7/7；`.95` 缺口批次 9/9，性能 p50/p95 `1329.830/1440.076 ms`、吞吐 `1.505/1.619 token/s`；人工质量/准入待签字，均为 dirty-base |
-| `tinyllama-1.1b-mindspore` | `.90` B4/8T；`.95` B1/20T | `blocked`：`.90` b 批次 8/9；`.95` 缺口 8/9，32/48 token 长输出含 `U+FFFD`、中文机器质量 7/10；CLI 禁止激活 |
-| `deepseek-r1-qwen-1.5b-mindspore` | `.90` B4/8T；`.95` B1/20T（`.210` 为旧 alias） | `.90` 缺口 9/9，性能 p50/p95 `3938.489/4008.768 ms`、吞吐 `0.510/0.517 token/s`，人工质量待审；`.95` 固定工件和 API 机器门通过但中文质量/dirty-base 准入未完成，保持 `blocked` |
+| `qwen1.5-0.5b-mindspore` | `192.0.2.10` B4/8T；`192.0.2.21` B1/20T | `192.0.2.10` b 批次报表 9/9，但严格身份门 8/9 待补证；重启 d/e 小批次均 10/10，artifact verifier 7/7；`192.0.2.21` 缺口批次 9/9，性能 p50/p95 `1329.830/1440.076 ms`、吞吐 `1.505/1.619 token/s`；人工质量/准入待签字，均为 dirty-base |
+| `tinyllama-1.1b-mindspore` | `192.0.2.10` B4/8T；`192.0.2.21` B1/20T | `blocked`：`192.0.2.10` b 批次 8/9；`192.0.2.21` 缺口 8/9，32/48 token 长输出含 `U+FFFD`、中文机器质量 7/10；CLI 禁止激活 |
+| `deepseek-r1-qwen-1.5b-mindspore` | `192.0.2.10` B4/8T；`192.0.2.21` B1/20T（`192.0.2.22` 为旧 alias） | `192.0.2.10` 缺口 9/9，性能 p50/p95 `3938.489/4008.768 ms`、吞吐 `0.510/0.517 token/s`，人工质量待审；`192.0.2.21` 固定工件和 API 机器门通过但中文质量/dirty-base 准入未完成，保持 `blocked` |
 
 候选服务可由 `case9-modelctl switch <profile>` 切换，但浏览器没有管理接口。切换
 失败应回滚至上一个已验证 Profile；回滚失败则 fail-closed。详细命令和状态字段见
@@ -121,8 +123,8 @@ worker -> NPU`，与 Qwen2.5 的 `8084` ACL 候选后端互斥。Profile 使用�
 
 本轮候选范围扩展为 Qwen1.5、TinyLlama、DeepSeek、Qwen2.5-0.5B、Qwen2.5-1.5B、
 Qwen3-0.6B、Qwen3-1.7B，以及仅面向 20T 的 MiniCPM3-4B。Qwen2.5-0.5B 已在
-原 8T 板的历史地址 `192.168.11.14` 完成固定工件和 NPU 活动诊断；当前入口为
-`192.168.1.90`。该诊断因严格 placement
+原 8T 板的历史地址 `192.0.2.11` 完成固定工件和 NPU 活动诊断；当前入口为
+`192.0.2.10`。该诊断因严格 placement
 证据缺失保持 `blocked`；Qwen3 两个 Profile 因当前 MindNLP loader 缺失保持 `blocked`。
 Qwen2.5-1.5B 已在 8T 完成七个文件同步和 SHA-256 核验；修正 CANN `PYTHONPATH`
 后，v2/v3b/v4 诊断已完成模型加载和短生成，但 placement、API、质量和性能仍未执行，

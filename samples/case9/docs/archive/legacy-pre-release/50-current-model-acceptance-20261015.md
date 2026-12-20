@@ -1,6 +1,8 @@
 # 20T 当前模型验收记录（2026-10-15）
 
-本记录只描述在 `192.168.1.101` 实际执行的 20T 板卡结果。该板实测为
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+本记录只描述在 `192.0.2.20` 实际执行的 20T 板卡结果。该板实测为
 `Ascend310B1 / 20T`，CANN `8.0.0`，Python `3.9.2`。`npu-smi` 显示的
 `Health: Alarm` 作为诊断信息保留，不作为单独失败条件。
 
@@ -36,7 +38,7 @@
   不导入这些包。该限制使它不能直接标记为生产准入。
 
 原始报告：
-`/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/qwen1.5-20t-current-20261015/acceptance.json`
+`/home/board-user/case9-mindspore-chat/reports/mindspore-chat/qwen1.5-20t-current-20261015/acceptance.json`
 
 ### Qwen2.5 静态 KV OM + ACL
 
@@ -53,7 +55,7 @@
   设备内存回落到约 `7.3 GB`。
 
 原始报告：
-`/home/HwHiAiUser/case9-om-20t-20260914/reports/qwen25-b1-native-acceptance/qwen25-b1-current-20261015/acceptance.json`
+`/home/board-user/case9-om-20t-20260914/reports/qwen25-b1-native-acceptance/qwen25-b1-current-20261015/acceptance.json`
 
 ## 当前可用性结论
 

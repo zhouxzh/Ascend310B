@@ -46,7 +46,7 @@ Qwen3 0.6B另因当前MindNLP加载器前置条件而受阻。它没有在本次
 原始板端报告保留在仓库外部：
 
 ```text
-/home/HwHiAiUser/Documents/ascend-edge-chat-ms-8t/reports/
+~/Documents/ascend-edge-chat-ms-8t/reports/
 ```
 
 8T串口与清理调查记录在Case9问题台账中。

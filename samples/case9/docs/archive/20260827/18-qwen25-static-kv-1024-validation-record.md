@@ -1,5 +1,7 @@
 # Qwen2.5 静态 KV 1024 验证记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录边界
 
 本文是 Qwen2.5-0.5B-Instruct 固定 1024、FP32 split StaticCache 候选的逐门记录。
@@ -7,7 +9,7 @@
 [`17-qwen25-static-kv-1024-porting-plan.md`](17-qwen25-static-kv-1024-porting-plan.md)。
 音频、ASR/TTS 和 XiaoZhi 不在本批次。
 
-截至 2026-08-25，本地控制机图导出、ONNX 检查和单元测试已执行；板端 192.168.1.90
+截至 2026-08-25，本地控制机图导出、ONNX 检查和单元测试已执行；板端 192.0.2.10
 随后完成了 ONNX 原子传输、ATC、OM descriptor、ACL smoke、NPU 生成、隔离 API/UI、
 同协议性能对照和中文探测。候选的 p50/p95 改善为 48.79%/48.70%，中文探测为 8/10；
 在保留回滚证据后，已受控提升到正式 `8080 -> 7861 -> 7865`。音频、ASR/TTS 和
@@ -36,10 +38,10 @@ XiaoZhi 仍暂停。
 | 字段 | 值 |
 | --- | --- |
 | 模型 ID | `qwen2.5-0.5b-instruct-static-kv-1024-fp32-acl-om` |
-| 控制机环境 | `C:\Users\zhoux\anaconda3\envs\sci-agent` |
-| checkpoint | `C:\Users\zhoux\case9-qwen25-build\model` |
+| 控制机环境 | `C:\Users\local-user\anaconda3\envs\sci-agent` |
+| checkpoint | `C:\Users\local-user\case9-qwen25-build\model` |
 | source revision | `modelscope:13448952dbdab7a1627d0680ecd207535d889a23` |
-| 设备目标 | `Ascend310B4 / 8T`，`192.168.1.90` |
+| 设备目标 | `Ascend310B4 / 8T`，`192.0.2.10` |
 | cache | 48 个命名 tensor，layer -> key,value；每个 `float32 [1,2,1024,64]` |
 | token cache 输出 | 48 个 `float32 [1,1,2,64]` |
 | mask | `int64 [1,1024]` |
@@ -79,7 +81,7 @@ SHA-256 分别为 `c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87
 `5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583`。
 
 本轮通过小文件 `scp` 同步了候选运行时、契约、检查器、服务入口、provision 脚本和两个
-候选启动器到 `/home/HwHiAiUser/case9-qwen25-kv1024/src/`；ONNX 使用 WSL
+候选启动器到 `/home/board-user/case9-qwen25-kv1024/src/`；ONNX 使用 WSL
 `rsync --partial --append-verify` 传输到 `.part`，验收字节数和 SHA-256 后原子改名。
 最新运行时和 provision 脚本 hash 已在板端重新核对。候选服务运行期间，旧 8082 基线
 PID `32734` 被明确停止以释放 NPU 大页；其 OM、日志和报告均保留。
@@ -123,7 +125,7 @@ Qwen tokenizer JSON 实测词表为 151,665，而模型 logits 维度为 151,936
   1 个 logits 和 48 个 token cache；logits 为 `[1,1,151936]`，cache 为 `[1,1,2,64]`。
 * Qwen2.5 静态图、契约、服务、导出和数值比较相关回归当前为 `46 passed`；完整命令为：
   `python -m pytest -q tests/test_qwen25_static_kv_graph.py tests/test_qwen25_kv_acl_service.py tests/test_qwen25_static_export.py tests/test_qwen25_acl_service.py tests/test_qwen25_last_logits_contract.py tests/test_qwen25_last_logits_optimizer.py tests/test_qwen25_static_kv_compare.py`。
-* 实际单文件工件位于控制机 `C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx`；板端复制后以相同 bytes/SHA-256 原子验收。
+* 实际单文件工件位于控制机 `C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx`；板端复制后以相同 bytes/SHA-256 原子验收。
 * CANN 8.0 的 Python ACL binding 未导出 `ACL_MEMCPY_DEVICE_TO_DEVICE` 符号，但已核对
   本板 CANN 8.0 头文件的 ABI 值为 `3`。运行时只在 H2D/D2H 枚举值也符合预期时使用该
   回退值；D2D 复制失败会禁用该路径并回退到主机 cache，已成功后再次失败则 fail-closed。
@@ -159,16 +161,16 @@ Qwen tokenizer JSON 实测词表为 151,665，而模型 logits 维度为 151,936
 待执行的控制机命令示例：
 
 ```powershell
-& 'C:\Users\zhoux\anaconda3\envs\sci-agent\python.exe' tools/export_qwen25_static_onnx.py `
-  --model 'C:\Users\zhoux\case9-qwen25-build\model' `
-  --output 'C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx' `
+& 'C:\Users\local-user\anaconda3\envs\sci-agent\python.exe' tools/export_qwen25_static_onnx.py `
+  --model 'C:\Users\local-user\case9-qwen25-build\model' `
+  --output 'C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx' `
   --source-revision 'modelscope:13448952dbdab7a1627d0680ecd207535d889a23' `
-  --report 'C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\export-report-v2.json'
+  --report 'C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\export-report-v2.json'
 
-& 'C:\Users\zhoux\anaconda3\envs\sci-agent\python.exe' tools/inspect_qwen25_static_onnx.py `
-  --model 'C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx' `
-  --output 'C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\contract-v2.json' `
-  --report 'C:\Users\zhoux\case9-qwen25-build\onnx-static-kv-1024\inspect-report-v2.json' `
+& 'C:\Users\local-user\anaconda3\envs\sci-agent\python.exe' tools/inspect_qwen25_static_onnx.py `
+  --model 'C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\qwen25-static-kv-1024-v2.onnx' `
+  --output 'C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\contract-v2.json' `
+  --report 'C:\Users\local-user\case9-qwen25-build\onnx-static-kv-1024\inspect-report-v2.json' `
   --source-revision 'modelscope:13448952dbdab7a1627d0680ecd207535d889a23'
 ```
 
@@ -178,7 +180,7 @@ Qwen tokenizer JSON 实测词表为 151,665，而模型 logits 维度为 151,936
 仍只保留在板端：
 
 ```text
-board: HwHiAiUser@192.168.1.90 (orangepiaipro, Ascend310B4 / 8T)
+board: board-user@192.0.2.10 (orangepiaipro, Ascend310B4 / 8T)
 root: ~/case9-qwen25-kv1024
 onnx: artifacts/qwen25-static-kv-1024-v2.onnx
 onnx_bytes: 1261082122
@@ -278,7 +280,7 @@ PID `32734`；旧 8082 的 OM、日志和报告仍保留在 `~/case9-qwen25`。�
 测试的正式地址是：
 
 ```text
-http://192.168.1.90:7865/
+http://192.0.2.10:7865/
 ```
 
 正式端口已完成受控提升；正式 ACL 请求期间 `npu-smi` 观察到 AICore `69--93%`，证明
@@ -370,7 +372,7 @@ Gateway  PID 4266  127.0.0.1:7861  RAG_ENABLED=false
 Text UI  PID 4443  0.0.0.0:7865
 ```
 
-当前链路为 `192.168.1.90:7865 -> 127.0.0.1:7861 -> 127.0.0.1:8080`。ACL `/health`
+当前链路为 `192.0.2.10:7865 -> 127.0.0.1:7861 -> 127.0.0.1:8080`。ACL `/health`
 返回 `ready=true`、`descriptor_validated=true`、`device_cache_update=true`、
 `restart_required=false`、`max_tokens=80`、`sentence_stop_min_tokens=16`。
 板端当前运行时源码 SHA-256 为

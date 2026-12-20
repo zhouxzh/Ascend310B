@@ -1,5 +1,7 @@
 # Qwen2.5 复现包与双板同步规范
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _定义从 Windows `sci-agent` 到 Ascend 310B 板端的可重复传输、校验和回滚边界。_
 
 ---
@@ -32,8 +34,8 @@ _定义从 Windows `sci-agent` 到 Ascend 310B 板端的可重复传输、校验
 | --- | --- | ---: | --- | --- |
 | `qwen25-static-kv-1024-v2.onnx` | Qwen2.5-0.5B-Instruct；`modelscope:13448952dbdab7a1627d0680ecd207535d889a23` | `1,261,082,122` | `b4870df5da9c8cbef4163ceb65d4dc13433f2fd8ed5d2083ef3223d07d1a3c0e` | 控制机导出图；B1/B4 共用 |
 | `tokenizer.json` | 同一模型来源 | `7,031,645` | `c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539` | runtime 词表 |
-| B4 OM | ATC `--soc_version=Ascend310B4` | `1,266,010,586` | `f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8` | `.90` 历史 B4 |
-| B1 OM | ATC `--soc_version=Ascend310B1` | `1,266,009,438` | `6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609` | `.210` 20T B1 |
+| B4 OM | ATC `--soc_version=Ascend310B4` | `1,266,010,586` | `f6650e52ff3908288763ef7957832ade606b0e554fa8fde986932f1ca1140eb8` | `192.0.2.10` 历史 B4 |
+| B1 OM | ATC `--soc_version=Ascend310B1` | `1,266,009,438` | `6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609` | `192.0.2.22` 20T B1 |
 | 控制机 contract | static KV split contract | — | `fcc423f24fdf36c5d364ad7bd535943fb0c8545ab546a5724ab0261330639498` | 51 inputs / 49 outputs |
 
 ONNX contract 的 cache 是 48 个 `float32 [1,2,1024,64]` 输入和 48 个
@@ -70,12 +72,12 @@ sequenceDiagram
 在 Windows PowerShell 中，从复现包父目录执行：
 
 ```powershell
-$bundle = 'D:\Github\Ascend310\samples\case9\repro\qwen25-kv1024-20260825'
+$bundle = 'D:\workspace\Ascend310\samples\case9\repro\qwen25-kv1024-20260825'
 Set-Location $bundle
 python scripts/verify_bundle.py .
-.\scripts\sync_to_board.ps1 -HostName 192.168.8.210 `
+.\scripts\sync_to_board.ps1 -HostName 192.0.2.22 `
   -UserName HwHiAiUser `
-  -RemoteDir /home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t
+  -RemoteDir /home/board-user/case9-qwen25-kv1024-20260827-20t
 ```
 
 `RemoteDir` 应是本次实验的新目录；同步脚本不会启动或停止任何进程。若网络中断，
@@ -98,9 +100,9 @@ conda activate case9-acl-om
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export PYTHONNOUSERSITE=1
 export CASE9_QWEN25_KV_ROOT="$PWD"
-export CASE9_QWEN25_KV_BOARD_ID="192.168.8.210"
+export CASE9_QWEN25_KV_BOARD_ID="192.0.2.22"
 export CASE9_QWEN25_KV_SOC_VERSION="Ascend310B1"
-export CASE9_QWEN25_KV_OUTPUT_ROOT="$PWD/run/replacement/192.168.8.210/$(date -u +%Y%m%dT%H%M%SZ)"
+export CASE9_QWEN25_KV_OUTPUT_ROOT="$PWD/run/replacement/192.0.2.22/$(date -u +%Y%m%dT%H%M%SZ)"
 export PYTHONPATH="$PWD/src-board${PYTHONPATH:+:$PYTHONPATH}"
 ```
 

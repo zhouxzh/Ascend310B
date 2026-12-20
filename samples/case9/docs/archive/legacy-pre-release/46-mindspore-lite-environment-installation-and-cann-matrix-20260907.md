@@ -1,5 +1,7 @@
 # MindSpore Lite 环境安装与 CANN 版本矩阵
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 本文件回答一个具体问题：在当前 Ascend 310B4 / 8T 开发板上，MindSpore
 Lite 应该使用什么环境，哪些安装已经实测通过，哪些问题仍然没有解决。
 它不把 CPU 推理结果或 Python 导入结果当作 NPU 端到端成功。
@@ -9,7 +11,7 @@ Lite 应该使用什么环境，哪些安装已经实测通过，哪些问题仍
 | 项目 | 实测值 | 证据标签 |
 | --- | --- | --- |
 | 板卡 | Ascend310B4 / 8T，aarch64 | `observed-pass` |
-| 地址 | `192.168.1.90` | `observed` |
+| 地址 | `192.0.2.10` | `observed` |
 | 驱动 | `25.2.0`，firmware 组件包含 `7.3.3.0.b309` | `observed` |
 | Toolkit 目录 | `/usr/local/Ascend/ascend-toolkit/8.0.0` | `observed` |
 | Toolkit 内部版本 | `7.6.0.1.220`，`version_dir=8.0.0` | `observed` |
@@ -59,7 +61,7 @@ export PYTHONNOUSERSITE=1
 
 # 这是已校验的官方 Lite wheel；路径按板端实际文件调整。
 python -m pip install --no-deps --no-index \
-  /home/HwHiAiUser/case9-mindspore-lite-2.5.0/artifacts/mindspore_lite-2.4.10-cp39-cp39-linux_aarch64.whl
+  /home/board-user/case9-mindspore-lite-2.5.0/artifacts/mindspore_lite-2.4.10-cp39-cp39-linux_aarch64.whl
 
 # Lite 2.4/2.5 的 Python 绑定需要 NumPy 1.x。
 python -m pip install --no-deps --no-index \

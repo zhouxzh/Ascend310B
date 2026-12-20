@@ -1,6 +1,8 @@
 # Qwen2.5 复现包与双板同步
 
-_定义模型、OM、源码和证据的可重复同步边界；本文件不安装依赖，也不自动启动服务。8T 当前地址为 `192.168.1.90`，`192.168.11.14` 与报告中的 `192.168.8.178` 都是同一块板的历史地址；20T 当前地址为 `192.168.1.101`，`.95` 与 `.210` 是同一块板的历史地址。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_定义模型、OM、源码和证据的可重复同步边界；本文件不安装依赖，也不自动启动服务。8T 当前地址为 `192.0.2.10`，`192.0.2.11` 与报告中的 `192.0.2.12` 都是同一块板的历史地址；20T 当前地址为 `192.0.2.20`，`192.0.2.21` 与 `192.0.2.22` 是同一块板的历史地址。_
 
 ---
 
@@ -28,12 +30,12 @@ repro/qwen25-kv1024-dual-board-20260827/
 
 当前 `bundle-manifest.json` 是 schema 3，记录 `129` 个 allowlist 条目，最近同步批次为
 `20260829T012933Z`。`full-campaign` 和 `usage-perf` 的四份 `acceptance.json` 已在本地
-验证；`.90` 当前可达，并已按显式 allowlist 同步 7 个候选网关/UI 日志和响应文件，逐文件
+验证；`192.0.2.10` 当前可达，并已按显式 allowlist 同步 7 个候选网关/UI 日志和响应文件，逐文件
 完成 SHA-256 校验，存放于 `reports/board8t/candidate/`。当前 8T 连接入口为
-`192.168.1.90`；历史报告中的 `.11.14`/`.178` 地址保持不改写。板端并不存在可供声称的
+`192.0.2.10`；历史报告中的 `192.0.2.11`/`192.0.2.12` 地址保持不改写。板端并不存在可供声称的
 `20260827T130500Z-chain/` 目录，因此该名称只可作为“不存在的原计划路径”记录，不能写成
-本地报告。旧 `.210` 的候选 raw 文件仍 pending，仅保留历史板端 provenance；这不表示
-当前 `.95` 不可达。当前 `.95` 的 Qwen2.5 身份复核已执行，但因找不到 ONNX、OM、contract
+本地报告。旧 `192.0.2.22` 的候选 raw 文件仍 pending，仅保留历史板端 provenance；这不表示
+当前 `192.0.2.21` 不可达。当前 `192.0.2.21` 的 Qwen2.5 身份复核已执行，但因找不到 ONNX、OM、contract
 或 lock，状态为 `blocked`，未加载 OM 或执行推理。Qwen1.5、TinyLlama 和 DeepSeek 的
 当前缺口结果另存于 `repro/case9-dual-board-gap-20260830/`。本轮同步没有启动服务、加载
 OM 或执行推理。
@@ -77,7 +79,7 @@ sequenceDiagram
 ```
 
 在 Windows 上建议通过 WSL 执行脚本。脚本只接受显式 allowlist，不使用 `--delete`，
-不递归复制 home，也不启动或停止服务。下例使用当前 20T 地址 `.101`；根目录以该板实际
+不递归复制 home，也不启动或停止服务。下例使用当前 20T 地址 `192.0.2.20`；根目录以该板实际
 部署为准（见 [20T 当前模型验收记录](50-current-model-acceptance-20261015.md)），不要沿用
 历史批次的路径：
 
@@ -85,11 +87,11 @@ sequenceDiagram
 cd /mnt/d/Github/Ascend310/samples/case9
 bash scripts/sync_qwen25_repro_bundle.sh \
   --layout candidate \
-  --board8-host 192.168.1.90 \
-  --board20-host 192.168.1.101 \
-  --board8-root /home/HwHiAiUser/case9-qwen25-kv1024 \
-  --board20-root /home/HwHiAiUser/case9-qwen25-kv1024-20t \
-  --source-model-root /home/HwHiAiUser/case9-qwen25-kv1024 \
+  --board8-host 192.0.2.10 \
+  --board20-host 192.0.2.20 \
+  --board8-root /home/board-user/case9-qwen25-kv1024 \
+  --board20-root /home/board-user/case9-qwen25-kv1024-20t \
+  --source-model-root /home/board-user/case9-qwen25-kv1024 \
   --campaign-run-id <UTC-run-id>
 ```
 
@@ -103,7 +105,7 @@ bash scripts/sync_qwen25_repro_bundle.sh \
 本地复现包完成同步后运行：
 
 ```powershell
-$python = 'C:\Users\zhoux\anaconda3\envs\sci-agent\python.exe'
+$python = 'C:\Users\local-user\anaconda3\envs\sci-agent\python.exe'
 & $python scripts/verify_qwen25_repro_bundle.py `
   repro/qwen25-kv1024-dual-board-20260827
 ```

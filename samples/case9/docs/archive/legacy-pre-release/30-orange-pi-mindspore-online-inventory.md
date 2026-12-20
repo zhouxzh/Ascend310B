@@ -1,12 +1,14 @@
 # Orange Pi MindSpore Online 示例盘点与 Case9 适配
 
-_盘点日期：2026-09-04｜目标板：`192.168.3.10`（Ascend310B4 / 8T）｜只读检查，未修改板端环境。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_盘点日期：2026-09-04｜目标板：`192.0.2.31`（Ascend310B4 / 8T）｜只读检查，未修改板端环境。_
 
 ---
 
 ## 目录和环境
 
-盘点目录为 `/home/HwHiAiUser/orange-pi-mindspore/Online`，主机名为
+盘点目录为 `/home/board-user/orange-pi-mindspore/Online`，主机名为
 `orangepiaipro`。板端在显式加载 CANN 后观察到：Python `3.9.2`、MindSpore
 `2.4.10`、MindNLP `0.4.1`、Gradio `4.44.0`、CANN `8.0.0`，`acl` 可导入，
 `npu-smi` `25.2.0`。`base` 是 dirty 环境，已经存在 Torch、Torch-NPU、Torchaudio
@@ -27,7 +29,7 @@ flowchart LR
 
 | Online 路径 | 模型与入口 | 原例行为 | Case9 对应实现 | 当前证据 |
 | --- | --- | --- | --- | --- |
-| `14-qwen1.5-0.5b/qwen1.5-0.5b.py` | `Qwen/Qwen1.5-0.5B-Chat` | MindNLP `AutoModelForCausalLM`/`AutoTokenizer`，Gradio `ChatInterface`，采样参数和 `max_new_tokens=1024` 写在脚本中 | `qwen1.5-0.5b-mindspore`，统一 tokenizer/chat template、JSON/SSE、context 1024、greedy，服务 `8090` | Online 目录有 1,239,173,352 字节权重和编译产物；Case9 `.95` 机器门 9/9，`.90` 历史报表 9/9 但严格身份门 8/9 待补证；仍是 `experimental_dirty_base` |
+| `14-qwen1.5-0.5b/qwen1.5-0.5b.py` | `Qwen/Qwen1.5-0.5B-Chat` | MindNLP `AutoModelForCausalLM`/`AutoTokenizer`，Gradio `ChatInterface`，采样参数和 `max_new_tokens=1024` 写在脚本中 | `qwen1.5-0.5b-mindspore`，统一 tokenizer/chat template、JSON/SSE、context 1024、greedy，服务 `8090` | Online 目录有 1,239,173,352 字节权重和编译产物；Case9 `192.0.2.21` 机器门 9/9，`192.0.2.10` 历史报表 9/9 但严格身份门 8/9 待补证；仍是 `experimental_dirty_base` |
 | `15-tinyllama/app.py` | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | 手写 `<|user|>/<|assistant|>` 模板，采样 `temperature=.7`，Gradio | `tinyllama-1.1b-mindspore`，固定模板、greedy、JSON/SSE，服务 `8090`；Profile 禁止激活 | Online 目录没有权重；Case9 已下载并校验权重，但 8T/20T 均 8/9，32/48 token 有 `U+FFFD`，中文机器质量 `7/10`，`blocked` |
 | `17-DeepSeek-R1-Distill-Qwen-1.5B/deepseek-r1-distill-qwen-1.5b.py` | `MindSpore-Lab/DeepSeek-R1-Distill-Qwen-1.5B` | MindNLP `modelers` 镜像，`apply_chat_template`，Gradio，采样 `temperature=.1` | `deepseek-r1-qwen-1.5b-mindspore`，固定 revision/缓存和 API 约束；8T 独立修正版与 20T 隔离 API 证据分开保存 | Online 目录没有权重；8T 有 context-1024、中文四 token 和稳定性实验通过记录，20T 有隔离 API 机器门；中文事实/完整回答与 dirty-base 准入仍 `blocked` |
 | `19_minicpm3/minicpm_gradio.py` | `MindSpore-Lab/MiniCPM3-4B-FP16` | MindNLP 专用 `MiniCPM3Tokenizer`/`MiniCPM3ForCausalLM`，Modelers 镜像，Gradio 流式生成；官方表格目标为 CANN `8.0.0.beta1`、MindSpore `2.5.0`、20T/24G | `minicpm3-4b-mindspore`，仅作为 20T 条件候选；需先确认当前 CANN/MindSpore loader，不向 8T 移植 | Online 示例有脚本但不含 Case9 API/固定哈希；尚未在当前板端验收，状态 `not-run` |
@@ -61,7 +63,7 @@ Qwen1.5、TinyLlama、DeepSeek-R1-Distill-Qwen-1.5B。2026-09-03 又对 Qwen2.5-
 完成了固定工件的 context-only 诊断，并通过并发 `npu-smi` 观察到 AICore/设备内存活动；
 由于严格 placement metadata 缺失，它仍不能计入“已验证候选”或正式测试数量。官方 Online
 目录目前列出第 4 个文本示例 MiniCPM3-4B，但它尚未在当前 Case9 板端执行，不能计入“已测试”数量。按 Case9 的完整机器门计算，
-Qwen1.5 `.95` 和 DeepSeek `.90` 的修正版批次达到 `9/9`；Qwen1.5 `.90` 严格身份门为 `8/9` 待补证；TinyLlama 为 `8/9`。由于共享 dirty
+Qwen1.5 `192.0.2.21` 和 DeepSeek `192.0.2.10` 的修正版批次达到 `9/9`；Qwen1.5 `192.0.2.10` 严格身份门为 `8/9` 待补证；TinyLlama 为 `8/9`。由于共享 dirty
 `base`、中文质量/事实检查和正式入口审批仍未完成，**正式 `admitted` 模型数量为 0**。
 “运行过”不等于“中文可用”，context-only 诊断也不等于严格 NPU placement 通过，更不等于“小智后端可用”。
 
@@ -100,7 +102,7 @@ SHA-256 一致。候选端口无常驻进程时，用 `case9-modelctl` 启动 Qw
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate base
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/orange-pi-mindspore/Online
+cd /home/board-user/orange-pi-mindspore/Online
 find . -maxdepth 3 -type f | sort
 rg -n -i 'llm|qwen|llama|deepseek|chat|mindnlp|gradio' .
 python - <<'PY'

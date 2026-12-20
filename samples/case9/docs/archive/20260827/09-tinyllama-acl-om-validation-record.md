@@ -1,5 +1,7 @@
 # TinyLlama ACL/OM 验证记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录规则
 
 这是 TinyLlama 的板端验证记录。未填写或标为 `not-run` 的项目表示尚未执行，不能
@@ -14,12 +16,12 @@ ACL/NPU 生成、8080 JSON/SSE 服务和 7861 网关转发；中文质量未通�
 
 | 字段 | 记录 |
 | --- | --- |
-| 板端地址 | `192.168.8.178` |
+| 板端地址 | `192.0.2.12` |
 | NPU 型号/档位 | `Ascend310B4 / 8T` |
 | 主机名 | `orangepiaipro` |
 | `uname -a` | `Linux orangepiaipro 5.10.0+ #32 SMP Thu Sep 25 17:54:23 CST 2025 aarch64` |
 | CANN toolkit/runtime/ATC | `/usr/local/Ascend/ascend-toolkit/latest`; installed/running `7.6.0.1.220:8.0.0` |
-| Python/conda 环境 | `/home/HwHiAiUser/.conda/envs/case9-acl-om/bin/python`, `3.9.25`；本环境沿用了历史 ACL/ONNX 安装，未作为洁净重建环境宣称 |
+| Python/conda 环境 | `/home/board-user/.conda/envs/case9-acl-om/bin/python`, `3.9.25`；本环境沿用了历史 ACL/ONNX 安装，未作为洁净重建环境宣称 |
 | `npu-smi` | `25.2.0`, `310B4`, `Alarm`（不单独阻断） |
 | 驱动/内核版本文件 | `/usr/local/Ascend/driver/{version.info,version.cfg}` 未找到；驱动版本证据 `not-available`，不能宣称完整驱动版本验收 |
 | 运行目录 | `~/case9-tinyllama` |
@@ -27,7 +29,7 @@ ACL/NPU 生成、8080 JSON/SSE 服务和 7861 网关转发；中文质量未通�
 | 网关上游 | `http://127.0.0.1:8080/v1`, model `tiny-llama-1.1b-acl-om` |
 | 最终进程 | TinyLlama PID `35906`；网关 PID `35118`；均仅监听 loopback |
 | 最终网关限制 | `UPSTREAM_TIMEOUT_SECONDS=60`；`MAX_CONCURRENT_REQUESTS=1` |
-| 网关环境备份 | `/home/HwHiAiUser/case9-xiaozhi-gateway/.env.before-tinyllama-20260821T080703Z` |
+| 网关环境备份 | `/home/board-user/case9-xiaozhi-gateway/.env.before-tinyllama-20260821T080703Z` |
 
 板端模块盘点显示 `torch`、`torch_npu`、`torchaudio`、`mindtorch`、`torchvision`、`xformers`、
 `transformers`、`vllm`、`mindie`、`qwen_ascend_llm` 和 `onnxruntime` 均不存在。历史环境中
@@ -182,7 +184,7 @@ runtime contract。该门证明 ACL 初始化、模型加载、descriptor 读取
 `UPSTREAM_MODEL=tiny-llama-1.1b-acl-om`，网关 token 没有发送到浏览器。网关公开的
 `/v1/models` ID 是 `case9-rag`，completion 响应保留上游的
 `tiny-llama-1.1b-acl-om` model 字段；这属于当前代理响应契约，不影响转发验收。原网关环境备份为
-`/home/HwHiAiUser/case9-xiaozhi-gateway/.env.before-tinyllama-20260821T080703Z`。
+`/home/board-user/case9-xiaozhi-gateway/.env.before-tinyllama-20260821T080703Z`。
 XiaoZhi 服务端和真实设备闭环不属于本记录。此次 local_app 回归只证明文本 WebSocket
 到网关的链路；ASR、麦克风采集、独立音频质量和持续音频运行仍未验收。
 

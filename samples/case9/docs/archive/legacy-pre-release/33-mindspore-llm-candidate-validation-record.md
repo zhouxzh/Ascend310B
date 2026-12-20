@@ -1,11 +1,13 @@
 # MindSpore LLM 候选模型验收记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _记录版本：1.6｜建立日期：2026-09-02｜更新日期：2026-09-04｜状态：Qwen2.5-0.5B 已完成 8T 重启后短诊断但严格准入阻断；Qwen2.5-1.5B 重启后的正确 CANN 诊断在生成阶段发生内存分配失败，后续服务门禁仍阻断；其余新增候选按逐板证据保留_
 
 ---
 
-本文是可持续追加的实测账本。8T 当前连接入口是 `192.168.1.90`；
-`192.168.11.14` 和 `192.168.8.178` 是同一物理板的历史别名。文中保留历史运行地址
+本文是可持续追加的实测账本。8T 当前连接入口是 `192.0.2.10`；
+`192.0.2.11` 和 `192.0.2.12` 是同一物理板的历史别名。文中保留历史运行地址
 以便逐字核对原始报告，但 IP 变化不产生新的硬件或性能批次。`not-run` 表示本轮尚未执行，`blocked` 表示已有明确
 前置阻断或历史失败；空白指标不能解释为通过。每条状态都必须能回到板端原始日志、
 响应、进程记录和 `npu-smi` 快照。
@@ -14,11 +16,11 @@ _记录版本：1.6｜建立日期：2026-09-02｜更新日期：2026-09-04｜�
 只读 SSH 连通性检查均超时（每个目标 `ConnectTimeout=5`，退出码 1）：
 
 ```text
-ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=1 HwHiAiUser@192.168.1.90 ...
-ssh: connect to host 192.168.1.90 port 22: Connection timed out
+ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=1 board-user@192.0.2.10 ...
+ssh: connect to host 192.0.2.10 port 22: Connection timed out
 
-ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=1 HwHiAiUser@192.168.1.95 ...
-ssh: connect to host 192.168.1.95 port 22: Connection timed out
+ssh -o BatchMode=yes -o ConnectTimeout=5 -o ConnectionAttempts=1 board-user@192.0.2.21 ...
+ssh: connect to host 192.0.2.21 port 22: Connection timed out
 ```
 
 因此本轮没有执行板端命令、模型下载、包安装、服务启动或 NPU 推理；注册表中的
@@ -29,14 +31,14 @@ SSH 后，应从 G0 环境快照开始，按 [双板验收计划](32-mindspore-l
 在本记录生成后的二次连通性复核中，两个目标仍无法建立 TCP/22 连接：
 
 ```text
-ssh -o BatchMode=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 HwHiAiUser@192.168.1.90 ...
-ssh: connect to host 192.168.1.90 port 22: Connection timed out
+ssh -o BatchMode=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 board-user@192.0.2.10 ...
+ssh: connect to host 192.0.2.10 port 22: Connection timed out
 
-ssh -o BatchMode=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 HwHiAiUser@192.168.1.95 ...
-ssh: connect to host 192.168.1.95 port 22: Connection timed out
+ssh -o BatchMode=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 board-user@192.0.2.21 ...
+ssh: connect to host 192.0.2.21 port 22: Connection timed out
 
-Test-NetConnection 192.168.1.90 -Port 22: False
-Test-NetConnection 192.168.1.95 -Port 22: False
+Test-NetConnection 192.0.2.10 -Port 22: False
+Test-NetConnection 192.0.2.21 -Port 22: False
 ```
 
 本次没有因超时执行重试安装、端口修改或远程清理；正式入口和候选入口均未被触碰。
@@ -69,8 +71,8 @@ Profile、SoC、工件哈希和端口身份对应关系。
 
 ## 0.1 🧭 2026-09-03 历史地址 G0 复核
 
-该次记录中的 `192.168.11.14` 不是新硬件，而是原 Ascend310B4/8T 板的历史地址。
-当前连接入口已回到 `192.168.1.90`；更早的 `192.168.8.178` 同样只是历史报告
+该次记录中的 `192.0.2.11` 不是新硬件，而是原 Ascend310B4/8T 板的历史地址。
+当前连接入口已回到 `192.0.2.10`；更早的 `192.0.2.12` 同样只是历史报告
 provenance。IP 变化本身不产生新的性能批次。控制机当时通过免密 SSH 完成只读 G0 复核：
 
 | 检查 | 实测结果 | 证据边界 |
@@ -80,16 +82,16 @@ provenance。IP 变化本身不产生新的性能批次。控制机当时通过�
 | CANN/ATC | `/usr/local/Ascend/ascend-toolkit`，工具链版本 `8.0.0` | 环境指纹，不代表 ATC 或推理通过 |
 | Python/ACL | base Python `3.9.2`；`acl` 可导入；MindSpore `2.4.10`、MindNLP `0.4.1` 通过现有 user-site 导入 | dirty-base 环境检查；不安装或升级包 |
 | 既有污染包 | `torch`、`torch_npu`、`torchaudio`（及 ONNX Runtime）已存在，未删除 | 仅记录环境污染，适配代码不导入 |
-| 20T 对照 | `192.168.1.95` 本次仍无法建立 SSH/TCP/22 | 不对 20T 做可用性推断 |
+| 20T 对照 | `192.0.2.21` 本次仍无法建立 SSH/TCP/22 | 不对 20T 做可用性推断 |
 
 该复核只更新当前连接地址和环境身份；Qwen1.5、TinyLlama、DeepSeek 的历史指标仍以
 原报告地址和 SHA-256 为准，新候选的 G1-G8 必须在本地址建立独立时间戳报告。
 
 ## 0.2 🧪 Qwen2.5-0.5B 8T 诊断批次
 
-在同一块 Ascend310B4/8T 板的历史地址 `192.168.11.14` 上，对
+在同一块 Ascend310B4/8T 板的历史地址 `192.0.2.11` 上，对
 `qwen2.5-0.5b-mindspore` 做了最小、可回滚的 loader 诊断。该地址与旧的
-`192.168.1.90`/`192.168.8.178` 只是 IP 别名，不产生新的硬件性能批次。完整记录见
+`192.0.2.10`/`192.0.2.12` 只是 IP 别名，不产生新的硬件性能批次。完整记录见
 [Qwen2.5 loader smoke](34-qwen25-0.5b-mindspore-8t-loader-smoke-20260903.md)。
 
 | 项目 | 记录 |
@@ -113,8 +115,8 @@ provenance。IP 变化本身不产生新的性能批次。控制机当时通过�
 
 | Board key | 当前地址 | SoC/算力 | 环境 | 备注 |
 | --- | --- | --- | --- | --- |
-| `board8t` | `192.168.1.90` | Ascend310B4 / 8T | 现有 `base`，MindSpore/MindNLP 版本以每批快照为准 | `.11.14` 与 `.178` 是同一块板的历史 IP；IP 变化不自动产生新性能结果 |
-| `board20t` | `192.168.1.95` | Ascend310B1 / 20T | 现有 `base`，dirty-base | `.210` 是历史请求地址；不得把旧地址当作当前连接入口 |
+| `board8t` | `192.0.2.10` | Ascend310B4 / 8T | 现有 `base`，MindSpore/MindNLP 版本以每批快照为准 | `192.0.2.11` 与 `192.0.2.12` 是同一块板的历史 IP；IP 变化不自动产生新性能结果 |
+| `board20t` | `192.0.2.21` | Ascend310B1 / 20T | 现有 `base`，dirty-base | `192.0.2.22` 是历史请求地址；不得把旧地址当作当前连接入口 |
 
 执行前必须保存：
 
@@ -147,7 +149,7 @@ unset PYTHONNOUSERSITE
 
 | Profile | `board8t` 当前状态 | `board20t` 当前状态 | 已知证据 | 质量/准入 |
 | --- | --- | --- | --- | --- |
-| `qwen1.5-0.5b-mindspore` | `blocked`；历史报表 9/9，按历史身份字段缺失记 8/9；当前 G0 已补齐但严格 placement 仍失败 | `experimental_dirty_base`；已有缺口机器批次 9/9 | Qwen1.5 `.90` 与 `.95` 的 JSON/SSE、长输出、稳定性和性能报告见 [docs/24](24-mindspore-chat-validation-record.md) 与复现包；当前 `.90` 对应的 G0 报告（历史地址 `.11.14`）和严格 placement 诊断已同步，B4 仍不可切换 | 中文人工复核和正式准入待完成 |
+| `qwen1.5-0.5b-mindspore` | `blocked`；历史报表 9/9，按历史身份字段缺失记 8/9；当前 G0 已补齐但严格 placement 仍失败 | `experimental_dirty_base`；已有缺口机器批次 9/9 | Qwen1.5 `192.0.2.10` 与 `192.0.2.21` 的 JSON/SSE、长输出、稳定性和性能报告见 [docs/24](24-mindspore-chat-validation-record.md) 与复现包；当前 `192.0.2.10` 对应的 G0 报告（历史地址 `192.0.2.11`）和严格 placement 诊断已同步，B4 仍不可切换 | 中文人工复核和正式准入待完成 |
 | `tinyllama-1.1b-mindspore` | `blocked`；历史机器门 8/9 | `blocked`；缺口机器门 8/9 | 32/48 token 长输出出现 `U+FFFD`；完整报告见 [docs/24](24-mindspore-chat-validation-record.md) | 中文质量不通过；英文结果单独保留 |
 | `deepseek-r1-qwen-1.5b-mindspore` | `experimental_dirty_base`（机器门批次） | `blocked`（隔离机器门已记录） | 固定 FP16 revision、API、稳定性和性能报告见 [docs/26](26-deepseek-20t-validation-20260830.md) | 中文质量和正式准入未完成 |
 
@@ -329,8 +331,8 @@ jq '.registry.selected_native_profiles, .profile_plan.artifact_count, .scope.mis
 
 ## 7.1 2026-09-04 历史地址 G0 与工件复核
 
-确认记录中的 `192.168.11.14` 是原来的 Ascend310B4/8T 板，不是新硬件；当前入口为
-`.90`，而 `.11.14` 和 `.178` 只作为历史地址保留。通过正确的 conda `base` + CANN 环境、未设置 `PYTHONNOUSERSITE`
+确认记录中的 `192.0.2.11` 是原来的 Ascend310B4/8T 板，不是新硬件；当前入口为
+`192.0.2.10`，而 `192.0.2.11` 和 `192.0.2.12` 只作为历史地址保留。通过正确的 conda `base` + CANN 环境、未设置 `PYTHONNOUSERSITE`
 执行只读检查，得到 MindSpore `2.4.10`、MindNLP `0.4.1`、CANN `8.0.0`、Python
 `3.9.2`、`npu-smi` 芯片 `310B4`。`base` 明确为 dirty-base，现有 Torch、Torch-NPU、
 MindIE、vLLM、ONNX Runtime 等包未修改；适配器源码没有这些推理框架 import。
@@ -338,7 +340,7 @@ MindIE、vLLM、ONNX Runtime 等包未修改；适配器源码没有这些推理
 G0 原始 JSON（板端）和同步后的本地副本：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/qwen1.5-environment.json
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/qwen1.5-environment.json
 repro/mindspore-chat-20260904/reports/board8t/environment/qwen1.5-environment-20260904.json
 ```
 
@@ -348,7 +350,7 @@ repro/mindspore-chat-20260904/reports/board8t/environment/qwen1.5-environment-20
 配置文件在当前地址全部通过字节数和 SHA-256，报告为：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/qwen1.5-artifacts.json
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/qwen1.5-artifacts.json
 repro/mindspore-chat-20260904/reports/board8t/artifacts/qwen1.5-artifacts-20260904.json
 ```
 
@@ -362,7 +364,7 @@ Qwen1.5 的 `blocked` 状态；严格身份、人工质量和准入仍按本账�
 
 ```text
 profile: qwen1.5-0.5b-mindspore
-board: 192.168.11.14 / Ascend310B4
+board: 192.0.2.11 / Ascend310B4
 placement_gate_requested: 1
 error: ProviderUnavailable: MindSpore model exposes no explicit Ascend placement evidence
 exit-code: 1
@@ -390,11 +392,11 @@ repro/mindspore-chat-20260904/reports/board8t/qwen1.5-strict-placement-20260904-
 `exit-code.txt` `4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865`。
 
 该批次补充了阻断原因，但不创建性能、质量或 API 通过门；Qwen1.5 的 B4 行继续为
-`blocked`，IP 从旧 `.90/.178` 变为 `.11.14` 只改变连接地址。
+`blocked`，IP 从旧 `.90/.178` 变为 `192.0.2.11` 只改变连接地址。
 
 ## 7.3 2026-09-04 Qwen2.5-0.5B 严格 placement 复测（历史地址）
 
-在同一块 B4/8T 板的历史地址 `192.168.11.14` 上，对已锁定的 Qwen2.5-0.5B
+在同一块 B4/8T 板的历史地址 `192.0.2.11` 上，对已锁定的 Qwen2.5-0.5B
 工件执行了严格诊断（未传 `--context-only`）。现有 `base`、CANN `8.0.0` 和
 MindSpore `2.4.10`/MindNLP `0.4.1` 保持不变，进程级 watchdog 设置为 420 秒、
 `max_tokens=2`；未启动 8090、候选网关或正式端口。
@@ -426,9 +428,9 @@ repro/mindspore-chat-20260904/reports/board8t/
 ## 7.4 2026-09-04 历史地址 TinyLlama/DeepSeek G0 与 G1 复核
 
 为把 IP 变更与已有模型结果对应起来，在同一块 Ascend310B4/8T 板的历史地址
-`192.168.11.14` 上，对已有 TinyLlama 和 DeepSeek Profile 只执行了环境读取与工件
-哈希校验。没有加载模型、创建服务、启动候选网关，也没有重复性能或质量测试；旧 `.90`
-和 `.178` 报告仍是同一块板的历史采集 provenance。
+`192.0.2.11` 上，对已有 TinyLlama 和 DeepSeek Profile 只执行了环境读取与工件
+哈希校验。没有加载模型、创建服务、启动候选网关，也没有重复性能或质量测试；旧 `192.0.2.10`
+和 `192.0.2.12` 报告仍是同一块板的历史采集 provenance。
 
 ### TinyLlama
 
@@ -453,10 +455,10 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 
 固定 revision `0a28897fe71fdd30de350b667ae588601a85990f` 的 5 个声明文件全部通过
 字节数和 SHA-256（`artifact_verified=true`，`verified=5/5`）。首次报告因 Profile 的
-主目标板是 20T/B1，元数据会把板卡写成 `.95`；该文件不作为 B4 证据。随后仅在板端
-临时 registry 中把观测目标覆盖为 `192.168.11.14`/`Ascend310B4`/`8T`，正式注册表
+主目标板是 20T/B1，元数据会把板卡写成 `192.0.2.21`；该文件不作为 B4 证据。随后仅在板端
+临时 registry 中把观测目标覆盖为 `192.0.2.11`/`Ascend310B4`/`8T`，正式注册表
 没有修改，重跑得到以下报告。模型文件使用板端既有 hard-link 复现路径
-`/home/HwHiAiUser/case9-deepseek-8t-experiment/fp16/model`（未复制或改写权重）：
+`/home/board-user/case9-deepseek-8t-experiment/fp16/model`（未复制或改写权重）：
 
 ```text
 repro/mindspore-chat-20260904/reports/board8t/artifacts/
@@ -478,7 +480,7 @@ provenance；DeepSeek 的历史 8T 机器门、性能和 `experimental_dirty_bas
 
 ## 7.5 2026-09-04 历史地址 MindNLP loader 能力复核
 
-为继续清理未完成的候选移植，在同一块 B4/8T 板的历史地址 `192.168.11.14` 上执行了只读
+为继续清理未完成的候选移植，在同一块 B4/8T 板的历史地址 `192.0.2.11` 上执行了只读
 MindNLP 类导出探针。探针没有下载或加载权重，也没有启动服务；完整输出、`npu-smi`
 和 CANN 版本快照见 [当前 loader 能力记录](38-mindnlp-loader-capability-20260904.md)，
 本地报告目录为：
@@ -501,7 +503,7 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 
 ```text
 run_id: qwen25-05-context-only-clean-20260904T073649Z
-board: 192.168.11.14 / Ascend310B4 / 8T
+board: 192.0.2.11 / Ascend310B4 / 8T
 MindSpore/MindNLP: 2.4.10 / 0.4.1
 load: 48.649923 s
 generation: 2 tokens / 15.225400 s / finish_reason=length
@@ -529,7 +531,7 @@ JSON/SSE、长输出、稳定性、中文质量或性能门。详细说明见
 ## 7.7 2026-09-04 历史地址 8T 设备健康诊断与暂停边界
 
 在完成上述只读复核后，对同一块 `Ascend310B4/8T`（历史地址
-`192.168.11.14`）再次执行了只读设备快照。快照显示当时没有 Case9 worker、候选网关或
+`192.0.2.11`）再次执行了只读设备快照。快照显示当时没有 Case9 worker、候选网关或
 正式入口监听；`npu-smi` 仍识别 `310B4`，但设备内存约为 `13598/15610 MB`，健康状态为
 `Alarm`。`dmesg` 在约五分钟间隔持续出现 `DRV_LPM_FAULT`，事件号为
 `0x80E3A203`（最近一条为 UTC `2026-09-04T08:18:02Z`）。
@@ -555,7 +557,7 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 ## 7.8 2026-09-04 历史地址 MindNLP loader 能力复核
 
 为继续整理尚未移植的候选模型，在同一块 B4/8T 板的历史地址
-`192.168.11.14` 上执行了只读 `probe_mindnlp_loaders.py`。命令显式激活
+`192.0.2.11` 上执行了只读 `probe_mindnlp_loaders.py`。命令显式激活
 `base` 和 CANN 8.0.0，并取消 `PYTHONNOUSERSITE`；脚本只导入
 `mindnlp.transformers`，不下载权重、不实例化模型、不创建服务，也不改变环境。
 
@@ -599,7 +601,7 @@ repro/mindspore-chat-20260904/reports/board8t/
 板端报告路径为：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/ip-20260904/
   qwen25-15-artifact-verify/report.json
 ```
 
@@ -614,7 +616,7 @@ repro/mindspore-chat-20260904/reports/board8t/
 ## 7.10 2026-09-04 历史地址 8T 健康快照（继续暂停重负载）
 
 为确认地址变更后的设备状态，在同一块原 `Ascend310B4/8T` 板（当时使用历史地址
-`192.168.11.14`）再次执行了只读快照。该快照不是新硬件结果，也没有启动 Case9 或
+`192.0.2.11`）再次执行了只读快照。该快照不是新硬件结果，也没有启动 Case9 或
 模型服务。`npu-smi` 仍报告 `Health: Alarm`，设备内存约为 `14954/15610 MB`；快照期间
 没有 Case9 进程、候选/正式端口或已识别的聊天 worker。`dmesg` 尾部继续出现
 `DRV_LPM_FAULT`，事件号 `0x80E3A203`，最近记录延续到本地时间约 `16:48`
@@ -644,8 +646,8 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 
 ## 7.11 2026-09-04 重启后的受控复测与 1.5B 内存失败
 
-用户重启的是原来的同一块 `Ascend310B4/8T` 板；该历史批次使用地址 `192.168.11.14`，
-当前连接入口为 `192.168.1.90`，不是新硬件批次。重启时间为本地 `2026-09-04 17:52:25`。重启后先执行了只读基线检查，随后
+用户重启的是原来的同一块 `Ascend310B4/8T` 板；该历史批次使用地址 `192.0.2.11`，
+当前连接入口为 `192.0.2.10`，不是新硬件批次。重启时间为本地 `2026-09-04 17:52:25`。重启后先执行了只读基线检查，随后
 只进行了两个 `context-only`、单请求诊断，没有启动候选 worker、网关或正式入口，也没有
 安装、升级或删除任何包。
 
@@ -722,7 +724,7 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 `0618666c423440c503570a9c2804392245fd74e3757f6133eb11dadc60627687`，仍能看到周期性
 `DRV_LPM_FAULT 0x80E3A203`；这不是单独的模型失败门，但与本次内存分配失败一起构成
 继续重负载测试的风险证据。后续若要测试 1.5B、Qwen3 或 MiniCPM3，必须先重新采集
-干净基线并另开时间戳批次；本批次不再重复加载重模型。20T `.95` 仍不可达，正式链路
+干净基线并另开时间戳批次；本批次不再重复加载重模型。20T `192.0.2.21` 仍不可达，正式链路
 `8080 -> 7861 -> 7865` 保持不变。
 
 快照目录内的 `snapshot-final-manifest.txt` SHA-256 为
@@ -732,22 +734,22 @@ repro/mindspore-chat-20260904/reports/board8t/environment/
 ## 7.12 2026-09-05 canonical endpoint bookkeeping
 
 用户确认当前仍是同一块 Ascend310B4/8T 开发板，连接入口改回
-`192.168.1.90`。`192.168.11.14` 和 `192.168.8.178` 现在只作为历史别名；它们对应的
+`192.0.2.10`。`192.0.2.11` 和 `192.0.2.12` 现在只作为历史别名；它们对应的
 环境、工件、故障和性能报告继续按原采集地址引用。此次更新没有连接开发板、启动服务、
 下载模型或执行 NPU/性能测试，因此不创建新的 `run_id`，也不改变任何 Profile 的
 `blocked`、`not-run` 或 `experimental_dirty_base` 状态。
 
-后续严格 8T 测试必须以 `.90` 为目标，并从 G0 环境快照开始；执行顺序、停止条件和
+后续严格 8T 测试必须以 `192.0.2.10` 为目标，并从 G0 环境快照开始；执行顺序、停止条件和
 证据格式见 [8T 严格测试计划](40-8t-mindspore-llm-strict-test-plan.md) 与
 [当前验证账本](41-8t-mindspore-llm-strict-validation-record.md)。
 
 ## 7.13 2026-09-06 reboot G0 recheck
 
-同一块 Ascend310B4/8T 板在地址 `192.168.1.90` 重启后，按严格命令前缀重新执行了
+同一块 Ascend310B4/8T 板在地址 `192.0.2.10` 重启后，按严格命令前缀重新执行了
 环境检查。检查报告保存在板端：
 
 ```text
-/home/HwHiAiUser/case9-mindspore-chat/reports/mindspore-chat/strict-g0/
+/home/board-user/case9-mindspore-chat/reports/mindspore-chat/strict-g0/
   resume-g0-20260906T012557Z/environment.json
 ```
 

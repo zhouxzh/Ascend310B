@@ -1,15 +1,17 @@
 # TinyLlama 完整验证归档
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 归档范围与最终判定
 
-本文把 `docs/09` 的历史板 `192.168.8.178` 和 `docs/11` 的当前板
-`192.168.1.90` 放在同一张审计表中，但不合并两块板的运行数据。两块板均为
+本文把 `docs/09` 的历史板 `192.0.2.12` 和 `docs/11` 的当前板
+`192.0.2.10` 放在同一张审计表中，但不合并两块板的运行数据。两块板均为
 Ascend310B4/8T；IP、进程、Python 环境、源文件同步和报告目录均独立。
 
 TinyLlama 预编译 OM 已在两块板上完成 descriptor、真实 ACL execute 和文本 API 的
 实验性验证；它**没有通过中文质量门**，因此不接纳为中文聊天模型，也不以此恢复音频
-或小智。`.178` 还完成了 10 轮资源观察但发现 NPU/HugePages 增长风险；`.90` 只完成
-单次 smoke 和协议回归，不能继承 `.178` 的稳定性结论。
+或小智。`192.0.2.12` 还完成了 10 轮资源观察但发现 NPU/HugePages 增长风险；`192.0.2.10` 只完成
+单次 smoke 和协议回归，不能继承 `192.0.2.12` 的稳定性结论。
 
 统一最终判定：
 
@@ -41,12 +43,12 @@ xiaozhi_device_passed    = 未执行
 | 运行方式 | 原生 ACL、NumPy、无 Torch，batch 1、greedy |
 | 输入 | `input_ids [1,1] int64`; `attention_mask [1,1025] int64`; `position_ids [1,1] int64`; packed KV `[22,2,1,4,1024,64] float16` |
 | 输出 | logits `float32 [1,1,32000]`、更新 KV 和 attention 辅助输出；以 OM descriptor 为准 |
-| 当前服务上限 | 代码审核后收紧为 `max_tokens <= 8`；早期 `.178` 报告的 API 表仍记录 `<=32`，两者不能混写 |
+| 当前服务上限 | 代码审核后收紧为 `max_tokens <= 8`；早期 `192.0.2.12` 报告的 API 表仍记录 `<=32`，两者不能混写 |
 
 该契约只适用于 TinyLlama。下一款中文静态 ONNX 模型必须新建模型专属 descriptor、
 tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 
-## 历史板 `.178` 验证
+## 历史板 `192.0.2.12` 验证
 
 ### 环境身份
 
@@ -55,7 +57,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 
 | 项目 | 实测值 |
 | --- | --- |
-| 地址/主机 | `HwHiAiUser@192.168.8.178`, `orangepiaipro` |
+| 地址/主机 | `board-user@192.0.2.12`, `orangepiaipro` |
 | 芯片 | `Ascend310B4 / 8T` |
 | CANN | toolkit `8.0.0`，组件记录 `7.6.0.1.220:8.0.0` |
 | ACL 环境 | `case9-acl-om`, Python `3.9.25`, `acl` 可导入 |
@@ -78,7 +80,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 | 10 轮观察 | `passed-with-risk` | `~/case9-tinyllama/reports/stability-10-20260821T081314Z.tsv` |
 | 中文质量 | `failed/not-admitted` | `~/case9-tinyllama/reports/http-chinese-probe-20260821T081944Z.jsonl` |
 
-### `.178` 性能和资源边界
+### `192.0.2.12` 性能和资源边界
 
 单轮 direct smoke 约 `23.624-25.852 s`，HTTP 探测约 `11.167-15.041 s` 的首 token
 范围未被单独拆分为正式 p50/p95。10 轮全部退出码为 0，采样子进程 RSS 约
@@ -86,7 +88,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 `7644 -> 7675 MB`，HugePages `771 -> 784`。因此只能写作“无崩溃但有残余增长风险”，
 不能宣称长期稳定。
 
-### `.178` 中文和音频边界
+### `192.0.2.12` 中文和音频边界
 
 中文探测出现英文回退和 `U+FFFD` 替换字符，G8 标为 `failed/not-admitted`。后续
 流式修复把完整 tokenizer 解码作为稳定的单个 delta，解决了协议层重复/部分 BPE 的
@@ -96,7 +98,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 `ptt_start`、C922 采集或 ASR；早期独立音频检查只证明 PulseAudio 设备可采样/播放，
 不构成 10 条中文语音闭环。
 
-## 当前板 `.90` 验证
+## 当前板 `192.0.2.10` 验证
 
 ### 环境身份
 
@@ -104,7 +106,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 
 | 项目 | 实测值 |
 | --- | --- |
-| 地址/主机 | `HwHiAiUser@192.168.1.90`, `orangepiaipro` |
+| 地址/主机 | `board-user@192.0.2.10`, `orangepiaipro` |
 | 芯片 | `Ascend310B4 / 8T`, `npu-smi 25.2.0` |
 | CANN | `/usr/local/Ascend/ascend-toolkit/latest`, `8.0.0` |
 | Tiny 环境 | `case9-acl-om`, Python `3.9.16`, NumPy `1.26.4`, tokenizers `0.19.1` |
@@ -117,7 +119,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 
 | 门 | 结果 | 原始证据 |
 | --- | --- | --- |
-| 工件完整性 | `passed`；OM/tokenizer bytes 和 SHA 与 manifest 匹配 | `/home/HwHiAiUser/case9-review-20260822/reports/` 中 G0 记录 |
+| 工件完整性 | `passed`；OM/tokenizer bytes 和 SHA 与 manifest 匹配 | `/home/board-user/case9-review-20260822/reports/` 中 G0 记录 |
 | 环境隔离 | `passed (isolated condition)`；专用环境无 Torch/NPU 推理框架/音频推理包 | `docs/11` 的 G1 表和环境报告 |
 | OM descriptor | `passed`；4 输入、3 输出 | `reports/tinyllama-acl-contract.json` |
 | ACL smoke/NPU | `passed`；中文 prompt、8 token greedy，`finish_reason=length` | `reports/20260822T111328Z-tinyllama-smoke.log` |
@@ -128,11 +130,11 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 | 中文质量 | 未接纳；探测观察为 `我是�����`，英文请求为 `Sure, I'd be` | `reports/20260822T2105Z-live-final.log` |
 | 10 轮资源稳定性 | `not-run`；只有单次 smoke 前后设备快照 | `docs/11` 当前边界 |
 
-`.90` 的服务刻意留在 `127.0.0.1:8081`，没有切换或覆盖 `8080`；网关和文字页面分别
-使用 `7861`、`7863`。页面地址是 `http://192.168.1.90:7863/`，页面没有鉴权，
+`192.0.2.10` 的服务刻意留在 `127.0.0.1:8081`，没有切换或覆盖 `8080`；网关和文字页面分别
+使用 `7861`、`7863`。页面地址是 `http://192.0.2.10:7863/`，页面没有鉴权，
 只适合可信实验网络。
 
-### `.90` 中文失败的解释
+### `192.0.2.10` 中文失败的解释
 
 本板已观察到中文输出失败，但尚未完成正式的 10 条中文探测和人工“可理解”计数；
 因此状态应写为“已观察失败/未接纳”，不能写成“中文质量通过”，也不能写成“完全
@@ -141,11 +143,11 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 
 ## 源码版本边界
 
-`.178` 报告记录的是旧同步源；当前工作树中的 runtime、service 和两个启动脚本 SHA
+`192.0.2.12` 报告记录的是旧同步源；当前工作树中的 runtime、service 和两个启动脚本 SHA
 已经不同。完整对照表见 [`docs/12`](12-case9-evidence-index.md)。因此：
 
-- `.178` 的 10 轮和最终 8080 结果不能直接证明当前源码在 `.90` 的同等行为；
-- `.90` 的协议回归不能回填 `.178` 缺少的数值一致性或中文质量；
+- `192.0.2.12` 的 10 轮和最终 8080 结果不能直接证明当前源码在 `192.0.2.10` 的同等行为；
+- `192.0.2.10` 的协议回归不能回填 `192.0.2.12` 缺少的数值一致性或中文质量；
 - 重新部署时必须同时保存源文件 SHA、manifest SHA、OM SHA 和测试报告路径；
 - 若源 SHA 变化，应将后续运行视为新的验证批次，而不是覆盖旧报告。
 
@@ -154,7 +156,7 @@ tokenizer、KV 布局和服务，不得只替换模型名或词表大小。
 以下项目仍未通过或未执行：
 
 1. 外部 ONNX CPU 数值参考、top-k/余弦比较；
-2. `.90` 连续 10 轮进程、FD、RSS、NPU 内存和 HugePages 观察；
+2. `192.0.2.10` 连续 10 轮进程、FD、RSS、NPU 内存和 HugePages 观察；
 3. 10 条中文语音 PTT、ASR、LLM、TTS 闭环及 p50/p95；
 4. XiaoZhi 服务端无 Torch 依赖审核、启动、模拟协议和真实 ESP32 设备闭环；
 5. 新的中文 ONNX 静态输入模型的独立 contract、ATC、OM、ACL 和中文质量门。

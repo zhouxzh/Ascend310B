@@ -85,7 +85,7 @@ NPU的`Health: Alarm`状态已被记录，但不妨碍这一受测组合加载�
 ## 复现证据
 
 ```text
-/home/HwHiAiUser/Documents/ascend-edge-chat-ms-8t/reports/8t16-mindspore-context-placement-20261031T223800/
+~/Documents/ascend-edge-chat-ms-8t/reports/8t16-mindspore-context-placement-20261031T223800/
 ```
 
 该目录包含boot ID、预检和加载后健康JSON、非流式JSON响应、SSE响应、worker日志、产物哈希以及系统/NPU内存快照。冒烟测试后，worker和端口8090均已停止并释放。
@@ -107,5 +107,5 @@ NPU的`Health: Alarm`状态已被记录，但不妨碍这一受测组合加载�
 在256 Token级别，系统RAM已用量从10452 MB变为10509 MB，NPU记账从14545 / 15610 MB变为14603 / 15610 MB。worker仍是同一个经验证的MindSpore/BF16适配器进程。这表明该16GB 8T板上的MindSpore输出上限至少已观测到256 Token；它并不声称256是模型或上下文的硬性上限。对于本次手动教学运行，浏览器模型预算现为256。
 
 ```text
-/home/HwHiAiUser/Documents/ascend-edge-chat-ms-8t/reports/8t16-mindspore-token-ceiling-20261031/
+~/Documents/ascend-edge-chat-ms-8t/reports/8t16-mindspore-token-ceiling-20261031/
 ```

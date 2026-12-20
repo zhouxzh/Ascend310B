@@ -92,27 +92,27 @@ Linux 可用内存、`npu-smi` 的设备总体记账余量及 MindSpore 分配�
 
 ## 新增 8 GB 板与 20T 板复验
 
-2026-12-20 使用公开提交 `93f6ac160ad69cbdf0be38a9d188fec2e71c4b80` 在独立 8 GB B4（114）及 24 GB B1（85）进行实际对话复测。两板使用统一 `ascend` 环境，固定模型资产通过清单校验。
+2026-12-20 使用公开提交 `93f6ac160ad69cbdf0be38a9d188fec2e71c4b80` 在独立 8 GB B4（测试板 B）及 24 GB B1（测试板 C）进行实际对话复测。两板使用统一 `ascend` 环境，固定模型资产通过清单校验。
 
 | 开发板与后端 | 结果 | NPU 记账内存观测 | 实际生成 |
 | --- | --- | --- | --- |
-| 114，8 GB B4，Qwen1.5-0.5B MindSpore | `observed-fail`，启动前 HBM 保护 | 预检空闲 2,585 MB，要求 6,144 MB | 未加载权重、未生成 |
-| 114，8 GB B4，Qwen2.5-0.5B PyACL 静态 KV 完整服务 | `observed-pass` | 最高采样 6,969 / 7,546 MB，生成结束采样 5,923 MB | 67.73 秒就绪，网页及网关通过，HTTP 200，2 token「北京」 |
-| 85，24 GB B1，Qwen1.5-0.5B MindSpore | `observed-pass` | 最高采样 18,839 / 23,673 MB，生成结束空闲 4,834 MB | 60.60 秒就绪，HTTP 200，2 token「北京」 |
+| 测试板 B，8 GB B4，Qwen1.5-0.5B MindSpore | `observed-fail`，启动前 HBM 保护 | 预检空闲 2,585 MB，要求 6,144 MB | 未加载权重、未生成 |
+| 测试板 B，8 GB B4，Qwen2.5-0.5B PyACL 静态 KV 完整服务 | `observed-pass` | 最高采样 6,969 / 7,546 MB，生成结束采样 5,923 MB | 67.73 秒就绪，网页及网关通过，HTTP 200，2 token「北京」 |
+| 测试板 C，24 GB B1，Qwen1.5-0.5B MindSpore | `observed-pass` | 最高采样 18,839 / 23,673 MB，生成结束空闲 4,834 MB | 60.60 秒就绪，HTTP 200，2 token「北京」 |
 
 8 GB 板的默认 MindSpore 实测失败与静态 KV 成功均保留，后者的采样最高值包含启动期设备记账，生成结束用量另列。24 GB 实测的进程关闭后日志出现 multiprocessing EOF 与连接拒绝异常，实际短生成结果已完成。其余七款 MindSpore 候选在新增 8 GB 板尚未独立加载。116 板按用户要求暂停验收，121 板处于其他模型评估任务中，两者本轮未测试。
 
-原始记录分别位于 114 板 `docs/evidence/unified-env-chat-8gb-114-20261220T092545Z/`、`docs/evidence/unified-env-chat-8gb-114-20261220T092639Z/`，85 板 `docs/evidence/unified-env-chat-24gb-20261220T092137Z/`。本轮观察与已有最低成功物理容量档位一致。
+原始记录分别位于 测试板 B `docs/evidence/unified-env-chat-8gb-114-20261220T092545Z/`、`docs/evidence/unified-env-chat-8gb-114-20261220T092639Z/`，测试板 C `docs/evidence/unified-env-chat-24gb-20261220T092137Z/`。本轮观察与已有最低成功物理容量档位一致。
 
 ## 正式版本同步后的 8 GB 复查
 
-2026-12-20 使用公开提交 `6a48209655018a76b89de24d0cfb4577a1878465`。112 在模型校验时出现 I/O 错误和 `Errno 30: Read-only file system`，软件测试、CLI 与 NPU 查询均以信号 7（SIGBUS）终止，SSH 随后在密钥交换阶段重置。数据校验通过，模型校验退出 1；本轮完整聊天服务 `untested`，存储故障根因待查。该轮原始证据目录为 `docs/evidence/unified-env-retest-8gb-112-postsync-20261220T124326Z/`，因存储故障未能写入汇总文件。
+2026-12-20 使用公开提交 `6a48209655018a76b89de24d0cfb4577a1878465`。测试板 A 在模型校验时出现 I/O 错误和 `Errno 30: Read-only file system`，软件测试、CLI 与 NPU 查询均以信号 7（SIGBUS）终止，SSH 随后在密钥交换阶段重置。数据校验通过，模型校验退出 1；本轮完整聊天服务 `untested`，存储故障根因待查。该轮原始证据目录为 `docs/evidence/unified-env-retest-8gb-112-postsync-20261220T124326Z/`，因存储故障未能写入汇总文件。
 
-114 独立复查使用相同 8 GB / 8T 档位，数据、21 个模型文件、目录契约和 CLI 校验通过，206 项软件测试通过、3 条警告。
+测试板 B 独立复查使用相同 8 GB / 8T 档位，数据、21 个模型文件、目录契约和 CLI 校验通过，206 项软件测试通过、3 条警告。
 
 | 模型与后端 | 实测状态 | 内存与生成记录 |
 | --- | --- | --- |
 | Qwen1.5-0.5B Chat / MindSpore | `observed-fail` | 启动退出 1，预检空闲 2,419 MB，保护要求 6,144 MB，未生成 |
 | Qwen2.5-0.5B Instruct / PyACL 静态 KV | `observed-pass` | 67.64 秒就绪，网页、网关、问答 HTTP 200；输入 39、生成 2 个词元「北京」，最高记账采样 6,966 / 7,546 MB |
 
-原始证据分别位于 114 板 `docs/evidence/unified-env-chat-8gb-114-postsync-20261220T125127Z/`（MindSpore）和 `unified-env-chat-8gb-114-postsync-20261220T125229Z/`（PyACL，包含软件测试日志）。此前模型级最低已验证容量结论保持有效；112 本轮存储故障与 114 实测分别记录。
+原始证据分别位于 测试板 B `docs/evidence/unified-env-chat-8gb-114-postsync-20261220T125127Z/`（MindSpore）和 `unified-env-chat-8gb-114-postsync-20261220T125229Z/`（PyACL，包含软件测试日志）。此前模型级最低已验证容量结论保持有效；测试板 A 本轮存储故障与测试板 B 实测分别记录。

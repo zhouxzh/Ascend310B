@@ -1,5 +1,7 @@
 # MindSpore candidate search record
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _Metadata-only inventory supporting the strict 8T campaign; reviewed 2026-09-05. No model file was downloaded or loaded from this list._
 
 ---
@@ -50,7 +52,7 @@ retrieved.
 
 ## 🧪 Future preflight checklist
 
-1. Confirm the canonical board endpoint is `192.168.1.90` and identify `Ascend310B4`.
+1. Confirm the canonical board endpoint is `192.0.2.10` and identify `Ascend310B4`.
 2. Freeze Python, MindSpore, MindNLP and CANN versions without changing the environment.
 3. Resolve a concrete revision and license file; reject mutable or inaccessible files.
 4. Download only an explicit allowlist with size and SHA-256 verification.

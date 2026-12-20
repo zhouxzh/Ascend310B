@@ -1,8 +1,10 @@
 # Qwen2.5 20T 性能对比记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 实测范围与结论
 
-本记录对应独立开发板 `192.168.8.210`，主机名为
+本记录对应独立开发板 `192.0.2.22`，主机名为
 `orangepiaipro-20t`。实测芯片为 `Ascend310B1`（20T），CANN `8.0.0`，
 `npu-smi 25.2.0`，aarch64，Python `3.9.2`。`npu-smi` 的 `Health: Alarm`
 在本板出现，但按项目规则只作为诊断字段；ACL 初始化、OM 加载、NPU 执行和
@@ -124,10 +126,10 @@ ACL execute 成功和内存变化是本次可支持的 NPU 证据。没有执行
 复现实验必须使用独立目录、B1 专用 OM 和明确的 base overlay。wheel 清单位于
 `repro/qwen25-kv1024-20260825/reports/board20t/20260827T045500Z/artifacts/wheels/wheel-manifest.json`；
 板端 overlay 预检报告为
-`repro/qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/reports/base-overlay-check.txt`，
+`repro/qwen25-kv1024-20260827-20t/run/replacement/192.0.2.22/20260827T045500Z/reports/base-overlay-check.txt`，
 服务停止复核为
-`repro/qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/reports/service-postcheck.txt`。
-命令中的 `ROOT` 必须解析为 `/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t`：
+`repro/qwen25-kv1024-20260827-20t/run/replacement/192.0.2.22/20260827T045500Z/reports/service-postcheck.txt`。
+命令中的 `ROOT` 必须解析为 `/home/board-user/case9-qwen25-kv1024-20260827-20t`：
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -136,7 +138,7 @@ source /usr/local/Ascend/ascend-toolkit/set_env.sh
 export PYTHONNOUSERSITE=1
 export CASE9_QWEN25_KV_SOC_VERSION=Ascend310B1
 export CASE9_QWEN25_KV_ALLOW_DIRTY_BASE=1
-ROOT=/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t
+ROOT=/home/board-user/case9-qwen25-kv1024-20260827-20t
 export PYTHONPATH="$ROOT/base-overlay:$ROOT/src-board"
 ```
 

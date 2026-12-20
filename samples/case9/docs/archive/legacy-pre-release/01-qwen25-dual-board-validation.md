@@ -1,6 +1,8 @@
 # Qwen2.5 静态 KV 双板验证记录
 
-_更新日期：2026-09-05；8T 当前地址是 `192.168.1.90`，历史地址 `.11.14` 和报告采集地址 `.178` 属于同一块板并保留为 provenance。20T 当前地址为 `192.168.1.101`，`.95` 与 `.210` 是同一块板的历史 provenance；Qwen2.5 当前身份复核为历史 `.90` `passed`（只读）、历史 `.95` `blocked`（当时无当前工件），详见[缺口账本](28-case9-dual-board-gap-validation-record.md)。IP 变化未触发性能重跑。_
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
+_更新日期：2026-09-05；8T 当前地址是 `192.0.2.10`，历史地址 `192.0.2.11` 和报告采集地址 `192.0.2.12` 属于同一块板并保留为 provenance。20T 当前地址为 `192.0.2.20`，`192.0.2.21` 与 `192.0.2.22` 是同一块板的历史 provenance；Qwen2.5 当前身份复核为历史 `192.0.2.10` `passed`（只读）、历史 `192.0.2.21` `blocked`（当时无当前工件），详见[缺口账本](28-case9-dual-board-gap-validation-record.md)。IP 变化未触发性能重跑。_
 
 ---
 
@@ -8,13 +10,13 @@ _更新日期：2026-09-05；8T 当前地址是 `192.168.1.90`，历史地址 `.
 
 本轮主线是同一份 Qwen2.5-0.5B-Instruct 静态 KV 1024 ONNX，在两个 Ascend 310B
 SoC 上分别使用目标 OM 执行。所有服务均为 batch 1、greedy 解码，候选 ACL 服务只
-监听 `127.0.0.1:8084`。`.178` 是 8T 报告采集地址；板卡历史上使用 `.90` 和 `.11.14`，当前入口为 `.90`，均是同一块板，沿用这些证据，不把地址别名误写成第二块板。
+监听 `127.0.0.1:8084`。`192.0.2.12` 是 8T 报告采集地址；板卡历史上使用 `192.0.2.10` 和 `192.0.2.11`，当前入口为 `192.0.2.10`，均是同一块板，沿用这些证据，不把地址别名误写成第二块板。
 
 | 板卡 | SoC / 算力 | 环境 | 当前判定 |
 | --- | --- | --- | --- |
-| `192.168.1.90`（历史 `.11.14`；采集时 `.178`） | Ascend310B4 / 8T | `case9-acl-om`，Python 3.9.25，CANN 8.0.0 | 完整机器门通过；中文工程定性复核单独记录，正式人工签字未完成；候选证据 7 个明确日志/响应文件已本地 SHA-256 校验；当前入口地址 |
-| `192.168.1.101`（历史 `.95`；批次采集于 `.210`） | Ascend310B1 / 20T | `base + base-overlay`，Python 3.9.2，CANN 8.0.0 | 历史完整机器门仍有效；`.95` 的历史身份报告为 `blocked`（当时无 ONNX/OM/contract/lock），历史候选链原始文件 pending；dirty-base 实验，不是生产环境 |
-| `192.168.8.178` | 同一块 Ascend310B4 / 8T | 历史采集地址 | 只用于报告 provenance，不再作为连接入口 |
+| `192.0.2.10`（历史 `192.0.2.11`；采集时 `192.0.2.12`） | Ascend310B4 / 8T | `case9-acl-om`，Python 3.9.25，CANN 8.0.0 | 完整机器门通过；中文工程定性复核单独记录，正式人工签字未完成；候选证据 7 个明确日志/响应文件已本地 SHA-256 校验；当前入口地址 |
+| `192.0.2.20`（历史 `192.0.2.21`；批次采集于 `192.0.2.22`） | Ascend310B1 / 20T | `base + base-overlay`，Python 3.9.2，CANN 8.0.0 | 历史完整机器门仍有效；`192.0.2.21` 的历史身份报告为 `blocked`（当时无 ONNX/OM/contract/lock），历史候选链原始文件 pending；dirty-base 实验，不是生产环境 |
+| `192.0.2.12` | 同一块 Ascend310B4 / 8T | 历史采集地址 | 只用于报告 provenance，不再作为连接入口 |
 
 两块板的 `npu-smi` 都曾显示 `Health: Alarm`。该字段只作为诊断信息保存，不能单独
 阻断或证明任何门禁；ACL 初始化、descriptor、推理、协议和资源证据仍需逐项通过。
@@ -107,10 +109,10 @@ flowchart TB
 ## 🚧 门禁状态
 
 下表以 Qwen2.5 历史完整批次和候选链原始报告为依据；8T 的报告 provenance 地址仍写作
-`.178`，当前可连接地址是同一块板的 `.90`。B1 列记录的是旧 `.210` 批次，不代表当前
-`.95` 的历史身份状态见[缺口账本](28-case9-dual-board-gap-validation-record.md)。
+`192.0.2.12`，当前可连接地址是同一块板的 `192.0.2.10`。B1 列记录的是旧 `192.0.2.22` 批次，不代表当前
+`192.0.2.21` 的历史身份状态见[缺口账本](28-case9-dual-board-gap-validation-record.md)。
 
-| 门 | `.90`（报告采集 `.178`）B4 | `.210` B1（历史） | 证据边界 |
+| 门 | `192.0.2.10`（报告采集 `192.0.2.12`）B4 | `192.0.2.22` B1（历史） | 证据边界 |
 | --- | --- | --- | --- |
 | G0 环境、工件、锁 | passed | passed (dirty-base) | 字节、SHA、SoC 和禁止包记录 |
 | G1 descriptor、ACL load、smoke | passed | passed | 51/49 descriptor 与真实 execute |
@@ -119,7 +121,7 @@ flowchart TB
 | G4 10 轮资源稳定性 | passed (10/10) | passed (10/10) | 无崩溃或明显 FD 泄漏 |
 | G5 10 条中文质量复核 | 工程定性复核约 9/10 可理解，硬件事实错误；正式人工签字 `not-run` | 工程定性复核约 9/10 可理解，dirty-base；正式人工签字 `not-run` | 质量与协议分开；不宣称无条件正确 |
 | G6 四种 OM/SoC 组合 | compatibility experiment | compatibility experiment | 见 [跨板记录](archive/20260827/22-qwen25-cross-board-om-validation.md) |
-| G7 网关 7867、UI 7868 | board-side passed；7 个明确日志/响应文件已同步到 `reports/board8t/candidate/` 并逐一 SHA-256 校验；不声称存在 `20260827T130500Z-chain/` 目录 | board-side passed（`20260827T130500Z-chain-retry` provenance）；旧 `.210` 原始文件仍 pending/unreachable | 401、授权 JSON/SSE/UI、无重复 delta；8T 文件计入本地 129 条目 hash bundle，B1 结果只作历史 provenance |
+| G7 网关 7867、UI 7868 | board-side passed；7 个明确日志/响应文件已同步到 `reports/board8t/candidate/` 并逐一 SHA-256 校验；不声称存在 `20260827T130500Z-chain/` 目录 | board-side passed（`20260827T130500Z-chain-retry` provenance）；旧 `192.0.2.22` 原始文件仍 pending/unreachable | 401、授权 JSON/SSE/UI、无重复 delta；8T 文件计入本地 129 条目 hash bundle，B1 结果只作历史 provenance |
 | G8 2+30 性能与基线改善 | passed；相对旧 8082 p50 约 +21.96% | passed；相对旧基线约 +16.32% | 20T 未达到 20% 正式提升门 |
 | 正式提升 `8080 -> 7861 -> 7865` | not admitted | not admitted | 正式入口保持不变 |
 
@@ -129,10 +131,10 @@ flowchart TB
 ## 📈 完整批次证据索引
 
 完整批次的长输出、稳定性、机器探测和边界报告已生成；带 `usage` 的性能计量位于
-`usageperf` 报告。`.90` 板端只保留了明确列出的候选日志/响应文件，已同步到本地
+`usageperf` 报告。`192.0.2.10` 板端只保留了明确列出的候选日志/响应文件，已同步到本地
 `reports/board8t/candidate/`；原计划的 `20260827T130500Z-chain/` 目录不应声称存在。
-`.210` 的 `20260827T130500Z-chain-retry/` 仍只是历史板端 provenance，旧 SSH 采集未同步；
-当前 `.95` 可达，但 Qwen2.5 工件缺失，身份报告明确为 `blocked`。复现包最近同步批次为
+`192.0.2.22` 的 `20260827T130500Z-chain-retry/` 仍只是历史板端 provenance，旧 SSH 采集未同步；
+当前 `192.0.2.21` 可达，但 Qwen2.5 工件缺失，身份报告明确为 `blocked`。复现包最近同步批次为
 `20260829T012933Z`，schema 3 共 129 个条目；
 完整批次和 `usageperf` 的四份 JSON 均已本地 SHA-256 验证。本轮只补同步证据，没有因
 8T IP 变化未重复硬件测试。Qwen1.5/20T、TinyLlama/20T 和 DeepSeek/8T 的新缺口报告
@@ -145,13 +147,13 @@ flowchart TB
 
 ```bash
 bash scripts/run_qwen25_dual_board_acceptance.sh --board 8t \
-  --board8-root /home/HwHiAiUser/case9-qwen25-kv1024 \
+  --board8-root /home/board-user/case9-qwen25-kv1024 \
   --board8-om-rel artifacts/qwen25-static-kv-1024-v2.om \
   --board8-lock-rel artifacts/qwen25-static-kv-1024-v2.om.lock.json \
   --board8-contract-rel contracts/qwen25-static-kv-1024-v2-om-contract.json
 
 bash scripts/run_qwen25_dual_board_acceptance.sh --board 20t \
-  --board20-root /home/HwHiAiUser/case9-qwen25-kv1024-20t \
+  --board20-root /home/board-user/case9-qwen25-kv1024-20t \
   --board20-om-rel artifacts/qwen25-static-kv-1024-b1.om \
   --board20-lock-rel artifacts/qwen25-static-kv-1024-b1.om.lock.json \
   --board20-contract-rel contracts/qwen25-static-kv-1024-b1-om-contract.json

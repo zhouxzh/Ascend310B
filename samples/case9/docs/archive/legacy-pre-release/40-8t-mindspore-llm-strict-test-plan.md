@@ -1,12 +1,14 @@
 # 8T MindSpore LLM strict test plan
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _Case9 canonical runbook for the Ascend310B4/8T board; revision 1.0, 2026-09-05._
 
 ---
 
 This document defines the next reproducible test batch for the one physical 8T board.
-The current connection endpoint is `192.168.1.90`. `192.168.11.14` and
-`192.168.8.178` are historical IP aliases for the same board and remain valid only as
+The current connection endpoint is `192.0.2.10`. `192.0.2.11` and
+`192.0.2.12` are historical IP aliases for the same board and remain valid only as
 report provenance. Changing an IP or rebooting the board does not create a new hardware
 or performance batch.
 
@@ -46,8 +48,8 @@ flowchart LR
 
 | Field | Required value |
 | --- | --- |
-| Canonical host | `192.168.1.90` |
-| Historical aliases | `192.168.11.14`, `192.168.8.178` |
+| Canonical host | `192.0.2.10` |
+| Historical aliases | `192.0.2.11`, `192.0.2.12` |
 | Hardware | `Ascend310B4 / 8T` |
 | Environment | existing `base` (label `experimental_dirty_base`) |
 | CANN | use the installed version; record it, never replace it |

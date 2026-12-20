@@ -1,5 +1,7 @@
 # Board Gateway Acceptance Record
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## Scope And Environment
 
 This record covers the OpenAI-compatible gateway on the replacement board on
@@ -13,7 +15,7 @@ ATC, ACL, OM, or NPU performance result.
 | NPU device reported by `npu-smi` | Ascend 310B4 / 8T |
 | Active project Python | `3.9.2` from the board `base` conda environment |
 | FastAPI / HTTPX / Pydantic / Uvicorn | `0.115.2` / `0.27.2` / `2.5.3` / `0.32.0` |
-| Gateway workspace | `/home/HwHiAiUser/case9-xiaozhi-gateway` |
+| Gateway workspace | `/home/board-user/case9-xiaozhi-gateway` |
 
 The CANN environment and the board `base` conda environment were activated in
 the same shell for every board Python command. No board package was installed,

@@ -1,5 +1,7 @@
 # Qwen2.5 MindSpore 与静态 KV ACL 对照测试
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 本记录比较同一块 Ascend310B4 / 8T 开发板上同一 Qwen2.5-0.5B 模型的两条
 推理路径：完整 MindSpore + MindNLP，以及静态 KV ONNX 转 OM + 原生 ACL。两条
 测试严格串行，测试前均确认没有 Case9 服务运行；每个程序只拥有自己创建的
@@ -9,7 +11,7 @@ worker/service 进程，超时或异常时只终止自己的进程组。
 
 | 项目 | 固定值 |
 | --- | --- |
-| 主机 | `orangepiaipro`，`192.168.1.90` |
+| 主机 | `orangepiaipro`，`192.0.2.10` |
 | NPU | `Ascend310B4 / 8T` |
 | CANN/驱动 | `8.0.0` / `25.2.0` |
 | 模型 | Qwen2.5-0.5B，同一 revision `7ae557604adf67be50417f59c2c2f167def9a775` |
@@ -39,7 +41,7 @@ MindSpore 程序的父进程不导入 MindSpore，而是启动隔离 worker，�
 ### MindSpore + MindNLP
 
 报告：板端
-`/home/HwHiAiUser/case9-mindspore-chat/reports/qwen25-ms-compare-20260907.json`。
+`/home/board-user/case9-mindspore-chat/reports/qwen25-ms-compare-20260907.json`。
 
 | 指标 | 结果 |
 | --- | ---: |
@@ -58,7 +60,7 @@ MindSpore 程序的父进程不导入 MindSpore，而是启动隔离 worker，�
 ### 静态 KV OM + ACL
 
 报告：板端
-`/home/HwHiAiUser/case9-qwen25-kv1024/reports/qwen25-acl-compare-20260907.json`。
+`/home/board-user/case9-qwen25-kv1024/reports/qwen25-acl-compare-20260907.json`。
 
 | 指标 | 结果 |
 | --- | ---: |

@@ -1,5 +1,7 @@
 # Case9 当前运行手册：双板 Qwen2.5 静态 KV 文本链路
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 _面向 2026-08-27 的文本 LLM 复现与验收；音频、ASR/TTS 和 XiaoZhi 服务端仍暂停。_
 
 ---
@@ -13,9 +15,9 @@ ESP32 的设备协议服务端。XiaoZhi 的 WebSocket、Opus、ASR、TTS、OTA 
 
 | 板卡 | 芯片与算力 | 当前证据 | 当前结论 |
 | --- | --- | --- | --- |
-| `192.168.1.90` | `Ascend310B4 / 8T`，CANN `8.0.0` | 静态 KV 的 ONNX、ATC、OM、ACL/NPU、JSON/SSE、网关/UI 和中文探测均有历史报告 | 历史正式链路；重启后不假定进程仍在运行 |
-| `192.168.8.178` | `Ascend310B4 / 8T`，CANN `8.0.0` | 复现包、契约、ACL smoke 和候选 API 已通过 | 替换板候选；正式网关/UI和中文质量尚未重新验收 |
-| `192.168.8.210` | `Ascend310B1 / 20T`，CANN `8.0.0` | B1 专用 OM、descriptor、ACL smoke、JSON/SSE 和短协议测速通过 | **实验性**；干净环境、长输出、稳定性、中文质量和正式链路仍缺失 |
+| `192.0.2.10` | `Ascend310B4 / 8T`，CANN `8.0.0` | 静态 KV 的 ONNX、ATC、OM、ACL/NPU、JSON/SSE、网关/UI 和中文探测均有历史报告 | 历史正式链路；重启后不假定进程仍在运行 |
+| `192.0.2.12` | `Ascend310B4 / 8T`，CANN `8.0.0` | 复现包、契约、ACL smoke 和候选 API 已通过 | 替换板候选；正式网关/UI和中文质量尚未重新验收 |
+| `192.0.2.22` | `Ascend310B1 / 20T`，CANN `8.0.0` | B1 专用 OM、descriptor、ACL smoke、JSON/SSE 和短协议测速通过 | **实验性**；干净环境、长输出、稳定性、中文质量和正式链路仍缺失 |
 
 状态标签的含义是：`artifact_verified` 只代表字节和哈希，
 `descriptor_verified` 代表 OM 描述符符合契约，`acl_smoke_passed` 代表至少一次

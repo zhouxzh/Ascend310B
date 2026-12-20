@@ -93,11 +93,11 @@ run/reports/20t-b1-force-continue-512-retry-20261031T203500Z/results.json
 在核验B1离线候选资产、并确认端口8086未使用后，从当前20T代码检出目录运行：
 
 ```bash
-cd /home/HwHiAiUser/case9-20t-max-token-7c60983/samples/case9
+cd ~/case9-20t-max-token-7c60983/samples/case9
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-export ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR=/home/HwHiAiUser/Documents/ascend-edge-chat-acl-b1
+export ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR="$HOME/Documents/ascend-edge-chat-acl-b1"
 bash scripts/verify/run-20t-b1-static-kv-token-ceiling.sh
 ```
 

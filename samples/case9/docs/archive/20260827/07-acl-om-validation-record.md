@@ -1,5 +1,7 @@
 # ACL/OM LLM 验证记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 记录说明
 
 这是板端实验记录模板。未填写的字段表示未执行，不表示通过。每个结果必须标注为
@@ -14,24 +16,24 @@
 
 | 门 | 实测结果 | 板端证据 |
 | --- | --- | --- |
-| 独立 Python 环境 | 通过；`case9-acl-om`，Python 3.9.25 | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/20260821T030423Z-install-runtime.log` |
+| 独立 Python 环境 | 通过；`case9-acl-om`，Python 3.9.25 | `/home/board-user/case9-local-chat/reports/acl-om/20260821T030423Z-install-runtime.log` |
 | 锁定运行时 | 通过；`numpy 1.26.4`、`onnx 1.16.2`、`tokenizers 0.19.1`，仅直接 wheel、`--no-deps` | 同上 |
-| ACL 与禁止包 | 通过；`acl` 可导入，`torch`、`torch_npu`、`torchaudio`、`mindtorch`、`torchvision`、`xformers` 均为 `absent` | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/20260821T041937Z-acl-module-check.log` |
+| ACL 与禁止包 | 通过；`acl` 可导入，`torch`、`torch_npu`、`torchaudio`、`mindtorch`、`torchvision`、`xformers` 均为 `absent` | `/home/board-user/case9-local-chat/reports/acl-om/20260821T041937Z-acl-module-check.log` |
 | CANN/设备 | 通过环境门；toolkit 目录 `8.0.0`，组件 `Version=7.6.0.1.220`，`ASCEND_CUSTOM_OPP_PATH` 为空，识别 `310B4` | `20260821T050008Z-cann-version.log`、`20260821T050008Z-npu-smi.log` |
-| 可用磁盘 | 通过；`/home` 可用约 `196G`，脚本要求至少 `2G` | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/20260821T050008Z-disk.log` |
+| 可用磁盘 | 通过；`/home` 可用约 `196G`，脚本要求至少 `2G` | `/home/board-user/case9-local-chat/reports/acl-om/20260821T050008Z-disk.log` |
 | `npu-smi` 健康 | `Alarm`；按项目规则记录但不单独阻断 | `20260821T050008Z-npu-smi.log` |
-| ACL/OM 纯协议与契约测试 | 通过；板端 `17/17`，未加载模型、未执行 NPU | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/20260821T043230Z-acl-om-tests.log` |
+| ACL/OM 纯协议与契约测试 | 通过；板端 `17/17`，未加载模型、未执行 NPU | `/home/board-user/case9-local-chat/reports/acl-om/20260821T043230Z-acl-om-tests.log` |
 | 固定 ONNX/tokenizer 下载 | 内容完整性通过；Hugging Face 直连重试 4 次为 `curl_exit=28`，随后使用 ModelScope 对象存储取得相同字节，大小和 SHA-256 均匹配。该传输来源不是候选的 canonical HF URL，已单独记录，不能替代 revision/哈希审计 | HF 失败：`20260821T035739Z-acl_om_llm-download.log`；ModelScope：`20260821T044204Z-modelscope-download.log`、`20260821T044512Z-modelscope-tokenizer-download.log`；板端锁：`acl-om-artifacts.lock.json` |
 | ONNX 契约 | 失败；图含 51 个输入（含 48 个 `past_key_values`）、49 个输出（含 48 个 `present`），实际 logits 为 float32，存在动态/符号维度，且操作审计发现 `ai.onnx:Sigmoid` | `qwen1.5-0.5b-onnx-inspection.json`；`qwen1.5-0.5b-acl-contract.json` |
 | ATC、OM、ACL、NPU 推理、OpenAI API | 未执行，受 ONNX 契约门阻断 | 不运行不满足契约的图；无伪造结果 |
 | XiaoZhi | 未安装、未启动 | 保持第二阶段暂停 |
 
 最终门禁快照（无服务启动、无 OM、无禁止模块、`contract_admitted=false`）已保存为
-`/home/HwHiAiUser/case9-local-chat/reports/acl-om/20260821T045200Z-final-gate-status.log`；
+`/home/board-user/case9-local-chat/reports/acl-om/20260821T045200Z-final-gate-status.log`；
 其 SHA-256 为 `b5119a62091c5c30afc8771ab4ff2a87626a6d22e54c9a3f2907adcdd764c013`。
 
 板端系统快照：`orangepiaipro`，`aarch64`，Linux `5.10.0+`，根分区可用约 `198G`；
-报告目录为 `/home/HwHiAiUser/case9-local-chat/reports/acl-om/`。工件已留在板端并通过
+报告目录为 `/home/board-user/case9-local-chat/reports/acl-om/`。工件已留在板端并通过
 大小和 SHA-256 校验；后续不能跳过 ONNX 契约门，也不能因为工件可下载就直接运行 ATC。
 若重新部署，优先使用 canonical HF URL；ModelScope 传输只作为本次内容一致性证据，不能
 被脚本当作任意镜像或新的模型来源。
@@ -49,14 +51,14 @@ deadline、ACL 内存释放和 NPU 生成仍属于代码已具备但硬件未执
 | 记录日期（UTC） | `2026-08-21T03:24:00Z` |
 | 最后更新（UTC） | `2026-08-21T05:00:08Z` |
 | 操作员 | `<不写入密钥>` |
-| 板端主机 | `192.168.8.178` |
+| 板端主机 | `192.0.2.12` |
 | NPU 型号/计算档位 | `Ascend 310B4 / 8T` |
 | `npu-smi` Health | `Alarm`（不是单独阻断条件） |
 | `uname -a` | `Linux orangepiaipro 5.10.0+ #32 SMP Thu Sep 25 17:54:23 CST 2025 aarch64`；`20260821T032500Z-system-check.log` |
 | Python/conda 环境 | `case9-acl-om`, Python `3.9.25` |
 | CANN/ATC 版本 | toolkit 目录 `8.0.0`；组件 `Version=7.6.0.1.220`；ATC `/usr/local/Ascend/ascend-toolkit/latest/bin/atc` |
 | CANN env 脚本 | `/usr/local/Ascend/ascend-toolkit/set_env.sh` |
-| 报告目录 | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/` |
+| 报告目录 | `/home/board-user/case9-local-chat/reports/acl-om/` |
 
 ## 无 Torch 环境门
 
@@ -99,7 +101,7 @@ manifest SHA 相同，整文件重算也相同。传输日志中的 URL、大小
 | 量化算子 | `未发现量化算子` | `观察项` |
 | 操作审计 | `ai.onnx:Sigmoid` 未列入首轮 allowlist | `阻断` |
 | ACL contract admitted | `false` | `阻断（inspect 退出码 2）` |
-| 报告路径 | `/home/HwHiAiUser/case9-local-chat/reports/acl-om/qwen1.5-0.5b-onnx-inspection.json` | `已生成` |
+| 报告路径 | `/home/board-user/case9-local-chat/reports/acl-om/qwen1.5-0.5b-onnx-inspection.json` | `已生成` |
 
 只有契约 JSON 明确允许 batch 1、长度 2048、Qwen logits 输出时，才能进入 ATC。
 

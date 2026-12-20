@@ -1,5 +1,7 @@
 # MindSpore 外部模型实测证据（2026-09-06）
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 本记录用于回答一个可证伪的问题：当前 Orange Pi 8T（Ascend310B4）上的
 MindSpore 是否只能运行系统示例中附带的模型。测试不修改 conda、CANN、驱动或
 固件，也不把探索性结果提升为 Case9 正式准入。
@@ -19,13 +21,13 @@ MindSpore 是否只能运行系统示例中附带的模型。测试不修改 con
 
 | 项目 | 实测值 |
 | --- | --- |
-| 主机 | `orangepiaipro`，`192.168.1.90` |
+| 主机 | `orangepiaipro`，`192.0.2.10` |
 | 芯片 | `Ascend310B4`，8T |
 | 驱动工具 | `npu-smi 25.2.0` |
 | CANN toolkit | `8.0.0`（`/usr/local/Ascend/ascend-toolkit/latest`） |
 | Python | `/usr/local/miniconda3/bin/python`，3.9.2 |
-| MindSpore（用户 site 可见时） | 2.4.10，`/home/HwHiAiUser/.local/.../mindspore` |
-| MindNLP | 0.4.1，`/home/HwHiAiUser/.local/.../mindnlp` |
+| MindSpore（用户 site 可见时） | 2.4.10，`/home/board-user/.local/.../mindspore` |
+| MindNLP | 0.4.1，`/home/board-user/.local/.../mindnlp` |
 | MindSpore Lite | 2.2.11，用户 site 可见；本次 LLM smoke 未使用 Lite |
 | NPU 健康 | `Alarm`，温度约 80--81 C；作为诊断记录，不单独判失败 |
 | 现有污染包 | `torch`、`torch_npu`、`torchaudio` 等已存在于 dirty-base；本次适配器未导入或安装它们 |
@@ -70,7 +72,7 @@ Qwen3 的 `False` 是该 `MindNLP 0.4.1` 组合的具体观察，应限定在这
 
 - 模型：`Qwen/Qwen1.5-0.5B-Chat`
 - revision：`4d14e384a4b037942bb3f3016665157c8bcb70ea`
-- 本地目录：`/home/HwHiAiUser/case9-mindspore-chat/artifacts/models/qwen1.5-0.5b-chat`
+- 本地目录：`/home/board-user/case9-mindspore-chat/artifacts/models/qwen1.5-0.5b-chat`
 - 权重格式：Hugging Face `model.safetensors` + `config.json` + `tokenizer.json`
 - 运行策略：`mindspore.set_context(device_target='Ascend', device_id=0)`、greedy、1 token、
   `CASE9_REQUIRE_PLACEMENT_EVIDENCE=0`（明确的 context-only 探索开关）
@@ -112,8 +114,8 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate base
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 unset PYTHONNOUSERSITE
-export PYTHONPATH=/home/HwHiAiUser/case9-mindspore-chat:$PYTHONPATH
-export CASE9_MODEL_ROOT=/home/HwHiAiUser/case9-mindspore-chat
+export PYTHONPATH=/home/board-user/case9-mindspore-chat:$PYTHONPATH
+export CASE9_MODEL_ROOT=/home/board-user/case9-mindspore-chat
 export CASE9_REQUIRE_PLACEMENT_EVIDENCE=0
 ```
 

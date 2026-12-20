@@ -1,5 +1,7 @@
 # Qwen2.5 同一 OM 跨板验证记录
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 ## 验证目的
 
 本记录回答一个具体问题：同一份 Qwen2.5 静态 KV OM，是否能在
@@ -27,8 +29,8 @@ OM 不只是 ONNX 权重的压缩副本，还包含面向目标 SoC 的算子实
 
 | 项目 | 固定值 |
 | --- | --- |
-| 8T 板 | `192.168.8.178`，`Ascend310B4`，CANN `8.0.0` |
-| 20T 板 | `192.168.8.210`，`Ascend310B1`，CANN `8.0.0` |
+| 8T 板 | `192.0.2.12`，`Ascend310B4`，CANN `8.0.0` |
+| 20T 板 | `192.0.2.22`，`Ascend310B1`，CANN `8.0.0` |
 | prompt | `你好，请用一句话介绍你自己。` |
 | 解码 | `max_tokens=2`、`temperature=0`、`top_p=1`、batch 1 |
 | 统计 | 1 次预热 + 5 次测量，lower-index p50/p95 |
@@ -98,8 +100,8 @@ before/during/after `npu-smi` 快照、反向 smoke 日志和服务停止复核�
 目录分别为：
 
 ```text
-/home/HwHiAiUser/case9-qwen25-kv1024-20260825/artifacts/cross-om-test/
-/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t/artifacts/cross-om-test/
+/home/board-user/case9-qwen25-kv1024-20260825/artifacts/cross-om-test/
+/home/board-user/case9-qwen25-kv1024-20260827-20t/artifacts/cross-om-test/
 ```
 
 测试结束后两个候选 PID 均已停止，`8084`、`8080`、`7861` 和 `7865` 均无监听。

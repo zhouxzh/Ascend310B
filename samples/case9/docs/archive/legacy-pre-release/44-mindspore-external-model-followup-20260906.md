@@ -1,12 +1,14 @@
 # MindSpore 外部模型续测记录（2026-09-06）
 
+> 公开归档已匿名化：网络地址使用文档示例网段，登录账号、主目录和开发机路径为示例。复现历史命令时请替换为自己的实际值；原始报告和哈希仍以实验记录为准。
+
 本记录承接 [外部模型经验探针](43-mindspore-external-model-empirical-probe-20260906.md)，只描述当前 8T 板（`orangepiaipro`、`Ascend310B4`）在本轮的实测。模型、配置和注册表均未被提升为正式准入；正式入口和浏览器服务没有修改。
 
 ## 测试边界
 
 | 项目 | 实测值 |
 | --- | --- |
-| 目标 | `192.168.1.90`（同一块 8T/B4 板） |
+| 目标 | `192.0.2.10`（同一块 8T/B4 板） |
 | 主机 | `orangepiaipro`，Linux `5.10.0+`，aarch64 |
 | NPU | `Ascend310B4`，`npu-smi 25.2.0` |
 | CANN | `/usr/local/Ascend/ascend-toolkit`，`8.0.0` |
@@ -29,11 +31,11 @@
 | `deepseek-r1-qwen-1.5b-mindspore`（canonical 131072） | 5/5 | 失败于配置解析；规范化重试在加载期 OOM | 未执行 | `blocked`（配置/资源） |
 | `deepseek-r1-qwen-1.5b-mindspore`（临时 context1024） | 5/5 | `58.292903 s` | `14.023559 s`，输出 `您好` | `diagnostic_passed`，`context-only`；非准入 |
 
-Qwen2.5 报告文件为 `/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exploratory/qwen25-05b-20260906.json`。该命令当时继承了旧的 `CASE9_BOARD_IP=192.168.11.14`，而 SSH 目标实际为 `192.168.1.90`；报告中的 `npu-smi` 仍明确识别 `Ascend310B4`，但 `board_ip` 字段不能作为当前地址 provenance。重跑时必须显式传入 `--board-ip 192.168.1.90`，不能直接把该字段写入正式清单。
+Qwen2.5 报告文件为 `/home/board-user/case9-mindspore-chat/run/mindspore-chat/exploratory/qwen25-05b-20260906.json`。该命令当时继承了旧的 `CASE9_BOARD_IP=192.0.2.11`，而 SSH 目标实际为 `192.0.2.10`；报告中的 `npu-smi` 仍明确识别 `Ascend310B4`，但 `board_ip` 字段不能作为当前地址 provenance。重跑时必须显式传入 `--board-ip 192.0.2.10`，不能直接把该字段写入正式清单。
 
-TinyLlama 报告为 `/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exploratory/tinyllama-20260906.json`。该进程退出后设备内存从约 `15.0 GB` 恢复到约 `2.8 GB`；这说明本次没有留下常驻 Python worker，但不替代同一 worker 的稳定性测试。失败发生在生成分配，不是文件哈希或 tokenizer 缺失。
+TinyLlama 报告为 `/home/board-user/case9-mindspore-chat/run/mindspore-chat/exploratory/tinyllama-20260906.json`。该进程退出后设备内存从约 `15.0 GB` 恢复到约 `2.8 GB`；这说明本次没有留下常驻 Python worker，但不替代同一 worker 的稳定性测试。失败发生在生成分配，不是文件哈希或 tokenizer 缺失。
 
-DeepSeek 报告为 `/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-20260906.json`。其 `config.json` 的 `ms_dtype` 为 `mindspore.float16`。MindNLP 0.4.1 的配置解析会再次拼接 `mindspore`，最终查找不存在的 `mindspore.mindspore.float16`，因此在模型加载前停止。该结论只针对这个 revision、这个 MindNLP 版本和当前配置写法。
+DeepSeek 报告为 `/home/board-user/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-20260906.json`。其 `config.json` 的 `ms_dtype` 为 `mindspore.float16`。MindNLP 0.4.1 的配置解析会再次拼接 `mindspore`，最终查找不存在的 `mindspore.mindspore.float16`，因此在模型加载前停止。该结论只针对这个 revision、这个 MindNLP 版本和当前配置写法。
 
 ## DeepSeek `context1024` 探索性变体
 
@@ -41,8 +43,8 @@ DeepSeek 报告为 `/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exp
 
 | 项目 | 实测值 |
 | --- | --- |
-| 目标 | 明确传入 `--board-ip 192.168.1.90`；实际 `npu-smi` 为 `Ascend310B4` |
-| 目录 | `/home/HwHiAiUser/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-context1024-exploratory-20260906T/` |
+| 目标 | 明确传入 `--board-ip 192.0.2.10`；实际 `npu-smi` 为 `Ascend310B4` |
+| 目录 | `/home/board-user/case9-mindspore-chat/run/mindspore-chat/exploratory/deepseek-context1024-exploratory-20260906T/` |
 | 命令边界 | `--context-only --max-tokens 1 --generation-timeout 180`；独立进程、离线工件 |
 | 工件 | 5/5 文件校验通过；CANN `acl`、`te`、`hccl` 导入通过 |
 | 模型加载 | `58.292903 s` |
@@ -105,7 +107,7 @@ py_compile（Python 文件）: passed
 
 板端重新可达后，先采集新的 `npu-smi info` 和增量 `dmesg`，确认没有新增故障，再按以下顺序执行独立进程：
 
-1. Qwen1.5，显式 `--board-ip 192.168.1.90`，复核 1 token；
+1. Qwen1.5，显式 `--board-ip 192.0.2.10`，复核 1 token；
 2. Qwen2.5-0.5B，显式地址，复核 1 token；
 3. 如需继续 DeepSeek，只使用单独命名的 `context1024` 实验目录和临时 registry，先复核资源与 placement 证据；不要重试 canonical 131072 配置；
 4. TinyLlama 仅在设备内存恢复且无新增故障时重试；

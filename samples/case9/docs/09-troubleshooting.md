@@ -412,6 +412,13 @@
 - 证据：板端 `docs/evidence/layout-entry-20261220T020138Z/` 和 `docs/evidence/layout-entry-retry-20261220T022338Z/`；历史清洁环境中的成功结果见 [16GB MindSpore 验证](16-8t-16gb-mindspore-validation.md)。
 - 处置与复测：Case 6 作业结束后，重新校验默认模型并对本案例资产进行定向缓存释放。随后预检记账空闲为 6,545 MB，在原 6,144 MB 门槛下通过。worker 60.34 秒就绪，HTTP 200、生成 2 token“北京”，最高 NPU 记账采样 14,960 / 15,610 MB。该次为独立 `observed-pass`，证据位于 `docs/evidence/16gb-memory-20261220/mindspore-20261220T030434Z/`；前两次资源门失败记录继续保留。
 
+## CASE9-ISS-20261220-03：24 GB B1 首次服务启动等待超时
+
+- 状态：`observed-fail`，失败层为完整服务启动冒烟检查。
+- 现象：默认 MindSpore worker 在 90 秒等待窗口内未就绪，首次试验记录超时。该记录未证实内存不足。
+- 证据：24 GB B1 板端 `docs/evidence/layout-entry-20261220T020138Z/summary.json`。
+- 处置与复测：延长等待窗口后，worker 约 99.1 秒就绪，配置与网页 HTTP 200，健康状态 `healthy=true`、`ready=true`，独立结果为 `observed-pass`。证据位于 `docs/evidence/layout-entry-retry-20261220T021525Z/`。
+
 ## 关联文档
 
 - [验证与限制](04-validation-and-limitations.md)

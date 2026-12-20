@@ -66,7 +66,7 @@ Linux 可用内存、`npu-smi` 的设备总体记账余量及 MindSpore 分配�
 
 本轮 16 GB B4 为 `observed-pass`，最高采样记账 14,960 MB。原始证据位于板端 `docs/evidence/16gb-memory-20261220/mindspore-20261220T030434Z/`，其中 `health.json` 含预检明细，`response.json` 含实际生成词元。前述两次失败记录仍保留。两种容量的默认模型使用同一提交、同一锁定权重、同一上下文配置与相同启动门；8 GB 在加载前退出，16 GB 在定向释放案例文件缓存后完成生成。其余七款模型使用已归档的逐模型 16 GB/24 GB 实测，未在本轮重复全部生成实验。
 
-24 GB B1 使用独立 20T 证据。在同期复测中默认 MindSpore worker 约 99.1 秒就绪，配置与网页 HTTP 200，健康状态 `healthy=true`、`ready=true`。原始证据为 `docs/evidence/layout-entry-retry-20261220T021525Z/`，历史各模型真实生成证据见 [验证与限制](04-validation-and-limitations.md)。
+24 GB B1 使用独立 20T 证据。同期首次完整服务启动在 90 秒冒烟时限内未就绪（`observed-fail`），证据为 `docs/evidence/layout-entry-20261220T020138Z/summary.json`。延长复测等待时间后，默认 MindSpore worker 约 99.1 秒就绪（`observed-pass`），配置与网页 HTTP 200，健康状态 `healthy=true`、`ready=true`。首次失败属于启动等待超时，未证实为内存不足。复测原始证据为 `docs/evidence/layout-entry-retry-20261220T021525Z/`，历史各模型真实生成证据见 [验证与限制](04-validation-and-limitations.md)。
 
 ## 模型最低已验证物理容量
 

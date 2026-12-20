@@ -45,3 +45,36 @@
 三板的原始证据均在各自 `docs/evidence/pyacl-migration-20261220T081148Z/`。其中 `hashes.txt` 记录原 OM 及输入 SHA-256，`final-candidate-hashes.txt` 记录各测试源文件哈希，`baseline-benchmark.json`、`final-pyacl-benchmark.json`、`final-pyacl-verification.log`、`final-analysis-worker.log`、`final-pyacl-pytest.log` 保留数值及性能原始记录。旧版与新版本的 TorchSig 输出及报告保留在 16 GB 和 24 GB 板的同一目录。
 
 本地软件测试 239 项通过、19 项跳过，编译检查通过。Case5 运行以及案例专用探测清单均已移除对 `aclruntime` 的要求；统一环境仍保留该 wheel，因为 Case3 的 AIS Bench 数值对照工具实际导入它。
+
+## 公开提交复现
+
+三块板随后通过 GitHub 快进同步到公开提交 `51cb2a57f491310c1049077237e5e71d047b9e8b`，直接在 `~/Ascend310B/samples/case5` 执行原入口。源码 SHA-256 与离线调试通过版本一致，模型和数据清单离线校验通过，三板均得到 257 项软件测试通过、1 项真实仪器测试跳过，Qt 离屏仪表盘成功启动并保持运行至测试结束。DFT 正式数值验证及三个分析线程窗口全部通过，旧版与发布版输出仍逐元素相同，ONNX 与 OM 最大绝对误差为 0.000292122。
+
+采用与前述相同的输入、预热和 600 次测量协议，发布版实际结果如下。
+
+| 板卡 | P50 (ms) | P95 (ms) | 测试条件 |
+| --- | ---: | ---: | --- |
+| 8 GB B4 / 8T | 1.520 | 82.902 | Case6 独立 NPU benchmark 同时运行，NPU 占用观测达 90%–98%，保留并发长尾记录 |
+| 16 GB B4 / 8T | 1.492 | 1.550 | 独立测量 |
+| 24 GB B1 / 20T | 1.159 | 1.282 | 独立测量 |
+
+16 GB、24 GB 板的 TorchSig YOLO11 正式版输出也与旧版逐元素相同，中位耗时分别为 490.092 ms、389.272 ms，P95 分别为 490.609 ms、390.643 ms。8 GB 缺少该可选模型，保持未测试状态。
+
+原始公开提交复验证据在各板 `docs/evidence/pyacl-release-51cb2a5-20261220T083325Z/`（16 GB、24 GB）和 `docs/evidence/pyacl-release-51cb2a5-20261220T083423Z/`（8 GB）。其中保存目标提交、源码哈希、模型与数据检查、数值对照、推理时延、分析线程、pytest 和仪表盘启动记录。真实连续仪器采集仍为未测试。
+
+### 额外空闲 8 GB 板独占复测
+
+原 8 GB 板的 Case6 后续长任务持续占用 NPU。另行发现一块空闲 Ascend310B4 / 8T、8 GB 板（192.168.1.114），直接从 GitHub 获取上述固定公开提交，从 Hugging Face 固定版本 `b1a498e2af91da8e44aec6e7569d3c5ac743190f` 下载并验证 DFT 的 ONNX、8T OM，使用相同固定输入及 20 次预热、200 次测量、3 轮协议执行独占复测。该板使用 Python 3.9.25、CANN 8.0.0、驱动 25.2.0，实际环境不存在 `aclruntime`，无需安装便完成正式 PyACL 推理。
+
+| 指标 | 额外 8 GB 板正式版实测 |
+| --- | ---: |
+| DFT 输入与前述 8 GB 板 SHA-256 一致 | 通过 |
+| DFT 输出与前述 8 GB 板旧版 SHA-256 一致 | 通过 |
+| ONNX 与 OM 最大绝对误差 | 0.000292122 |
+| 平均耗时 (ms) | 1.480 |
+| P50 (ms) | 1.475 |
+| P95 (ms) | 1.507 |
+| 最大耗时 (ms) | 1.648 |
+| 实际分析线程 | 3 个窗口通过 |
+
+正式版额外独占测试 `observed-pass`，输出 SHA-256 为 `aaba62ebc401683a015bdf1ac04239d144093426bd96d4f2d214665c6471da29`，与原 8 GB 板旧版及候选版一致。该板软件测试 239 项通过、19 项跳过，其中 18 项需要尚未配置的 Qt/PySide6 图形界面依赖，1 项需要实际仪器。其原有案例代码和 Conda 环境均保留，使用固定公开提交的独立检出开展补测，下载资产归入该板正式案例 `models/`、`data/`。原始证据保存在 `samples/case5/docs/evidence/pyacl-release-extra8gb-51cb2a5-20261220T084912Z/`。原 8 GB 板的正式版并发记录和此前同源码哈希的独占记录同时保留；额外物理板单独提供 8 GB 档位的正式独占性能证据。

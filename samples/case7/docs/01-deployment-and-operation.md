@@ -15,9 +15,9 @@ Case7 是运行在 Orange Pi AIpro / Ascend 310B 上的 FastAPI 相册服务器�
 | 服务入口 | `app.py` |
 | 监听地址 | `0.0.0.0` |
 | 服务端口 | `7860` |
-| 发布目录 | `/home/HwHiAiUser/Ascend310B/samples/case7` |
-| 用户照片 | `/home/HwHiAiUser/Pictures/ai-album/imports/` |
-| 上传临时目录 | `/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/` |
+| 发布目录 | `~/Ascend310B/samples/case7` |
+| 用户照片 | `~/Pictures/ai-album/imports/` |
+| 上传临时目录 | `~/Pictures/ai-album/.upload-tmp/` |
 | 运行模式 | `--backend npu --touchscreen` |
 | 电子纸输出 | 默认 `dry-run` |
 
@@ -48,7 +48,7 @@ python scripts/download_models.py --check
 以下用于单独启动已备好的发行目录。若部署时已经启动，请跳到健康检查。所有硬件操作都在开发板执行。
 
 ```bash
-cd /home/HwHiAiUser/Ascend310B/samples/case7
+cd ~/Ascend310B/samples/case7
 
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -86,10 +86,10 @@ curl -fsS -o /dev/null http://127.0.0.1:7860/
 
 ```bash
 bash scripts/run_smart_album_service.sh \
-  --root /home/HwHiAiUser/Ascend310B/samples/case7 \
+  --root ~/Ascend310B/samples/case7 \
   --stop
 bash scripts/run_smart_album_service.sh \
-  --root /home/HwHiAiUser/Ascend310B/samples/case7
+  --root ~/Ascend310B/samples/case7
 ```
 
 默认日志为 `docs/evidence/smart_album.log`，PID 文件为 `data/smart_album.pid`。重启后重新检查 `/api/health`、`/api/index/stats` 和 `/api/display/current`。

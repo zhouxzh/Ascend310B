@@ -62,8 +62,8 @@ http://<BOARD_IP>:7860/
 310B 上的用户照片目录：
 
 ```text
-/home/HwHiAiUser/Pictures/ai-album/imports/
-/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/
+~/Pictures/ai-album/imports/
+~/Pictures/ai-album/.upload-tmp/
 ```
 
 照片保存在仓库发布目录以外的受管相册目录。`models/`、`data/`（含旧照片和公开实验数据）以及 `docs/evidence/` 分别存放模型、案例数据和验证证据。
@@ -73,7 +73,7 @@ http://<BOARD_IP>:7860/
 首次安装见[部署说明](docs/01-deployment-and-operation.md)。两种算力使用相同的案例目录。
 
 ```bash
-cd /home/HwHiAiUser/Ascend310B/samples/case7
+cd ~/Ascend310B/samples/case7
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -113,7 +113,7 @@ http://<BOARD_IP>:7860/
 310B 触摸屏启动 kiosk：
 
 ```bash
-DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority \
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" \
 bash scripts/launch_touchscreen_kiosk.sh
 ```
 
@@ -148,7 +148,7 @@ curl http://<BOARD_IP>:7860/api/jobs/<job_id>
 
 服务按 SHA-256 去重，优先读取 EXIF `DateTimeOriginal`，缺失时使用上传时间。损坏图片、路径逃逸、符号链接逃逸和不支持格式会被拒绝或跳过。
 
-原图保存到 `/home/HwHiAiUser/Pictures/ai-album/imports/`，临时上传文件位于 `/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
+原图保存到 `~/Pictures/ai-album/imports/`，临时上传文件位于 `~/Pictures/ai-album/.upload-tmp/`。删除照片需二次确认，只改变元数据和索引状态，不删除其他原图；服务不生成持久化缩略图、JPEG、EPDGZ 或 E6 帧缓存。
 
 ```bash
 curl -X DELETE \

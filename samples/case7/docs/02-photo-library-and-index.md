@@ -11,8 +11,8 @@ _说明照片上传、系统目录保存、三模型索引、搜索和删除边�
 普通用户照片不存放在 Case7 发布目录中：
 
 ```text
-/home/HwHiAiUser/Pictures/ai-album/imports/       受管原图
-/home/HwHiAiUser/Pictures/ai-album/.upload-tmp/   上传临时文件
+~/Pictures/ai-album/imports/       受管原图
+~/Pictures/ai-album/.upload-tmp/   上传临时文件
 ```
 
 `samples/case7/data/photos/` 和其他 `data/` 子目录用于旧数据和公开实验数据。个人照片保存在外部受管相册目录；发布、清理或同步时应保留该目录。
@@ -46,7 +46,7 @@ curl http://<BOARD_IP>:7860/api/jobs/<job_id>
 4. 计算 SHA-256。
 5. 按内容哈希去重。
 6. 读取 EXIF `DateTimeOriginal` 作为拍摄时间；没有 EXIF 时使用服务器上传时间。
-7. 将新原图写入 `/home/HwHiAiUser/Pictures/ai-album/imports/`。
+7. 将新原图写入 `~/Pictures/ai-album/imports/`。
 
 损坏图片、路径逃逸、符号链接逃逸和不支持的格式会被拒绝或标记为跳过，不会进入 NPU 编码队列。重复图片不会新建照片记录。
 

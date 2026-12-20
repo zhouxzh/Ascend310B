@@ -76,11 +76,11 @@ _区分本地检查、板端验证、设备协议和真实电子纸验收证据�
 
 浏览器从教材下载三个 PNG，实际提交给两个实例。确认重传红黄图为新增 0、重复 1，最小宽度 700 时三张均被过滤。两板完成图库点选、前后切换、重复抑制数从 12 改为 2 再恢复、暂停与继续。暂停 63 秒后照片未变，恢复后在显示历史中观察到约 60 秒的换图间隔。天气接口返回 `ok`。电子纸后端为 `dry-run`，未据此判断独立相框或实体触摸操作。
 
-在各板 `/home/HwHiAiUser/Documents/Ascend310/deployments/case7/<tier>/album-v1/reports/` 查看 `system-status-20261213-105714.txt`、`classroom.json`、`classroom-timing.json`、`classroom-recheck.json`、`similar.txt` 和 `classroom-tests-final.txt`。前两份历史 500 图计时使用的是不同输入，不与本次三图计时合并。重测时在已激活 ascend 和 CANN 的发行目录执行，先暂停轮播，保持本地服务运行，结束后恢复。输入清单中的第一张为红黄图，查询内容见教材。下列命令使用新的输出路径。
+在各板 `~/Documents/Ascend310/deployments/case7/<tier>/album-v1/reports/` 查看 `system-status-20261213-105714.txt`、`classroom.json`、`classroom-timing.json`、`classroom-recheck.json`、`similar.txt` 和 `classroom-tests-final.txt`。前两份历史 500 图计时使用的是不同输入，不与本次三图计时合并。重测时在已激活 ascend 和 CANN 的发行目录执行，先暂停轮播，保持本地服务运行，结束后恢复。输入清单中的第一张为红黄图，查询内容见教材。下列命令使用新的输出路径。
 
 ```bash
 bash scripts/collect_system_status.sh
-export SMART_ALBUM_PHOTO_DIR="/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/$(basename "$(dirname "$PWD")")/$(basename "$PWD")/library"
+export SMART_ALBUM_PHOTO_DIR="$HOME/Documents/Ascend310/workspaces/case7/$(basename "$(dirname "$PWD")")/$(basename "$PWD")/library"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 PYTHONPATH="$PWD:${PYTHONPATH:-}" python scripts/benchmark_case7.py \
   --manifest docs/evidence/classroom.json --output "docs/evidence/recheck-$(date +%s).json" \

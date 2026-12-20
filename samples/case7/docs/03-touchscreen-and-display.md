@@ -11,7 +11,7 @@ _说明 310B HDMI 触摸屏、本机显示控制和 E6 dry-run 的操作边界�
 启动服务后，触摸屏通过 Firefox kiosk 打开：
 
 ```bash
-DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority \
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" \
 bash scripts/launch_touchscreen_kiosk.sh
 ```
 

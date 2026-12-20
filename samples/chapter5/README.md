@@ -27,7 +27,7 @@ python check_mindspore_env.py
 
 | 项目 | 值 |
 | --- | --- |
-| 板卡 | `orangepiaipro`，`Ascend 310B4 / 8T`，`npu-smi` 显示 `Health: Alarm`（已知板况） |
+| 板卡 | Orange Pi AI Pro，`Ascend 310B4 / 8T`，`npu-smi` 显示 `Health: Alarm`（已知板况） |
 | 系统 / 架构 | Linux，`aarch64` |
 | CANN | `8.0.0`（`runtime/toolkit/opp` 均为 `7.6.0.1.220:8.0.0`） |
 | Python | `3.9.2`，`/usr/local/miniconda3/bin/python` |

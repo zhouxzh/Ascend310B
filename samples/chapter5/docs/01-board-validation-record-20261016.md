@@ -18,7 +18,7 @@
 
 | 项目 | 实测值 |
 | --- | --- |
-| 主机名 / 架构 | `orangepiaipro` / `aarch64` |
+| 测试主机 / 架构 | 匿名测试板 / `aarch64` |
 | NPU | `Ascend 310B4 / 8T`，`npu-smi 25.2.0` 显示 `Health: Alarm` |
 | NPU 温度 | 会话开始 `80 ℃`，长时间探测后升到 `95 ℃` |
 | CANN | `8.0.0`（`runtime`/`toolkit`/`opp` 均为 `7.6.0.1.220:8.0.0`） |

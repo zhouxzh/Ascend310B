@@ -182,7 +182,7 @@ def run_load_test(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default="http://192.168.1.90:8765")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8765")
     parser.add_argument("--duration-seconds", type=float, default=300.0)
     parser.add_argument("--requests-per-second", type=float, default=10.0)
     parser.add_argument("--workers", type=int, default=20)

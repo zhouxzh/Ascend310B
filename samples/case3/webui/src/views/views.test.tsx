@@ -79,8 +79,8 @@ const catalog: Catalog = {
 const status: SystemStatus = {
   time: '2026-07-23T00:00:00Z',
   hostname: 'board',
-  primary_ip: '192.168.1.42',
-  ip_addresses: ['192.168.1.42'],
+  primary_ip: '192.0.2.42',
+  ip_addresses: ['192.0.2.42'],
   platform: 'Linux',
   machine: 'aarch64',
   python: '3.9',
@@ -150,7 +150,7 @@ const audioInput = {
   available: true,
 }
 const bluetoothSpeaker = {
-  address: 'C8:24:78:D5:B2:9E',
+  address: '02:AB:CD:00:00:01',
   name: 'EDIFIER M16 Pro',
   alias: 'EDIFIER M16 Pro',
   icon: 'audio-card',
@@ -230,7 +230,7 @@ describe('workspace behavior', () => {
     vi.mocked(api.bluetoothAudio).mockResolvedValue({
       available: true,
       controller: {
-        address: '00:11:22:33:44:55',
+        address: '02:00:00:00:00:02',
         name: 'ascend8t',
         powered: true,
         discovering: false,
@@ -699,7 +699,7 @@ describe('workspace behavior', () => {
     vi.mocked(api.bluetoothAudio).mockResolvedValue({
       available: true,
       controller: {
-        address: '00:11:22:33:44:55',
+        address: '02:00:00:00:00:02',
         name: 'ascend8t',
         powered: true,
         discovering: false,
@@ -726,7 +726,7 @@ describe('workspace behavior', () => {
     fireEvent.click(screen.getByRole('tab', { name: /音频设备/ }))
     fireEvent.click(await screen.findByTitle('连接蓝牙音频'))
     await waitFor(() => expect(api.connectBluetoothAudio).toHaveBeenCalledWith({
-      address: 'C8:24:78:D5:B2:9E',
+      address: '02:AB:CD:00:00:01',
       pair: true,
       trust: true,
     }))

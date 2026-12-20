@@ -404,7 +404,7 @@ class SpeakerOutputCatalogTest(unittest.TestCase):
             {
                 "index": 3,
                 "state": "RUNNING",
-                "name": "bluez_sink.C8_24_78_D5_B2_9E.a2dp_sink",
+                "name": "bluez_sink.02_AB_CD_00_00_01.a2dp_sink",
                 "description": "EDIFIER M16 Pro",
                 "sample_specification": "s16le 2ch 44100Hz",
                 "properties": {"device.description": "EDIFIER M16 Pro"},
@@ -626,7 +626,7 @@ class SpeakerControllerTest(unittest.TestCase):
         config = {
             **speaker_config(),
             "audio_backend": "pulse",
-            "pulse_sink": "bluez_sink.C8_24_78_D5_B2_9E.a2dp_sink",
+            "pulse_sink": "bluez_sink.02_AB_CD_00_00_01.a2dp_sink",
             "max_output_channels": 2,
             "default_sample_rate": 8_000,
         }
@@ -636,7 +636,7 @@ class SpeakerControllerTest(unittest.TestCase):
             time.sleep(0.001)
         self.assertEqual(controller.status()["state"], "succeeded")
         self.assertIn(
-            "--device=bluez_sink.C8_24_78_D5_B2_9E.a2dp_sink",
+            "--device=bluez_sink.02_AB_CD_00_00_01.a2dp_sink",
             processes[0].command,
         )
         self.assertTrue(processes[0].stdin.closed)

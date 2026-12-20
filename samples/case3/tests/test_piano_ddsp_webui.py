@@ -159,9 +159,9 @@ class PianoWebUiTest(unittest.TestCase):
                     "is_default": True,
                 },
                 {
-                    "id": "pulse:bluez_output.11_22_33_44_55_66.1",
+                    "id": "pulse:bluez_output.02_00_00_00_00_03.1",
                     "name": "Bluetooth speaker",
-                    "sink_name": "bluez_output.11_22_33_44_55_66.1",
+                    "sink_name": "bluez_output.02_00_00_00_00_03.1",
                     "backend": "pulse",
                     "is_default": False,
                     "is_bluetooth": True,
@@ -175,7 +175,7 @@ class PianoWebUiTest(unittest.TestCase):
         self.assertEqual(
             [item["id"] for item in outputs],
             [
-                "pulse:bluez_output.11_22_33_44_55_66.1",
+                "pulse:bluez_output.02_00_00_00_00_03.1",
                 "alsa:onboard-headset",
                 "portaudio:1",
             ],

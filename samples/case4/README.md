@@ -53,7 +53,7 @@ WSL/Git Bash 会话中执行整段同步命令。SSH 密钥、端口和远端目
 
 ```bash
 ssh USER@HOST
-export RELEASE_ROOT=/home/HwHiAiUser/Ascend310B/samples/case4
+export RELEASE_ROOT="$HOME/Ascend310B/samples/case4"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
@@ -113,10 +113,10 @@ export PALMPRINT_MAX_API_REPORT_BYTES=536870912
 在开发机和板端核对相同的提交号。开发机从 `samples/case4` 同步已审核的前端资源，不会删除目的目录的文件。
 
 ```bash
-rsync -a frontend/dist/ USER@HOST:/home/HwHiAiUser/Ascend310B/samples/case4/frontend/dist/
+rsync -a frontend/dist/ USER@HOST:~/Ascend310B/samples/case4/frontend/dist/
 ```
 
-不要加`--delete`。同步后在板端核对`release_manifest.json`、`models/registry.json`和前端bundle的SHA-256，确认板端与本地使用同一提交。失败时只恢复上一个源码版本，不删除模型、数据集、模板或报告。不要向`/home/HwHiAiUser`根目录、旧`case4`目录或DSH工作区同步服务源码。
+不要加`--delete`。同步后在板端核对`release_manifest.json`、`models/registry.json`和前端bundle的SHA-256，确认板端与本地使用同一提交。失败时只恢复上一个源码版本，不删除模型、数据集、模板或报告。不要向远端用户主目录、旧`case4`目录或DSH工作区同步服务源码。
 
 在已经加载 conda/CANN 的同一 shell 中执行。资产校验只检查当前发行目录和已明确同步的模型，不会下载或转换模型：
 
@@ -164,7 +164,7 @@ curl --fail http://127.0.0.1:7860/
 部署新源码前，在板端为源码版本、运行时模型目录、候选清单、release manifest、前端 bundle 和服务 PID 建立一个带时间戳的备份。模型、数据集、模板、图片和报告不复制到源码包，也不在回滚时删除：
 
 ```bash
-export RELEASE_ROOT=/home/HwHiAiUser/Ascend310B/samples/case4
+export RELEASE_ROOT="$HOME/Ascend310B/samples/case4"
 export BACKUP_ROOT="$RELEASE_ROOT/docs/evidence/backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_ROOT/frontend-dist"
 cp -a "$RELEASE_ROOT/models/registry.json" "$BACKUP_ROOT/"

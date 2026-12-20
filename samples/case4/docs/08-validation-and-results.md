@@ -223,14 +223,14 @@ CCNet ONNX在Ascend310B4 / 8T、CANN 8.0.0、mixed FP16下完成ATC和10次ACL�
 
 ### 在线板卡与报告核对
 
-2026年12月6日通过已有SSH主机密钥和`npu-smi info`核验了两块在线板。以下地址记录此次发现时的接口状态。
+2026年12月6日通过已有SSH主机密钥和`npu-smi info`核验了两块在线板。以下记录此次发现时的接口状态，设备地址和主机名已匿名化。
 
-| 板卡 | 主机名 | 有线SSH入口 | 无线接口 | 驱动与现场状态 |
-| --- | --- | --- | --- | --- |
-| Ascend310B4 / 8T | `orangepiaipro` | `192.168.1.129`（eth0） | `192.168.1.108`（wlan0） | 25.2.0，Health Alarm |
-| Ascend310B1 / 20T | `orangepiaipro-20t` | `192.168.1.128`（eth1） | `192.168.1.81`（wlan0，读取接口确认） | 25.2.0，Health Alarm |
+| 板卡 | 有线 SSH 接口 | 无线接口 | 驱动与现场状态 |
+| --- | --- | --- | --- |
+| Ascend310B4 / 8T | eth0 | wlan0 | 25.2.0，Health Alarm |
+| Ascend310B1 / 20T | eth1 | wlan0（读取接口确认） | 25.2.0，Health Alarm |
 
-下表板端路径相对于`/home/HwHiAiUser/Documents/Ascend310/`。这次只读清点和提取报告，不重新运行模型。
+下表板端路径相对于`~/Documents/Ascend310/`。这次只读清点和提取报告，不重新运行模型。
 
 | 板端来源 | 已读取的报告和核对结果 |
 | --- | --- |
@@ -251,7 +251,7 @@ CCNet ONNX在Ascend310B4 / 8T、CANN 8.0.0、mixed FP16下完成ATC和10次ACL�
 
 ### 20T早期评测原件与Git归档
 
-2026年10月8日批次的19份JSON原件仍在20T板旧实验目录`/home/HwHiAiUser/palmprint-candidate-campaign-20261008/reports/runs/`。逐份核对后，19份的SHA-256均与清理前提交`65861e9`的`samples/case4/docs/evidence/model-result-source-index.json`中`board310b1_20261008`条目一致。原件包含7份Tongji报告（含独立PPNet探针）、6份PolyU报告和6份性能报告。
+2026年10月8日批次的19份JSON原件仍在20T板旧实验目录`~/palmprint-candidate-campaign-20261008/reports/runs/`。逐份核对后，19份的SHA-256均与清理前提交`65861e9`的`samples/case4/docs/evidence/model-result-source-index.json`中`board310b1_20261008`条目一致。原件包含7份Tongji报告（含独立PPNet探针）、6份PolyU报告和6份性能报告。
 
 | CompNet Tongji 600报告 | SHA-256 |
 | --- | --- |

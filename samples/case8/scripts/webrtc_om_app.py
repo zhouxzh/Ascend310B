@@ -58,7 +58,7 @@ except ImportError:
 
 WEB_DIR = ROOT / "web"
 MODELS_DIR = om_dir(ROOT)
-LOG_DIR = ROOT / "logs"
+LOG_DIR = ROOT / "docs" / "evidence"
 DEFAULT_MODEL_NAME = "YOLOv10n_gestures.om"
 DEFAULT_H264_BITRATE_KBPS = 4000
 DEFAULT_WEBRTC_INFER_EVERY_N = 1

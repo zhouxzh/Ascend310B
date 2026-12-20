@@ -6,6 +6,9 @@
 # Local-only teaching workspace; never publish this directory to GitHub
 linux/
 
+# macOS Finder directory metadata
+.DS_Store
+
 # Generated Marp slide HTML under the VuePress public folder
 src/.vuepress/public/presentation/
 

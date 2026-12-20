@@ -397,6 +397,21 @@
 - 修复：保留最近 32 个终态 turn；自动监听按 1/2 秒退避，连续 3 次失败自动关闭；ALSA 读取使用 monotonic deadline，超时后 TERM/KILL 并等待子进程退出。
 - 回归：voice 定向测试覆盖历史淘汰、连续失败自动停止和阻塞 `arecord` 的有界终止。
 
+## CASE9-ISS-20261220-01：8 GB B4 默认 MindSpore 内存门失败
+
+- 状态：`observed-fail`，失败层为模型加载前的 HBM 记账预检。
+- 环境：8 GB Ascend310B4 / 8T，NPU 总量 7,546 MB，Python 3.9.25、CANN 8.0.0、MindSpore 2.4.10、MindNLP 0.4.1，使用 GitHub 提交 `3c676a3394f1ae35d5fd65c00ee267bb48305efc` 与固定 HF revision。
+- 现象：默认 Qwen1.5-0.5B-Chat worker 启动后在 `hbm_accounted_headroom_insufficient` 处退出，实际记账空闲 1,430 MB，要求 6,144 MB，退出码 1。未进入权重加载与生成。
+- 证据：板端 `docs/evidence/8gb-memory-20261220/mindspore-20261220T025712Z/summary.json`、`worker.log` 和采样快照。另有一次错误端口调用被参数校验拒绝，保留在 `mindspore-20261220T025614Z/`，仅作测试工具修正记录。
+- 处置：保持原启动门，不降低阈值；在 8 GB B4 上分别验证可选 PyACL 路径。完整容量比较见 [内存档位与运行边界](18-memory-capacity-validation.md)。
+
+## CASE9-ISS-20261220-02：16 GB B4 后续验证时资源余量不足
+
+- 状态：`observed-fail`，与此前同为 16 GB 板的成功生成记录分开保存。
+- 现象：同期目录迁移复测第一轮记账空闲 2,913 MB、第二轮 4,211 MB，均低于 6,144 MB 保护值。默认 MindSpore 后端未就绪。
+- 证据：板端 `docs/evidence/layout-entry-20261220T020138Z/` 和 `docs/evidence/layout-entry-retry-20261220T022338Z/`；历史清洁环境中的成功结果见 [16GB MindSpore 验证](16-8t-16gb-mindspore-validation.md)。
+- 处置与复测：Case 6 作业结束后，重新校验默认模型并对本案例资产进行定向缓存释放。随后预检记账空闲为 6,545 MB，在原 6,144 MB 门槛下通过。worker 60.34 秒就绪，HTTP 200、生成 2 token“北京”，最高 NPU 记账采样 14,960 / 15,610 MB。该次为独立 `observed-pass`，证据位于 `docs/evidence/16gb-memory-20261220/mindspore-20261220T030434Z/`；前两次资源门失败记录继续保留。
+
 ## 关联文档
 
 - [验证与限制](04-validation-and-limitations.md)

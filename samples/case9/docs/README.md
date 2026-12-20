@@ -20,4 +20,5 @@
 | [15-8t-16gb-static-kv-token-ceiling.md](15-8t-16gb-static-kv-token-ceiling.md) | 独立的16GB 8T B4强制解码及RAM/NPU内存证据 |
 | [16-8t-16gb-mindspore-validation.md](16-8t-16gb-mindspore-validation.md) | 独立的16GB 8T MindSpore环境、模型加载、生成与内存门禁 |
 | [17-8t-16gb-model-validation-matrix.md](17-8t-16gb-model-validation-matrix.md) | 16GB 8T MindSpore候选矩阵、已测试预算与失败边界 |
+| [18-memory-capacity-validation.md](18-memory-capacity-validation.md) | 8GB、16GB 和 24GB 板卡的分组内存证据、最低已验证容量及失败边界 |
 | [archive/](archive/) | 历史实验；不属于当前发布能力 |

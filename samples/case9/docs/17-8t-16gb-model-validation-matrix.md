@@ -4,6 +4,8 @@
 
 本矩阵中的所有结果均产自同一块Ascend310B4 / 8T板卡；该板NPU上报内存为15,610 MB，CANN为8.0.0，驱动为25.2.0，并使用用户自有的`ascend`环境：Python 3.9.25、MindSpore 2.4.10、MindNLP 0.4.1和`PYTHONNOUSERSITE=1`。每个模型都通过同一个Case9 MindSpore worker加载。当板上旧的MindNLP序列化实现将BF16报告为错误的NumPy宽度时，worker的BF16兼容分支处于启用状态。
 
+2026-12-20 默认模型重新在 16 GB B4 上完成启动及短生成；8 GB B4 与 16 GB B4 的分组测试、最低已验证容量和内存采样见 [聊天模型内存档位与运行边界](18-memory-capacity-validation.md)。本矩阵中其他候选保留其原始历史测试范围。
+
 板卡的`Health: Alarm`、周期性LPM消息和MATA RAS事件是独立的设备风险证据。它们不会被用作笼统的模型失败依据。以下每个结果都记录实际的模型加载和API结果。
 
 ## 已验证模型

@@ -2,7 +2,7 @@
 
 Ascend Edge Chat是面向昇腾边缘硬件的可移植、可扩展文本聊天服务。它通过OpenAI兼容网关和浏览器UI提供一个边界明确的NPU后端。
 
-`v0.2.0`在两个板上使用一个共享聊天应用和一条默认推理路径：MindSpore/MindNLP从同一个固定模型revision运行[Qwen1.5-0.5B-Chat](https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat)。相同的`run-chat.sh`、工作进程、网关、UI和发布模型锁服务于Ascend310B1/20T与Ascend310B4/8T。只有板目标、实测内存预检阈值和各板验收证据不同。
+`v0.2.0`在已验证的 24 GB 20T 和 16 GB 8T 板上使用一个共享聊天应用和默认推理路径：MindSpore/MindNLP从同一个固定模型revision运行[Qwen1.5-0.5B-Chat](https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat)。8 GB 8T 板的默认 MindSpore 内存门未通过，但独立 PyACL 静态 KV 服务已实测通过。
 
 后端选择器还可提供板级专用的PyACL/static-KV候选。这就是预期的对照范围：MindSpore通过MindNLP运行固定checkpoint，而PyACL在显式static-KV张量契约下运行另行转换的OM和tokenizer。二者是不同的推理实现和产物，但共用同一聊天UI、网关、后端监督进程、请求/会话契约和公开API。候选可用性保持fail-closed；仅当该板的锁、OM、tokenizer与契约均已安装并验证时才显示。
 
@@ -43,7 +43,8 @@ python scripts/download_models.py --check
 
 | 项目 | `v0.2.0`状态 |
 | --- | --- |
-| 共享默认路径 | Ascend310B1/20T与Ascend310B4/8T，MindSpore 2.4.10、MindNLP 0.4.1、CANN 8.0.0、Python 3.9.25 |
+| 共享默认路径 | 已实测 24 GB Ascend310B1/20T 与 16 GB Ascend310B4/8T，MindSpore 2.4.10、MindNLP 0.4.1、CANN 8.0.0、Python 3.9.25 |
+| 8 GB Ascend310B4/8T | 默认 MindSpore 在启动前 HBM 门失败；独立 PyACL 静态 KV 完整服务及短答实测通过 |
 | 共享模型 | `configs/release-model.json`中固定revision的Qwen1.5-0.5B-Chat |
 | 公开模型名称 | `ascend-edge-chat` |
 | API | `GET /v1/models`、`POST /v1/chat/completions`、JSON、SSE |
@@ -51,13 +52,15 @@ python scripts/download_models.py --check
 | 可选PyACL路径 | 由监督进程选择、列入允许列表且具有自身OM、tokenizer、契约与哈希的static-KV候选 |
 | 语音控制 | 独立实验能力；默认禁用，并与文本服务启动隔离 |
 
+按[模型内存容量表](docs/18-memory-capacity-validation.md)选择板卡与模型。16 GB B4 的默认 MindSpore 短答已验证，最高 NPU 记账采样 14,960 MB；8 GB B4 的独立 PyACL 完整服务短答已验证，最高记账采样 6,207 MB。运行前仍需检查实际空闲余量。
+
 两个板运行同一MindSpore应用路径，但其证据保持独立。20T的PyACL选项是采用不同计算图和KV缓存执行契约的替代后端。未记录模型、精度、提示词、token数与计时边界时，不得将其与MindSpore比较。输出受上下文限制：`prompt_tokens + completion_tokens <= 1024`。中文语义质量仍须针对两个目标分别审查。
 
 ## 可选PyACL静态KV后端
 
 MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/Ascend310B-Models`的固定revision`b1a498e2af91da8e44aec6e7569d3c5ac743190f`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
 
-共享8T启动路径与20T使用同一个固定MindSpore模型和启动器：
+16 GB 8T 启动路径与 24 GB 20T 使用同一个固定 MindSpore 模型和启动器；8 GB 8T 使用[独立静态 KV 步骤](docs/10-8t-static-kv-release.md)：
 
 ```bash
 cd ~/Ascend310B/samples/case9 || exit 1
@@ -101,7 +104,7 @@ browser :7865 -> UI -> supervisor :7863 -> MindSpore worker :8090 + gateway :786
 
 ## 共享MindSpore快速开始
 
-在任一受支持的板上，若统一的`ascend`环境以及匹配的CANN/MindSpore/MindNLP已安装，请从GitHub固定commit获取本仓库，再通过配置的镜像从Hugging Face下载同一个锁定模型。唯一的部署选择是板级环境示例：20T使用`release.env.example`，8T使用`release-8t.env.example`。这些命令不会安装或升级驱动、CANN、MindSpore或模型框架。
+在 24 GB 20T 或 16 GB 8T 板上，若统一的`ascend`环境以及匹配的CANN/MindSpore/MindNLP已安装，请从GitHub固定commit获取本仓库，再通过配置的镜像从Hugging Face下载同一个锁定模型。20T使用`release.env.example`，16 GB 8T使用`release-8t.env.example`。8 GB 8T 使用独立静态 KV 后端的 `release-8t-static-kv.env.example`。这些命令不会安装或升级驱动、CANN、MindSpore或模型框架。
 
 ```bash
 export TIER=8t  # 20T 改为 20t

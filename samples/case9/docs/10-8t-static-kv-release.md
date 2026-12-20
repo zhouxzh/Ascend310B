@@ -1,6 +1,6 @@
 # 可选Ascend310B4静态KV后端
 
-本文记录Ascend310B4/8T单独锁定的PyACL/静态KV后端。在Ascend310B4/8T和Ascend310B1/20T上，默认Case9聊天程序均使用共享MindSpore工作进程和Qwen1.5-0.5B模型。静态KV是一种替代推理实现，具有自己的ONNX转OM制品、tokenizer、张量契约、序列化KV缓存执行、输出限制和验收证据；其结果不会替代或继承MindSpore证据。
+本文记录 Ascend310B4/8T 单独锁定的 PyACL 静态 KV 后端。8 GB B4 板已重新实测完整静态 KV 聊天服务及短生成通过；16 GB B4 和 24 GB B1 已实测默认 MindSpore 路径。静态 KV 具有自己的 ONNX 转 OM 制品、分词器、张量契约、序列化 KV 缓存执行、输出限制和验收证据。分容量的结果见[模型内存档位](18-memory-capacity-validation.md)。
 
 ## 教材模型下载来源
 
@@ -47,14 +47,14 @@
 所有进程均使用统一的`ascend`环境。将哈希锁定的8T依赖闭包安装到经审查的本地wheelhouse：
 
 ```bash
-cd /opt/ascend-edge-chat
+cd ~/Ascend310B/samples/case9
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 python -m pip install --no-deps .
 
 export ASCEND_EDGE_CHAT_WHEELHOUSE=/opt/ascend-edge-chat-wheelhouse
-export ASCEND_EDGE_CHAT_REQUIREMENTS_FILE=/opt/ascend-edge-chat/configs/release-8t-service-requirements.txt
+export ASCEND_EDGE_CHAT_REQUIREMENTS_FILE="$PWD/configs/release-8t-service-requirements.txt"
 bash scripts/verify/install-service-dependencies.sh
 ```
 
@@ -63,11 +63,13 @@ bash scripts/verify/install-service-dependencies.sh
 ## 配置
 
 ```bash
-cp -n configs/release-8t.env.example .env
-chmod 600 .env
+cd ~/Ascend310B/samples/case9
+mkdir -p data models/acl-static-kv-release
+cp -n configs/release-8t-static-kv.env.example data/acl-static-kv.env
+chmod 600 data/acl-static-kv.env
 ```
 
-只替换占位网关令牌。重要的固定值如下：
+编辑 `data/acl-static-kv.env`，替换占位网关令牌，并将数据目录、模型目录和锁文件设置为当前案例下的真实绝对路径。其中 `ASCEND_EDGE_CHAT_DATA_DIR` 指向 `models/acl-static-kv-release/`，`ASCEND_EDGE_CHAT_MODEL_CATALOG` 指向 `configs/release-8t-model-catalog.json`，`ASCEND_EDGE_CHAT_ACL_LOCK` 指向 `configs/release-8t-static-kv.lock.json`。重要的固定值如下：
 
 ```text
 ASCEND_EDGE_CHAT_BACKEND=acl-static-kv
@@ -82,7 +84,7 @@ ASCEND_EDGE_CHAT_UI_WORKER_HEALTH_URL=http://127.0.0.1:8084/health
 ## 获取并校验
 
 ```bash
-export ASCEND_EDGE_CHAT_ENV_FILE=/opt/ascend-edge-chat/.env
+export ASCEND_EDGE_CHAT_ENV_FILE="$PWD/data/acl-static-kv.env"
 bash scripts/import/download-static-release.sh
 bash scripts/verify/release-8t-preflight.sh
 ```
@@ -96,9 +98,11 @@ bash scripts/verify/release-8t-preflight.sh
 5. 校验全部九个公共制品并派生运行时锁；
 6. 校验网关和UI后端契约。
 
+本轮 8 GB 复测在镜像返回 HTTP 308 时从 Hugging Face 原站同一固定 revision 获取公开制品，通过 `models/manifest.json` 和 `release-8t-static-kv.lock.json` 双重校验，复用模型目录中对应的已验证文件建立静态 KV 制品目录。两种下载路径的 URL 与证据来源应分别记录。
+
 ## 可选独立启动
 
-历史独立ACL验收仍可用其单独环境复现，但它不是默认的Case9应用路径。仅在明确测试独立PyACL模式时运行前台启动器：
+8 GB B4 使用已验证的独立静态 KV 模式，运行前台启动器：
 
 ```bash
 bash scripts/run/run-static-kv-standalone.sh

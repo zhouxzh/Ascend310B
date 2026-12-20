@@ -10,7 +10,7 @@ title: 案例 9：智能聊天机器人
 
 本例用 **Ascend Edge Chat** 在开发板上运行一个小型语言模型。模型每次预测一个词元（token），网页可以边接收边显示。一个词元可能包含多个字，一次网络传输也可能带来几个词元。要弄清等待时间花在哪里，可以分别记录第一段文字出现的时间和整段回答完成的时间。
 
-准备一块 **8T 或 20T 开发板**、电源、网络连接和一台带浏览器的电脑。电脑和开发板应在同一可信局域网内。文字对话不需要麦克风或音箱。两块板默认使用相同的 Qwen1.5-0.5B-Chat 模型，由 MindSpore 和 MindNLP 在 NPU 上推理，无需先转换成 OM。
+准备一块 **16 GB 版 8T 或 24 GB 版 20T 开发板**、电源、网络连接和一台带浏览器的电脑。电脑和开发板应在同一可信局域网内。文字对话不需要麦克风或音箱。默认使用 Qwen1.5-0.5B-Chat 模型，由 MindSpore 和 MindNLP 在 NPU 上推理，无需先转换成 OM。若手中的 8T 开发板只有 8 GB 内存，可先阅读下文的内存容量表，并使用可选的 PyACL 静态 KV 实验。
 
 ## 大语言模型如何生成回答 {#case9-llm-basics}
 
@@ -93,6 +93,26 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 读表时要区分“加载成功”和“能回答问题”。例如，8T 能加载 Qwen1.5-1.8B 的权重，但第一次生成时申请内存失败。Qwen2.5-1.5B 则能生成较长文本，中文出现替换字符时可先对照同长度的英文输出，再检查分词和解码。表中各模型还没有统一的人工中文评分。
 
 [20T板端记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/04-validation-and-limitations.md) · [8T长输出记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/16-8t-16gb-mindspore-validation.md) · [8T模型实测矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/17-8t-16gb-model-validation-matrix.md)
+
+### 按模型选择板卡内存
+
+Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力相同，能装入的模型和运行时缓存却可能不同。模型权重文件只占运行内存的一部分，框架初始化、中间结果和 KV 缓存也需要空间。
+
+以下容量是现有板卡上完成真实词元生成的最低已验证物理内存档位。当前 MindSpore 在 8T 上具有 6,144 MB 的统一启动前记账空闲门槛。8 GB 板的默认 Qwen1.5-0.5B-Chat 实测只剩 1,430 MB，在模型加载前退出；16 GB 板以 6,545 MB 记账空闲通过同一门槛，成功回答“北京”，最高记账采样 14,960 MB。其他 MindSpore 候选尚未在这块 8 GB 板上逐个加载，也受同一启动门槛约束。
+
+| 模型和推理方式 | 最低已验证成功容量 | 教学使用条件 |
+| --- | ---: | --- |
+| Qwen1.5-0.5B-Chat / MindSpore | 16 GB | 默认短对话；空闲时已验证更长生成 |
+| Qwen1.5-1.8B-Chat / MindSpore | 24 GB | 16 GB 加载后首次短生成内存不足 |
+| Qwen2-0.5B-Instruct / MindSpore | 16 GB | 短生成 |
+| Qwen2-1.5B-Instruct / MindSpore | 16 GB | 短生成，20T 已测更长预算 |
+| Qwen2.5-0.5B-Instruct / MindSpore | 16 GB | 短生成及已验证输出预算 |
+| Qwen2.5-1.5B-Instruct / MindSpore | 16 GB | 中文至 96 token 文本完整，长输出仍有限制 |
+| TinyLlama-1.1B-Chat / MindSpore | 16 GB | 英文短生成 |
+| DeepSeek-R1-Distill-Qwen-1.5B / MindSpore | 24 GB | 曾生成，另有内存失败；稳定下限尚未确定 |
+| Qwen2.5-0.5B-Instruct / PyACL 静态 KV | 8 GB | B4 专用 OM，worker 和完整网页服务均完成中文短答；完整服务最高记账采样 6,207 MB |
+
+表中的容量并不是任意输入长度下的最低内存需求。每次实测还要检查当前可用内存、模型精度、上下文长度和输出预算。若运行失败，应根据首次异常判断失败层，例如启动前资源不足、模型加载失败或生成期内存分配失败。[完整容量与失败记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/18-memory-capacity-validation.md)保留各档位证据。
 
 ### 同一个问题，两块板要等多久 {#case9-board-latency}
 
@@ -198,7 +218,7 @@ python -m pip install --no-deps .
 
 ### 给程序指定模型目录和网关密钥
 
-程序启动时读取 `.env`。先用 `npu-smi info` 确认板型。8T 用 `TIER=8t`，20T 改为 `TIER=20t`。
+下列步骤适用于已经验证默认 MindSpore 路径的 16 GB 8T 和 24 GB 20T。程序启动时读取 `.env`。先用 `npu-smi info` 确认板型和内存总量；16 GB 8T 用 `TIER=8t`，24 GB 20T 改为 `TIER=20t`。8 GB 8T 可直接采用[独立 PyACL 静态 KV 安装与运行步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md)。
 
 ```bash
 TIER=8t

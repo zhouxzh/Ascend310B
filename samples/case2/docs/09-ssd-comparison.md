@@ -49,4 +49,4 @@ python scripts/check_ssd_repeat.py --om compare-models/ssd320_mobilenetv4_hybrid
 - CANN 8.0.0、驱动 25.2.0、Python 3.9.25。8T 用 Ascend310B4，20T 用 Ascend310B1。两板均显示 Alarm，记录到 80E3A203 和 80F18003，尚无证据确认告警与输出变化的因果关系。8T 的两款 Hybrid 初次编译退出码为 255，降低编译并发后均生成 OM。
 - ATC 输入为 NCHW、batch 1，SSD300 使用 300×300，SSDLite320 使用 320×320。先完成转换，再顺序测量。每个模型预热 10 次，推理测 3 轮，每轮 32 张，计时包括输入输出拷贝和同步执行。FPS 取 1000 除以平均毫秒数。分位数使用 NumPy 默认线性插值。检测另测 32 张，含预处理、推理与解码，置信度阈值 0.5，NMS 阈值 0.45，最多保留 100 框。
 - ONNX Runtime 单线程 CPU 参照与 OM 使用同一预处理结果。每张图分别比较两路原始张量，在 32 张上汇总误差。测速脚本 SHA-256 为 `a18cdae77864ca8b8c80e37d555a27a01094dcdaef883010471f3ab90c04f03d`。运行采用板上已有的 Case2 后端和本次工作目录脚本，未验证从公开 Git 提交全新部署。
-- 各板证据位于 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case2/ssd20-<tier>-208ac19/reports/`，档位取 `8t` 或 `20t`。查看 `timing/`、`keep/`、`rep-all.log`、`nonfinite.log` 和 `system.txt`。
+- 各板历史证据位于 `~/Documents/Ascend310/workspaces/case2/ssd20-<tier>-208ac19/reports/`，档位取 `8t` 或 `20t`。查看 `timing/`、`keep/`、`rep-all.log`、`nonfinite.log` 和 `system.txt`。

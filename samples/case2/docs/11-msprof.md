@@ -44,6 +44,6 @@
 
 只测一个模型时，把循环里的 `models/om/$(cat models/.active-tier)/ssd*.om` 换成一个具体文件，并将最后的记录数改为 1。若本板 msprof 的导出目录或字段不同，先核对原始 CSV 的单位和迭代数，再调整解析脚本。
 
-本次测量沿用板端已有后端，原始记录保存在 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case2/ssd20-<tier>-208ac19/reports/msprof1/<model>/<run>/mindstudio_profiler_output/`。目录中档位写作 `8t` 或 `20t`，`run` 取自逐板测速表。两块板的健康快照均记录了 Alarm。此次只核对模型运行与性能，未进行全新安装验收。
+本次测量沿用板端已有后端，原始记录保存在 `~/Documents/Ascend310/workspaces/case2/ssd20-<tier>-208ac19/reports/msprof1/<model>/<run>/mindstudio_profiler_output/`。目录中档位写作 `8t` 或 `20t`，`run` 取自逐板测速表。两块板的健康快照均记录了 Alarm。此次只核对模型运行与性能，未进行全新安装验收。
 
 在开发电脑安装 NumPy、Pandas、Seaborn、Matplotlib 及中文字体后，从仓库根目录运行 `python src/experiment/img2/plot-ssd.py` 重绘六张图。

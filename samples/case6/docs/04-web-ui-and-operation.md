@@ -1,5 +1,7 @@
 # Web 页面与运行操作
 
+> 历史道路感知实验记录。现行 RViz2 入口见 [README](../README.md)，历史程序见 Git 提交 `b6d6bb8`。
+
 ## 启动
 
 ```bash

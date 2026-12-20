@@ -1,5 +1,7 @@
 # 车道线与场景分类流水线
 
+> 历史道路感知实验记录。现行 ROS 2 导航与模型入口见 [README](../README.md)，历史程序见 Git 提交 `b6d6bb8`。
+
 ## 车道线检测
 
 `LaneDetector.detect(image_bgr)` 的实际步骤：

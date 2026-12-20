@@ -16,6 +16,9 @@ REPORT = CASE / "docs" / "15-r550-npu-multisensor-model-plan.md"
 OUTPUT = CASE.parents[1] / "src" / "experiment" / "img6"
 SOURCE = REPORT.read_text(encoding="utf-8")
 COLORS = ["#2468a2", "#d77b2a", "#25816c"]
+PRINT_WIDTH_MM = 143
+# Matplotlib uses 72 points per inch; the book uses 72.27 TeX points per inch.
+PRINT_FONT_PT = 10.5 * 72 / 72.27
 
 
 def table(header):
@@ -49,53 +52,86 @@ def short_name(name):
 
 
 def compact_comparison_chart(filename, headers, colors, groups, left_margin, references=()):
-    """One model per row, separate metric tracks and legible numeric annotations."""
-    rows = sum(len(labels) for _, labels, _, _, _ in groups)
-    total = rows + sum(bool(title) for title, _, _, _, _ in groups)
-    fig, ax = plt.subplots(figsize=(7.4, total * 0.29 + 0.8))
-    fig.subplots_adjust(left=left_margin, right=0.99, top=1 - 0.54 / fig.get_figheight(),
-                        bottom=0.05 / fig.get_figheight())
+    """Render at final textbook width, with equal-size text and compact metric tracks."""
+    from matplotlib.textpath import TextPath
+    from matplotlib.font_manager import FontProperties
+
+    width_in = PRINT_WIDTH_MM / 25.4
+    label_width = width_in * 72 * left_margin - 8
+    font = FontProperties(family=plt.rcParams["font.family"], size=PRINT_FONT_PT)
+
+    def wrap_label(label):
+        if " · " in label and TextPath((0, 0), label, prop=font).get_extents().width > label_width:
+            model, metric = label.rsplit(" · ", 1)
+            return wrap_label(model) + "\n" + metric
+        lines = [""]
+        for fragment in re.findall(r"[\u3400-\u9fff]|\s+|[^\s\u3400-\u9fff]+", label):
+            candidate = lines[-1] + fragment
+            if lines[-1] and TextPath((0, 0), candidate, prop=font).get_extents().width > label_width:
+                lines.append(fragment.lstrip())
+            else:
+                lines[-1] = candidate
+        return "\n".join(lines)
+
+    prepared = []
+    total = 0
+    for title, labels, data, scales, decimals in groups:
+        if title:
+            prepared.append((title, None, None, None, 1.05))
+            total += 1.05
+        for label, values in zip(labels, data):
+            label = wrap_label(label)
+            height = max(1.0, 0.54 * (label.count("\n") + 1) + 0.15)
+            prepared.append((label, values, scales, decimals, height))
+            total += height
+    header_height = 0.62 if len(headers) == 4 else 0.46
+    fig, ax = plt.subplots(figsize=(width_in, total * 0.255 + header_height + 0.04))
+    fig.subplots_adjust(left=left_margin, right=0.99, top=1 - header_height / fig.get_figheight(),
+                        bottom=0.035 / fig.get_figheight())
     ax.set_xlim(0, len(headers))
-    ax.set_ylim(total - 0.5, -0.5)
+    ax.set_ylim(total, 0)
     ax.set_xticks([])
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
 
     for column, (header, color) in enumerate(zip(headers, colors)):
-        ax.text(column + 0.48, -0.92, header, color=color, ha="center", va="bottom",
-                fontsize=11, fontweight="bold", clip_on=False)
+        if len(headers) == 4:
+            header = re.sub(r" (\([^)]+\))$", r"\n\1", header)
+        ax.text(column + 0.50, -0.12, header, color=color, ha="center", va="bottom",
+                fontsize=PRINT_FONT_PT, fontweight="bold", clip_on=False)
 
     row = 0
-    for title, labels, data, scales, decimals in groups:
-        if title:
-            ax.text(-0.04, row, title, ha="right", va="center", fontweight="bold",
-                    fontsize=11.5, color="#25364a", clip_on=False)
-            ax.hlines(row + 0.48, 0, len(headers), color="#dce3ea", linewidth=0.8)
-            row += 1
-        for label, values in zip(labels, data):
-            ax.text(-0.04, row, label, ha="right", va="center", fontsize=10.8,
-                    color="#25364a", clip_on=False)
-            if row % 2 == 0:
-                ax.axhspan(row - 0.48, row + 0.48, color="#f5f7fa", zorder=0)
+    for index, (label, values, scales, decimals, height) in enumerate(prepared):
+        center = row + height / 2
+        if values is None:
+            ax.text(0.07 - left_margin * len(headers) / (0.99 - left_margin), center,
+                    label, ha="left", va="center", fontweight="bold",
+                    fontsize=PRINT_FONT_PT, color="#25364a", clip_on=False)
+            ax.hlines(row + height, 0, len(headers), color="#dce3ea", linewidth=0.8)
+        else:
+            ax.text(-0.045, center, label, ha="right", va="center", fontsize=PRINT_FONT_PT,
+                    color="#25364a", clip_on=False, linespacing=1.05)
+            if index % 2 == 0:
+                ax.axhspan(row, row + height, color="#f5f7fa", zorder=0)
             for column, (value, scale, color, digits) in enumerate(zip(values, scales, colors, decimals)):
-                track_start = column + 0.035
-                track_width = 0.49 if len(headers) == 4 else 0.60
-                ax.barh(row, track_width, left=track_start, height=0.41, color="#e2e8ef", zorder=1)
+                track_start = column + 0.10
+                track_width = 0.80
+                track_y = center + 0.31
+                ax.barh(track_y, track_width, left=track_start, height=0.11, color="#e2e8ef", zorder=1)
                 if np.isfinite(value):
-                    ax.barh(row, track_width * min(value / scale, 1), left=track_start,
-                            height=0.41, color=color, zorder=2)
+                    ax.barh(track_y, track_width * min(value / scale, 1), left=track_start,
+                            height=0.11, color=color, zorder=2)
                     shown = f"{value:.{digits}f}"
                 else:
                     shown = "—"
-                ax.text(column + 0.96, row, shown, va="center", ha="right", fontsize=11,
-                        color="#25364a")
-            row += 1
+                ax.text(column + 0.50, center - 0.09, shown, va="center", ha="center",
+                        fontsize=PRINT_FONT_PT, color="#25364a")
+        row += height
     for column, scale, reference in references:
-        width = 0.49 if len(headers) == 4 else 0.60
-        x = column + 0.035 + width * reference / scale
-        ax.vlines(x, -0.45, total - 0.55, color="#657180", linestyle="--", linewidth=1, zorder=3)
-    fig.savefig(OUTPUT / filename, dpi=180, facecolor="white", bbox_inches="tight")
+        x = column + 0.10 + 0.80 * reference / scale
+        ax.vlines(x, 0, total, color="#657180", linestyle="--", linewidth=0.8, zorder=3)
+    fig.savefig(OUTPUT / filename, dpi=200, facecolor="white")
     plt.close(fig)
 
 
@@ -122,7 +158,7 @@ def main():
         raise RuntimeError("A Chinese font is required to render the textbook charts")
     plt.rcParams["axes.unicode_minus"] = False
 
-    om = table("| 模型配置 | OM MB")
+    om = [row for row in table("| 模型配置 | OM MB") if "ResNet18" not in row[0]]
     labels = [short_name(row[0]) for row in om]
     sizes = np.array([pair(row[1]) for row in om])
     delays = np.array([[numbers(row[i]) if row[i] != "—" else [np.nan] * 3
@@ -175,9 +211,9 @@ def main():
     compact_comparison_chart("npu-dataset-accuracy.png", hardware, COLORS[:3],
                              accuracy_panels, left_margin=0.44)
 
-    ops = table("| 模型 | Conv2D（8T→20T，ms）")
-    runtime = table("| 同模型配置 | AI_CORE（8T→20T）")
-    occupancy = table("| 同模型配置 | 8T AI_CORE / Vector")
+    ops = [row for row in table("| 模型 | Conv2D（8T→20T，ms）") if "ResNet18" not in row[0]]
+    runtime = [row for row in table("| 同模型配置 | AI_CORE（8T→20T）") if "ResNet18" not in row[0]]
+    occupancy = [row for row in table("| 同模型配置 | 8T AI_CORE / Vector") if "ResNet18" not in row[0]]
     assert [row[0] for row in ops] == [row[0] for row in runtime] == [row[0] for row in occupancy]
     labels = [row[0].replace("（20T ", " (").replace("）", ")") for row in ops]
     conv = np.array([numbers(row[1]) for row in ops])

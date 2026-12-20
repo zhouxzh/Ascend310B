@@ -1,5 +1,5 @@
 #!/bin/bash
-# Case 6: Smart Car Perception - unified Ascend environment
+# Case 6: ROS 2 smart car - unified Ascend environment
 set -euo pipefail
 
 CONDA_SH="${CONDA_SH:-/usr/local/miniconda3/etc/profile.d/conda.sh}"
@@ -20,19 +20,17 @@ if [[ -r /usr/local/Ascend/ascend-toolkit/set_env.sh ]]; then
     source /usr/local/Ascend/ascend-toolkit/set_env.sh
 fi
 
-if [[ "$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" != "3.9" ]]; then
-    echo "case6 requires Python 3.9 from conda environment 'ascend'" >&2
+if [[ "$(python -c 'import platform; print(platform.python_version())')" != "3.9.25" ]]; then
+    echo "case6 requires Python 3.9.25 from conda environment 'ascend'" >&2
     exit 2
 fi
 
-echo "=== Case 6: Smart Car Perception - unified environment ==="
-echo "[1/2] Installing Python packages into ascend ..."
+cd "$(dirname "${BASH_SOURCE[0]}")"
+echo "=== Case 6: ROS 2 smart car - unified environment ==="
+echo "Installing Python packages into ascend ..."
 python -m pip install -r requirements.txt
-
-echo "[2/2] Preparing ResNet18 scene classifier (ONNX + ATC where available) ..."
-python prepare_models.py "$@"
 
 echo ""
 echo "=== setup complete ==="
-echo "Start: python app.py"
-echo "Recover model: python prepare_models.py --force"
+echo "ROS 2 navigation: python -B ros2/src/ascend_r550_navigation/native_room.py --help"
+echo "Optional semantic models: python scripts/download_models.py --list"

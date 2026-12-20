@@ -4,6 +4,11 @@ model_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 case_dir="$(cd -- "$model_dir/../.." && pwd)"
 mode=standard
 show_rgb=0
+live_semantic=0
+if [[ "${1:-}" == "--semantic" ]]; then
+  live_semantic=1
+  shift
+fi
 if [[ "${1:-}" == "--hybrid" ]]; then
   mode=hybrid
   shift
@@ -16,7 +21,7 @@ if [[ "${1:-}" == "--rgb-preview" ]]; then
   show_rgb=1
   shift
 fi
-board="${1:?Usage: bash run_live.sh [--hybrid|--semantic-static] user@board [ssh options]}"
+board="${1:?Usage: bash run_live.sh [--hybrid|--semantic-static|--semantic] user@board [ssh options]}"
 shift
 
 if [[ "$mode" == "hybrid" ]]; then
@@ -62,7 +67,7 @@ ssh -T -o BatchMode=yes "$@" "$board" \
   < "$model_dir/map_relay.py" |
   docker run --pull=never --rm -i --init --name r550-live-rviz --network none \
     -e ROS_DOMAIN_ID=91 -e ROS_LOCALHOST_ONLY=1 \
-    -e CASE6_SHOW_RGB="$show_rgb" \
+    -e CASE6_SHOW_RGB="$show_rgb" -e CASE6_LIVE_SEMANTIC="$live_semantic" \
     -e DISPLAY=:0 -e QT_X11_NO_MITSHM=1 -e LIBGL_ALWAYS_SOFTWARE=1 \
     -v /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro -v "$model_dir:/robot:ro" \
     -v "$model_dir/map_palette.frag:/opt/ros/humble/share/rviz_rendering/ogre_media/materials/glsl120/indexed_8bit_image.frag:ro" \

@@ -29,6 +29,7 @@ TOPICS = (
     ('/perception/semantic_points', PointCloud2, qos_profile_sensor_data),
     ('/perception/semantic_markers', MarkerArray, QoSProfile(depth=2)),
     ('/perception/person_markers', MarkerArray, QoSProfile(depth=2)),
+    ('/perception/model_preview/compressed', CompressedImage, qos_profile_sensor_data),
 )
 
 
@@ -114,18 +115,19 @@ def receive(node):
         config = '/robot/live.rviz'
         show_rgb = os.environ.get('CASE6_SHOW_RGB') == '1'
         static_semantic = os.environ.get('CASE6_STATIC_SEMANTIC') == '1'
-        if show_rgb or static_semantic:
+        live_semantic = os.environ.get('CASE6_LIVE_SEMANTIC') == '1'
+        if show_rgb or static_semantic or live_semantic:
             from pathlib import Path
             import yaml
             settings = yaml.safe_load(Path(config).read_text())
             for display in settings['Visualization Manager']['Displays']:
                 if show_rgb and display['Name']=='Astra S live RGB':
                     display['Enabled'] = display['Value'] = True
-                if static_semantic and display['Name'] in ('Semantic voxels', 'Semantic objects', 'Person tracks', 'Semantic grid'):
+                if (static_semantic or live_semantic) and display['Name'] in ('Semantic voxels', 'Semantic objects', 'Person tracks', 'Semantic grid', 'Model preview'):
                     display['Enabled'] = display['Value'] = True
                 if static_semantic and display['Name'] in ('Live map', 'Local obstacle costmap', 'OctoMap 3D occupancy', 'Astra S 3D point cloud'):
                     display['Enabled'] = display['Value'] = False
-            config = '/tmp/r550-live-semantic.rviz' if static_semantic else '/tmp/r550-live-rgb.rviz'
+            config = '/tmp/r550-live-semantic.rviz' if static_semantic or live_semantic else '/tmp/r550-live-rgb.rviz'
             Path(config).write_text(yaml.safe_dump(settings,sort_keys=False))
         viewer = subprocess.Popen(['rviz2', '-d', config])
         try:

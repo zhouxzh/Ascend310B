@@ -51,8 +51,8 @@ def test_partial_allocation(case, output, stage, monkeypatch, tmp_path):
             spec = TensorSpec("test", shape, np.dtype("float32"))
             make = lambda: MidiDdspAclRunner._allocate_buffer(runner, 0, spec, not output)
         elif case == 6:
-            from vision.scene_classifier import AscendModel
-            make = lambda: AscendModel(SimpleNamespace(acl=fake, context=3), str(model))
+            from vision.esanet_npu_bench import AclModel
+            make = lambda: AclModel(str(model))
         elif case == 7:
             from embedding_backend import AclModel
             make = lambda: AclModel(SimpleNamespace(acl=fake, activate=lambda: None), model)
@@ -62,7 +62,7 @@ def test_partial_allocation(case, output, stage, monkeypatch, tmp_path):
             make = lambda: acl_backend.AclModel(model)
         with pytest.raises(Exception, match="create failed|add.*buffer"):
             make()
-    assert sorted(c.args[0] for c in fake.rt.free.call_args_list) == ([11, 12] if prior else [11])
+    assert sorted(c.args[0] for c in fake.rt.free.call_args_list) == ([11, 12] if prior or case == 6 else [11])
     expected = ([21] if prior else []) + ([22] if stage == "register" else [])
     assert sorted(c.args[0] for c in fake.destroy_data_buffer.call_args_list) == expected
     if case != 3:

@@ -35,7 +35,7 @@ CANN、NPU driver、固件、ALSA/PulseAudio 和系统工具由开发板提供�
 | [案例 3](../../samples/case3/docs/10-benchmark-results.md) | 20T 测试、Piano OM 和 WebUI API 通过 | 真实 MIDI、音频和触摸屏验收单列 |
 | [案例 4](../../samples/case4/docs/02-deployment-and-configuration.md) | 20T CCNet OM ready，识别热路径有运行记录 | 空模板库，无真实掌纹 EER/Rank-1 |
 | [案例 5](../../samples/case5/docs/README.md) | 三板 PyACL 迁移复测通过，DFT 新旧数值一致，性能测量维持同一量级 | 真实连续仪器采集仍需验证，详见[三板迁移复测](../../samples/case5/docs/11-pyacl-migration-validation.md) |
-| [案例 6](../../samples/case6/docs/09-validation-and-limitations.md) | CANN 7 与 CANN 8 组完成 ONNX、ATC、OM 和 NPU 分类，三板统一环境代表性推理复测通过 | 模型无训练分类头，不宣称场景精度 |
+| [案例 6](../../samples/case6/docs/09-validation-and-limitations.md) | ROS 2 Humble、Nav2、RViz2；8T 七模型完成移动探索、返航与独立 3D 建图；8T/20T CANN 8.0.0 多传感器模型验证 | 实车语义精度和 20T 运动导航须独立验证；[8T 联合实测](../../samples/case6/docs/23-r550-semantic-navigation-integration.md) |
 | [案例 7](../../samples/case7/docs/07-validation-and-troubleshooting.md) | 20T 测试、三类 NPU embedding 和图文搜索通过 | 使用合成照片，无真实个人照片 |
 | [案例 8](../../samples/case8/docs/04-deployment-and-testing.md) | OM camera、NPU 推理和 WebRTC 降级链路有记录 | 当前 CANN 8.0/driver 25.2 VENC 返回 `507018` |
 | [案例 9](../../samples/case9/docs/04-validation-and-limitations.md) | 8 GB B4 静态 KV、16 GB B4 及 24 GB B1 默认 MindSpore 短生成通过 | 16 GB 启动仍受 HBM 空闲约束，具体模型容量见[案例 9 内存验证](../../samples/case9/docs/18-memory-capacity-validation.md) |

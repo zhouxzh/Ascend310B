@@ -95,6 +95,15 @@ Visualization Manager:
       Color: 92; 115; 125
       Alpha: 0.4
       Value: false
+    - Class: rviz_default_plugins/Image
+      Name: Model preview
+      Enabled: false
+      Topic:
+        Value: /perception/model_preview/compressed
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Value: false
     - Class: rviz_default_plugins/PointCloud2
       Name: Semantic voxels
       Enabled: false

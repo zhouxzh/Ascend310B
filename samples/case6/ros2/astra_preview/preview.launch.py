@@ -122,6 +122,7 @@ def generate_launch_description():
         LoadComposableNodes(
             target_container="/astra_camera_container",
             composable_node_descriptions=[decimate, preview_cloud],
+            condition=IfCondition(LaunchConfiguration("pointcloud_preview")),
         )
     ])
     optional_full_cloud = LoadComposableNodes(
@@ -146,6 +147,8 @@ def generate_launch_description():
         DeclareLaunchArgument("depth_height", default_value="480"),
         DeclareLaunchArgument("full_cloud", default_value="false",
                               description="Also publish the original 640x480 XYZ cloud."),
+        DeclareLaunchArgument("pointcloud_preview", default_value="true",
+                              description="Publish decimated geometry for depth navigation and mapping."),
         DeclareLaunchArgument("pointcloud_decimation", default_value="8",
                               description="Nearest-neighbor depth preview stride in both axes."),
         DeclareLaunchArgument("jpeg_quality", default_value="75",

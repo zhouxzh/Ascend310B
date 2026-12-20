@@ -15,6 +15,8 @@ import time
 
 HERE = Path(__file__).resolve().parent
 CASE = HERE.parents[2]
+sys.path.insert(0, str(CASE/'vision'))
+from semantic_models import MODELS, model_path, validate_sensor
 CFG = HERE/'config'
 EXTERNAL = CASE/'ros2/external'
 DRIVER = EXTERNAL/'room_driver/install/lib/ascend_r550_driver/r550_driver'
@@ -97,6 +99,11 @@ def boot():
     parser.add_argument('--localization',choices=('wheel-imu','rtabmap'),default='wheel-imu',
                         help='RTAB-Map for any sensor mode; default retains existing localization')
     parser.add_argument('--rgb-preview', action='store_true', help='publish a throttled JPEG front camera preview')
+    parser.add_argument('--align-depth', action='store_true', help='use the same registered RGB-D camera geometry across model comparisons')
+    parser.add_argument('--perception-rgbd', action='store_true', help='enable registered RGB-D for semantics and preview during laser-only navigation')
+    parser.add_argument('--perception-3d', action='store_true', help='accumulate independent RGB-D OctoMap and semantic voxels without adding depth to Nav2')
+    parser.add_argument('--semantic-model', choices=MODELS, help='select one NPU perception model for map visualization')
+    parser.add_argument('--semantic-hz', type=float, help='override the selected perception model update limit')
     parser.add_argument('--voice', action='store_true', help='play local Mandarin motion and task prompts')
     parser.add_argument('--voice-device', default='plughw:CARD=Device,DEV=0')
     parser.add_argument('--depth-memory', action='store_true',
@@ -109,6 +116,7 @@ def boot():
                         help='native depth width; height follows the 4:3 sensor mode')
     parser.add_argument('--octomap-resolution', type=float, default=0.05,
                         help='board OctoMap voxel resolution in metres')
+    parser.add_argument('--octomap-hz', type=float, help='override only the 3D display map integration rate')
     parser.add_argument('--hybrid-3d', action='store_true',
                         help='also publish throttled compressed depth for desktop high-resolution mapping')
     parser.add_argument('--hd-depth-hz', type=float, default=5.,
@@ -121,16 +129,30 @@ def boot():
     elif args.rgbd and args.sensor != 'fusion':
         parser.error('--rgbd is compatible only with --sensor fusion')
     args.rgbd = args.sensor != 'lidar'
+    try:
+        validate_sensor(args.semantic_model, args.sensor, args.perception_rgbd)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.semantic_hz is not None and (not args.semantic_model or not math.isfinite(args.semantic_hz) or not 0 < args.semantic_hz <= 5):
+        parser.error('--semantic-hz requires --semantic-model and a finite rate in (0,5]')
     if args.sensor == 'depth':
         args.depth_memory = True
     if args.localization == 'rtabmap' and args.sensor == 'fusion':
         args.depth_memory = True
     if args.depth_memory and not args.rgbd:
         parser.error('--depth-memory requires --rgbd')
-    if args.rgb_preview and not args.rgbd:
-        parser.error('--rgb-preview requires --rgbd')
+    if args.perception_rgbd and (args.sensor != 'lidar' or args.localization != 'wheel-imu'):
+        parser.error('--perception-rgbd requires laser-only navigation and wheel-imu localization')
+    if args.perception_3d and not args.perception_rgbd:
+        parser.error('--perception-3d requires --perception-rgbd')
+    if args.rgb_preview and not (args.rgbd or args.perception_rgbd):
+        parser.error('--rgb-preview requires an enabled camera')
+    if args.align_depth and not (args.rgbd or args.perception_rgbd):
+        parser.error('--align-depth requires an enabled camera')
     if not math.isfinite(args.octomap_resolution) or args.octomap_resolution <= 0:
         parser.error('--octomap-resolution must be positive and finite')
+    if args.octomap_hz is not None and (not (args.rgbd or args.perception_3d) or not math.isfinite(args.octomap_hz) or not 0 < args.octomap_hz <= 5):
+        parser.error('--octomap-hz requires RGB-D and a finite rate in (0,5]')
     if args.hybrid_3d and not args.rgbd:
         parser.error('--hybrid-3d requires --rgbd')
     if not math.isfinite(args.hd_depth_hz) or not 1. <= args.hd_depth_hz <= 30.:
@@ -151,6 +173,8 @@ def boot():
                 (session_dir/'STOP').touch(exist_ok=True)
                 print('stop requested',session_dir)
         return
+    if args.semantic_model:
+        model_path(CASE, args.semantic_model)
     devices = [(PORT,'0002')]
     if args.sensor != 'depth':
         devices.append((LIDAR_PORT,'0001'))
@@ -173,6 +197,11 @@ def boot():
         *(['--depth-only'] if args.sensor=='depth' else []),
         '--localization',args.localization,
         *(['--rgb-preview'] if args.rgb_preview else []),
+        *(['--align-depth'] if args.align_depth else []),
+        *(['--perception-rgbd'] if args.perception_rgbd else []),
+        *(['--perception-3d'] if args.perception_3d else []),
+        *(['--semantic-model',args.semantic_model] if args.semantic_model else []),
+        *(['--semantic-hz',str(args.semantic_hz)] if args.semantic_hz is not None else []),
         *(['--voice'] if args.voice else []),'--voice-device',args.voice_device,
         *(['--depth-memory'] if args.depth_memory else []),
         '--explore-radius',str(args.explore_radius),
@@ -180,13 +209,15 @@ def boot():
         '--depth-width',str(args.depth_width),'--check-seconds',str(args.check_seconds),
         *(['--hybrid-3d'] if args.hybrid_3d else []),
         '--hd-depth-hz',str(args.hd_depth_hz),
-        '--octomap-resolution',str(args.octomap_resolution)],env)
+        '--octomap-resolution',str(args.octomap_resolution),
+        *(['--octomap-hz',str(args.octomap_hz)] if args.octomap_hz is not None else [])],env)
 
 
 def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=False,
             explore_radius=0., max_explore_goals=0, hybrid_3d=False, hd_depth_hz=5.,
             octomap_resolution=0.05, rgb_preview=False, depth_only=False,
-            localization='wheel-imu', voice_enabled=False, voice_device='plughw:CARD=Device,DEV=0'):
+            localization='wheel-imu', voice_enabled=False, voice_device='plughw:CARD=Device,DEV=0',
+            semantic_model=None, semantic_hz=None, align_depth=False, octomap_hz=None, perception_rgbd=False, perception_3d=False):
     import rclpy
     from rclpy.qos import qos_profile_sensor_data, QoSProfile, DurabilityPolicy, ReliabilityPolicy
     from rclpy.action import ActionClient
@@ -207,8 +238,14 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             and os.environ['ROS_LOCALHOST_ONLY']=='1' and os.environ['ROS_DOMAIN_ID']=='90','bad session')
     live = folder.name.endswith('-native')
     use_rtabmap = localization == 'rtabmap'
-    optical_frame = 'camera_color_optical_frame' if use_rtabmap else 'camera_depth_optical_frame'
+    semantic_mode = MODELS[semantic_model][0] if semantic_model else None
+    aligned = use_rtabmap or align_depth or semantic_mode == 'rgbd' or perception_rgbd
+    optical_frame = 'camera_color_optical_frame' if aligned else 'camera_depth_optical_frame'
     print('sensor mode', 'depth' if depth_only else 'fusion' if rgbd else 'lidar',flush=True)
+    if perception_rgbd:
+        print('RGB-D enabled for perception only; Nav2 and collision monitor consume physical laser',flush=True)
+    if perception_3d:
+        print('Independent 3D occupancy and semantic voxel mapping enabled',flush=True)
     print('localization',localization if use_rtabmap or depth_only else 'laser-slam',flush=True)
     cores = sorted(os.sched_getaffinity(0))
     if len(cores) >= 3:
@@ -453,7 +490,6 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
 
     node.create_subscription(ExploreStatus,'/explore/status',explore_status,durable)
     if rgbd:
-        from octomap_msgs.msg import Octomap
         depth_health = (folder/'depth_health.csv').open('w',newline='',buffering=1)
         depth_writer = csv.writer(depth_health)
         depth_writer.writerow(['t_s','source_age_s','transport_valid','valid_points','sampled_points'])
@@ -476,6 +512,8 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                 state.update(depth_source_stamp=stamp, depth_stamp=received-age)
         health_node.create_subscription(PointCloud2,'/room/depth_navigation',
                                  depth,latest_sensor)
+    if rgbd or perception_3d:
+        from octomap_msgs.msg import Octomap
         node.create_subscription(Octomap,'/octomap_binary',
                                  lambda msg:state.update(octomap_bytes=len(msg.data)),durable)
     nav = ActionClient(node,NavigateToPose,'/navigate_to_pose')
@@ -520,10 +558,16 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                 priority = ['nice','-n','3']
             if name == 'rtabmap':
                 priority = ['nice','-n','5']
-            cli_tool = name.startswith('fixed_') or name in ('depth_camera','depth_throttle','depth_scan','octomap_throttle','slam_scan_throttle')
+            if name in ('semantic_worker','semantic_bridge'):
+                # Keep perception below control-loop priority while avoiding
+                # complete starvation on the two shared navigation cores.
+                priority = ['nice','-n','5']
+            elif name == 'semantic_resources':
+                priority = ['nice','-n','10']
+            cli_tool = name.startswith(('fixed_', 'semantic_')) or name in ('depth_camera','depth_throttle','depth_scan','octomap_throttle','slam_scan_throttle')
             children[name] = sp.Popen(['setpriv','--pdeathsig','SIGINT','taskset','-c',','.join(map(str,core)),*priority,*prefix,str(exe),
                                        *([] if cli_tool else ['--ros-args']),*map(str,args)],stdout=log,stderr=sp.STDOUT,
-                                      start_new_session=(name=='depth_camera'))
+                                      start_new_session=(name=='depth_camera'),cwd=CASE if name.startswith('semantic_') else None)
     def server(package,name,*args):
         fusion = ['--params-file',CFG/'rgbd.yaml'] if rgbd and name in ('planner_server','controller_server','collision_monitor') else []
         if depth_memory and name in ('planner_server','controller_server'):
@@ -682,30 +726,32 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                   '--frame-id','base_footprint','--child-frame-id',frame,
                   '--x','.121' if frame=='laser' else '0','--z','.22' if frame=='laser' else '0',
                   '--ros-args','-r','__node:=fixed_'+frame)
-        if rgbd:
+        if rgbd or perception_rgbd:
             start('fixed_camera_link',ROS/'tf2_ros/static_transform_publisher',
                   '--frame-id','base_footprint','--child-frame-id','camera_link',
                   '--x','.205','--z','.15','--ros-args','-r','__node:=fixed_camera_link')
             start('depth_camera',Path('/opt/ros/humble/bin/ros2'),
                   'launch',CASE/'ros2/astra_preview/preview.launch.py',
-                  f'enable_color:={str(rgb_preview or use_rtabmap).lower()}','publish_previews:=false',
+                  f'enable_color:={str(rgb_preview or aligned).lower()}','publish_previews:=false',
                   *([f'color_width:={depth_width}',f'color_height:={depth_width * 3 // 4}',
-                     'depth_align:=true','color_depth_sync:=true'] if use_rtabmap else []),
+                     'depth_align:=true','color_depth_sync:=true'] if aligned else []),
                   *(['publish_rgb_preview:=true'] if rgb_preview else []),
-                  *(['rgb_preview_hz:=1.0'] if rgb_preview and use_rtabmap else []),
+                  *(['rgb_preview_hz:=0.5' if perception_rgbd else 'rgb_preview_hz:=1.0'] if rgb_preview and aligned else []),
+                  *(['pointcloud_preview:=false'] if perception_rgbd and not perception_3d else []),
                   f'depth_width:={depth_width}',f'depth_height:={depth_width * 3 // 4}',
                   f'pointcloud_decimation:={depth_width // 80}',
                   *(['publish_depth_preview:=true',f'depth_preview_hz:={hd_depth_hz}']
                     if hybrid_3d else []))
-            start('depth_throttle',ROS/'topic_tools/throttle',
-                  'messages','/camera/preview/depth/points','5.0','/room/depth_navigation')
-            spin(25.,lambda:'depth_stamp' in state)
-            require(now()-state.get('depth_stamp',0)<1.,'depth cloud unavailable')
+            if rgbd:
+                start('depth_throttle',ROS/'topic_tools/throttle',
+                      'messages','/camera/preview/depth/points','5.0','/room/depth_navigation')
+                spin(25.,lambda:'depth_stamp' in state)
+                require(now()-state.get('depth_stamp',0)<1.,'depth cloud unavailable')
         if depth_only:
             start('fixed_depth_scan',ROS/'tf2_ros/static_transform_publisher',
-                  '--frame-id','camera_color_frame' if use_rtabmap else 'base_footprint',
+                  '--frame-id','camera_color_frame' if aligned else 'base_footprint',
                   '--child-frame-id','depth_scan',
-                  *([] if use_rtabmap else ['--x','.205','--z','.15']),
+                  *([] if aligned else ['--x','.205','--z','.15']),
                   '--ros-args','-r','__node:=fixed_depth_scan')
             start('depth_scan',Path('/usr/bin/python3'),HERE/'depth_scan.py',
                   '--optical-frame',optical_frame,'--diagnostics',folder/'depth_visibility.csv',
@@ -755,10 +801,10 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         if not depth_only:
             spin(12.,lambda:'grid' in state)
             require('grid' in state,'map unavailable')
-        if rgbd:
+        if rgbd or perception_3d:
             start('octomap_throttle',ROS/'topic_tools/throttle',
-                  'messages','/room/depth_navigation',
-                  '0.5' if use_rtabmap and depth_only else '0.25' if use_rtabmap else '1.0' if depth_only else '0.5' if depth_memory else '4.0',
+                  'messages','/room/depth_navigation' if rgbd else '/camera/preview/depth/points',
+                  str(octomap_hz) if octomap_hz is not None else ('0.25' if perception_3d else '0.5' if use_rtabmap and depth_only else '0.25' if use_rtabmap else '1.0' if depth_only else '0.5' if depth_memory else '4.0'),
                   '/room/octomap_points')
             projection = ['-p','occupancy_min_z:=0.05','-p','occupancy_max_z:=1.0'] if depth_memory else []
             start('octomap_server',ROS/'octomap_server/octomap_server_node',
@@ -766,8 +812,9 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                   '-p',f'resolution:={octomap_resolution}',
                   '-p','sensor_model.max_range:=2.0',*projection,
                   '-r','cloud_in:=/room/octomap_points')
-            spin(8.,lambda:state.get('octomap_bytes',0)>0)
+            spin(15. if perception_3d else 8.,lambda:state.get('octomap_bytes',0)>0)
             if not state.get('octomap_bytes',0):
+                require(not perception_3d,'independent 3D occupancy map unavailable')
                 print('octomap waiting for in-range depth returns; laser map active',flush=True)
             if depth_memory:
                 spin(15.,lambda:'fused_grid' in state)
@@ -776,6 +823,26 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             if hybrid_3d:
                 print('hybrid3d active',f'depth={depth_width}x{depth_width * 3 // 4}',
                       f'compressed_hz={hd_depth_hz}',flush=True)
+        if semantic_model:
+            rate = semantic_hz if semantic_hz is not None else (1. if semantic_mode == 'radar' else .5)
+            socket = folder/(semantic_mode+'.sock')
+            start('semantic_worker',Path('/bin/bash'),'-ec',
+                  'source /usr/local/miniconda3/etc/profile.d/conda.sh; conda activate ascend; '
+                  'export PYTHONNOUSERSITE=1; source /usr/local/Ascend/ascend-toolkit/set_env.sh; '
+                  'exec python -Bu "$@"','semantic',CASE/'vision/semantic_static_worker.py',
+                  '--model',semantic_model,'--socket',socket.relative_to(CASE))
+            spin(60.,socket.is_socket)
+            require(socket.is_socket(),'semantic model worker not ready')
+            start('semantic_bridge',Path('/usr/bin/python3'),'-Bu',HERE/'semantic_static_bridge.py',
+                  '--session',folder,'--socket-dir',folder.relative_to(CASE),'--model',semantic_model,'--mobile',
+                  *(['--accumulate-semantic'] if perception_3d and semantic_mode == 'rgbd' else []),
+                  '--rgbd-hz',rate if semantic_mode == 'rgbd' else 0.,
+                  '--radar-hz',rate if semantic_mode == 'radar' else 0.)
+            (folder/'semantic_worker.pid').write_text(str(children['semantic_worker'].pid))
+            (folder/'semantic_bridge.pid').write_text(str(children['semantic_bridge'].pid))
+            start('semantic_resources',Path('/usr/bin/python3'),'-Bu',HERE/'semantic_static_resources.py',
+                  '--session',folder,'--seconds','86400','--phase',semantic_model)
+            print('semantic model',semantic_model,'requested hz',rate,flush=True)
         if explore_radius:
             spin(10.,lambda:tf_buffer.can_transform('map','base_footprint',Time()))
             transform = tf_buffer.lookup_transform('map','base_footprint',Time()).transform
@@ -1248,7 +1315,7 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
         except BaseException as error:
             cleanup_errors['octomap_throttle'] = repr(error)
             print('cleanup error octomap_throttle',repr(error),file=sys.stderr,flush=True)
-        if rgbd and state.get('octomap_bytes',0) and children.get('octomap_server') and children['octomap_server'].poll() is None:
+        if (rgbd or perception_3d) and state.get('octomap_bytes',0) and children.get('octomap_server') and children['octomap_server'].poll() is None:
             try:
                 with (folder/'octomap_save.log').open('w') as log:
                     result = sp.run([str(ROS/'octomap_server/octomap_saver_node'),'--ros-args',
@@ -1310,6 +1377,11 @@ if __name__=='__main__':
         parser.add_argument('--depth-only', action='store_true')
         parser.add_argument('--localization',choices=('wheel-imu','rtabmap'),default='wheel-imu')
         parser.add_argument('--rgb-preview', action='store_true')
+        parser.add_argument('--align-depth', action='store_true')
+        parser.add_argument('--perception-rgbd', action='store_true')
+        parser.add_argument('--perception-3d', action='store_true')
+        parser.add_argument('--semantic-model', choices=MODELS)
+        parser.add_argument('--semantic-hz', type=float)
         parser.add_argument('--voice', action='store_true')
         parser.add_argument('--voice-device', default='plughw:CARD=Device,DEV=0')
         parser.add_argument('--depth-memory', action='store_true')
@@ -1317,6 +1389,7 @@ if __name__=='__main__':
         parser.add_argument('--max-explore-goals', type=int, default=0)
         parser.add_argument('--depth-width', type=int, choices=(320,640), default=640)
         parser.add_argument('--octomap-resolution', type=float, default=0.05)
+        parser.add_argument('--octomap-hz', type=float)
         parser.add_argument('--check-seconds', type=float, default=0.)
         parser.add_argument('--hybrid-3d', action='store_true')
         parser.add_argument('--hd-depth-hz', type=float, default=5.)
@@ -1324,6 +1397,6 @@ if __name__=='__main__':
         session(Path(sys.argv[2]),mode.rgbd,mode.depth_width,mode.check_seconds,mode.depth_memory,
                 mode.explore_radius,mode.max_explore_goals,mode.hybrid_3d,mode.hd_depth_hz,
                 mode.octomap_resolution,mode.rgb_preview,mode.depth_only,mode.localization,
-                mode.voice,mode.voice_device)
+                mode.voice,mode.voice_device,mode.semantic_model,mode.semantic_hz,mode.align_depth,mode.octomap_hz,mode.perception_rgbd,mode.perception_3d)
     else:
         boot()

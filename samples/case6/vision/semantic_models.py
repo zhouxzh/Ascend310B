@@ -29,7 +29,7 @@ def model_path(case, name):
     return path
 
 
-def validate_sensor(name, sensor):
-    if name and ((MODELS[name][0] == 'rgbd' and sensor == 'lidar') or
+def validate_sensor(name, sensor, perception_rgbd=False):
+    if name and ((MODELS[name][0] == 'rgbd' and sensor == 'lidar' and not perception_rgbd) or
                  (MODELS[name][0] == 'radar' and sensor == 'depth')):
         raise ValueError(f'{name} requires the corresponding physical sensor')

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>R550 静态语义地图</title>
+<title>R550 多模型语义感知</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10191f;color:#e4eef2;font:14px "Microsoft YaHei",Arial,sans-serif}
 header{padding:20px 26px;border-bottom:1px solid #314047;display:flex;justify-content:space-between;align-items:center}
@@ -26,16 +26,16 @@ button.active{background:#41736d}.list{padding:8px 16px;max-height:240px;overflo
 </style>
 </head>
 <body>
-<header><div><h1>R550 静态语义地图</h1><div class="small">EMSANet RGB-D · DR-SPAAM 雷达 · 底盘未启动</div></div><div id="status" class="small">等待实时数据</div></header>
+<header><div><h1>R550 多模型语义感知</h1><div class="small" id="mode">等待模型选择</div></div><div id="status" class="small">等待实时数据</div></header>
 <main>
 <section class="map"><h2>实物与人员的空间位置</h2>
-<div class="controls"><button id="top" class="active">俯视</button><button id="iso">三维视角</button><span class="small">每格 0.5 米 · 机器人原点为固定地图原点</span></div>
+<div class="controls"><button id="top" class="active">俯视</button><button id="iso">三维视角</button><span class="small">每格 0.5 米 · 地图坐标系</span></div>
 <canvas id="canvas"></canvas>
 <div class="legend"><span><i class="dot" style="background:#b4c5cc"></i>雷达点</span><span><i class="dot" style="background:#70ab99"></i>语义体素</span><span><i class="dot" style="background:#ef5d70"></i>持续人员候选</span><span><i class="dot" style="background:#f2bd5d"></i>新候选</span></div></section>
-<section><h2>RGB-D 语义分割实况</h2><img id="image" alt="等待相机语义图像"><div id="errors"></div></section>
+<section><h2>模型输出图像</h2><img id="image" alt="等待视觉模型输出"><div id="errors"></div></section>
 <section><h2>当前观测</h2><div class="numbers">
 <div><div class="small">物体实例</div><div class="number" id="objects">—</div></div>
-<div><div class="small">持续轨迹</div><div class="number" id="persons">—</div></div>
+<div><div class="small">人员检测</div><div class="number" id="persons">—</div></div>
 <div><div class="small">雷达有效束</div><div class="number" id="scan">—</div></div></div>
 <div id="timing" class="small" style="padding:0 16px 10px"></div><div class="list" id="items"></div></section>
 </main>
@@ -54,10 +54,10 @@ function draw(){
  function circle(p,size,c){const [x,y]=project(...p);ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill()}
  for(let i=-4;i<=4;i+=.5){line([i,-4,0],[i,4,0],"#263940");line([-4,i,0],[4,i,0],"#263940")}
  line([0,0,0],[1,0,0],"#f28487",2);line([0,0,0],[0,1,0],"#78c5a9",2);
- circle([0,0,0],5,"#bdece2");const [rx,ry]=project(0,0,0);ctx.fillStyle="#e2eee8";ctx.fillText("R550",rx+8,ry+4);
+ const robot=data?.robot||[0,0,0];circle(robot,5,"#bdece2");const [rx,ry]=project(...robot);ctx.fillStyle="#e2eee8";ctx.fillText("R550",rx+8,ry+4);
  if(!data)return;
  for(const p of data.scan||[])circle(p,1.5,"#9aafb6");
- for(const p of data.points||[])circle(p.slice(0,3),1.6,colors[Math.floor(p[3])%colors.length]);
+ for(const p of data.points||[]){const color=data.palette?.[Math.floor(p[3])];circle(p.slice(0,3),1.6,color?`rgb(${color.join(',')})`:colors[Math.floor(p[3])%colors.length]);}
  for(const o of data.objects||[]){
  const [x,y,z]=o.center,[a,b,c]=o.size,low=z-c/2,high=z+c/2;
  const corners=[[x-a/2,y-b/2,low],[x+a/2,y-b/2,low],[x+a/2,y+b/2,low],[x-a/2,y+b/2,low],[x-a/2,y-b/2,high],[x+a/2,y-b/2,high],[x+a/2,y+b/2,high],[x-a/2,y+b/2,high]];
@@ -75,16 +75,18 @@ function draw(){
 async function refresh(){
  try{
   const response=await fetch("/snapshot");data=await response.json();
-  document.getElementById("status").textContent="实时帧 "+(data.frames.rgbd||0)+" / "+(data.frames.radar||0);
+  document.getElementById("status").textContent=(data.model||"")+" · 实时帧 "+(data.frames.rgbd||0)+" / "+(data.frames.radar||0);
+  document.getElementById("mode").textContent=data.mobile?"导航会话 · 感知结果只用于显示":"静态传感器观测 · 底盘未启动";
   if(data.image)document.getElementById("image").src="data:image/jpeg;base64,"+data.image;
   document.getElementById("objects").textContent=data.objects.length;
-  document.getElementById("persons").textContent=data.tracks.filter(t=>t.confirmed).length;
+  document.getElementById("persons").textContent=data.detected??data.tracks.filter(t=>t.confirmed).length;
   document.getElementById("scan").textContent=data.scan_valid??"—";
   document.getElementById("errors").textContent=Object.entries(data.errors||{}).map(([k,v])=>k+": "+v).join("\n");
   document.getElementById("timing").textContent=Object.entries(data.timing_ms||{}).map(([k,v])=>k+"  推理 "+v[1].toFixed(0)+" ms  后处理 "+v[2].toFixed(0)+" ms").join("　");
   const items=document.getElementById("items");items.replaceChildren();
+  for(const [k,v] of Object.entries(data.model_metrics||{})){if(v===null)continue;const row=document.createElement("div");row.className="row";row.textContent=({semantic_pixels:"实际有效语义像素",scene_class:"场景类别 ID",predicted_pixels:"补全像素",sampled_points:"分割点数",valid_points:"有效三维点数"}[k]||k)+" · "+v;items.append(row)}
   for(const o of data.objects){const row=document.createElement("div");row.className="row";row.textContent=o.label+" #"+o.id+" · "+o.size.map(v=>v.toFixed(2)).join(" × ")+" m";items.append(row)}
-  for(const t of data.tracks){const row=document.createElement("div");row.className="row";row.textContent="人员 P"+t.id+(t.confirmed?"":"（候选）")+" · "+Math.hypot(...t.velocity.slice(0,2)).toFixed(2)+" m/s";items.append(row)}
+  for(const t of data.tracks){const row=document.createElement("div");row.className="row";row.textContent="人员 P"+t.id+(t.confirmed?"":"（候选）")+" · "+(data.mobile?"置信度 "+t.score.toFixed(2):Math.hypot(...t.velocity.slice(0,2)).toFixed(2)+" m/s");items.append(row)}
   draw()
  }catch(e){document.getElementById("status").textContent="等待连接"}
  finally{setTimeout(refresh,700)}

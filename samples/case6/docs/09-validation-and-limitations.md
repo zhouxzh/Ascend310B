@@ -1,5 +1,9 @@
 # 验证与限制
 
+本页汇总本轮的本地与 8T 板端验证状态，以及当前仍不能声称的结论。R550 的发布判断见[发布审查](11-release-readiness.md)，已登记的问题见[问题台账](10-troubleshooting.md)。
+
+2026-12-20 七模型移动三维对照已在 8T 实车完成，每轮完成两个探索目标、返航及独立 OctoMap 保存，原生会话退出码均为 0。各轮推理、资源、地图体素、返航独立测量及 RViz2 图见[实车语义导航集成记录](23-r550-semantic-navigation-integration.md)。本次为开发调试部署，真实场景语义标注精度及发布复现仍待专项验证。
+
 ## 道路感知双板历史启动与 NPU 验收
 
 ### 双板启动
@@ -17,10 +21,7 @@
 
 ### NPU 分类记录
 
-使用[同一版程序](https://github.com/zhouxzh/Ascend310B/tree/b6d6bb8da28e280917afccea116650dc19574546/samples/case6)和各自的原生 OM 再做一次检查，8T 与 20T 都将测试图送入 NPU 完成分类。复测使用 `ascend` 环境和 Python 3.9.25。早期环境矩阵中 8T 与 CANN 8 的组合曾标为待复测，阅读时要区分这两次记录。默认模型的五类分类头未经训练，现有记录未提供可用于比较两块板的同条件推理时延或场景准确率。 [环境矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md) · [验收步骤与限制](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/09-validation-and-limitations.md)
-
-
-本页汇总本轮的本地与 8T 板端验证状态，以及当前仍不能声称的结论。R550 的发布判断见[发布审查](11-release-readiness.md)，已登记的问题见[问题台账](10-troubleshooting.md)。
+使用[同一版程序](https://github.com/zhouxzh/Ascend310B/tree/b6d6bb8da28e280917afccea116650dc19574546/samples/case6)和各自的原生 OM 再做一次检查，8T 与 20T 都将测试图送入 NPU 完成分类。复测使用 `ascend` 环境和 Python 3.9.25。早期环境矩阵中 8T 与 CANN 8 的组合曾标为待复测，阅读时要区分这两次记录。默认模型的五类分类头未经训练，该次验收未提供同条件推理时延或场景准确率。后续固定输入性能见[完整模型实测记录](15-r550-npu-multisensor-model-plan.md)。
 
 本轮 更新：板端单分辨率 5 cm 和 2.5 cm 的静止建图对照已完成，两轮退出码均为 0、底盘非零发送帧皆为 0。2.5 cm 建图保留 80×60 点云，导航点云实测 6.95 Hz（5 cm 为 6.99 Hz），OctoMap 平均 CPU 为 10.48%（5 cm 为 3.56%），无线接口发送约 1.221 Mbit/s（5 cm 为 1.183 Mbit/s）。该结果支持选定 2.5 cm 精细建图教学实验配置；5 cm 移动任务已经完成五目标及返航，2.5 cm 动态避障和返航属于待测项。证据见[文档 14 单分辨率实测](14-r550-hybrid-3d-mapping-optimization.md#单分辨率-5-cm-与-25-cm-板端实测对照)。
 

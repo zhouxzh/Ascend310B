@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import time
 
@@ -12,7 +13,8 @@ from resource_sample import cpu_ticks, process_snapshot, descendants
 
 def npu():
     try:
-        result = subprocess.run(["npu-smi", "info"], capture_output=True, text=True, timeout=8, check=True)
+        executable = shutil.which('npu-smi') or '/usr/local/sbin/npu-smi'
+        result = subprocess.run([executable, "info"], capture_output=True, text=True, timeout=8, check=True)
         match = re.search(r"\|\s*0\s+0\s+\|\s*\S+\s*\|\s*(\d+)\s+(\d+)\s*/\s*(\d+)\s*\|", result.stdout)
         if match:
             return dict(zip(("aicore_percent","memory_used_mib","memory_total_mib"), map(int,match.groups())))
@@ -32,7 +34,7 @@ def main():
     start = previous = time.monotonic()
     ticks = cpu_ticks(cores)
     procs = process_snapshot()
-    names = ("lidar", "camera", "map_tf", "laser_tf", "camera_tf", "rgbd", "radar", "bridge", "rosboard", "rosboard_adapter")
+    names = ("lidar", "camera", "map_tf", "laser_tf", "camera_tf", "rgbd", "radar", "bridge", "rosboard", "rosboard_adapter", "semantic_worker", "semantic_bridge")
     with (args.session / f"resources_{args.phase}.jsonl").open("w", buffering=1) as file:
         while time.monotonic()-start < args.seconds:
             time.sleep(1.)
@@ -53,4 +55,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

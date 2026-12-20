@@ -1,36 +1,63 @@
 {
-  "repo": "zhouxzh/Ascend310B-Models",
-  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "repo": "zhouxzh/Ascend310B-Case6-OM-Experiments",
+  "revision": "15eeab6874066ba90526e4426efafeb687e21d2c",
+  "visibility": "private",
   "files": [
     {
-      "path": "LICENSE.txt",
-      "remote": "LICENSE.txt",
-      "bytes": 1517,
-      "sha256": "6502f676851cfe25f8af75531dfb32375b7325b73c37e7b43741fa422893e71d",
+      "path": "om/8T/dfnet.om",
+      "remote": "om/8T/dfnet.om",
+      "bytes": 4782157,
+      "sha256": "58815a1ac3d484f98c27ee413b034125abd443f5c0545107afdbb78427357de3",
+      "tier": "8T",
       "role": "runtime"
     },
     {
-      "path": "om/20T/resnet18_scene.om",
-      "remote": "om/20T/resnet18_scene.om",
-      "bytes": 22722684,
-      "sha256": "bd41a3834830b37227507b89bf75d6e0ad9a2273aa17462615ccf6171b8a40b7",
-      "role": "runtime",
-      "tier": "20T"
+      "path": "om/8T/dr_spaam.om",
+      "remote": "om/8T/dr_spaam.om",
+      "bytes": 9257318,
+      "sha256": "15f7fe517aec8b2640bb7d7260b0ad43a3cc3efb4b697d9706ae2712d9db13f9",
+      "tier": "8T",
+      "role": "runtime"
     },
     {
-      "path": "om/8T/resnet18_scene.om",
-      "remote": "om/8T/resnet18_scene.om",
-      "bytes": 22726502,
-      "sha256": "5b4e080fcc1d294bd894614181aadd8173a06738cd6dbb1f8c76f4d79de5161d",
-      "role": "runtime",
-      "tier": "8T"
+      "path": "om/8T/drow3.om",
+      "remote": "om/8T/drow3.om",
+      "bytes": 3369459,
+      "sha256": "b6e2c639e62ab5ff1b26092744c7183b1949d1a0f431c7f82e546a30fd460c17",
+      "tier": "8T",
+      "role": "runtime"
     },
     {
-      "path": "onnx/resnet18_scene.onnx",
-      "remote": "onnx/resnet18_scene.onnx",
-      "bytes": 44706783,
-      "sha256": "039a81e6a00465cc2c8ddf261bd7fea2be5e307dc2befdb3c6a5f9bdd840f443",
-      "role": "onnx"
+      "path": "om/8T/emsanet_sunrgbd_480x640.om",
+      "remote": "om/8T/emsanet_sunrgbd_480x640.om",
+      "bytes": 130595277,
+      "sha256": "ca9e61a16fbd9fd764108fcbdb6d5772eddeb8925a58339f3a7bea10e7418bf6",
+      "tier": "8T",
+      "role": "runtime"
+    },
+    {
+      "path": "om/8T/esanet_sunrgbd_480x640.om",
+      "remote": "om/8T/esanet_sunrgbd_480x640.om",
+      "bytes": 96474438,
+      "sha256": "98882516d455587fd6bf1c73885408474eef680e76d010e7ba13eb59b1ca31d5",
+      "tier": "8T",
+      "role": "runtime"
+    },
+    {
+      "path": "om/8T/pointnet.om",
+      "remote": "om/8T/pointnet.om",
+      "bytes": 7661255,
+      "sha256": "333406e8789c02d0b3414312d892407a12b182b7407de46226b82867cf9ecb9e",
+      "tier": "8T",
+      "role": "runtime"
+    },
+    {
+      "path": "om/8T/pointnet2_split_elements.om",
+      "remote": "om/8T/pointnet2_split_elements.om",
+      "bytes": 2648412,
+      "sha256": "18a58456b8791033a9e72fa7f536791d7f68df3d1d54b72263df9ca7f77b6c1d",
+      "tier": "8T",
+      "role": "runtime"
     }
   ]
 }

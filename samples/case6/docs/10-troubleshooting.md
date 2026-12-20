@@ -47,6 +47,18 @@
 | `CASE6-ISS-17` | resolved | 空前沿分支仍发布 `EXPLORATION_COMPLETE` | 补丁改为 `stop(false)` 暂停；板端构建通过，但待实车边界复测 |
 | `CASE6-ISS-18` | resolved | `goal_active_` 提前返回使 `progress_timeout` 超时分支不可达 | 活动目标期间保留恢复优先，超时后取消、黑名单并重选；板端构建通过，待实车边界复测 |
 
+## 语义模型对照与导航接入问题（2026-12-20）
+
+环境为 Ascend310B4 / 8T、CANN 8.0.0、驱动 25.2.0、`ascend` Python 3.9.25；模型来自实验仓库 revision `15eeab6874066ba90526e4426efafeb687e21d2c`，源码采用已记录哈希的 offline-bundle。对照和联调记录位于[多模型感知实验](23-r550-semantic-navigation-integration.md)。
+
+| 问题 ID | 状态与层级 | 复现、根因和处理 |
+| --- | --- | --- |
+| `CASE6-ISS-20261220-01` | resolved / environment | 停车对照脚本启用 `set -u` 后加载 CANN `set_env.sh`，未设置的 `LD_LIBRARY_PATH` 导致退出码 1。确认出错位置为环境脚本，加载期间暂时关闭 nounset 后七模型流程正常启动，首轮原始报告 `semantic-teaching-compare-20261220-01/`。 |
+| `CASE6-ISS-20261220-02` | resolved / input contract | DFNet 在首轮固定位置没有 0.3–1.0 m 实测深度，十次请求报告范围错误（首轮 `dfnet/inference_measured.jsonl`）。用户在相机前增加近距离物体后第二轮十帧成功，根因为场景超出已测输入合同。DFNet 近距离补全质量仍需独立深度真值。 |
+| `CASE6-ISS-20261220-03` | resolved / lifecycle | 首两轮停车比较结束后，`ros2 launch` 退出时 Astra S 的组件进程仍存活，原始 `esanet/camera.log`、第二轮 `dfnet/camera.log` 保存实际组件 PID。确认无关服务未运行并单独停止本次遗留组件。启动器改为隔离进程组，停止流程按本会话进程组先 SIGINT/TERM，必要时 SIGKILL，并检查成员退出。`semantic-teaching-cleanup-check-20261220-02` 的 5 秒 DFNet 回归有效输出 3 帧，退出码 0，全部 PID 文件标记已停止，实测无相机或雷达遗留。 |
+| `CASE6-ISS-20261220-04` | resolved / IPC | 禁运动融合导航 `20261220-225157-native-check/semantic_worker.log` 显示 `OSError: AF_UNIX path too long`，ACL 模型已载入但绝对会话路径超过 Unix socket 长度，退出码 1。改用以案例目录为 cwd 的短相对 socket，`20261220-225323-native-check` 退出码 0，实际产生 DFNet 图像、语义点云与补全掩膜，驱动末帧为零速度。 |
+| `CASE6-ISS-20261220-05` | resolved / TF and resource | `20261220-225323-native-check` 的 HTTP 快照发现 SLAM TF 比传感器采集晚约 0.7–0.8 s；部分帧有向未来外推错误。增加有限历史队列并择取已有对应采集时间 TF 的新鲜帧，避免反复选择尚无变换的最新帧。原始 native 子进程 PATH 缺 `/usr/local/sbin` 导致 NPU 抽样字段为空，资源采样增加板端 `npu-smi` 固定路径备选。`20261220-225622-native-check` 记录 20 帧、实际 0.471 Hz、退出码 0、资源字段恢复，实时快照无错误，驱动 1278 次发送均为零速度。慢 TF 条件下仍有端到端延迟，保持只读感知边界。 |
+
 ## 计数与证据边界
 
 - `Goal failed` 与 `Failed to make progress` 不是同一计数：后者可由行为树恢复；`Goal failed` 是导航 action 终态。

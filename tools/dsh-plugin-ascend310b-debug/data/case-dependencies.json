@@ -72,8 +72,8 @@
     {
       "id": "case6",
       "title": "智能小车",
-      "device": "USB 摄像头或测试图片；车道线 OpenCV",
-      "groups": ["video"],
+      "device": "R550 串口底盘、M10P 激光雷达、Astra S RGB-D 相机；ROS 2 Humble",
+      "groups": ["video", "dialout"],
       "apt": [],
       "python": ["conda ascend（Python 3.9；PYTHONNOUSERSITE=1）", "requirements.txt（含 opencv-python-headless）", "CANN 系统提供 acl/atc"],
       "source": "samples/case6/README.md"

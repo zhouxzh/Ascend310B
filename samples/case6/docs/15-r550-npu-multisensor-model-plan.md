@@ -24,7 +24,7 @@ M10P 每帧只有一个水平扫描平面。PointPillars、SECOND 等面向多�
 
 截至本次统计，计划中的模型转换、离线数据集评价及固定输入性能测试均已完成，原有 23 份 OM（8T 11 份、20T 12 份）逐一通过 PyACL 实际执行和 msProf 算子级采集。20T 的 PointNet++ 包含两份独立转换产物，EMSANet NYUv2 包含默认精度与 force_fp32 两种产物。8T ESANet NYUv2 320×160 作为分辨率实验单独保留。未生成相应档位的配置不计为失败。原始 Gather、axis0 Gather 两条 PointNet++ 转换失败后，采用已验证的 GatherElements 方案；这些历史失败保留在后文，避免将单一导出路径的失败解释成模型或硬件不支持。
 
-8T 实测档位为 Ascend310B4，20T 为 Ascend310B1，均采用 CANN 8.0.0、驱动 25.2.0 及 `ascend` Python 3.9.25；GPU参考机 使用 RTX 5090D 的 ONNX Runtime CUDA 执行同样本参考。模型 SHA-256、字节数及档位收录于 `models/om_experiment_manifest.json`，23 份本地 OM 全部与清单一致，实验模型固定版本见授权资产清单。代码、权重及数据集许可按后文审查。当前实验 OM 的发布授权尚未完成复核；教程公开下载入口 `models/manifest.json` 仍主要覆盖 ResNet18 场景分类。
+8T 实测档位为 Ascend310B4，20T 为 Ascend310B1，均采用 CANN 8.0.0、驱动 25.2.0 及 `ascend` Python 3.9.25；GPU参考机 使用 RTX 5090D 的 ONNX Runtime CUDA 执行同样本参考。模型 SHA-256、字节数及档位收录于 `models/om_experiment_manifest.json`，23 份本地 OM 全部与清单一致，实验模型固定版本见授权资产清单。代码、权重及数据集许可按后文审查。现行车载 `models/manifest.json` 记录七种 8T 语义模型，下载需教师授权；公开分发授权仍待复核。ResNet18 的两份 OM 属于历史道路感知实验，原始结果在本文保留，教材图表仅展示当前室内感知有关的 21 份 OM。
 
 NPU 输出有限和转换退出码属于运行证据，固定张量误差属于数值一致性证据，公开数据集指标才用于任务精度评价。23 份 OM 的成功采集不意味着每个变体都有独立全数据集精度报告，例如未训练的 ResNet18 场景分类头、EMSANet force_fp32 均无对应完整独立场景任务精度；后者已有数值烟测和固定输入 msProf 性能记录。
 
@@ -87,7 +87,7 @@ EMSANet NYUv2 默认 precision 的 8T 与 20T 实例中心热图余弦相似度�
 | DFNet | 近距离透明物体及深度缺失专题 | 官方 TransCG MAE 12.61 mm、114.750 ms。约 0.3–1.0 m 训练/评价适用域，优先静态观察或已确认场景的深度补全；预测点需标记来源。 |
 | PointNet | 三维语义入门与关键帧复核 | S3DIS mIoU 43.1756%，42.465 ms/块，用归一化 XYZ、RGB 和场景特征组成 4096 点输入。 |
 | PointNet++ | 静态关键帧或离线三维语义精化 | S3DIS mIoU 52.8827%，比 PointNet 高 9.7071 个百分点，但 NPU 80.615 ms/块，需额外 CPU 几何预处理；8T 几何等价实现 24 块实测均值 375.705 ms。 |
-| ResNet18 | 独立的道路图像教学基线 | 固定输入含拷贝 5.386 ms；默认五类分类头无独立场景准确率证据，不作为室内语义导航决策模型。 |
+| ResNet18（历史） | 已结束的道路图像实验 | 固定输入含拷贝 5.386 ms；默认五类分类头无独立场景准确率证据。 |
 
 对于同时使用两个模型的静态展示，已经在实车 .116 实测 320×240 配准 RGB-D、5 cm 语义体素，RGB-D 数据在预处理阶段调整为 OM 的固定 640×480 输入。设定 EMSANet 0.5 Hz 和 DR-SPAAM 1 Hz，两个工作进程各做 CPU 前后处理，并用锁顺序调用同一 NPU。该方案 65 秒实测的语义与人员观测频率为 0.493 Hz、0.969 Hz，CPU 平均 49.46%、峰值 55.61%，NPU AICore 抽样平均 27.83%、峰值 82%，最低可用 RAM 4613 MiB。进程 RSS 分别约 674 MiB、634 MiB，8T 在该静态工作量下有实际运行余量。观测频率须区别于固定形状 NPU 推理 FPS。
 
@@ -990,7 +990,7 @@ atc --framework=5 \
 
 ### PyACL 推理接口与 ROS 2 进程隔离
 
-当前 [`vision/scene_classifier.py`](../vision/scene_classifier.py) 已管理 CANN `acl.init`、设备、Context、Stream、OM 加载、模型描述和输入输出缓冲资源，其 `AscendModel` 针对 ResNet18 单输入单输出。新模型可复用设备和清理生命周期的实现思路；多输入、多输出须依据 OM 描述查询和实际合同建立缓冲，不能直接套用现有 ResNet18 形状或分类后处理。
+现行 [`vision/esanet_npu_bench.py`](../vision/esanet_npu_bench.py) 的 `AclModel` 管理 CANN `acl.init`、设备、Context、Stream、OM 加载、模型描述和输入输出缓冲资源。多输入、多输出依据 OM 描述及各模型合同建立缓冲；语义推理由 `vision/semantic_static_worker.py` 调用。
 
 | 模块 | 责任 |
 | --- | --- |

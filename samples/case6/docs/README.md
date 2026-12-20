@@ -16,7 +16,7 @@
 | 查询 NPU 多传感器模型的最终转换、精度、性能、msProf 和 8T 选型 | [15-r550-npu-multisensor-model-plan.md](15-r550-npu-multisensor-model-plan.md#case6-final-npu-model-selection) |
 | 查看纯雷达与融合导航的五目标返航、轨迹和资源对照 | [16-r550-lidar-rgbd-comparison.md](16-r550-lidar-rgbd-comparison.md) |
 | 接车、串口、驱动协议、安全门限与标定 | [06-r550-chassis-driver.md](06-r550-chassis-driver.md) |
-| 复现视觉感知、模型转换和 Gradio 页面 | [01-architecture.md](01-architecture.md) → [02-lane-and-scene-pipeline.md](02-lane-and-scene-pipeline.md) |
+| 查历史道路感知实验记录 | [01-architecture.md](01-architecture.md) → [02-lane-and-scene-pipeline.md](02-lane-and-scene-pipeline.md)（历史实验，现行教程已移除） |
 | 查当前车载深度相机 | [05-r550-astra-s-rgbd-camera.md](05-r550-astra-s-rgbd-camera.md) |
 | 复用小车模型、传感器安装坐标与 Docker RViz2 | [12-r550-sensor-model-and-rviz.md](12-r550-sensor-model-and-rviz.md) |
 | 首次创建或重装智能小车桌面 Docker 镜像 | [17-smart-car-docker-image.md](17-smart-car-docker-image.md) |

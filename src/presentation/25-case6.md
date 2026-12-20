@@ -14,292 +14,120 @@ footer: "案例 6：智能小车"
 
 <div class="byline">周贤中</div>
 
-## 从一张道路图像到车道线和场景分类
+## ROS 2 自主导航、空间建图与 NPU 感知
 
 <div class="source"><a href="../experiment/case6.html">案例教程</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/case6">配套样例</a></div>
 
+---
+
+## ROS 2 连接传感器与导航控制
+
+- R550 底盘：差速运动与里程计
+- M10P 雷达：二维环境扫描
+- Astra S：RGB-D 图像与三维点云
+- SLAM Toolbox / RTAB-Map：地图与位姿估计
+- Nav2：路径规划、控制和避障；explore_lite 提交探索目标
+
+RViz2 在电脑端显示实时地图、机器人、局部代价地图及传感器观测。
+
+---
+
+## CPU 导航与 NPU 感知独立运行
+
+![w:575](../experiment/img6/board-mapping-flow.png)
+
 <!--
-本讲用开发板、浏览器和静态图像做道路视觉感知实验。
+几何地图和 Nav2 在板端 CPU 执行。模型通过可选的 PyACL 工作进程运行在 NPU，语义结果通过 TF 对齐并单向转发到电脑。现场控制链保持独立。
 -->
 
 ---
 
-<!-- _class: center -->
+## 从 ROS 2 话题到控制闭环
 
-## 用同一张图检查两条处理路径
+- EKF：`/odom`、`/nav_imu` → `odom_combined`
+- SLAM：`map → odom_combined`，更新占用地图。
+- explore_lite：通过 `/navigate_to_pose` 提交探索目标。
+- Nav2：规划、跟随路径与速度控制。
 
-1. 解释 CPU 如何找车道线，ResNet18 如何给场景打分。
-2. 启动板端服务，上传课堂测试图并查看结果。
-3. 确认本次推理后端，读懂双板启动和 NPU 分类记录。
+`/room/nav_vel` → `/room/smoothed` → `/room/safe_cmd_vel` → 底盘
 
-<!--
-请学生最后用输入图、叠加图和感知报告说明自己完成了哪一步。
--->
-
----
-
-<!-- _class: section -->
-
-# 01
-
-## 道路感知原理
-
-<!--
-先看两条处理路径的输入和输出，再讲首次实验。
--->
+RViz2 的 Fixed Frame 设为 `map`，在统一坐标系观察环境。
 
 ---
 
-<!-- _class: visual -->
+## 二维占用地图
 
-## 同一张道路图像有两类输出
+![w:650](../experiment/img6/pure-lidar-map.png)
 
-<figure><img src="../experiment/img6/perception-architecture.png" alt="道路图像分别进入 OpenCV 车道线检测和 ResNet18 场景分类" style="width:100%;max-height:470px"></figure>
-
-<!--
-左侧从图像几何结构找标线，右侧从图像特征生成场景分数。现场用静态图像演示。教材见 ../experiment/case6.html#src-experiment-case6-h1 。
--->
+白色为空闲，黑色为占用，灰色为未知区域。机器人根据地图规划可行路径。
 
 ---
 
-<!-- _class: visual -->
-
-## OpenCV 从画面底部的边缘拟合车道线
-
-<figure><img src="../experiment/img6/lane-detection.png" alt="从灰度图、Canny 边缘、底部矩形区域到车道线叠加" style="width:100%;max-height:470px"></figure>
-
-<!--
-ROI 是感兴趣区域，默认取画面底部 40% 的全宽矩形。概率 Hough 找线段，再按斜率分左右、加权拟合。播放时可让学生先指出阴影和弯道会在哪一步造成干扰。教材见 ../experiment/case6.html#src-experiment-case6-h11 。
--->
-
----
-
-<!-- _class: visual -->
-
-## ResNet18 为五类道路场景打分
-
-<figure><img src="../experiment/img6/scene-classification.png" alt="ResNet18 图像预处理、CPU 或 NPU 推理及五类场景输出" style="width:100%;max-height:430px"></figure>
-
-课堂基线的五类分类头随机初始化，分数用于检查输出。
-
-<!--
-输入形状为 1×3×224×224。五类依次是高速公路、城市道路、交叉路口、停车场和隧道。要评价准确率，需要训练和独立标注的验证集。教材见 ../experiment/case6.html#src-experiment-case6-h12 。
--->
-
----
-
-<!-- _class: section -->
-
-# 02
-
-## 第一次道路感知
-
-<!--
-用合成图完成一遍上传、观察和后端核对，再换自己的图。
--->
-
----
-
-## 在同一个板端终端准备并启动
-
-进入 `~/Ascend310B/samples/case6`。
+## 静止建图及 RViz2
 
 ```bash
-source /usr/local/miniconda3/etc/profile.d/conda.sh
-conda activate ascend
-export PYTHONNOUSERSITE=1
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python --version
-command -v atc
-python -c "import acl; print(acl.__file__)"
+python -Bu ros2/src/ascend_r550_navigation/native_room.py \
+  --sensor lidar --localization wheel-imu --check-seconds 90
+
+# 电脑端：替换示例账号和 IP
+bash ros2/rviz/run_live.sh board-user@192.0.2.10
 ```
 
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h7">教材中的板端环境检查</a></div>
-
-<!--
-课程环境应显示 Python 3.9.25。用 npu-smi info 辅助核对板卡型号。后面的安装和启动继续使用这个终端。
--->
+通过 ROS 2 话题查看扫描、地图、里程计和 TF。默认禁用运动，完成静止检查后才进行现场监督实验。
 
 ---
 
-## 按板卡型号准备 OM，再启动页面
+## 从二维雷达融合到三维建图
+
+- 深度图结合相机内参反投影为点云。
+- TF 将点云转换到地图坐标。
+- OctoMap 使用体素记录三维占用。
+- RTAB-Map 基于 RGB-D 观测建立位姿图。
+
+比较 5 cm 与 2.5 cm 体素的地图细节、吞吐和资源负载。
+
+---
+
+## 自主探索与返航
+
+![w:760](../experiment/img6/smart-car-navigation-flow.png)
+
+案例程序与 explore_lite 管理探索和返航，Nav2 执行每次目标导航。运动实验需要现场监护。
+
+---
+
+## 按需启用 NPU 语义感知
+
+| 模型 | 应用 |
+| --- | --- |
+| EMSANet / ESANet | RGB-D 实例与语义分割 |
+| DR-SPAAM / DROW3 | 激光雷达人员检测 |
+| DFNet | 深度补全 |
+| PointNet / PointNet++ | 三维点云分割 |
+
+CPU 准备模型输入、解码与坐标转换，NPU 执行 OM 推理。几何导航与运动控制仍由 CPU 完成。
+
+---
+
+## RViz2 静止语义实验
 
 ```bash
-python scripts/download_models.py
-# 在这两条准备命令中选择一条
-bash setup.sh --soc-version Ascend310B4  # 8T
-bash setup.sh --soc-version Ascend310B1  # 20T
+python -Bu ros2/src/ascend_r550_navigation/native_room.py \
+  --sensor fusion --localization wheel-imu --depth-memory --depth-width 320 \
+  --semantic-model emsanet --rgb-preview --check-seconds 90
 
-python scripts/download_models.py --check && python app.py
+bash ros2/rviz/run_live.sh --semantic --rgb-preview board-user@192.0.2.10
 ```
 
-电脑通过 SSH 转发 7860 端口，再打开 `http://127.0.0.1:7860`。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h22">教材中的首次实验</a></div>
-
-<!--
-检查 ATC 输出的目标 SoC。脚本如果复用已有 OM，先确认它属于本板的算力目录。在电脑终端执行 `ssh -N -L 7860:127.0.0.1:7860 board-user@192.0.2.10`，将示例地址和账号替换为实际值，并保持连接。
--->
+每轮选择一种模型，检查识别结果、更新频率与资源占用。导航集成显示当前帧语义及人员候选，独立固定雷达实验可显示短期人员轨迹。
 
 ---
 
-<!-- _class: visual -->
+## 实验总结
 
-## 用两条清晰标线检查车道线输出
+1. 观察 ROS 2 话题与 TF，分析地图、传感器和底盘的数据关系。
+2. 对比两种体素分辨率和三种传感器配置的建图效果。
+3. 记录监督探索、返航及导航状态。
+4. 根据实测精度、延迟和资源选择语义模型。
 
-<figure><img src="../experiment/img6/lane-demo-input.png" alt="课堂合成测试图，深色背景上有两条白色斜线" style="width:100%;max-height:390px"></figure>
-
-在「道路感知」的「输入道路图像」上传[课堂测试图](../experiment/img6/lane-demo-input.png)。上传会自动处理，重跑点「开始感知」。
-
-<!--
-这是教材同一张合成图。预期可观察左右标线和中间的绿色填充。合成图没有真实道路类别。
--->
-
----
-
-<!-- _class: visual -->
-
-## 从叠加图和感知报告读取结果
-
-<figure><img src="../experiment/img6/board-8t-ui.png" alt="Gradio 道路感知工作台，显示输入区、感知报告和车道线检测结果区" style="width:100%;max-height:435px"></figure>
-
-在「车道线检测结果」看叠加图，在「感知结果」读车道状态与场景分数。
-
-<!--
-这是教材图 4 的页面布局示意。原先标为 8T 和 20T 的两张图字节相同，课件使用其中一张。该轮截图时未上传道路图像。
--->
-
----
-
-<!-- _class: center -->
-
-## 在系统信息和本次报告中核对后端
-
-1. 切换到「系统信息」，点「刷新」。
-2. 确认系统信息显示 `NPU (Ascend 310B)`。
-3. 回到本次成功返回的「感知结果」，确认「推理后端」显示 `NPU`。
-
-显示 `CPU (PyTorch)` 时，查看启动终端的 ACL 或 OM 初始化日志。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h24">教材中的上传与后端确认步骤</a></div>
-
-<!--
-系统信息显示初始化选中的后端。用同一次上传的成功报告确认推理路径。实验结束后按 Ctrl+C 停止服务。
--->
-
----
-
-<!-- _class: section -->
-
-# 03
-
-## 板端记录与进阶操作
-
-<!--
-先看现有记录覆盖了什么，再演示 20T 手动转换与训练权重重建。
--->
-
----
-
-<!-- _class: center -->
-
-## 双板启动检查均返回 HTTP 200
-
-| 启动检查项 | 8T | 20T |
-| --- | --- | --- |
-| SoC | Ascend310B4 | Ascend310B1 |
-| CANN / 驱动 / Python | 8.0.0 / 25.2.0 / 3.9.2 | 8.0.0 / 25.2.0 / 3.9.2 |
-| Gradio 启动与首页 HTTP | 成功，200 | 成功，200 |
-| 启动时下载 ResNet18 CPU 权重 | 成功 | 成功 |
-
-这次检查覆盖服务启动和首页访问，记录中没有道路图像上传。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-board-evidence">教材中的双板启动记录</a></div>
-
-<!--
-表中 Python 是当次实际记录的版本。两块板当时均显示 Health: Alarm。
--->
-
----
-
-<!-- _class: center -->
-
-## 双板上传测试图后，分类跑在哪里
-
-- 环境矩阵记录 CANN 7 与 CANN 8 组完成 ONNX 导出、ATC 转换、OM 加载和 NPU 分类。
-- 复测使用 Python 3.9.25，两块板均用各自的 OM 完成测试图分类。
-- 当前记录缺少可比较的双板同条件时延和场景准确率。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-board-evidence">教材中的 NPU 分类记录</a></div>
-
-<!--
-复测对应提交 b6d6bb8。此页也引用仓库环境矩阵的历史记录，与上一页的双板启动检查分开讲。来源 https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md 。
--->
-
----
-
-## 手动转换时为 20T 指定 Ascend310B1
-
-```bash
-python prepare_models.py --onnx-only
-
-# 在开发板执行。8T 使用 Ascend310B4
-python prepare_models.py --soc-version Ascend310B1
-```
-
-确认 `models/om/<算力>/resnet18_scene.om` 后，再上传测试图并核对后端。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h17">教材中的手动转换</a></div>
-
-<!--
-ONNX 可在具备依赖的开发机导出。ATC 在已激活 CANN 的开发板上执行。脚本默认复用已有模型文件。
--->
-
----
-
-## 保留训练权重，只重建 ONNX 和 OM
-
-```bash
-test -s models/checkpoints/resnet18_scene.pth &&
-python prepare_models.py --force --soc-version Ascend310B1
-```
-
-训练类别顺序须与程序一致。转换成功后停止原服务，加载实验模型并用独立验证集检查分类质量。
-
-`ASCEND_MODEL_TIER=20T CASE6_MODEL=experiment python app.py`
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h27">教材中的训练权重重建</a></div>
-
-<!--
-命令以 20T 为例。8T 改用 Ascend310B4。确认采用新版脚本，旧版本的 --force 会重写已有的 PTH。
--->
-
----
-
-<!-- _class: center -->
-
-## R550 怎样判断自己走了多远
-
-- 道路感知页面输出车道线和场景标签，页面不控制底盘。
-- ROS 2 导航使用轮式里程计、IMU 和激光雷达数据。
-- 原车直行目标 8 cm，里程计估计约 11.4 cm。还需要怎样测量，才能知道实际走了多远？
-
-双板测试验证了图像分类。底盘运动和导航要单独验证。
-
-<div class="source"><a href="../experiment/case6.html#case6-r550">R550 底盘与位置估计</a></div>
-
----
-
-<!-- _class: center -->
-
-## 用直道和弯道图解释一次检测差异
-
-1. 对同一台板分别上传课堂测试图与弯道或阴影图。
-2. 记录两侧标线、叠加位置和本次推理后端。
-3. 找出一个漏检或误检的可能原因，只改一项车道线参数后用原图复查。
-
-<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h34">教材中的对比练习</a></div>
-
-<!--
-请学生区分 NPU 后端确认和车道线效果。阈值调整主要影响 CPU 上的边缘与线段筛选。
--->
+<div class="source"><a href="../experiment/case6.html#src-experiment-case6-h34">教材实验与迁移练习</a></div>

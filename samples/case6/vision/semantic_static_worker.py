@@ -1,7 +1,8 @@
 """Static car perception workers. Each process owns exactly one ACL context."""
 import argparse
-import fcntl
+import os
 from multiprocessing.connection import Listener
+import signal
 import time
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from scipy.optimize import linear_sum_assignment
 from esanet_npu_bench import AclModel
 from semantic_postprocess import panoptic_decode
 from semantic_lidar_geometry import scans_to_cutout, nms_predicted_center
+from semantic_models import MODELS, model_path
+from semantic_point_geometry import point_block, pointnet2_geometry
 
 LABELS = ("void", "wall", "floor", "cabinet", "bed", "chair", "sofa", "table", "door", "window",
           "bookshelf", "picture", "counter", "blinds", "desk", "shelves", "curtain", "dresser",
@@ -33,6 +36,7 @@ class LockedModel:
         self.lock_path = lock_path
 
     def infer(self, inputs):
+        import fcntl
         with self.lock_path.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             return self.model.infer(inputs)
@@ -53,7 +57,22 @@ def prepare_rgbd(rgb, depth_mm):
             "depth": np.ascontiguousarray(((encoded - 19025.14930492213) / 9880.916071806689)[None, None])}
 
 
-def decode_rgbd(model, request):
+def project_depth(depth_mm, intrinsics):
+    fx, fy, cx, cy = intrinsics
+    if not np.isfinite(intrinsics).all() or fx <= 0 or fy <= 0:
+        raise ValueError('invalid camera intrinsics')
+    ys, xs = np.indices(depth_mm.shape)
+    z = depth_mm.astype(np.float32) / 1000
+    xyz = np.stack(((xs-cx)*z/fx, (ys-cy)*z/fy, z), axis=-1)
+    return xyz.astype(np.float32), np.isfinite(z) & (z >= .20) & (z <= 4.)
+
+
+def jpeg_overlay(rgb, colors):
+    overlay = np.round(rgb.astype(np.float32)*.45 + colors.astype(np.float32)*.55).astype(np.uint8)
+    return cv2.imencode('.jpg', cv2.cvtColor(overlay, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+
+
+def decode_rgbd(model, request, name='emsanet'):
     rgb, depth_mm = request["rgb"], request["depth"]
     started = time.monotonic()
     inputs = prepare_rgbd(rgb, depth_mm)
@@ -61,17 +80,17 @@ def decode_rgbd(model, request):
     outputs = model.infer(inputs)
     inferred = time.monotonic()
     sem = outputs[0].argmax(1)[0] + 1
-    panoptic, _ = panoptic_decode(sem, *outputs[1:4], THINGS, ORIENTED)
+    panoptic = None
+    orientation = {}
+    if name == 'emsanet':
+        panoptic, orientation = panoptic_decode(sem, *outputs[1:4], THINGS, ORIENTED)
     h, w = depth_mm.shape
     sem = cv2.resize(sem.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
-    panoptic = cv2.resize(panoptic.astype(np.float64), (w, h), interpolation=cv2.INTER_NEAREST).astype(np.int32)
-    fx, fy, cx, cy = request["intrinsics"]
-    ys, xs = np.indices((h, w))
-    z = depth_mm.astype(np.float32) / 1000
-    valid = np.isfinite(z) & (z >= .20) & (z <= 4.)
-    xyz = np.stack(((xs-cx)*z/fx, (ys-cy)*z/fy, z), axis=-1)
+    if panoptic is not None:
+        panoptic = cv2.resize(panoptic.astype(np.float64), (w, h), interpolation=cv2.INTER_NEAREST).astype(np.int32)
+    xyz, valid = project_depth(depth_mm, request['intrinsics'])
     objects = []
-    for pid in np.unique(panoptic[valid]):
+    for pid in np.unique(panoptic[valid]) if panoptic is not None else []:
         cls, instance = divmod(int(pid), 65536)
         if not instance or cls not in THINGS or cls == 31:
             continue
@@ -81,20 +100,96 @@ def decode_rgbd(model, request):
             continue
         low, high = np.percentile(points, [5, 95], axis=0)
         objects.append({"class_id": cls, "label": LABELS[cls], "instance": instance, "points": len(points),
-                        "low": low.tolist(), "high": high.tolist()})
+                        "low": low.tolist(), "high": high.tolist(), 'orientation_rad': orientation.get(int(pid))})
     subsample = valid[::4, ::4] & (sem[::4, ::4] != 31)
     cloud = xyz[::4, ::4][subsample].astype(np.float32)
     classes = sem[::4, ::4][subsample].astype(np.uint8)
-    overlay = np.round(rgb.astype(np.float32)*.45 + COLORS[sem].astype(np.float32)*.55).astype(np.uint8)
-    jpeg = cv2.imencode(".jpg", cv2.cvtColor(overlay, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+    jpeg = jpeg_overlay(rgb, COLORS[sem])
     ended = time.monotonic()
     return {"stamp": request["stamp"], "frame": request["frame"], "points": cloud, "classes": classes,
-            "objects": objects, "jpeg": jpeg, "timing_ms": [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
+            "objects": objects, "jpeg": jpeg, "model": name, "palette": COLORS, "labels": LABELS,
+            "semantic_pixels": int(valid.sum()), "scene_class": int(outputs[4].argmax()) if name == 'emsanet' else None,
+            "timing_ms": [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
+
+
+def decode_dfnet(model, request):
+    """TransCG real-test no-inpainting protocol; retain only bounded predictions."""
+    started = time.monotonic()
+    rgb, depth_mm = request['rgb'], request['depth']
+    depth = cv2.resize(depth_mm.astype(np.float32)/1000, (320, 240), interpolation=cv2.INTER_NEAREST)
+    color = cv2.resize(rgb, (320, 240), interpolation=cv2.INTER_NEAREST)
+    depth = np.where(np.isfinite(depth) & (depth >= .3) & (depth <= 1.), depth, 0.)
+    available = depth[depth > 0]
+    if not len(available):
+        raise ValueError('DFNet requires measured depth within 0.3–1.0 m')
+    mean, std = available.mean(), available.std()
+    depth = np.where(abs(depth-mean) <= 10*std, depth, 0.)
+    low = depth.min() - .5*depth.std() - 1e-6
+    high = depth.max() + .5*depth.std() + 1e-6
+    inputs = {'rgb': np.ascontiguousarray(color.transpose(2,0,1)[None], dtype=np.float32)/255,
+              'depth': np.ascontiguousarray(((depth-low)/(high-low))[None,None], dtype=np.float32)}
+    pre = time.monotonic()
+    prediction = model.infer(inputs)[0][0] * (high-low) + low
+    inferred = time.monotonic()
+    h, w = depth_mm.shape
+    prediction = cv2.resize(prediction, (w,h), interpolation=cv2.INTER_NEAREST)
+    predicted = (depth_mm == 0) & np.isfinite(prediction) & (prediction >= .3) & (prediction <= 1.)
+    completed = np.where(predicted, prediction*1000, depth_mm)
+    xyz, valid = project_depth(completed, request['intrinsics'])
+    sample = np.zeros(valid.shape, dtype=bool)
+    sample[::4, ::4] = valid[::4, ::4] & ~predicted[::4, ::4]
+    # Retain sparse predicted points even when they fall between regular
+    # preview samples. Limit dense predicted regions to the same display budget.
+    prediction_indices = np.flatnonzero(predicted & valid)
+    if len(prediction_indices) > 4096:
+        prediction_indices = prediction_indices[np.linspace(0, len(prediction_indices)-1, 4096, dtype=int)]
+    sample.flat[prediction_indices] = True
+    palette = np.array([[105, 125, 140], [255, 205, 48]], dtype=np.uint8)
+    jpeg = jpeg_overlay(rgb, palette[predicted.astype(np.uint8)])
+    ended = time.monotonic()
+    return {'stamp': request['stamp'], 'frame': request['frame'], 'model': 'dfnet',
+            'points': xyz[sample], 'classes': predicted[sample].astype(np.uint8),
+            'palette': palette, 'labels': ('measured', 'predicted'), 'objects': [], 'jpeg': jpeg,
+            'completed_depth': completed.astype(np.uint16), 'completion_mask': predicted.astype(np.uint8)*255,
+            'predicted_pixels': int(predicted.sum()),
+            'timing_ms': [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
+
+
+S3DIS_LABELS = ('ceiling', 'floor', 'wall', 'beam', 'column', 'window', 'door', 'table', 'chair', 'sofa', 'bookcase', 'board', 'clutter')
+
+
+def decode_points(model, request, name):
+    started = time.monotonic()
+    rgb, depth_mm = request['rgb'], request['depth']
+    xyz, valid = project_depth(depth_mm, request['intrinsics'])
+    cloud = xyz[valid]
+    if not len(cloud):
+        raise ValueError('no measured depth points')
+    points, indices = point_block(cloud, rgb[valid], request['rotation'])
+    inputs = {'points': points}
+    if name == 'pointnet2':
+        inputs.update(pointnet2_geometry(points))
+    pre = time.monotonic()
+    logits = model.infer(inputs)[0]
+    inferred = time.monotonic()
+    classes = logits.argmax(-1)[0]
+    selected, first = np.unique(indices, return_index=True)
+    classes = classes[first].astype(np.uint8)
+    palette = COLORS[1:14]
+    image = rgb.copy()
+    image[tuple(np.argwhere(valid)[selected].T)] = palette[classes]
+    jpeg = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes()
+    ended = time.monotonic()
+    return {'stamp': request['stamp'], 'frame': request['frame'], 'model': name,
+            'points': cloud[selected], 'classes': classes, 'palette': palette, 'labels': S3DIS_LABELS,
+            'objects': [], 'jpeg': jpeg, 'sampled_points': len(selected), 'valid_points': len(cloud),
+            'timing_ms': [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
 
 
 class Radar:
-    def __init__(self, model):
+    def __init__(self, model, name='dr-spaam'):
         self.model = model
+        self.name = name
         self.phi = np.linspace(-np.pi, np.pi, 1091, dtype=np.float32)
         self.memory = np.zeros((1, 1091, 256, 14), dtype=np.float32)
         self.last = None
@@ -147,34 +242,65 @@ class Radar:
         if reset:
             self.memory.fill(0)
         pre = time.monotonic()
-        out = self.model.infer({"cutout": cutout, "memory": self.memory, "initialized": np.array([not reset], np.float32)})
+        inputs = {'cutout': cutout}
+        if self.name == 'dr-spaam':
+            inputs.update(memory=self.memory, initialized=np.array([not reset], np.float32))
+        out = self.model.infer(inputs)
         inferred = time.monotonic()
-        self.memory = out[2]
+        if self.name == 'dr-spaam':
+            self.memory = out[2]
         self.last = current
         confidence = 1/(1+np.exp(-np.clip(out[0][0,:,0],-100,100)))
         centers, scores, _ = nms_predicted_center(scan, self.phi, confidence, out[1][0])
         keep = (scores >= .60) & (np.linalg.norm(centers, axis=1) >= .15) & (np.linalg.norm(centers, axis=1) <= 8.)
         centers = centers[keep]
         centers[:, 1] *= -1
-        tracks = self.update_tracks(centers, scores[keep], current)
+        # Mobile comparison displays independent observations. Static sessions
+        # retain their original track display, where laser coordinates are fixed.
+        if request.get('mobile'):
+            tracks = [{'id': i, 'position': xy.tolist(), 'velocity': [0.,0.],
+                       'history': [xy.tolist()], 'confirmed': False, 'score': float(score), 'age': 0.}
+                      for i, (xy, score) in enumerate(zip(centers, scores[keep]))]
+        else:
+            if reset:
+                self.tracks.clear()
+            tracks = self.update_tracks(centers, scores[keep], current)
         ended = time.monotonic()
-        return {"stamp": current, "frame": request["frame"], "tracks": tracks, "detections": len(centers),
+        return {"stamp": current, "frame": request["frame"], "tracks": tracks, "detections": len(centers), "model": self.name,
                 "timing_ms": [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000], "scan_valid": int(np.sum(scan<29.99))}
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("rgbd", "radar"), required=True)
-    parser.add_argument("--om", type=Path, required=True)
+    parser.add_argument("--mode", choices=("rgbd", "radar"))
+    parser.add_argument('--model', choices=MODELS)
+    parser.add_argument("--om", type=Path)
     parser.add_argument("--socket", type=Path, required=True)
     args = parser.parse_args()
+    name = args.model or {'rgbd': 'emsanet', 'radar': 'dr-spaam'}.get(args.mode)
+    if name is None or (args.mode and MODELS[name][0] != args.mode):
+        parser.error('select a compatible model or legacy mode')
+    path = model_path(Path(__file__).resolve().parents[1], name) if args.model else args.om
+    if path is None:
+        parser.error('legacy mode requires --om')
     cv2.setNumThreads(1)
-    model = AclModel(args.om)
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupt)
+    model = AclModel(path)
     locked = LockedModel(model, args.socket.parent / "npu_execution.lock")
-    decoder = Radar(locked) if args.mode == "radar" else lambda request: decode_rgbd(locked, request)
+    if MODELS[name][0] == 'radar':
+        decoder = Radar(locked, name)
+    elif name == 'dfnet':
+        decoder = lambda request: decode_dfnet(locked, request)
+    elif name in ('pointnet', 'pointnet2'):
+        decoder = lambda request: decode_points(locked, request, name)
+    else:
+        decoder = lambda request: decode_rgbd(locked, request, name)
     try:
         with Listener(str(args.socket), family="AF_UNIX") as listener:
-            print(args.mode, model.description(), flush=True)
+            os.chmod(args.socket, 0o600)
+            print(name, model.description(), flush=True)
             while True:
                 with listener.accept() as conn:
                     try:
@@ -182,6 +308,10 @@ def main():
                         conn.send(decoder(request))
                     except (EOFError, BrokenPipeError):
                         continue
+                    except ValueError as exc:
+                        conn.send({'error': str(exc)})
+    except KeyboardInterrupt:
+        pass
     finally:
         model.release()
 

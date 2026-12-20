@@ -64,7 +64,7 @@
 
 ### 额外空闲 8 GB 板独占复测
 
-原 8 GB 板的 Case6 后续长任务持续占用 NPU。另行发现一块空闲 Ascend310B4 / 8T、8 GB 板（192.168.1.114），直接从 GitHub 获取上述固定公开提交，从 Hugging Face 固定版本 `b1a498e2af91da8e44aec6e7569d3c5ac743190f` 下载并验证 DFT 的 ONNX、8T OM，使用相同固定输入及 20 次预热、200 次测量、3 轮协议执行独占复测。该板使用 Python 3.9.25、CANN 8.0.0、驱动 25.2.0，实际环境不存在 `aclruntime`，无需安装便完成正式 PyACL 推理。
+原 8 GB 测试开发板 A 的 Case6 后续长任务持续占用 NPU。另行发现一块空闲 Ascend310B4 / 8T、8 GB 测试开发板 B，直接从 GitHub 获取上述固定公开提交，从 Hugging Face 固定版本 `b1a498e2af91da8e44aec6e7569d3c5ac743190f` 下载并验证 DFT 的 ONNX、8T OM，使用相同固定输入及 20 次预热、200 次测量、3 轮协议执行独占复测。该板使用 Python 3.9.25、CANN 8.0.0、驱动 25.2.0，实际环境不存在 `aclruntime`，无需安装便完成正式 PyACL 推理。
 
 | 指标 | 额外 8 GB 板正式版实测 |
 | --- | ---: |

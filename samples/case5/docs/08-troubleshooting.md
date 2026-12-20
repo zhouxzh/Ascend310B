@@ -100,7 +100,7 @@ E10016 Opname[input_tensor] not found
 ## CASE5-ISS-20261220-01：8 GB 板缺少 aclruntime
 
 - 状态 `resolved`。首次正式 DFT 校验退出 1，错误为 `ModuleNotFoundError: No module named 'aclruntime'`。
-- 环境为 192.168.1.112、Ascend310B4 / 8T、8 GB、CANN 8.0.0、Python 3.9.25，`ascend` 启用用户站点隔离。
+- 环境为测试开发板 A、Ascend310B4 / 8T、8 GB、CANN 8.0.0、Python 3.9.25，`ascend` 启用用户站点隔离。
 - 原因是缺少板端 Python 推理扩展。独立 PyACL 数值检查已验证相同 OM 能执行。
 - 处置是安装官方原始 CPython 3.9 AArch64 `aclruntime 0.0.2` wheel，安装后的二进制 SHA-256 与 16 GB、24 GB 板一致。前后依赖清单仅新增该包。
 - 复测原入口返回 0，ONNX/OM 最大绝对误差 0.000292122，正式分析线程完成三个合成窗口且报告 NPU 后端；pytest 255 passed、1 skipped。真实仪器采集仍待验收。

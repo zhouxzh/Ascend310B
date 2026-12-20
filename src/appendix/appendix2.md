@@ -533,7 +533,7 @@ ping -c 4 <同网段设备IP>
 
 ### 同网段判断
 
-IPv4 地址由网络地址和主机地址组成，子网掩码决定两部分的分界。以 `255.255.255.0` 为例，前 24 位是网络地址，后 8 位是主机地址。`192.168.1.10` 和 `192.168.1.20` 与同一子网掩码进行按位与运算后，网络地址都是 `192.168.1.0`，因此属于同一网段。`192.168.0.100` 与 `192.168.1.100` 在同一掩码下不属于同一网段。
+IPv4 地址由网络地址和主机地址组成，子网掩码决定两部分的分界。以 `255.255.255.0` 为例，前 24 位是网络地址，后 8 位是主机地址。`192.0.2.10` 和 `192.0.2.20` 与同一子网掩码进行按位与运算后，网络地址都是 `192.0.2.0`，因此属于同一网段。`198.51.100.100` 与 `192.0.2.100` 在同一掩码下不属于同一网段。
 
 排障时检查客户端和板端是否拿到同一网段的地址、是否连接到同一个热点或有线网络、网关是否一致。若客户端和板端存在多个网卡，应使用 `ip route get <目标IP>` 确认实际出口接口，不要只看某一个网卡的地址。
 
@@ -632,25 +632,25 @@ ssh -V
 
 ### 网络连通性检查
 
-先连接板端 WiFi 或有线网络，再检查同网段和可达性：
+先连接板端 WiFi 或有线网络，再检查同网段和可达性。以下文档专用示例地址须替换为实际板端 IP：
 
 ~~~bash
 ip addr
 ip route
-ping -c 4 192.168.0.100
+ping -c 4 198.51.100.100
 ~~~
 
 若无法 ping 通，依次检查：两台设备是否在同一网段、客户端是否连接了错误的网络、板端 IP 是否已经变化、路由出口是否正确、无线热点是否仍处于开启状态。`ping` 不通时不要直接反复执行 `ssh`，先把网络层问题定位清楚。
 
 ### 登录
 
-源文档中的典型命令是：
+以下是典型命令的匿名示例：
 
 ~~~bash
-ssh -Y wheeltec@192.168.0.100
+ssh -Y board-user@198.51.100.100
 ~~~
 
-其中 `-Y` 启用受信任的 X11 转发，`wheeltec` 是服务端用户名，`192.168.0.100` 是服务端地址。实际使用时替换为已经确认的值，不要复制示例密码。仅需要命令行时可以使用普通 SSH：
+其中 `-Y` 启用受信任的 X11 转发，`board-user` 是示例服务端用户名，`198.51.100.100` 是服务端地址。实际使用时替换为已经确认的值，不要复制示例密码。仅需要命令行时可以使用普通 SSH：
 
 ~~~bash
 ssh <user>@<board-ip>
@@ -664,8 +664,8 @@ ssh <user>@<board-ip> 'hostname; uname -a; npu-smi info'
 第一次连接某台设备或设备身份发生变化时，可能出现主机密钥冲突。源文档给出的处理命令是：
 
 ~~~bash
-ssh-keygen -f "/home/wheeltec-client/.ssh/known_hosts" -R "192.168.0.100"
-ssh -Y wheeltec@192.168.0.100
+ssh-keygen -f "$HOME/.ssh/known_hosts" -R "198.51.100.100"
+ssh -Y board-user@198.51.100.100
 ~~~
 
 第一条命令只删除指定主机在 `known_hosts` 中的记录，第二条重新连接。执行删除前先确认 IP 确实属于目标板端，并核对新的主机密钥指纹。不要为了省事直接删除整个 `known_hosts`，也不要在未确认设备身份时盲目确认新密钥。
@@ -707,7 +707,7 @@ sudo apt update
 sudo apt install remmina remmina-plugin-rdp remmina-plugin-secret
 ~~~
 
-PPA 是否适合当前 Ubuntu 版本需要先确认。若系统仓库已经提供合适版本，也可以只安装 `remmina`。安装完成后从应用菜单启动，选择 VNC 协议，填写板端 IP 地址，再输入 VNC 密码。源文档示例 IP 为 `192.168.0.100`，实际使用时必须替换。
+PPA 是否适合当前 Ubuntu 版本需要先确认。若系统仓库已经提供合适版本，也可以只安装 `remmina`。安装完成后从应用菜单启动，选择 VNC 协议，填写板端 IP 地址，再输入 VNC 密码。源文档示例 IP 为 `198.51.100.100`，实际使用时必须替换。
 
 ### Windows 客户端使用 MobaXterm
 
@@ -781,7 +781,7 @@ sudo nano /etc/exports
 源文档还出现过下面的旧示例：
 
 ~~~text
-/home/wheeltec/wheeltec_ros2 *(rw,sync,no_root_squash)
+/home/board-user/wheeltec_ros2 *(rw,sync,no_root_squash)
 ~~~
 
 该路径只是示例，不是 310B 板的默认路径。使用时必须替换为实际共享目录，并确认目录存在、内容范围和客户端权限。
@@ -998,11 +998,11 @@ vim ~/.config/autostart/myprogram.desktop
 Encoding=UTF-8
 Type=Application
 Name=myprogram
-Exec=/home/wheeltec/script.sh
+Exec=/home/board-user/script.sh
 Terminal=true
 ~~~
 
-`Exec` 必须指向已经确认的脚本或程序，`Terminal=true` 表示需要打开终端。实际使用时把 `/home/wheeltec/script.sh` 替换为当前用户可执行的路径，并设置文件权限：
+`Exec` 必须指向已经确认的脚本或程序，`Terminal=true` 表示需要打开终端。实际使用时把 `/home/board-user/script.sh` 替换为当前用户可执行的路径，并设置文件权限：
 
 ~~~bash
 chmod a+r ~/.config/autostart/myprogram.desktop
@@ -1086,7 +1086,7 @@ sudo nano /etc/rc.local
 在文件末尾添加脚本路径，例如：
 
 ~~~text
-/home/wheeltec/nfs.sh
+/home/board-user/nfs.sh
 ~~~
 
 然后重启：
@@ -1136,11 +1136,11 @@ atc \
   --input_shape=input:1,3,224,224
 ~~~
 
-`--framework=5` 表示 ONNX，`--soc_version=Ascend310B4` 必须与目标板匹配，输入布局和 `--input_shape` 必须来自该模型的输入合同。不要从另一个模型复制形状、算子参数或 `--soc_version`。转换前先阅读项目脚本的 `--help`：
+`--framework=5` 表示 ONNX，`--soc_version=Ascend310B4` 必须与目标板匹配，输入布局和 `--input_shape` 必须来自该模型的输入合同。不要从另一个模型复制形状、算子参数或 `--soc_version`。例如，使用第 4 章 SSDLite320 脚本转换前先查看其参数：
 
 ~~~bash
+cd ~/Ascend310B/samples/chapter4/SSDLite
 python scripts/convert_onnx_to_om.py --help
-SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
 ~~~
 
 脚本可能写入日志、manifest 和中间目录。执行前确认输出路径，执行后保存完整 ATC 命令、CANN 版本、模型输入合同、退出码和日志。
@@ -1172,10 +1172,11 @@ PyACL 是 ACL 的 Python 接口。服务启动前执行最小导入检查：
 python -c 'import acl; print("PyACL import: ok")'
 ~~~
 
-推荐使用项目包装脚本，因为包装脚本可以在启动前检查 `import acl`：
+确认导入成功后，可按案例提供的正式入口启动服务。例如，已准备好案例 4 的模型资产时：
 
 ~~~bash
-bash scripts/run_palmprint_service.sh --host 127.0.0.1 --port 7860
+cd ~/Ascend310B/samples/case4
+python app.py --host 127.0.0.1 --port 7860
 ~~~
 
 若 `import acl` 失败，记录 Python 路径、CANN 路径和完整错误，修复环境后重新启动服务。不要添加 CPU 推理回退，也不要用随机输出或模拟结果让健康检查通过。服务健康接口可以证明 HTTP 进程存活，不能证明 NPU 推理链已加载。

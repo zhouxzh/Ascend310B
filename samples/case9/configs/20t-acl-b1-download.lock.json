@@ -67,8 +67,8 @@
       "name": "b1-descriptor-contract",
       "source_path": "contracts/20T-qwen25-static-kv-1024-v2-om-contract.json",
       "destination": "contracts/qwen25-static-kv-1024-v2-om-contract.json",
-      "bytes": 32225,
-      "sha256": "3ff15ccf682e85e32f521417aa7204347ff5ab4fb0608edd18f3c9a639af3c21"
+      "bytes": 32214,
+      "sha256": "c38162c6e6157822312d4e7ca6c516ca8e9cd9a4330a47717a9d1d8f2f094418"
     },
     {
       "name": "tokenizer-lock",
@@ -81,8 +81,8 @@
       "name": "b1-om-upstream-lock",
       "source_path": "contracts/20T-qwen25-static-kv-1024-b1.om.lock.json",
       "destination": "upstream/Ascend310B1/qwen25-static-kv-1024-b1.om.lock.json",
-      "bytes": 793,
-      "sha256": "47a4030202342132d5794bea1e1e5ae19316f6c132b2fa00895df87b4b9d3272"
+      "bytes": 760,
+      "sha256": "7b0018940985dbc08ce633e40670bdc866df3a58a1bd4d25fcacb344bc91a21f"
     }
   ],
   "candidate_id": "qwen2.5-0.5b-instruct-static-kv-1024-b1-offline"

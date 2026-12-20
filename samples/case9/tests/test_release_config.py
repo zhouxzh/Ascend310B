@@ -138,7 +138,7 @@ class ReleaseConfigTests(unittest.TestCase):
             Settings.from_environ(
                 {
                     "ASCEND_EDGE_CHAT_GATEWAY_API_KEY": "a" * 24,
-                    "ASCEND_EDGE_CHAT_UPSTREAM_BASE_URL": "http://192.168.1.101:8090/v1",
+                    "ASCEND_EDGE_CHAT_UPSTREAM_BASE_URL": "http://192.0.2.20:8090/v1",
                 }
             )
 

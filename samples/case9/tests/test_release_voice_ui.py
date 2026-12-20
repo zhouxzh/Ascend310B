@@ -331,7 +331,7 @@ class VoiceUiControlPlaneTests(unittest.TestCase):
             remote_http = client.post(
                 "/api/voice/browser/transcribe",
                 headers={
-                    **self._headers("http://192.168.3.4"),
+                    **self._headers("http://192.0.2.31"),
                     "Content-Type": "audio/wav",
                 },
                 content=wav,

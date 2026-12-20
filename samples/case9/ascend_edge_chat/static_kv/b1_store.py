@@ -27,6 +27,11 @@ DEFAULT_B1_DOWNLOAD_LOCK = PROJECT_ROOT / "configs" / "20t-acl-b1-download.lock.
 DEFAULT_HF_MIRROR = "https://hf-mirror.com"
 B1_CANDIDATE_ID = "qwen2.5-0.5b-instruct-static-kv-1024-b1-offline"
 _CHUNK_SIZE = 1024 * 1024
+# Exact fingerprints of the two pre-redaction local metadata files.
+_PREVIOUS_LOCAL_METADATA = {
+    "b1-descriptor-contract": (32225, "3ff15ccf682e85e32f521417aa7204347ff5ab4fb0608edd18f3c9a639af3c21"),
+    "b1-om-upstream-lock": (793, "47a4030202342132d5794bea1e1e5ae19316f6c132b2fa00895df87b4b9d3272"),
+}
 
 
 class B1DownloadError(RuntimeError):
@@ -210,7 +215,18 @@ def download_b1_candidate(
     for artifact in lock.artifacts:
         destination = _target(candidate_root, artifact)
         if destination.exists():
-            _verify(destination, artifact)
+            previous = _PREVIOUS_LOCAL_METADATA.get(artifact.name)
+            if (
+                previous is not None
+                and (artifact.expected_bytes, artifact.sha256) != previous
+                and artifact.source_path.startswith("contracts/")
+                and destination.is_file()
+                and not destination.is_symlink()
+                and (destination.stat().st_size, _hash(destination)) == previous
+            ):
+                _download(_url(lock, artifact), destination, artifact)
+            else:
+                _verify(destination, artifact)
         else:
             _download(_url(lock, artifact), destination, artifact)
     try:

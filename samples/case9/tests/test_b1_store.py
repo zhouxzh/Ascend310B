@@ -1,14 +1,59 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from ascend_edge_chat.static_kv.b1_store import B1DownloadError, load_b1_download_lock
+from ascend_edge_chat.static_kv import b1_store
+from ascend_edge_chat.static_kv.b1_store import B1DownloadError, DEFAULT_B1_DOWNLOAD_LOCK, load_b1_download_lock
 
 
 class B1StoreTests(unittest.TestCase):
+    def test_local_contracts_match_redacted_download_and_candidate_locks(self) -> None:
+        lock = load_b1_download_lock(DEFAULT_B1_DOWNLOAD_LOCK)
+        root = DEFAULT_B1_DOWNLOAD_LOCK.parent
+        candidate = json.loads((root / "20t-acl-b1-candidate.lock.json").read_text(encoding="utf-8"))
+        for artifact in lock.artifacts:
+            if artifact.source_path.startswith("contracts/"):
+                content = (root / artifact.source_path).read_bytes()
+                self.assertEqual(len(content), artifact.expected_bytes)
+                self.assertEqual(hashlib.sha256(content).hexdigest(), artifact.sha256)
+            if artifact.name == "b1-descriptor-contract":
+                self.assertEqual(candidate["runtime_contract_sha256"], artifact.sha256)
+
+    def test_download_migrates_exact_previous_metadata_but_rejects_unknown_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "configs/contracts/descriptor.json"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b"redacted descriptor")
+            candidate = root / "candidate"
+            candidate.mkdir()
+            destination = candidate / "descriptor.json"
+            previous = b"previous descriptor"
+            destination.write_bytes(previous)
+            name = "b1-descriptor-contract"
+            artifact = b1_store.B1Artifact(
+                name, "contracts/descriptor.json", "descriptor.json", source.stat().st_size,
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            lock = b1_store.B1DownloadLock("repository", "revision", (artifact,))
+            fingerprints = {name: (len(previous), hashlib.sha256(previous).hexdigest())}
+            with patch.object(b1_store, "PROJECT_ROOT", root), patch.object(
+                b1_store, "load_b1_download_lock", return_value=lock
+            ), patch.object(b1_store, "_PREVIOUS_LOCAL_METADATA", fingerprints), patch.object(
+                b1_store, "load_acl_candidate"
+            ):
+                b1_store.download_b1_candidate(candidate)
+                self.assertEqual(destination.read_bytes(), source.read_bytes())
+                destination.write_bytes(b"unknown descriptor")
+                with self.assertRaises(B1DownloadError):
+                    b1_store.download_b1_candidate(candidate)
+                self.assertEqual(destination.read_bytes(), b"unknown descriptor")
+
     def _document(self, *, revision: str = "b1a498e2af91da8e44aec6e7569d3c5ac743190f") -> dict[str, object]:
         entries = []
         names = (

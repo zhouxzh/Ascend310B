@@ -4,6 +4,8 @@
 
 [教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)固定到 `b1a498e2af91da8e44aec6e7569d3c5ac743190f`。MindSpore 从 `case9/mindspore/<配置名>/` 获取权重及分词器。静态 KV 使用 8T 的 `release-8t-static-kv.lock.json` 或 20T 的 `20t-acl-b1-download.lock.json`，按锁选择 `om/8T` 或 `om/20T`。每组九个文件中，五个从模型库下载，四份描述和锁文件由 `configs/contracts/` 随源码提供。请使用包含这些文件的同一版本源码。校验失败时保留旧数据，换用独立目录重试。
 
+20T 描述契约和历史 OM 锁中的路径已脱敏，源码下载锁随之更新。模型文件、张量合同及模型 SHA-256 保持原值；已安装的历史描述契约通过候选锁中明确登记的原摘要兼容。重新执行 20T 资产获取时，工具仅对两份完全匹配旧摘要和字节数的本地元数据执行原子替换，其他资产仍按固定清单校验。
+
 ## 锁定发布产物集
 
 发布配置档存储于`configs/release-model.json`。每个产物都有不可变的仓库修订、相对文件名、字节数和SHA-256。`configs/release-artifacts.lock.json`将配置档绑定到已验证的硬件与运行时元组。

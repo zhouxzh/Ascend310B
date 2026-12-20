@@ -203,7 +203,16 @@ def verify_artifact_locks(
     actual_runtime_sha = _sha256_file(runtime_contract)
     if actual_controller_sha.lower() != controller_sha.lower():
         raise RuntimeUnavailable("controller contract SHA-256 mismatch")
-    if actual_runtime_sha.lower() != runtime_sha.lower():
+    # The B1 privacy edit changed only the descriptor's historical path.
+    # Accept its explicitly locked previous digest for installed candidates.
+    previous_runtime_sha = raw.get("previous_runtime_contract_sha256")
+    valid_previous = (
+        expected_soc_version == "Ascend310B1"
+        and isinstance(previous_runtime_sha, str)
+        and re.fullmatch(r"[0-9a-fA-F]{64}", previous_runtime_sha)
+        and actual_runtime_sha.lower() == previous_runtime_sha.lower()
+    )
+    if actual_runtime_sha.lower() != runtime_sha.lower() and not valid_previous:
         raise RuntimeUnavailable("runtime descriptor contract SHA-256 mismatch")
     if not tokenizer_lock.is_file():
         raise RuntimeUnavailable(f"tokenizer lock file is required: {tokenizer_lock}")

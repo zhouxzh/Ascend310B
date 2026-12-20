@@ -261,6 +261,25 @@ class StaticKvReleaseTests(unittest.TestCase):
         self.assertEqual(status["soc_version"], "Ascend310B4")
         self.assertEqual(status["runtime_contract"]["sha256"], _sha256(paths["runtime_contract"]))
 
+    def test_b1_lock_accepts_only_explicit_previous_descriptor_digest(self) -> None:
+        temporary, paths = self._artifacts()
+        self.addCleanup(temporary.cleanup)
+        lock = json.loads(paths["om_lock"].read_text(encoding="utf-8"))
+        lock["soc_version"] = "Ascend310B1"
+        lock["previous_runtime_contract_sha256"] = lock["runtime_contract_sha256"]
+        lock["runtime_contract_sha256"] = "a" * 64
+        paths["om_lock"].write_text(json.dumps(lock), encoding="utf-8")
+        arguments = (
+            paths["om"], paths["tokenizer"], paths["controller_contract"], paths["runtime_contract"]
+        )
+        options = {"lock_path": paths["om_lock"], "tokenizer_lock_path": paths["tokenizer_lock"]}
+        status = verify_artifact_locks(*arguments, expected_soc_version="Ascend310B1", **options)
+        self.assertTrue(status["verified"])
+        lock["previous_runtime_contract_sha256"] = "b" * 64
+        paths["om_lock"].write_text(json.dumps(lock), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeUnavailable, "runtime descriptor contract SHA-256 mismatch"):
+            verify_artifact_locks(*arguments, expected_soc_version="Ascend310B1", **options)
+
     def test_schema1_om_lock_is_rejected(self) -> None:
         temporary, paths = self._artifacts()
         self.addCleanup(temporary.cleanup)

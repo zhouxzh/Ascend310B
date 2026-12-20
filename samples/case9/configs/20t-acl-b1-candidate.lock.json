@@ -6,7 +6,8 @@
   "bytes": 1266009438,
   "sha256": "6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609",
   "controller_contract_sha256": "fcc423f24fdf36c5d364ad7bd535943fb0c8545ab546a5724ab0261330639498",
-  "runtime_contract_sha256": "3ff15ccf682e85e32f521417aa7204347ff5ab4fb0608edd18f3c9a639af3c21",
+  "runtime_contract_sha256": "c38162c6e6157822312d4e7ca6c516ca8e9cd9a4330a47717a9d1d8f2f094418",
+  "previous_runtime_contract_sha256": "3ff15ccf682e85e32f521417aa7204347ff5ab4fb0608edd18f3c9a639af3c21",
   "provenance": {
     "mode": "offline-experimental",
     "source": "historical B1 artifact authorized by the operator",

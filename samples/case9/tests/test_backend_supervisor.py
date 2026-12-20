@@ -86,7 +86,7 @@ class BackendSupervisorTests(unittest.TestCase):
             TextChatSettings(
                 gateway_api_key="gateway-token-0123456789",
                 catalog_path=str(Path("configs/tutorial-model-catalog.json").resolve()),
-                backend_supervisor_url="http://192.168.1.5:7863",
+                backend_supervisor_url="http://192.0.2.5:7863",
             )
 
 

@@ -1515,7 +1515,7 @@
   "om_artifact": {
     "bytes": 1266009438,
     "descriptor_order_source": "ATC OM descriptor order; must preserve ONNX layer->key,value order",
-    "path": "/home/HwHiAiUser/case9-qwen25-kv1024-20260827-20t/run/replacement/192.168.8.210/20260827T045500Z/artifacts/qwen25-static-kv-1024-b1.om",
+    "path": "~/case9-qwen25-kv1024-20260827-20t/run/replacement/board-20t-archive/20260827T045500Z/artifacts/qwen25-static-kv-1024-b1.om",
     "sha256": "6bca884fbce746efdb02f8c9294cad5b2faa6c8b96cac9ec8c83730126298609"
   },
   "schema_version": 1

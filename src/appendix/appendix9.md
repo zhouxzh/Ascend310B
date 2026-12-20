@@ -155,16 +155,21 @@ df -h /usr/local/Ascend
 至少保存：当前版本输出、安装包文件名和摘要、CANN 安装配置、服务启动参数、模型清单、环境变量、测试输入、原始日志和回滚顺序。模型、用户数据和个人信息不要复制到公开报告。
 
 ~~~bash
+umask 077
 report_root="$HOME/upgrade-reports/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$report_root"
 npu-smi info > "$report_root/npu-smi-before.txt"
 uname -a > "$report_root/uname-before.txt"
 python -m pip list > "$report_root/pip-before.txt"
-env | sort | sed -E 's/(TOKEN|KEY|PASSWORD|SECRET)=.*/\1=[redacted]/I' \
-  > "$report_root/env-before.txt"
+for name in CONDA_DEFAULT_ENV ASCEND_HOME_PATH ASCEND_TOOLKIT_HOME \
+    ASCEND_OPP_PATH PATH LD_LIBRARY_PATH PYTHONPATH PYTHONNOUSERSITE; do
+  if value=$(printenv "$name"); then
+    printf '%s=%s\n' "$name" "$value"
+  fi
+done > "$report_root/env-before.txt"
 ~~~
 
-如果需要保存 `/usr/local/Ascend` 下的配置，只复制经审查的文本配置，不要把整个安装目录打包进 Git。报告目录应位于隔离位置，并明确其保留期限。
+环境快照仅记录排查 CANN 和 Python 所需的变量，报告默认仅当前用户可读。公开报告前还需检查路径中的用户名、主机名、设备标识及日志中的网络信息。如果需要保存 `/usr/local/Ascend` 下的配置，只复制经审查的文本配置，不要把整个安装目录打包进 Git。报告目录应位于隔离位置，并明确其保留期限。
 
 ### 检查安装权限、空间和架构
 

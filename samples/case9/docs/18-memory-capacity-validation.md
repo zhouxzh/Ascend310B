@@ -70,6 +70,8 @@ Linux 可用内存、`npu-smi` 的设备总体记账余量及 MindSpore 分配�
 
 ## 模型最低已验证物理容量
 
+2026-12-20 统一环境复测使用 CANN 8.0.0、driver 25.2.0 和 Python 3.9.25，代码提交 `80d52ec0b72ef92f22ec47283732fe1ba2ed7967`。三个档位均实际返回 HTTP 200 和两个完成词元。8 GB B4 的静态 KV 启动用时 67.91 秒，24 GB B1 的默认 MindSpore 启动用时 60.70 秒，16 GB B4 新环境的默认 MindSpore 启动用时 60.42 秒。16 GB 前两次 MindSpore 启动的记账空闲分别为 2,498 MB、5,680 MB，低于 6,144 MB 保护值，第三次在定向释放已完成案例的普通文件缓存后通过。原始日志分别保留在板端 `docs/evidence/unified-env-chat-8gb-20261220T073239Z/`、`unified-env-chat-24gb-20261220T073853Z/`、`unified-env-chat-16gb-20261220T074359Z/`、`unified-env-chat-16gb-20261220T074544Z/` 和 `unified-env-chat-16gb-20261220T074644Z/`。容量结论维持下表的实测档位。
+
 下表中的权重文件体积来自固定模型清单（GiB，包含同 profile 的分词器及配置）；物理容量结论依据已测过的实际生成。所有 MindSpore 模型在 8 GB 当前启动门不满足时均不应发起独立加载；对其他七个模型保留未测试状态。
 
 | 模型与后端 | 权重包约 GiB | 8 GB B4 当前 | 16 GB B4 实测生成 | 24 GB B1 历史生成 | 最低已验证成功容量 |

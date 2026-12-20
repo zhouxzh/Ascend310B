@@ -5,7 +5,8 @@ from ascend_edge_chat import cli
 from ascend_edge_chat.ui.web import TextChatSettings
 
 
-def test_browser_ui_defaults_to_loopback(monkeypatch):
+def test_browser_ui_defaults_to_loopback(monkeypatch, tmp_path):
+    monkeypatch.setenv("ASCEND_EDGE_CHAT_ENV_FILE", str(tmp_path / "empty.env"))
     monkeypatch.delenv("ASCEND_EDGE_CHAT_UI_HOST", raising=False)
     monkeypatch.delenv("ASCEND_EDGE_CHAT_UI_PORT", raising=False)
     assert TextChatSettings.__dataclass_fields__["host"].default == "127.0.0.1"

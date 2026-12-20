@@ -81,10 +81,10 @@ firefox --kiosk http://127.0.0.1:8765
 
 ## Python 依赖
 
-- `requirements.txt`：唯一的本地/板端 Python 依赖入口，包含运行时、ONNX/OM 校验和 pytest。
-- PyACL 由 CANN 提供，`ais_bench` 由开发板现有基准环境提供，不从 PyPI 安装。
+- `requirements.txt`：本案例的本地开发和依赖声明，包含运行时、ONNX/OM 校验和 pytest。
+- PyACL 由 CANN 提供，`ais_bench` 由统一环境入口从经过校验的 Ascend 发布 wheel 安装。
 
-Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `ascend`。首次在板端激活环境后执行 `python -m pip install -r requirements.txt`。前端由电脑构建并同步，详见[工作台部署](docs/03-om-deployment.md#工作台部署)。
+Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `ascend`。在仓库根目录执行 `bash dependencies/setup_ascend.sh --repair` 补齐缺项，使用 `--check` 复核。前端由电脑构建并同步，详见[工作台部署](docs/03-om-deployment.md#工作台部署)。
 
 ## 模型与板端命令
 

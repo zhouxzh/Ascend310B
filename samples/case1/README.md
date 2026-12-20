@@ -89,20 +89,16 @@ python -m py_compile app.py face_attendance/*.py
 
 ### 开发板环境
 
-在 Ascend 310B 上加载与设备匹配的 CANN 环境：
+先在仓库根目录使用统一环境检查入口，再加载与设备匹配的 CANN 环境。
 
 ```bash
+bash dependencies/setup_ascend.sh --repair
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 cd samples/case1
-if python -m pip show opencv-python-headless >/dev/null 2>&1; then
-  python -c 'import cv2; print(cv2.__version__)' &&
-    grep -v '^opencv-python>=' requirements.txt | python -m pip install -r /dev/stdin
-else
-  python -m pip install -r requirements.txt
-fi
+python -c 'import cv2; print(cv2.__version__)'
 ```
 
 已有无界面OpenCV且导入失败时，先按[OpenCV排障记录](docs/04-troubleshooting.md#opencv安装冲突)恢复，再继续部署。20T板的公开源码部署记录见[固定提交部署与验收](docs/10-20t-github-deployment.md)。

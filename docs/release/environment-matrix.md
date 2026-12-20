@@ -13,6 +13,8 @@ user site: disabled with PYTHONNOUSERSITE=1
 
 CANN、NPU driver、固件、ALSA/PulseAudio 和系统工具由开发板提供，不复制进 Python 环境。案例执行不得回退到 `base` 或依赖 `~/.local`。
 
+当前统一直接依赖清单和检查/安装入口见 [`dependencies/README.md`](../../dependencies/README.md)。三块当前开发板均为 CANN 8.0.0、driver 25.2.0 和 Python 3.9.25，45 项直接依赖版本一致，11 项系统依赖具备。8 GB、16 GB B4 与 24 GB B1 的九案例复测独立记录于[三板环境审计](../audits/20261220-unified-ascend-environment.md)。
+
 ## 板级兼容组
 
 | 档位 | CANN | NPU driver | Python | 环境锁 |
@@ -33,10 +35,10 @@ CANN、NPU driver、固件、ALSA/PulseAudio 和系统工具由开发板提供�
 | [案例 3](../../samples/case3/docs/10-benchmark-results.md) | 20T 测试、Piano OM 和 WebUI API 通过 | 真实 MIDI、音频和触摸屏验收单列 |
 | [案例 4](../../samples/case4/docs/02-deployment-and-configuration.md) | 20T CCNet OM ready，识别热路径有运行记录 | 空模板库，无真实掌纹 EER/Rank-1 |
 | [案例 5](../../samples/case5/docs/README.md) | 20T 统一环境单元测试通过 | 真实采集、OM 和硬件稳定性单独验证 |
-| [案例 6](../../samples/case6/docs/09-validation-and-limitations.md) | CANN 7 与 CANN 8 组完成 ONNX、ATC、OM 和 NPU 分类 | 模型无训练分类头，不宣称场景精度；8T CANN 8 待复测 |
+| [案例 6](../../samples/case6/docs/09-validation-and-limitations.md) | CANN 7 与 CANN 8 组完成 ONNX、ATC、OM 和 NPU 分类，三板统一环境代表性推理复测通过 | 模型无训练分类头，不宣称场景精度 |
 | [案例 7](../../samples/case7/docs/07-validation-and-troubleshooting.md) | 20T 测试、三类 NPU embedding 和图文搜索通过 | 使用合成照片，无真实个人照片 |
 | [案例 8](../../samples/case8/docs/04-deployment-and-testing.md) | OM camera、NPU 推理和 WebRTC 降级链路有记录 | 当前 CANN 8.0/driver 25.2 VENC 返回 `507018` |
-| [案例 9](../../samples/case9/docs/04-validation-and-limitations.md) | 20T release acceptance 与语音可听验收有记录 | 8T Qwen 在线加载受 HBM/runtime 初始化阻断 |
+| [案例 9](../../samples/case9/docs/04-validation-and-limitations.md) | 8 GB B4 静态 KV、16 GB B4 及 24 GB B1 默认 MindSpore 短生成通过 | 16 GB 启动仍受 HBM 空闲约束，具体模型容量见[案例 9 内存验证](../../samples/case9/docs/18-memory-capacity-validation.md) |
 
 ## 证据边界
 

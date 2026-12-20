@@ -641,6 +641,65 @@ ifconfig
    c++ --version
    ```
 
+## 安装统一的案例 Python 环境
+
+案例 1 至案例 9 共用用户拥有的 `ascend` Conda 环境，Python 固定为 3.9.25，ABI 为 `cpython-39-aarch64-linux-gnu`。CANN、NPU 驱动与固件由开发板系统安装提供。首次配置前确认 CANN 和驱动兼容，三块实测板均使用 CANN 8.0.0、driver 25.2.0；310B4（8T）的物理内存可以是 8 GB 或 16 GB，310B1（20T）的本次验证板为 24 GB。内存容量影响模型执行边界，依赖导入成功不能证明大型模型能够加载。
+
+在开发板终端执行下列命令。已克隆仓库时直接进入已有目录。
+
+```bash
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+cd ~/Ascend310B
+bash dependencies/setup_ascend.sh --check
+```
+
+| 安装入口 | 用途 |
+| --- | --- |
+| `--check` | 逐案例核对分发包版本、真实导入、系统包和 `pip check` |
+| `--repair` | 在现有 `ascend` 环境只安装尚未存在的 Python 分发包，报告版本差异和依赖冲突 |
+| `--create` | 在没有 `ascend` 环境的新板上创建 Python 3.9.25 环境，按统一清单安装并检查 |
+| `--system-plan` / `--system-install` | 模拟查看系统依赖变更，再由管理员交互确认安装 |
+
+```bash
+# 尚未创建 ascend 时
+bash dependencies/setup_ascend.sh --create
+# 已有 ascend、存在缺失 Python 包时
+bash dependencies/setup_ascend.sh --repair
+```
+
+清单 `dependencies/requirements-ascend.txt` 基于实测版本，明确指定了 MindSpore、`aclruntime` 和 `ais-bench` 的官方 wheel 及 SHA-256。已有环境的版本差异应结合案例运行验证处理，已有任务运行时避免批量升级。旧兼容组的历史锁文件保存在 `dependencies/`，新环境以统一清单为入口。首次创建环境的完整解析和各板的真实推理应分别验证。
+
+### 系统依赖与外设
+
+摄像头枚举、音频播放、示波器和 SDR 采集需要 Ubuntu 系统库。统一脚本提供 `--system-plan` 和 `--system-install`，也可使用下列等价命令。先模拟安装并检查是否会升级或删除已有组件，再在有管理员权限的开发板终端执行安装。
+
+```bash
+apt-get -s install --no-install-recommends \
+  v4l-utils alsa-utils pulseaudio-utils libportaudio2 \
+  gcc pkg-config libsigrok-dev sigrok-cli libfftw3-single3 rtl-sdr espeak-ng
+sudo apt-get install -y --no-install-recommends \
+  v4l-utils alsa-utils pulseaudio-utils libportaudio2 \
+  gcc pkg-config libsigrok-dev sigrok-cli libfftw3-single3 rtl-sdr espeak-ng
+```
+
+ROS 2、Docker 和机器人外设的可选依赖按案例 6 的说明准备；真实摄像头、音频、仪器的功能验收需要接入对应设备。系统包安装不替代 CANN 安装。
+
+### 激活并验证运行环境
+
+每次开展案例实验，先在同一个终端激活环境及 CANN。
+
+```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python -V
+python -c "import acl, aclruntime; print(acl.__file__, aclruntime.__file__)"
+python -m pip check
+```
+
+使用统一环境检查脚本复核九个案例的依赖，之后按案例的 README 下载与所用算力档位匹配的模型。具体 NPU、Web、音频与外设的运行验证在各案例中完成。
+
 ## 结语 {#src-appendix-appendix1-h24}
 
 至此，你的昇腾310B开发板（OrangePi AIpro）已经完成了基本的环境搭建。接下来，你可以进入[案例 1：智能考勤机](../experiment/case1.md)的学习，开始你的第一个AI应用开发之旅。

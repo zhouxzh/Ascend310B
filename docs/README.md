@@ -25,6 +25,7 @@ Root `docs/` may link to those locations, but it does not duplicate their conten
 | [`audits/20260907-case-reviews.md`](audits/20260907-case-reviews.md) | Cross-case review index; reports live with their cases |
 | [`audits/20261023-case-images.md`](audits/20261023-case-images.md) | Case image-size and scaling audit |
 | [`audits/20261220-8gb-case1-8-validation.md`](audits/20261220-8gb-case1-8-validation.md) | 8 GB 开发板案例 1–8 的目录、运行入口及实测审计 |
+| [`audits/20261220-unified-ascend-environment.md`](audits/20261220-unified-ascend-environment.md) | 三板案例 1–9 的逐项依赖版本及环境修复审计 |
 
 ## Maintenance rules
 

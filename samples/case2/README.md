@@ -130,22 +130,22 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 ### 安装依赖
 
-在 `~/Ascend310B/samples/case2` 使用本案例的 `requirements.txt`。
-
-可直接执行：
+在开发板仓库根目录使用统一环境安装入口。本案例的 `requirements.txt` 保留既有独立版本说明。
 
 ```bash
-# 如果统一 ascend 环境尚未创建
-conda create -n ascend python=3.9.25
+# 如果统一 ascend 环境尚未创建，先运行 bash dependencies/setup_ascend.sh --create
+bash dependencies/setup_ascend.sh --repair
+source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-python -m pip install -r requirements.txt
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd samples/case2
 ```
 
 其中主要依赖包括：
 
 * `numpy`
-* `opencv-python`
+* `opencv-python-headless`（板端，通过 `cv2` 导入；桌面开发可按需使用 GUI 版本）
 * `onnxruntime`，仅 CPU 推理需要
 * `scipy`，tracking 的匈牙利匹配需要
 

@@ -23,6 +23,7 @@ description: 昇腾310B专用。核对 conda 激活、Python 3.9.25、cpython-39
 - CANN、NPU driver 和固件由开发板系统提供，不复制进 conda 环境。
 - `ascend` 必须在 source CANN 后可以导入 PyACL 和 `aclruntime`。案例 9 和全量检查还需成功设置 MindSpore Ascend context。
 - 统一关键包必须覆盖所有案例；全案例通过前不删除旧环境，通过后再生成锁文件并清理。
+- 仓库 `dependencies/setup_ascend.sh --check` 同时检查逐案例 PyPI 分发版本、真实导入路径、系统包、分发元数据重复与 `pip check`。`--repair` 只补当前缺失的分发包；已有版本不做隐式替换。CANN 的 `op-compile-tool` 如把标准库 `getopt`、`inspect`、`multiprocessing` 声明为外部包，应先核实真实可导入并保留误报，不从 PyPI 安装同名包。
 - CANN 8.0 官方安装文档支持 Python 3.7.x 至 3.10.x。本项目结合已验证的 MindSpore/MindNLP 组合选择 Python 3.9.25；不能把未经官方矩阵覆盖的本机 Python 3.11 测试扩大成教程兼容结论。
 
 ## 顺序

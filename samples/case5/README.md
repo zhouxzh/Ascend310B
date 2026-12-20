@@ -142,7 +142,7 @@ cd "$CASE5_ROOT"
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
-python -m pip install -r requirements-board.txt
+bash ../../dependencies/setup_ascend.sh --repair
 ```
 
 ### 检查 USB 和设备互斥

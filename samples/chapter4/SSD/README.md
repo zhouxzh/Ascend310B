@@ -528,7 +528,7 @@ The container prints Jupyter notebook logs like this:
 [I 16:17:59.769 NotebookApp] JupyterLab application directory is /opt/conda/share/jupyter/lab
 [I 16:17:59.770 NotebookApp] Serving notebooks from local directory: /workspace
 [I 16:17:59.770 NotebookApp] The Jupyter Notebook is running at:
-[I 16:17:59.770 NotebookApp] http://(65935d756c71 or 127.0.0.1):8888/?token=04c78049c67f45a4d759c8f6ddd0b2c28ac4eab60d81be4e
+[I 16:17:59.770 NotebookApp] http://(container-host or 127.0.0.1):8888/?token=YOUR_JUPYTER_TOKEN
 [I 16:17:59.770 NotebookApp] Use Control-C to stop this server and shut down all kernels (twice to skip confirmation).
 [W 16:17:59.774 NotebookApp] No web browser found: could not locate runnable browser.
 [C 16:17:59.774 NotebookApp]
@@ -536,13 +536,13 @@ The container prints Jupyter notebook logs like this:
     To access the notebook, open this file in a browser:
         file:///root/.local/share/jupyter/runtime/nbserver-1-open.html
     Or copy and paste one of these URLs:
-        http://(65935d756c71 or 127.0.0.1):8888/?token=04c78049c67f45a4d759c8f6ddd0b2c28ac4eab60d81be4e
+        http://(container-host or 127.0.0.1):8888/?token=YOUR_JUPYTER_TOKEN
 ```
 
-Use the token printed in the last line to start your notebook session.
+Use the token printed by your own running Notebook server to start your notebook session; replace the example placeholder YOUR_JUPYTER_TOKEN.
 The notebook is in `examples/inference.ipynb`, for example:
 
-http://127.0.0.1:8888/notebooks/examples/inference.ipynb?token=04c78049c67f45a4d759c8f6ddd0b2c28ac4eab60d81be4e
+http://127.0.0.1:8888/notebooks/examples/inference.ipynb?token=YOUR_JUPYTER_TOKEN
 
 Another way is to run a script `examples/SSD300_inference.py`. It contains the logic from the notebook, wrapped into a Python script. The script contains sample usage.
 

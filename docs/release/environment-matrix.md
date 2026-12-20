@@ -13,7 +13,7 @@ user site: disabled with PYTHONNOUSERSITE=1
 
 CANN、NPU driver、固件、ALSA/PulseAudio 和系统工具由开发板提供，不复制进 Python 环境。案例执行不得回退到 `base` 或依赖 `~/.local`。
 
-当前统一直接依赖清单和检查/安装入口见 [`dependencies/README.md`](../../dependencies/README.md)。三块当前开发板均为 CANN 8.0.0、driver 25.2.0 和 Python 3.9.25，45 项直接依赖版本一致，11 项系统依赖具备。8 GB、16 GB B4 与 24 GB B1 的九案例复测独立记录于[三板环境审计](../audits/20261220-unified-ascend-environment.md)。
+当前统一直接依赖清单和检查/安装入口见 [`dependencies/README.md`](../../dependencies/README.md)。四块已完成验收的开发板均为 CANN 8.0.0、driver 25.2.0 和 Python 3.9.25，45 项直接依赖版本一致，11 项系统依赖具备。8 GB、16 GB B4 与 24 GB B1 的历史九案例复测记录于[三板环境审计](../audits/20261220-unified-ascend-environment.md)，新增 8 GB 114 板与 24 GB 85 板的正式版本双档复测记录于[8T 与 20T 扩展验收](../audits/20261220-8t-20t-board-revalidation.md)。116 板按用户要求暂停验收。
 
 ## 板级兼容组
 

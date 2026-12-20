@@ -89,3 +89,17 @@ Linux 可用内存、`npu-smi` 的设备总体记账余量及 MindSpore 分配�
 注：静态 KV 一行体积为 B4 OM 文件大小，其他为 MindSpore 检查点及分词器包。文件大小与运行内存分配量是不同指标。TinyLlama 历史 OM 的验证归档涉及独立环境，当前共享聊天目录中的 TinyLlama 模型结论只对应 MindSpore profile。
 
 若需要精确到具体 MB 的每模型最低物理内存，需要在相同 runtime、同权重、同输入/输出预算下逐步使用不同物理容量并重复生成实验。目前保留可证明的最小成功档位，未测试过的中间容量以及未成功配置的最小值保持未知。
+
+## 新增 8 GB 板与 20T 板复验
+
+2026-12-20 使用公开提交 `93f6ac160ad69cbdf0be38a9d188fec2e71c4b80` 在独立 8 GB B4（114）及 24 GB B1（85）进行实际对话复测。两板使用统一 `ascend` 环境，固定模型资产通过清单校验。
+
+| 开发板与后端 | 结果 | NPU 记账内存观测 | 实际生成 |
+| --- | --- | --- | --- |
+| 114，8 GB B4，Qwen1.5-0.5B MindSpore | `observed-fail`，启动前 HBM 保护 | 预检空闲 2,585 MB，要求 6,144 MB | 未加载权重、未生成 |
+| 114，8 GB B4，Qwen2.5-0.5B PyACL 静态 KV 完整服务 | `observed-pass` | 最高采样 6,969 / 7,546 MB，生成结束采样 5,923 MB | 67.73 秒就绪，网页及网关通过，HTTP 200，2 token「北京」 |
+| 85，24 GB B1，Qwen1.5-0.5B MindSpore | `observed-pass` | 最高采样 18,839 / 23,673 MB，生成结束空闲 4,834 MB | 60.60 秒就绪，HTTP 200，2 token「北京」 |
+
+8 GB 板的默认 MindSpore 实测失败与静态 KV 成功均保留，后者的采样最高值包含启动期设备记账，生成结束用量另列。24 GB 实测的进程关闭后日志出现 multiprocessing EOF 与连接拒绝异常，实际短生成结果已完成。其余七款 MindSpore 候选在新增 8 GB 板尚未独立加载。116 板按用户要求暂停验收，121 板处于其他模型评估任务中，两者本轮未测试。
+
+原始记录分别位于 114 板 `docs/evidence/unified-env-chat-8gb-114-20261220T092545Z/`、`docs/evidence/unified-env-chat-8gb-114-20261220T092639Z/`，85 板 `docs/evidence/unified-env-chat-24gb-20261220T092137Z/`。本轮观察与已有最低成功物理容量档位一致。

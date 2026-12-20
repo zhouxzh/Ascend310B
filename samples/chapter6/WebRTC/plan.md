@@ -20,9 +20,9 @@ When H.265 is selected:
 
 ## Runtime Assumptions
 
-- Reference runtime is the Ascend 310B host reachable as `310`.
+- Reference runtime is the Ascend 310B host reachable through the configured SSH alias `board-310b` (example alias; replace it with your own).
 - Remote project path:
-  `/home/HwHiAiUser/Documents/Ascend310/samples/chapter6/WebRTC`
+  `~/Documents/Ascend310/samples/chapter6/WebRTC`
 - Remote Python: the interpreter from the validated conda environment `ascend`
   (resolve it with `command -v python` after activation).
 - CANN environment:
@@ -37,7 +37,7 @@ When H.265 is selected:
 
 ## Phase 1: Remote Environment Confirmation
 
-Run on `310`:
+Run on `board-310b`:
 
 ```bash
 cd ~/Documents/Ascend310/samples/chapter6/WebRTC
@@ -177,7 +177,7 @@ Validation criteria:
 
 ## Phase 7: End-to-End Ascend 310B Validation
 
-Run on `310`:
+Run on `board-310b`:
 
 ```bash
 cd ~/Documents/Ascend310/samples/chapter6/WebRTC

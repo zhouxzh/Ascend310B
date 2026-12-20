@@ -6,6 +6,7 @@ models/*
 !models/README.md
 
 # Local Python/tool state
+.claude/settings.local.json
 __pycache__/
 .pytest_cache/
 

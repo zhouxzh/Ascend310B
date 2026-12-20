@@ -664,7 +664,7 @@ function appendPullProvision(parent, device, snapshot = null) {
   const form = document.createElement('form');
   form.className = 'pull-provision-form';
   const label = document.createElement('label');
-  label.innerHTML = '<span>设备网页地址</span><input name="device_url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.137" required>';
+  label.innerHTML = '<span>设备网页地址</span><input name="device_url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="http://设备IPv4地址" required>';
   const input = label.querySelector('input');
   input.value = initial.deviceUrl;
   const submit = document.createElement('button');
@@ -837,7 +837,7 @@ function renderEspPairingCard(host) {
   sleepNote.textContent = '深度睡眠：固定启用（省电）；按设备实体唤醒键恢复网络。';
   grid.append(sleepNote);
   const deviceUrlInput = addField(grid, 'ESP32 网页地址（必填）', 'device_url', '', 'url');
-  deviceUrlInput.placeholder = 'http://192.168.1.137';
+  deviceUrlInput.placeholder = 'http://设备IPv4地址';
   deviceUrlInput.required = true;
   deviceUrlInput.autocomplete = 'off';
   deviceUrlInput.inputMode = 'url';
@@ -882,7 +882,7 @@ function renderEspPairingCard(host) {
   const probeInput = document.createElement('input');
   probeInput.id = 'device-probe-url';
   probeInput.type = 'url';
-  probeInput.placeholder = 'http://192.168.1.137';
+  probeInput.placeholder = 'http://设备IPv4地址';
   probeInput.autocomplete = 'off';
   probeInput.inputMode = 'url';
   const probeButton = document.createElement('button');
@@ -1039,7 +1039,7 @@ function renderEspPairingCard(host) {
     const deviceUrl = normalizeCandidateUrl(probeInput.value);
     if (!deviceUrl) {
       discoveryStatus.classList.add('is-error');
-      discoveryStatus.textContent = '请输入设备当前的局域网 IPv4 地址，例如 http://192.168.1.137。';
+      discoveryStatus.textContent = '请输入设备当前的局域网 IPv4 地址，例如 http://设备IPv4地址。';
       probeInput.focus();
       return;
     }
@@ -1091,7 +1091,7 @@ function renderEspPairingCard(host) {
     const isPrivateIpv4 = octets.length === 4 && octets.every((value, index) => /^\d+$/.test(parsed.hostname.split('.')[index]) && value >= 0 && value <= 255)
       && ((octets[0] === 10) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) || (octets[0] === 192 && octets[1] === 168));
     if (parsed.protocol !== 'http:' || !isPrivateIpv4 || parsed.port && parsed.port !== '80' || parsed.username || parsed.password || !['', '/'].includes(parsed.pathname) || parsed.search || parsed.hash) {
-      setDeviceStatus(status, '注册失败：地址必须是无参数的局域网 IPv4 根地址，例如 http://192.168.1.137；未创建注册记录。', true);
+      setDeviceStatus(status, '注册失败：地址必须是无参数的局域网 IPv4 根地址，例如 http://设备IPv4地址；未创建注册记录。', true);
       form.elements.device_url.focus();
       submit.disabled = false;
       return;

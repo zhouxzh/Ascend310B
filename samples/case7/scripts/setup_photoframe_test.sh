@@ -16,7 +16,7 @@ SOURCE=""
 PROFILE_ID=""
 LIMIT=20
 SERVER_URL="http://127.0.0.1:7860"
-PUBLIC_SERVER_URL="http://192.168.1.135:7860"
+PUBLIC_SERVER_URL="${SMART_ALBUM_PUBLIC_URL:-}"
 DEVICE_URL=""
 PUSH_URL=""
 PUSH_PROTOCOL=""
@@ -43,7 +43,7 @@ Options:
   --profile-id PROFILE   Required: waveshare_photopainter_73 or seeedstudio_reterminal_e1002
   --limit N              Number of sorted images (default: 20)
   --server-url URL       Local server URL used for API calls (default: http://127.0.0.1:7860)
-  --public-server-url URL URL used by optional URL Rotation (default: http://192.168.1.135:7860)
+  --public-server-url URL URL used by optional URL Rotation (default: SMART_ALBUM_PUBLIC_URL or board LAN address)
   --device-url URL       Optional device base URL for an immediate rotate request
   --push-url URL         [legacy maintenance] explicit device base URL for server-side JPEG push
   --push-protocol NAME   [legacy maintenance] required with --push-url
@@ -119,6 +119,17 @@ if [[ -f /usr/local/Ascend/ascend-toolkit/set_env.sh ]]; then
 fi
 command -v curl >/dev/null || { echo "curl is required" >&2; exit 1; }
 command -v python >/dev/null || { echo "board Python is required" >&2; exit 1; }
+
+if [[ -z "$PUBLIC_SERVER_URL" ]]; then
+  board_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '
+    /src/ { for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit } }
+  ' || true)"
+  if [[ -z "$board_ip" ]]; then
+    board_ip="$(hostname -I 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) {print $i; exit}}' || true)"
+  fi
+  [[ -n "$board_ip" ]] || { echo "Specify --public-server-url for the PhotoFrame LAN" >&2; exit 2; }
+  PUBLIC_SERVER_URL="http://${board_ip}:7860"
+fi
 
 if [[ "$SOURCE" = /* ]]; then
   SOURCE_DIR="$(realpath -e -- "$SOURCE")"

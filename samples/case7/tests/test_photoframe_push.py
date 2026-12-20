@@ -27,8 +27,8 @@ class _Response:
 
 class PhotoFramePushTests(unittest.TestCase):
     def test_base_url_is_explicit_and_normalized(self):
-        self.assertEqual(normalize_base_url("HTTP://192.168.1.76:80///"), "http://192.168.1.76:80")
-        for value in ("", "ftp://192.168.1.76", "http://user:pass@192.168.1.76", "http://192.168.1.76/?x=1"):
+        self.assertEqual(normalize_base_url("HTTP://10.254.123.76:80///"), "http://10.254.123.76:80")
+        for value in ("", "ftp://10.254.123.76", "http://user:pass@10.254.123.76", "http://10.254.123.76/?x=1"):
             with self.subTest(value=value):
                 with self.assertRaises(PushError):
                     normalize_base_url(value)
@@ -41,13 +41,13 @@ class PhotoFramePushTests(unittest.TestCase):
             return _Response()
 
         result = PhotoFramePushClient(opener=opener, retry_delay_seconds=0).push_jpeg(
-            "http://192.168.1.76/", b"jpeg-bytes", photo_id=12, etag='"abc"'
+            "http://10.254.123.76/", b"jpeg-bytes", photo_id=12, etag='"abc"'
         )
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.attempts, 1)
         request, timeout = requests[0]
         self.assertIsInstance(request, Request)
-        self.assertEqual(request.full_url, "http://192.168.1.76/api/display-image")
+        self.assertEqual(request.full_url, "http://10.254.123.76/api/display-image")
         self.assertEqual(request.data, b"jpeg-bytes")
         self.assertEqual(request.get_header("Content-type"), "image/jpeg")
         self.assertEqual(request.get_header("X-album-photo-id"), "12")
@@ -99,12 +99,12 @@ class PhotoFramePushTests(unittest.TestCase):
 
         bmp = b"BM" + b"\x00" * 30
         result = PhotoFramePushClient(opener=opener, retry_delay_seconds=0).push_bmp(
-            "http://192.168.1.77", bmp, photo_id=4, etag='"bmp"'
+            "http://10.254.123.77", bmp, photo_id=4, etag='"bmp"'
         )
         self.assertEqual(result.status_code, 200)
         self.assertEqual(len(requests), 1)
         request = requests[0]
-        self.assertEqual(request.full_url, "http://192.168.1.77/dataUP")
+        self.assertEqual(request.full_url, "http://10.254.123.77/dataUP")
         self.assertEqual(request.data, bmp)
         self.assertEqual(request.get_header("Content-type"), "image/bmp")
         self.assertEqual(request.get_header("X-album-transport"), "waveshare-dataup-raw")
@@ -121,10 +121,10 @@ class PhotoFramePushTests(unittest.TestCase):
             return _Response(headers={"X-Case7-Push": "1"})
 
         result = PhotoFramePushClient(opener=opener, retry_delay_seconds=0).push_case7_jpeg(
-            "http://192.168.1.78", b"jpeg", photo_id=5
+            "http://10.254.123.78", b"jpeg", photo_id=5
         )
         self.assertEqual(result.status_code, 200)
-        self.assertEqual(requests[0].full_url, "http://192.168.1.78/api/case7/push")
+        self.assertEqual(requests[0].full_url, "http://10.254.123.78/api/case7/push")
         self.assertEqual(requests[0].get_header("X-case7-push"), "1")
 
     def test_case7_push_rejects_unmodified_or_unverified_response(self):

@@ -145,14 +145,14 @@ class ServerApiTests(unittest.TestCase):
         # routable LAN base URL rather than TestClient's default ``testserver``
         # so registration tests exercise the same strict origin validation as
         # the board service.
-        self.client = TestClient(app.create_app(), base_url="http://192.168.1.135:7860")
+        self.client = TestClient(app.create_app(), base_url="http://10.254.123.135:7860")
         # The PhotoFrame data-plane proof additionally requires the TCP peer
         # to match the address that was verified during registration.  Keep a
         # separate client for that one role; ``self.client`` remains the
         # browser/control-plane client and must not accidentally prove a pull.
         self.photoframe_client = TestClient(
-            _PeerOverrideApp(app.create_app(), ("192.168.1.137", 50000)),
-            base_url="http://192.168.1.135:7860",
+            _PeerOverrideApp(app.create_app(), ("10.254.123.137", 50000)),
+            base_url="http://10.254.123.135:7860",
         )
         self.patch = mock.patch.object(app, "_state", self.state)
         self.patch.start()
@@ -538,7 +538,7 @@ class ServerApiTests(unittest.TestCase):
 
         candidates = [
             {
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
                 "hostname": "photoframe.local",
                 "device_hardware_id": "a4cb8fdaa1dc",
                 "board_name": "Waveshare ESP32-S3-PhotoPainter 7.3",
@@ -549,7 +549,7 @@ class ServerApiTests(unittest.TestCase):
                 "status": "ready",
             },
             {
-                "device_url": "http://192.168.1.138",
+                "device_url": "http://10.254.123.138",
                 "hostname": "photoframe.local",
                 "device_hardware_id": "a4cb8fdaa1dd",
                 "board_name": "Waveshare ESP32-S3-PhotoPainter 7.3",
@@ -569,8 +569,8 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(body["service_type"], "_esp32-pframe._tcp.local.")
         self.assertEqual(body["status"], "ready")
         self.assertEqual([item["device_url"] for item in body["candidates"]], [
-            "http://192.168.1.137",
-            "http://192.168.1.138",
+            "http://10.254.123.137",
+            "http://10.254.123.138",
         ])
         self.assertEqual([item["device_hardware_id"] for item in body["candidates"]], [
             "a4cb8fdaa1dc",
@@ -583,7 +583,7 @@ class ServerApiTests(unittest.TestCase):
 
     def test_photoframe_discovery_rejects_network_input_and_reports_unavailable(self):
         with mock.patch.object(app, "discover_local_photoframe_services") as discoverer:
-            rejected = self.client.get("/api/admin/devices/discover?cidr=192.168.1.0/24")
+            rejected = self.client.get("/api/admin/devices/discover?cidr=10.254.123.0/24")
             self.assertEqual(rejected.status_code, 400)
             discoverer.assert_not_called()
 
@@ -597,7 +597,7 @@ class ServerApiTests(unittest.TestCase):
 
     def test_photoframe_manual_probe_is_read_only_and_returns_candidate(self):
         candidate = {
-            "device_url": "http://192.168.1.137",
+            "device_url": "http://10.254.123.137",
             "hostname": None,
             "device_hardware_id": "a4cb8fdaa1dc",
             "board_name": "Waveshare ESP32-S3-PhotoPainter 7.3",
@@ -608,13 +608,13 @@ class ServerApiTests(unittest.TestCase):
             "status": "ready",
         }
         with mock.patch.object(app, "probe_photoframe_candidate", return_value=candidate) as probe:
-            response = self.client.post("/api/admin/devices/probe", json={"device_url": "http://192.168.1.137"})
+            response = self.client.post("/api/admin/devices/probe", json={"device_url": "http://10.254.123.137"})
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertTrue(body["read_only"])
         self.assertEqual(body["status"], "ready")
         self.assertEqual(body["candidate"]["device_hardware_id"], "a4cb8fdaa1dc")
-        probe.assert_called_once_with("http://192.168.1.137")
+        probe.assert_called_once_with("http://10.254.123.137")
         self.assertEqual(self.state.devices.list(), [])
 
     def test_photoframe_manual_probe_rejects_non_private_address(self):
@@ -636,7 +636,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "offline-frame",
                 "profile_id": "waveshare_photopainter_73",
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
             },
         )
         self.assertEqual(response.status_code, 502)
@@ -648,11 +648,11 @@ class ServerApiTests(unittest.TestCase):
     @mock.patch.object(app, "PhotoFrameProvisioner")
     def test_atomic_registration_forwards_discovered_hardware_id(self, provisioner_class):
         provisioner_class.return_value.provision.return_value = app.ProvisionResult(
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             device_hardware_id="a4cb8fdaa1dc",
             firmware_version="v2.18.0",
             board_name="Waveshare 7.3 7-Color",
-            configured_image_url="http://192.168.1.135:7860/api/devices/pending/photoframe",
+            configured_image_url="http://10.254.123.135:7860/api/devices/pending/photoframe",
             rotation_cron=("*/30 * *",),
             display_orientation="landscape",
             rotate_requested=False,
@@ -663,7 +663,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "discovered-frame",
                 "profile_id": "waveshare_photopainter_73",
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
                 "expected_device_id": "a4cb8fdaa1dc",
                 "trigger_now": False,
             },
@@ -684,7 +684,7 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(self.state.devices.list(), [])
 
         provisioner_class.return_value.provision.return_value = app.ProvisionResult(
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             device_hardware_id="a4cb8fdaa1dc",
             firmware_version="v2.18.0",
             board_name="Waveshare 7.3 7-Color",
@@ -701,7 +701,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "configured-frame",
                 "profile_id": "waveshare_photopainter_73",
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
             },
         )
         self.assertEqual(response.status_code, 202)
@@ -724,7 +724,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "always-sleep",
                 "profile_id": "seeedstudio_reterminal_e1002",
-                "device_url": "http://192.168.1.91",
+                "device_url": "http://10.254.123.91",
                 "deep_sleep_enabled": False,
             },
         )
@@ -737,11 +737,11 @@ class ServerApiTests(unittest.TestCase):
         """One PhotoFrame root can own only one managed pull registration."""
 
         provisioner_class.return_value.provision.return_value = app.ProvisionResult(
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             device_hardware_id="a4cb8fdaa1dc",
             firmware_version="v2.18.0",
             board_name="Waveshare PhotoPainter 7.3",
-            configured_image_url="http://192.168.1.135:7860/api/devices/pending/photoframe",
+            configured_image_url="http://10.254.123.135:7860/api/devices/pending/photoframe",
             rotation_cron=("*/30 * *",),
             display_orientation="landscape",
             rotate_requested=True,
@@ -752,7 +752,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "first-frame",
                 "profile_id": "waveshare_photopainter_73",
-                "device_url": "http://192.168.1.137/",
+                "device_url": "http://10.254.123.137/",
             },
         )
         self.assertEqual(first.status_code, 202)
@@ -763,7 +763,7 @@ class ServerApiTests(unittest.TestCase):
             json={
                 "name": "same-frame-again",
                 "profile_id": "waveshare_photopainter_73",
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
             },
         )
         self.assertEqual(duplicate.status_code, 409)
@@ -786,7 +786,7 @@ class ServerApiTests(unittest.TestCase):
                     json={
                         "name": "bad-policy",
                         "profile_id": "waveshare_photopainter_73",
-                        "device_url": "http://192.168.1.137",
+                        "device_url": "http://10.254.123.137",
                         "policy": malformed,
                     },
                 )
@@ -1065,7 +1065,7 @@ class ServerApiTests(unittest.TestCase):
         device_id = value["device_id"]
         provisioner = provisioner_class.return_value
         provisioner.provision.return_value = app.ProvisionResult(
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             device_hardware_id="a4cb8fdaa1dc",
             firmware_version="v2.18.0",
             board_name="Waveshare 7.3 7-Color",
@@ -1079,7 +1079,7 @@ class ServerApiTests(unittest.TestCase):
         response = self.client.post(
             f"/api/admin/devices/{device_id}/provision-pull",
             json={
-                "device_url": "http://192.168.1.137",
+                "device_url": "http://10.254.123.137",
                 "expected_device_id": "a4cb8fdaa1dc",
                 "trigger_now": True,
             },
@@ -1120,8 +1120,8 @@ class ServerApiTests(unittest.TestCase):
         self.state.devices.mark_pull_provision(
             device_id,
             "awaiting_pull",
-            device_url="http://192.168.1.137",
-            configured_image_url=f"http://192.168.1.135:7860/api/devices/{device_id}/photoframe",
+            device_url="http://10.254.123.137",
+            configured_image_url=f"http://10.254.123.135:7860/api/devices/{device_id}/photoframe",
             successful=True,
         )
         headers = {
@@ -1131,8 +1131,8 @@ class ServerApiTests(unittest.TestCase):
             "X-Firmware-Version": "v2.18.0",
         }
         with TestClient(
-            _PeerOverrideApp(app.create_app(), ("192.168.1.200", 50000)),
-            base_url="http://192.168.1.135:7860",
+            _PeerOverrideApp(app.create_app(), ("10.254.123.200", 50000)),
+            base_url="http://10.254.123.135:7860",
         ) as wrong_source:
             response = wrong_source.get(f"/api/devices/{device_id}/photoframe", headers=headers)
 
@@ -1151,11 +1151,11 @@ class ServerApiTests(unittest.TestCase):
 
         value = self._create_test_photoframe(name="race-frame")
         device_id = value["device_id"]
-        pull_url = f"http://192.168.1.135:7860/api/devices/{device_id}/photoframe"
+        pull_url = f"http://10.254.123.135:7860/api/devices/{device_id}/photoframe"
         self.state.devices.mark_pull_provision(
             device_id,
             "configuring",
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             configured_image_url=pull_url,
             rotate_status="not_requested",
         )
@@ -1166,7 +1166,7 @@ class ServerApiTests(unittest.TestCase):
             device_id,
             "ok",
             etag='"fixture-etag"',
-            client="192.168.1.137",
+            client="10.254.123.137",
             firmware_version="v2.18.0",
             display={"width": 800, "height": 480, "orientation": "landscape"},
         )
@@ -1176,7 +1176,7 @@ class ServerApiTests(unittest.TestCase):
         finished = self.state.devices.mark_pull_provision(
             device_id,
             "awaiting_pull",
-            device_url="http://192.168.1.137",
+            device_url="http://10.254.123.137",
             configured_image_url=pull_url,
             firmware_version="v2.18.0",
             rotate_status="requested",
@@ -1192,8 +1192,8 @@ class ServerApiTests(unittest.TestCase):
         self.state.devices.mark_pull_provision(
             device_id,
             "awaiting_pull",
-            device_url="http://192.168.1.137",
-            configured_image_url=f"http://192.168.1.135:7860/api/devices/{device_id}/photoframe",
+            device_url="http://10.254.123.137",
+            configured_image_url=f"http://10.254.123.135:7860/api/devices/{device_id}/photoframe",
             successful=True,
         )
         url = f"/api/devices/{device_id}/photoframe"
@@ -1250,8 +1250,8 @@ class ServerApiTests(unittest.TestCase):
         self.state.devices.mark_pull_provision(
             device_id,
             "awaiting_pull",
-            device_url="http://192.168.1.138",
-            configured_image_url=f"http://192.168.1.135:7860/api/devices/{device_id}/photoframe",
+            device_url="http://10.254.123.138",
+            configured_image_url=f"http://10.254.123.135:7860/api/devices/{device_id}/photoframe",
             successful=True,
         )
         response = self.photoframe_client.get(
@@ -1301,7 +1301,7 @@ class ServerApiTests(unittest.TestCase):
         value = self._create_test_photoframe(name="push-frame")
         updated = self.client.patch(
             f"/api/admin/devices/{value['device_id']}",
-            json={"push": {"enabled": True, "base_url": "http://192.168.1.76", "protocol": "photoframe_api"}},
+            json={"push": {"enabled": True, "base_url": "http://10.254.123.76", "protocol": "photoframe_api"}},
         )
         self.assertEqual(updated.status_code, 200)
         calls = []
@@ -1315,7 +1315,7 @@ class ServerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(calls, [(value["device_id"], True, None, False)])
         state = self.client.get(f"/api/admin/devices/{value['device_id']}/state").json()
-        self.assertEqual(state["push"]["base_url"], "http://192.168.1.76")
+        self.assertEqual(state["push"]["base_url"], "http://10.254.123.76")
         response = self.client.post(
             f"/api/admin/devices/{value['device_id']}/push",
             json={"force": False, "force_send": True},
@@ -1327,7 +1327,7 @@ class ServerApiTests(unittest.TestCase):
         value = self._create_test_photoframe(name="implicit-protocol")
         response = self.client.patch(
             f"/api/admin/devices/{value['device_id']}",
-            json={"push": {"enabled": True, "base_url": "http://192.168.1.76"}},
+            json={"push": {"enabled": True, "base_url": "http://10.254.123.76"}},
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("push.protocol", response.text)
@@ -1336,7 +1336,7 @@ class ServerApiTests(unittest.TestCase):
         value = self._create_test_photoframe(name="case7-frame")
         response = self.client.patch(
             f"/api/admin/devices/{value['device_id']}",
-            json={"push": {"enabled": True, "base_url": "http://192.168.1.78", "protocol": "case7_push"}},
+            json={"push": {"enabled": True, "base_url": "http://10.254.123.78", "protocol": "case7_push"}},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["push"]["protocol"], "case7_push")

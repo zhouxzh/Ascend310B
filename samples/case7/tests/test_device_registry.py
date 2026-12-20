@@ -93,8 +93,8 @@ class DeviceRegistryTests(unittest.TestCase):
         self.registry.mark_pull_provision(
             device_id,
             "awaiting_pull",
-            device_url="http://192.168.1.137",
-            configured_image_url="http://192.168.1.135:7860/api/devices/example/photoframe",
+            device_url="http://10.254.123.137",
+            configured_image_url="http://10.254.123.135:7860/api/devices/example/photoframe",
             successful=True,
         )
 
@@ -232,10 +232,10 @@ class DeviceRegistryTests(unittest.TestCase):
         with self.assertRaises(DeviceError):
             self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "ftp://e1002"}})
         with self.assertRaises(DeviceError):
-            self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://192.168.1.76:80"}})
-        updated = self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://192.168.1.76:80", "protocol": "photoframe_api"}})
+            self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://10.254.123.76:80"}})
+        updated = self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://10.254.123.76:80", "protocol": "photoframe_api"}})
         self.assertTrue(updated["push"]["enabled"])
-        self.assertEqual(updated["push"]["base_url"], "http://192.168.1.76:80")
+        self.assertEqual(updated["push"]["base_url"], "http://10.254.123.76:80")
         self.assertEqual(updated["push"]["protocol"], "photoframe_api")
         self.assertEqual(updated["push"]["timeout_seconds"], 60)
         self.assertEqual(updated["push"]["attempts"], 1)
@@ -249,8 +249,8 @@ class DeviceRegistryTests(unittest.TestCase):
     def test_active_push_requires_explicit_supported_protocol(self):
         value = self.registry.handshake({"name": "protocol-frame", "profile_id": "waveshare_photopainter_73", "display": {"kind": "photoframe", "width": 800, "height": 480, "codecs": ["jpeg"]}})
         with self.assertRaises(DeviceError):
-            self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://192.168.1.77", "protocol": "auto"}})
-        updated = self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://192.168.1.77", "protocol": "waveshare_dataup"}})
+            self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://10.254.123.77", "protocol": "auto"}})
+        updated = self.registry.update(value["device_id"], {"push": {"enabled": True, "base_url": "http://10.254.123.77", "protocol": "waveshare_dataup"}})
         self.assertEqual(updated["push"]["protocol"], "waveshare_dataup")
         self.registry.update(value["device_id"], {"push": {"protocol": "case7_push"}})
         self.assertEqual(self.registry.get(value["device_id"])["push"]["protocol"], "case7_push")

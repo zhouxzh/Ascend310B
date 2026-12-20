@@ -36,18 +36,18 @@ def _json(value):
 
 class PhotoFrameProvisioningTests(unittest.TestCase):
     def test_device_url_is_private_literal_http_root_only(self):
-        self.assertEqual(normalize_device_url("http://192.168.1.137/"), "http://192.168.1.137")
+        self.assertEqual(normalize_device_url("http://10.254.123.137/"), "http://10.254.123.137")
         self.assertEqual(normalize_device_url("http://10.2.3.4:80"), "http://10.2.3.4")
         for value in (
-            "https://192.168.1.137",
+            "https://10.254.123.137",
             "http://localhost",
             "http://127.0.0.1",
             "http://169.254.1.10",
             "http://8.8.8.8",
-            "http://192.168.1.137:8080",
-            "http://192.168.1.137/api/config",
-            "http://192.168.1.137/?x=1",
-            "http://user:pass@192.168.1.137",
+            "http://10.254.123.137:8080",
+            "http://10.254.123.137/api/config",
+            "http://10.254.123.137/?x=1",
+            "http://user:pass@10.254.123.137",
             "http://[fd00::1]",
         ):
             with self.subTest(value=value), self.assertRaises(ProvisionError):
@@ -55,7 +55,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
     def test_provision_reads_identity_writes_config_verifies_and_rotates(self):
         calls = []
-        desired_image = "http://192.168.1.135:7860/api/devices/demo/photoframe"
+        desired_image = "http://10.254.123.135:7860/api/devices/demo/photoframe"
         desired_cron = ["*/30 * *"]
         saved = {
             "auto_rotate": False,
@@ -70,7 +70,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         def opener(request: Request, timeout: float):
             calls.append((request.get_method(), request.full_url, timeout, request.data))
-            path = request.full_url.split("192.168.1.137", 1)[-1]
+            path = request.full_url.split("10.254.123.137", 1)[-1]
             if request.get_method() == "GET" and path == "/api/system-info":
                 return _Response(_json({
                     "project_name": "esp32-photoframe",
@@ -90,7 +90,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             raise AssertionError((request.get_method(), request.full_url))
 
         result = PhotoFrameProvisioner(opener=opener, timeout_seconds=3).provision(
-            "http://192.168.1.137",
+            "http://10.254.123.137",
             image_url=desired_image,
             rotation_cron=desired_cron,
             display_orientation="landscape",
@@ -98,7 +98,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             expected_profile_id="waveshare_photopainter_73",
         )
         self.assertEqual(
-            [(method, url.split("192.168.1.137", 1)[-1]) for method, url, _timeout, _data in calls],
+            [(method, url.split("10.254.123.137", 1)[-1]) for method, url, _timeout, _data in calls],
             [
                 ("GET", "/api/system-info"),
                 ("GET", "/api/config"),
@@ -125,7 +125,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             "auto_rotate": True,
             "rotate_cron": ["*/30 * *"],
             "rotation_mode": "url",
-            "image_url": "http://192.168.1.135:7860/api/devices/demo/photoframe",
+            "image_url": "http://10.254.123.135:7860/api/devices/demo/photoframe",
             "display_orientation": "landscape",
             "display_rotation_deg": 180,
             "deep_sleep_enabled": True,
@@ -157,7 +157,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
         patch_payloads = []
 
         def opener(request: Request, timeout: float):
-            path = request.full_url.split("192.168.1.137", 1)[-1]
+            path = request.full_url.split("10.254.123.137", 1)[-1]
             if request.get_method() == "GET" and path == "/api/system-info":
                 return _Response(_json({
                     "project_name": "esp32-photoframe",
@@ -175,8 +175,8 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "did not confirm status=success"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
@@ -198,7 +198,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
         }
 
         def opener(request: Request, timeout: float):
-            path = request.full_url.split("192.168.1.137", 1)[-1]
+            path = request.full_url.split("10.254.123.137", 1)[-1]
             if request.get_method() == "GET" and path == "/api/system-info":
                 return _Response(_json({
                     "project_name": "esp32-photoframe",
@@ -216,8 +216,8 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "deep sleep is fixed enabled"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
@@ -233,8 +233,8 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "not official"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
@@ -256,8 +256,8 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "does not match profile"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
@@ -270,7 +270,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             "auto_rotate": True,
             "rotate_cron": ["*/30 * *"],
             "rotation_mode": "url",
-            "image_url": "http://192.168.1.135:7860/api/devices/demo/photoframe",
+            "image_url": "http://10.254.123.135:7860/api/devices/demo/photoframe",
             "display_orientation": "landscape",
             "display_rotation_deg": 0,
             "deep_sleep_enabled": True,
@@ -278,7 +278,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
         }
 
         def opener(request, timeout):
-            path = request.full_url.split("192.168.1.137", 1)[-1]
+            path = request.full_url.split("10.254.123.137", 1)[-1]
             if path == "/api/system-info":
                 return _Response(_json({"project_name": "esp32-photoframe", "width": 800, "height": 480}))
             if request.get_method() == "PATCH":
@@ -288,7 +288,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             return _Response(_json(saved))
 
         result = PhotoFrameProvisioner(opener=opener).provision(
-            "http://192.168.1.137",
+            "http://10.254.123.137",
             image_url=saved["image_url"],
             rotation_cron=["*/30 * *"],
             display_orientation="landscape",
@@ -302,7 +302,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             "auto_rotate": True,
             "rotate_cron": ["*/30 * *"],
             "rotation_mode": "url",
-            "image_url": "http://192.168.1.135:7860/api/devices/demo/photoframe",
+            "image_url": "http://10.254.123.135:7860/api/devices/demo/photoframe",
             "display_orientation": "landscape",
             "display_rotation_deg": 0,
             "deep_sleep_enabled": True,
@@ -310,7 +310,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
         }
 
         def opener(request, timeout):
-            path = request.full_url.split("192.168.1.137", 1)[-1]
+            path = request.full_url.split("10.254.123.137", 1)[-1]
             if path == "/api/system-info":
                 return _Response(_json({"project_name": "esp32-photoframe", "width": 800, "height": 480}))
             if request.get_method() == "PATCH":
@@ -321,7 +321,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
             return _Response(_json(saved))
 
         result = PhotoFrameProvisioner(opener=opener).provision(
-            "http://192.168.1.137",
+            "http://10.254.123.137",
             image_url=saved["image_url"],
             rotation_cron=["*/30 * *"],
             display_orientation="landscape",
@@ -337,8 +337,8 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "HTTP 302"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
@@ -362,23 +362,23 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ProvisionError, "device_id does not match"):
             PhotoFrameProvisioner(opener=opener).provision(
-                "http://192.168.1.137",
-                image_url="http://192.168.1.135:7860/api/devices/demo/photoframe",
+                "http://10.254.123.137",
+                image_url="http://10.254.123.135:7860/api/devices/demo/photoframe",
                 rotation_cron=["*/30 * *"],
                 display_orientation="landscape",
                 native_size=(800, 480),
                 expected_device_id="different-device",
             )
-        self.assertEqual(calls, [("GET", "http://192.168.1.137/api/system-info")])
+        self.assertEqual(calls, [("GET", "http://10.254.123.137/api/system-info")])
 
     def test_local_avahi_discovery_keeps_only_private_port_80_records(self):
         calls = []
         output = "\n".join((
-            "=;eth0;IPv4;PhotoFrame\\; One;_esp32-pframe._tcp;local;photoframe.local;192.168.1.137;80;",
-            "=;eth0;IPv4;PhotoFrame Two;_esp32-pframe._tcp;local;photoframe.local;192.168.1.138;80;",
+            "=;eth0;IPv4;PhotoFrame\\; One;_esp32-pframe._tcp;local;photoframe.local;10.254.123.137;80;",
+            "=;eth0;IPv4;PhotoFrame Two;_esp32-pframe._tcp;local;photoframe.local;10.254.123.138;80;",
             "=;eth0;IPv4;Public;_esp32-pframe._tcp;local;public.local;8.8.8.8;80;",
-            "=;eth0;IPv4;WrongPort;_esp32-pframe._tcp;local;wrong.local;192.168.1.139;8080;",
-            "=;eth0;IPv4;WrongType;_http._tcp;local;wrong.local;192.168.1.140;80;",
+            "=;eth0;IPv4;WrongPort;_esp32-pframe._tcp;local;wrong.local;10.254.123.139;8080;",
+            "=;eth0;IPv4;WrongType;_http._tcp;local;wrong.local;10.254.123.140;80;",
             "+;eth0;IPv4;Unresolved;_esp32-pframe._tcp;local",
         ))
 
@@ -390,7 +390,7 @@ class PhotoFrameProvisioningTests(unittest.TestCase):
         self.assertEqual(calls, [((AVAHI_BROWSE_PATH, "-rpt", "_esp32-pframe._tcp"), 2.0)])
         self.assertEqual(len(services), 1)
         self.assertEqual(services[0].hostname, "photoframe.local")
-        self.assertEqual(services[0].addresses, ("192.168.1.137", "192.168.1.138"))
+        self.assertEqual(services[0].addresses, ("10.254.123.137", "10.254.123.138"))
         self.assertEqual(services[0].port, 80)
 
     def test_local_avahi_discovery_reports_unavailable_runner(self):

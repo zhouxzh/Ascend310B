@@ -2136,7 +2136,7 @@ def create_app(touchscreen=False):
         payload = await json_object(request)
         raw_url = payload.get("device_url")
         if not isinstance(raw_url, str) or not raw_url.strip():
-            raise HTTPException(status_code=400, detail="device_url is required, for example http://192.168.1.137")
+            raise HTTPException(status_code=400, detail="device_url is required, using the device's current LAN IPv4 address")
         try:
             normalized = normalize_device_url(raw_url)
         except ProvisionError as exc:
@@ -3189,7 +3189,7 @@ def create_app(touchscreen=False):
             display = _registered_photoframe_display(device)
             raw_device_url = payload.get("device_url")
             if not isinstance(raw_device_url, str) or not raw_device_url.strip():
-                raise DeviceError("device_url is required, for example http://192.168.1.137")
+                raise DeviceError("device_url is required, using the device's current LAN IPv4 address")
             # Existing verified records retain their hardware-ID pin unless an
             # operator explicitly supplies a fresh one from mDNS discovery.
             # This keeps legacy records working while preventing a DHCP IP

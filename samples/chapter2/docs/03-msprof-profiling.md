@@ -10,7 +10,7 @@ ImageNet精度、整机吞吐或8T与20T的性能排名。
 | --- | --- |
 | 开发板 | Orange Pi Ai Pro 8T |
 | SoC / 算力档位 | Ascend310B4 / 8T |
-| 主机名 | `orangepiaipro` |
+| 测试主机 | 匿名测试板 |
 | CANN | 8.0.0 |
 | NPU驱动 | 25.2.0 |
 | Python环境 | conda `ascend` |

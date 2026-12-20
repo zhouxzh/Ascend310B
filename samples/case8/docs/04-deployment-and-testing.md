@@ -10,7 +10,7 @@ case8 的硬件相关操作必须在 Ascend 310B 开发板上执行。本地 Win
 | --- | --- |
 | 板卡 | Orange Pi AI Pro，或官方 Huawei Atlas，按Ascend310B4 / 8T和Ascend310B1 / 20T分别选择模型 |
 | 板端地址 | 使用实际网卡地址和服务打印的端口 |
-| 部署目录 | `/home/HwHiAiUser/Ascend310B/samples/case8` |
+| 部署目录 | `~/Ascend310B/samples/case8` |
 | 摄像头 | `/dev/video0`，优先 MJPG |
 | 模型输入 | 静态 `1x3x640x640` |
 | 默认服务 | `0.0.0.0:8080` |
@@ -23,10 +23,10 @@ case8 的硬件相关操作必须在 Ascend 310B 开发板上执行。本地 Win
 先用 `v4l2-ctl --list-devices` 核对USB节点和当前用户的访问权限。只有访问被拒绝且确实缺少用户组权限时才请管理员操作。以下为官方Atlas上的处理示例。
 
 ```bash
-sudo usermod -aG video HwHiAiUser
+sudo usermod -aG video "$(id -un)"
 # 退出当前 SSH 会话后重新登录
 # 重新登录后拔下并插回 USB 摄像头，让 UVC 设备重新初始化
-id HwHiAiUser
+id "$(id -un)"
 ls -l /dev/video0 /dev/video1
 ```
 
@@ -65,7 +65,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Ascend310B/samples/case8 || exit 1
+cd ~/Ascend310B/samples/case8 || exit 1
 ```
 
 在同一个终端确认Python来自ascend环境并检查模型文件。 依赖清单固定了 aiortc 1.9.0 和 av 12.3.0，20T使用该组合。8T实测环境为 aiortc 1.5.0 和 av 10.0.0。保留能正常运行的环境，不能从该结果推断8T已验证清单中的所有版本。

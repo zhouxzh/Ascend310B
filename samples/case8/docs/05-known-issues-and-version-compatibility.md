@@ -10,7 +10,7 @@
   建阶段失败。
 - 官方 Huawei Atlas 310B4 上，固件 `7.8.0.5.216`、驱动 `25.5.0`、CANN
   `9.2.0-beta.2` 的 case8 已完成 WebRTC + CANN VENC H.264 验证；先把
-  `HwHiAiUser` 加入 `video` 组、重新登录，再重新插拔摄像头是该板端实际验证
+  板端登录用户加入 `video` 组、重新登录，再重新插拔摄像头是该板端实际验证
   的前置步骤。
 - 新系统失败发生在 DVPP 保护内存的 IOMMU 映射，不依赖 case8 的摄像头、
   WebRTC 或 OM 推理。
@@ -45,7 +45,7 @@
 | `npu-smi` | `25.5.0`，310B4 Health OK |
 | HDK 独立版本字段 | 当前板端未发现可核对的独立字段 |
 
-完成 `HwHiAiUser` 加入 `video` 组、退出并重新登录 SSH 会话，再拔下并重新插入
+完成 板端登录用户加入 `video` 组、退出并重新登录 SSH 会话，再拔下并重新插入
 USB 摄像头后，`/dev/video0` 可以正常提供 MJPG 帧。case8 已确认能够在 NPU
 上执行 OM 推理，使用 CANN VENC 生成 H.264，并通过 WebRTC 连续推流到浏览器。
 该结果是官方 Atlas 平台上的 `observed-pass`，不是对 Orange Pi 系统的兼容性

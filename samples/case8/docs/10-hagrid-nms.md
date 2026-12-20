@@ -50,7 +50,7 @@ assert hashlib.sha256(payload).hexdigest() == "ff9acc4280f1e8d4a9eef178bf1283007
 
 ## 板端复核
 
-两板分别使用[已核验的原生OM与程序](08-native-model-checks.md)。环境为ascend、Python 3.9.25、CANN 8.0.0、OpenCV 4.10.0。8T和20T均记录到Health Alarm。系统快照分别为 `docs/evidence/system-20261213-195457.txt` 和 `docs/evidence/system-20261213-195458.txt`。工作目录为各板的 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case8/native-1213`。复跑时用新工作目录，避免覆盖报告。
+两板分别使用[已核验的原生OM与程序](08-native-model-checks.md)。环境为ascend、Python 3.9.25、CANN 8.0.0、OpenCV 4.10.0。8T和20T均记录到Health Alarm。系统快照分别为 `docs/evidence/system-20261213-195457.txt` 和 `docs/evidence/system-20261213-195458.txt`。工作目录为各板的 `~/Documents/Ascend310/workspaces/case8/native-1213`。复跑时用新工作目录，避免覆盖报告。
 
 将校验过的离线包放在工作目录的 `hagrid-v1/`，附带原许可。把本目录上一级的 `scripts/infer_hagrid.py`、`scripts/evaluate_hagrid.py`、`scripts/evaluate_rps.py` 放到同一子目录。最后一个脚本只提供IoU函数。激活ascend、禁用用户站点并加载CANN后，从含有 `models/` 与 `hagrid_yolo/` 的工作目录执行。
 

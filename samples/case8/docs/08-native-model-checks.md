@@ -34,7 +34,7 @@
 
 ## 转换和推理条件
 
-板端工作目录为 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case8/native-1213`。8T用Ascend310B4，20T用Ascend310B1。两板均为CANN 8.0.0、驱动25.2.0、Python 3.9.25、ascend环境、关闭用户站点、OpenCV 4.10.0。8T的NumPy、aiortc和av为1.22.4、1.5.0、10.0.0，20T分别为1.26.4、1.9.0、12.3.0，两端aiohttp为3.10.10。两块板均显示Health Alarm，实际执行情况单独判断。
+板端工作目录为 `~/Documents/Ascend310/workspaces/case8/native-1213`。8T用Ascend310B4，20T用Ascend310B1。两板均为CANN 8.0.0、驱动25.2.0、Python 3.9.25、ascend环境、关闭用户站点、OpenCV 4.10.0。8T的NumPy、aiortc和av为1.22.4、1.5.0、10.0.0，20T分别为1.26.4、1.9.0、12.3.0，两端aiohttp为3.10.10。两块板均显示Health Alarm，实际执行情况单独判断。
 
 运行 `bash scripts/collect_system_status.sh` 后检查 `docs/evidence/system-*.txt`。在工作目录内执行以下命令。首次转换因两板重启中断，不纳入性能统计。重启后重新校验，使用ATC默认精度策略，不指定额外精度参数。ATC调用包含 `--framework=5 --input_format=NCHW --input_shape=images:1,3,640,640`。两块板按同样顺序分别串行编译。脚本中的8T芯片名在20T上替换为Ascend310B1。
 

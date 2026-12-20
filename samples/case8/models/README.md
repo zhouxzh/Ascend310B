@@ -37,7 +37,7 @@ ssh -o ExitOnForwardFailure=yes -R 127.0.0.1:18646:127.0.0.1:18646 ascend8t
 ```bash
 (
 set -e
-cd /home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1/models
+cd ~/Documents/Ascend310/workspaces/case8/source-3a27fb1/models
 m=YOLOv10n_gestures
 url=http://127.0.0.1:18646
 for file in "$m.onnx" "${m}_labels.txt" "${m}_metadata.json"; do
@@ -56,10 +56,10 @@ EOF
 
 ## 自行导出时校验传输
 
-在开发电脑上进入单个模型的导出目录，确认板端目标目录中没有同名文件。将下面的 SSH 别名换成目标板。
+在开发电脑上进入单个模型的导出目录，确认板端目标目录中没有同名文件。将下面的 SSH 别名换成目标板。`dest` 为相对于远端登录用户主目录的路径。
 
 ```bash
-dest=/home/HwHiAiUser/Documents/Ascend310/workspaces/case8/source-3a27fb1/models
+dest=Documents/Ascend310/workspaces/case8/source-3a27fb1/models
 sha256sum *.onnx *_labels.txt *_metadata.json > export.sha256 &&
 scp *.onnx *_labels.txt *_metadata.json export.sha256 "ascend8t:$dest/"
 ```

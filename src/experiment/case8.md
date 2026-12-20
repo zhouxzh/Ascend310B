@@ -347,7 +347,7 @@ fuser /dev/video0
 设备常见的属主和权限为 `root:video`、`0660`。若出现 `Cannot open video source`，先核对节点和实际访问权限。只有确认用户缺少权限时，才请管理员执行以下命令。
 
 ```bash
-sudo usermod -aG video HwHiAiUser
+sudo usermod -aG video "$(id -un)"
 ```
 
 退出SSH再重新登录，用 `id HwHiAiUser` 核对用户组，用 `id` 核对当前会话，再重新激活环境。官方Atlas开发板的一次实验中，重新登录后仍需拔插USB摄像头才能读到首帧。拔插后重新检查节点，避免使用 `chmod 666` 放开设备权限。
@@ -372,7 +372,7 @@ python scripts/infer_om_camera.py \
 
 ### 从开发板打开页面
 
-已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一案例目录运行 `python scripts/webrtc_om_app.py --source /dev/video0`，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。只有开发板地址正好为 `192.168.1.100` 且端口为8080时，才使用 `http://192.168.1.100:8080`。不要在电脑上用 `localhost` 代替开发板地址。
+已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一案例目录运行 `python scripts/webrtc_om_app.py --source /dev/video0`，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。例如 `http://192.0.2.10:8080` 是文档示例地址，实际访问时必须替换为开发板的 IP 和程序打印的端口。不要在电脑上用 `localhost` 代替开发板地址。
 
 ### 用彩条检查浏览器播放 {#case8-bars}
 

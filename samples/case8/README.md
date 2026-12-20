@@ -50,7 +50,7 @@ case8/
 先检查当前用户实际访问权限。只有确认缺少组权限时才请管理员执行以下命令。
 
 ```bash
-sudo usermod -aG video HwHiAiUser
+sudo usermod -aG video "$(id -un)"
 ```
 
 执行后退出当前 SSH 会话并重新登录。根据官方 Atlas 开发板的实际验证，随后还要
@@ -58,7 +58,7 @@ sudo usermod -aG video HwHiAiUser
 摄像头设备会话仍可能在打开视频流时超时。完成重新插拔后再确认：
 
 ```bash
-id HwHiAiUser
+id "$(id -un)"
 ls -l /dev/video0 /dev/video1
 ```
 
@@ -96,7 +96,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Ascend310B/samples/case8 || exit 1
+cd ~/Ascend310B/samples/case8 || exit 1
 python scripts/download_models.py --check
 v4l2-ctl --list-devices
 ```

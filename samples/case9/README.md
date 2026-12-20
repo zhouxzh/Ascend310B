@@ -1,4 +1,4 @@
-# 昇腾边缘聊天服务（Ascend Edge Chat）
+# 案例 9：智能聊天机器人
 
 Ascend Edge Chat是面向昇腾边缘硬件的可移植、可扩展文本聊天服务。它通过OpenAI兼容网关和浏览器UI提供一个边界明确的NPU后端。
 
@@ -37,7 +37,7 @@ python scripts/download_models.py --check
 
 脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
 ## 支持范围
 
@@ -177,6 +177,8 @@ ascend-edge-chat acl-worker --data-dir /opt/ascend-edge-chat-data-8t
 `app.py`和`text_chat_app.py`是短期兼容包装器。新自动化必须使用CLI或`scripts/run/`。
 
 ## 文档
+
+完整工程资料见[文档索引](docs/README.md)。
 
 - [发布概览](docs/00-release-overview.md)
 - [20T部署](docs/01-20t-deployment.md)

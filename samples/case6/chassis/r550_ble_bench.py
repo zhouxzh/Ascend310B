@@ -13,7 +13,7 @@ import time
 from diagnostics.r550_pi_read import read, require, summarize
 
 CASE = Path(__file__).resolve().parents[1]
-REPORTS = CASE / "reports/8T/bench"
+REPORTS = CASE / "docs/evidence/8T/bench"
 STAGES = (.5, 2, 5, 15, 30, 60)
 now = time.monotonic
 

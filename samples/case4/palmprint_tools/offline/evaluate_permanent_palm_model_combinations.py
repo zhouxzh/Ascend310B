@@ -24,7 +24,7 @@ from palmprint_workbench.services import workbench as service
 
 
 BASELINE_ENV = "PALMPRINT_PERMANENT_BASELINE"
-DEFAULT_BASELINE = "reports/permanent-palmprint-baseline"
+DEFAULT_BASELINE = "docs/evidence/permanent-palmprint-baseline"
 EMBEDDING_MODELS = (
     "ccnet",
     "compnet_tongji_600",

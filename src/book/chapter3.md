@@ -293,7 +293,7 @@ R(Ω) = 118.63302612304688  b(V) = 0.7558640241622925
 ```
 同时给出训练结果的可视化：下图展示训练损失（MSE）随 epoch 变化的曲线。
 
-![线性回归的损失函数关系图](./img3/linear_regression_training_loss.png){#fig:linear_regression_training_loss width=70%}
+![线性回归的损失函数关系图](img3/linear_regression_training_loss.png){#fig:linear_regression_training_loss width=70%}
 
 *图1　线性回归的损失函数*
 
@@ -586,7 +586,7 @@ RMSE: $0.77
 ```
 同时，我们可以得到训练过程的损失收敛及评估指标图如下图所示：
 
-![线性神经网络训练结果图](./img3/california_housing_linear_network_results.png){#fig:california_housing_linear_network_results width=70%}
+![线性神经网络训练结果图](img3/california_housing_linear_network_results.png){#fig:california_housing_linear_network_results width=70%}
 
 *图3　加州房价线性网络的训练结果*
 
@@ -615,7 +615,7 @@ $$\mathbf{O} = \mathbf{H} \mathbf{W}_2 + \mathbf{b}_2$$
 
 相比于只能处理线性相关问题的线性网络，多层感知机通过增加隐藏层的深度与宽度，能够捕捉特征之间的高阶交互作用。在加州房价数据集中，这种结构可以学习到经纬度与收入水平之间复杂的空间关联。对于加州房价数据集的多层感知机的模型如下图所示：
 
-![多层神经网络](./img3/mlp_network.png){#fig:mlp_network width=100%}
+![多层神经网络](img3/mlp_network.png){#fig:mlp_network width=100%}
 
 *图4　多层感知机结构*
 
@@ -818,7 +818,7 @@ RMSE: $0.78
 ```
 同时，我们可以得到训练过程的损失收敛及评估指标图如下图所示：
 
-![多层神经网络训练结果图](./img3/california_housing_mlp_results.png){#fig:california_housing_mlp_results width=70%}
+![多层神经网络训练结果图](img3/california_housing_mlp_results.png){#fig:california_housing_mlp_results width=70%}
 
 *图5　加州房价多层感知机的训练结果*
 
@@ -1045,7 +1045,7 @@ Saved accuracy & loss curve to: /home/HwHiAiUser/Documents/samples/chapter3/LeNe
 ```
 图6记录了训练过程中准确率和损失的变化。
 
-![LeNet-5训练集与测试集的准确率和损失随轮次变化](./img3/accuracy_loss_curve.png){#fig:accuracy_loss_curve width=70%}
+![LeNet-5训练集与测试集的准确率和损失随轮次变化](img3/accuracy_loss_curve.png){#fig:accuracy_loss_curve width=70%}
 
 *图6　LeNet-5训练集与测试集的准确率和损失曲线*
 
@@ -1370,7 +1370,7 @@ Epochs: 100%|██████████████████████�
     Epochs: 100%|████████| 20/20 [4:00:05<00:00, 720.29s/it, lr=0.010000, train_acc=0.8770, val_acc=0.8044, val_loss=0.6110]
     ```
 
-    ![昇腾310B上FP16训练的准确率与损失](./img3/training_metrics.png){#fig:training_metrics width=100%}
+    ![昇腾310B上FP16训练的准确率与损失](img3/training_metrics.png){#fig:training_metrics width=100%}
 
     *图8　昇腾310B FP16训练曲线*
 

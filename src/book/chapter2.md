@@ -30,7 +30,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![应用、CANN五层软件架构与昇腾处理器](./img2/cann-overview.png){#fig:architecture width=62% .center .cann-detail}
+![应用、CANN五层软件架构与昇腾处理器](img2/cann-overview.png){#fig:architecture width=62% .center .cann-detail}
 
 *图1　CANN软件栈五层架构总览*
 
@@ -40,7 +40,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![AscendCL接口提供资源、内存、模型与媒体处理能力](./img2/cann-interfaces.png){#fig:cann_interfaces width=85% .center .cann-detail}
+![AscendCL接口提供资源、内存、模型与媒体处理能力](img2/cann-interfaces.png){#fig:cann_interfaces width=85% .center .cann-detail}
 
 *图2　AscendCL接口及主要能力*
 
@@ -50,7 +50,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算服务层的框架适配、算子库与调优工具](./img2/cann-service.png){#fig:cann_service width=85% .center .cann-detail}
+![计算服务层的框架适配、算子库与调优工具](img2/cann-service.png){#fig:cann_service width=85% .center .cann-detail}
 
 *图3　计算服务层的主要组件*
 
@@ -60,7 +60,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![ONNX模型、转换参数和目标芯片算子实现参与ATC图编译，生成OM文件](./img2/cann-compilation.png){#fig:cann_compilation width=55% .center .cann-detail .cann-compilation}
+![ONNX模型、转换参数和目标芯片算子实现参与ATC图编译，生成OM文件](img2/cann-compilation.png){#fig:cann_compilation width=55% .center .cann-detail .cann-compilation}
 
 *图4　CANN模型编译与OM文件生成*
 
@@ -70,7 +70,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](./img2/cann-execution.png){#fig:cann_execution width=43% .center .cann-detail .cann-execution}
+![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution width=43% .center .cann-detail .cann-execution}
 
 *图5　CANN计算执行层*
 
@@ -80,7 +80,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算基础层提供系统适配、内存和主机设备通信等能力](./img2/cann-base.png){#fig:cann_base width=85% .center .cann-detail}
+![计算基础层提供系统适配、内存和主机设备通信等能力](img2/cann-base.png){#fig:cann_base width=85% .center .cann-detail}
 
 *图6　CANN计算基础层*
 
@@ -152,7 +152,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![ATC框架图](./img2/atc.png){#fig:atc width=70% .center}
+![ATC框架图](img2/atc.png){#fig:atc width=70% .center}
 
 *图7　ATC模型转换框架*
 
@@ -268,7 +268,7 @@ V2还提供`mixed_bfloat16`、`mixed_hif8`和`cube_hif8`等取值，但BF16和HI
 
 <!-- pdf-figure-here -->
 
-![ATC流程图](./img2/atc_flow.png){#fig:atc_flow width=65% .center}
+![ATC流程图](img2/atc_flow.png){#fig:atc_flow width=65% .center}
 
 *图8　ATC模型转换流程*
 
@@ -404,7 +404,7 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
 由于 msame 工具不具备图像预处理能力，输入必须是已转换好的 `.bin` 文件。因为之前在模型转换时未显式指定精度，ResNet50 默认接受 FP32 格式的输入；同样地，未设置输入内存布局时 ATC 会采用默认的 NCHW。NCHW 表示批次 N、通道 C、空间高度 H 与宽度 W，意味着同一张图片的三个颜色通道会按通道优先的顺序依次排布，再展开到空间维度。这与 TensorFlow 常见的 NHWC（通道在最后）相对。`sampleResnetQuickStart.py` 中的 `image_rgb.transpose([2, 0, 1])` 正是将 OpenCV 读取的 HWC 布局转换为 CHW，并配合外层批次维得到符合要求的 NCHW。是否必须使用 NCHW 取决于模型导出时的约定。PyTorch 与 CANN 默认使用 NCHW，因此常见的 `resnet50.onnx`/`resnet50.om` 都在此布局下训练与推理。只要导出模型为 NCHW，推理阶段同样必须以 NCHW 喂入数据，否则通道错位会导致结果异常。当然，也可以导出为 NHWC，只需在模型与预处理两端同时调整即可。
 由于刚才我们从华为云哪里获取的测试图片“dog1_1024_683.jpg”如下：
 
-![resnet测试图片](./img2/dog1_1024_683.jpg){#fig:dog width=50% .center}
+![resnet测试图片](img2/dog1_1024_683.jpg){#fig:dog width=50% .center}
 
 *图9　ResNet推理测试的输入图像*
 
@@ -583,7 +583,7 @@ CANN提供`msprof`，是因为通用Linux性能工具虽然能够看到进程、
 
 <!-- pdf-figure-here -->
 
-![msprof性能实验流程](./img2/msprof_workflow.png){#fig:msprof_workflow width=70% .center}
+![msprof性能实验流程](img2/msprof_workflow.png){#fig:msprof_workflow width=70% .center}
 
 *图10　msprof性能实验流程*
 

@@ -3,7 +3,7 @@ import { appendFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { loadConfig, resolveTarget } from './config.js';
+import { loadConfig, readDshProfile, resolveTarget } from './config.js';
 import { apply, resolveTarget as resolveHost } from './shared/index.js';
 
 const actions = {
@@ -58,17 +58,19 @@ function readSecrets() {
 	return result;
 }
 
-export function withIdentity(target) {
-	const current = resolveHost({targets:[target], inventoryPath:join(home, 'inventory.json')}, target.id);
+export function withIdentity(target, config) {
+	const shared = config?.dshProfile ? readDshProfile(config.dshProfile) : null;
+	const current = resolveHost({targets:[target], inventoryPath:shared?.inventoryPath ?? join(home, 'inventory.json')}, target.id);
 	return { ...target, identityFile:current.identityFile };
 }
 
 function prepare(config, name, input, secrets) {
 	if (Object.keys(input).some(key => hidden.has(key))) throw new Error('不允许覆盖宿主权限、凭据或路径。');
 	const args = { ...input };
-	const host = { targets: config.targets, sshKeyDir: join(home, 'ssh'), inventoryPath: join(home, 'inventory.json'),
+	const host = { targets: config.targets.map(target => withIdentity(target, config)), sshKeyDir: join(home, 'ssh'), inventoryPath: join(home, 'inventory.json'),
 		serialLogDir: join(home, 'serial'), artifactRoot: join(home, 'screenshots') };
 	let endpoint;
+	const shared = config.dshProfile ? readDshProfile(config.dshProfile) : null;
 	if (name === 'ascend_discover') {
 		const list = config.discoveryCidrs ?? [];
 		args.cidrs ??= list;
@@ -79,7 +81,7 @@ function prepare(config, name, input, secrets) {
 	} else if (name.startsWith('ascend_serial_')) {
 		if (!config.serialPort || (args.port && args.port !== config.serialPort)) throw new Error('请先在本机配置指定 serialPort。');
 		args.port = config.serialPort;
-		host.serial = { port: args.port, password: secrets.SERIAL };
+		host.serial = { port: args.port, password: secrets.SERIAL ?? (shared?.serial?.port === args.port ? shared.serial.password : undefined) };
 		endpoint = args.port;
 	} else if (name === 'ascend_ui_capture') {
 		const url = new URL(args.url);
@@ -99,6 +101,12 @@ function prepare(config, name, input, secrets) {
 		if (target.id === config.credentialTarget) {
 			if (name === 'ascend_ssh_key_setup') host.sshPassword = secrets.SSH;
 			if (name === 'ascend_apt_install') host.sudoPassword = secrets.SUDO;
+		}
+		const sharedTarget = shared?.targets.find(item => item.id === target.id && item.host === target.host &&
+			item.user === target.user && Number(item.port ?? 22) === target.port && item.workdir === target.workdir);
+		if (sharedTarget) {
+			if (name === 'ascend_ssh_key_setup') host.sshPassword ??= shared.sshPassword ?? sharedTarget.sshPassword ?? shared.serial?.password ?? shared.sudoPassword;
+			if (name === 'ascend_apt_install') host.sudoPassword ??= shared.sudoPassword ?? shared.serial?.password;
 		}
 	}
 	return { host, args, endpoint };

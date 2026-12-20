@@ -45,7 +45,7 @@ try {
 		assert.equal(internals.resolveTaskCwd(target), internals.REMOTE_WORKSPACE_ROOT);
 	});
 	for (const allowed of [
-		'/home/HwHiAiUser/Ascend310B/samples/case4/reports/debug-1',
+		'/home/HwHiAiUser/Ascend310B/samples/case4/docs/evidence/debug-1',
 		'/home/HwHiAiUser/Ascend310B/samples/case4',
 		'/tmp/ascend310b-debug/peripherals'
 	]) {
@@ -114,7 +114,7 @@ try {
 	for (const allowed of [
 		'/home/HwHiAiUser/Ascend310B/samples/case4/models/onnx/model.onnx',
 		'/home/HwHiAiUser/Ascend310B/samples/case4/models/om/8T/model.om',
-		'/home/HwHiAiUser/Ascend310B/samples/case4/datasets/images.txt'
+		'/home/HwHiAiUser/Ascend310B/samples/case4/data/images.txt'
 	]) {
 		check(`allows download destination ${allowed}`, () => {
 			assert.equal(internals.resolveDownloadDestination(target, internals.REMOTE_WORKSPACE_ROOT, allowed), allowed);

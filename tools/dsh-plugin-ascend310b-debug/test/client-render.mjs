@@ -515,6 +515,18 @@ check(text.includes('局域网扫描'), 'the panel must expose a LAN scan contro
 check(text.includes('开发板记录'), 'the panel must expose a board-record tab');
 check(text.includes('串口记录'), 'the panel must expose a serial-records tab');
 check(text.includes('摄像头') && text.includes('音频接口'), 'the panel must expose dedicated camera and audio tabs');
+check(text.includes('深度相机') && text.includes('激光雷达'), 'the panel must expose dedicated depth-camera and lidar test tabs');
+check(text.includes('Orbbec Astra S 深度相机 测试') && text.includes('读取深度帧'), 'the depth-camera tab must expose its device-specific smoke test');
+check(text.includes('M10P 激光雷达 测试') && text.includes('采样 /scan'), 'the lidar tab must expose its device-specific /scan smoke test');
+check(bundleSource.includes('const SENSOR_TEST_URL = "/ascend310b-debug/sensor-test"'), 'sensor tests must use the fixed sensor-test route');
+check(bundleSource.includes('allowStateChange = true') && bundleSource.includes('body.frameCount = Number(frameCount)'), 'the explicit sensor test button must request a bounded sampling run');
+check(bundleSource.includes('端口可连接但不是 SSH 响应（可能被代理/TUN 接管）'), 'the online rail must distinguish proxy/TUN false TCP reachability from real SSH');
+check(text.includes('网络配置'), 'the panel must expose a network-configuration tab');
+check(text.includes('串口 Wi-Fi 配网') && text.includes('扫描 Wi-Fi') && text.includes('连接 Wi-Fi'), 'the network tab must expose serial Wi-Fi scan and connect controls');
+check(text.includes('Wi-Fi SSID') && text.includes('Wi-Fi 密码'), 'the network window must choose an SSID and accept a password');
+check(bundleSource.includes('本机当前 Wi-Fi') && bundleSource.includes('payload.localSsid') && bundleSource.includes('setSsid((previous) =>'), 'the network window must default to this computer\'s Wi-Fi after scanning');
+check(bundleSource.includes('const SERIAL_NETWORK_URL = "/ascend310b-debug/serial-network"'), 'serial network configuration must use its dedicated route');
+check(bundleSource.includes('action: "connect"') && bundleSource.includes('allowStateChange: true') && bundleSource.includes('password,'), 'the connect button must send the selected SSID and entered password with explicit state-change consent');
 check(bundleSource.includes('/ascend310b-debug/serial-sessions'), 'serial records must use the serial sessions route');
 check(bundleSource.includes('/ascend310b-debug/serial-sessions/clear'), 'serial records must use the clear route');
 check(bundleSource.includes('window.confirm'), 'serial record clearing must require browser confirmation');
@@ -1077,6 +1089,8 @@ async function runStatefulCameraTests() {
 
 	const pendingReports = [];
 	const pendingCameraRefreshes = [];
+	const pendingSensorTests = [];
+	const pendingNetworkRequests = [];
 	const fakeFetch = (input, options = {}) => {
 		const url = String(input);
 		if (url.startsWith('/ascend310b-debug/report.json')) {
@@ -1099,6 +1113,16 @@ async function runStatefulCameraTests() {
 		if (url === '/ascend310b-debug/camera-refresh') {
 			const request = deferred();
 			pendingCameraRefreshes.push(request);
+			return abortable(request.promise, options.signal);
+		}
+		if (url === '/ascend310b-debug/sensor-test') {
+			const request = deferred();
+			pendingSensorTests.push({ request, body: JSON.parse(options.body ?? '{}') });
+			return abortable(request.promise, options.signal);
+		}
+		if (url === '/ascend310b-debug/serial-network') {
+			const request = deferred();
+			pendingNetworkRequests.push({ request, body: JSON.parse(options.body ?? '{}') });
 			return abortable(request.promise, options.signal);
 		}
 		return Promise.resolve(jsonResponse({ ok: false, error: `unexpected test route: ${url}` }, 404));
@@ -1306,6 +1330,95 @@ async function runStatefulCameraTests() {
 			findNode(runtime.tree(), (node) => node.props?.role === 'alert' && draw(node).join(' ').includes('画面预览加载失败')).length === 0,
 			'retrying a preview must clear the previous error'
 		);
+		runtime.setState(7, { kind: 'done', byTarget: { 'board-20t': true }, checkedAt: '2026-11-16T00:00:05.000Z', message: '' });
+		runtime.flush();
+		const depthSampleButton = findNode(runtime.tree(), (node) =>
+			node.type === 'button' && draw(node).join(' ').trim() === '读取深度帧'
+		)[0];
+		check(depthSampleButton !== undefined, 'the depth-camera page must render its own sample button');
+		check(depthSampleButton?.props.disabled === false, 'the depth sample button must enable after this board passes SSH liveness');
+		depthSampleButton?.props.onClick();
+		runtime.flush();
+		check(pendingSensorTests.length === 1, 'clicking the depth sample button must call the sensor-test route');
+		check(
+			pendingSensorTests[0]?.body?.target === 'board-20t'
+				&& pendingSensorTests[0]?.body?.sensor === 'depth'
+				&& pendingSensorTests[0]?.body?.action === 'test'
+				&& pendingSensorTests[0]?.body?.allowStateChange === true
+				&& pendingSensorTests[0]?.body?.frameCount === 20,
+			'the depth sample request must carry the selected board, bounded options and explicit consent'
+		);
+		pendingSensorTests[0].request.resolve(jsonResponse({
+			ok: true,
+			sensor: 'depth',
+			action: 'test',
+			targetId: 'board-20t',
+			evidence: 'observed-pass',
+			executed: true,
+			data: {
+				ok: true,
+				uniqueFrames: 20,
+				requested: { frames: 20 },
+				measuredFps: 29.5,
+				negotiated: { width: 640, height: 480, fps: 30, pixelFormat: 100 },
+				samples: { validRatio: 0.42, inRangeRatio: 0.11 },
+				inRangeMedianMm: 1500,
+				validMedianMm: 2500,
+				released: true
+			}
+		}));
+		await settle();
+		const depthResultText = draw(runtime.tree()).join(' ');
+		check(depthResultText.includes('Orbbec Astra S 深度相机 采样通过'), 'a successful depth sample must show observed-pass evidence');
+		check(depthResultText.includes('20 / 20 帧') && depthResultText.includes('29.5 Hz'), 'the depth result must show the returned frame and rate evidence');
+		runtime.setState(4, 'network');
+		await settle();
+		check(pendingNetworkRequests.length === 1 && pendingNetworkRequests[0].body.action === 'scan', 'opening the network tab must request a serial Wi-Fi scan');
+		pendingNetworkRequests[0].request.resolve(jsonResponse({
+			ok: true,
+			action: 'scan',
+			port: 'COM9',
+			localSsid: 'Zhong',
+			networks: [
+				{ ssid: 'Zhong', signal: 80, security: 'WPA2', open: false },
+				{ ssid: 'Guest', signal: 40, security: '', open: true }
+			]
+		}));
+		await settle();
+		const networkTreeText = draw(runtime.tree()).join(' ');
+		check(networkTreeText.includes('本机当前 Wi-Fi：Zhong（已默认选中）'), 'the network window must default its SSID to this computer\'s Wi-Fi');
+		const networkPassword = findNode(runtime.tree(), (node) => node.type === 'input' && node.props?.id === 'ad-network-password')[0];
+		networkPassword?.props.onChange({ target: { value: 'correct-horse-battery' } });
+		runtime.flush();
+		const connectButton = findNode(runtime.tree(), (node) => node.type === 'button' && draw(node).join(' ').trim() === '连接 Wi-Fi')[0];
+		check(connectButton !== undefined && connectButton.props.disabled !== true, 'the network window must enable Connect after choosing an SSID');
+		connectButton?.props.onClick();
+		runtime.flush();
+		check(pendingNetworkRequests.length === 2, 'clicking Connect Wi-Fi must call the serial network route');
+		check(
+			pendingNetworkRequests[1]?.body?.action === 'connect'
+				&& pendingNetworkRequests[1]?.body?.ssid === 'Zhong'
+				&& pendingNetworkRequests[1]?.body?.password === 'correct-horse-battery'
+				&& pendingNetworkRequests[1]?.body?.allowStateChange === true,
+			'the network connect request must carry the selected SSID, entered password and explicit consent'
+		);
+		pendingNetworkRequests[1].request.resolve(jsonResponse({
+			ok: true,
+			action: 'connect',
+			port: 'COM9',
+			ssid: 'Zhong',
+			interfaceName: 'wlan0',
+			profile: 'ascend310b-debug-wifi',
+			ipv4: '198.51.100.55',
+			address: '198.51.100.55/24',
+			gateway: '198.51.100.1',
+			state: 'connected',
+			verified: true
+		}));
+		await settle();
+		const networkResultText = draw(runtime.tree()).join(' ');
+		check(networkResultText.includes('Wi-Fi Zhong 连接成功') && networkResultText.includes('198.51.100.55/24'), 'a successful serial Wi-Fi connect must display observed-pass IPv4 evidence');
+		check(networkResultText.includes('198.51.100.1'), 'the serial Wi-Fi result must display the default gateway');
 	} finally {
 		runtime?.unmount();
 		globalThis.fetch = originalFetch;

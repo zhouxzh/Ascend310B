@@ -21,8 +21,8 @@ from common.case_assets import om_dir
 
 DEFAULT_ONNX = ROOT_DIR / "models" / "onnx" / "ddsp_vst" / "Violin.onnx"
 DEFAULT_OM = om_dir(ROOT_DIR) / "Violin_mixed_float16.om"
-DEFAULT_REFERENCE = ROOT_DIR / "reports" / "Violin_onnx_reference.npz"
-DEFAULT_REPORT = ROOT_DIR / "reports" / DEFAULT_OM.parent.name / "Violin_mixed_float16_precision.json"
+DEFAULT_REFERENCE = ROOT_DIR / "docs/evidence" / "Violin_onnx_reference.npz"
+DEFAULT_REPORT = ROOT_DIR / "docs/evidence" / DEFAULT_OM.parent.name / "Violin_mixed_float16_precision.json"
 
 INPUT_NAMES = ("state", "f0_scaled", "pw_scaled")
 OUTPUT_NAMES = ("amplitude", "harmonics", "noise_amps", "state_out")

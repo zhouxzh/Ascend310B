@@ -56,7 +56,8 @@ def unpack(root, data, check):
             if not (root / name).resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"压缩包路径越界 {name}")
             raw = z.read(name)
-            checked(root / name, hashlib.sha256(raw).hexdigest(), check, lambda: raw)
+            destination = root / ("classroom-data.md" if name == "README.md" else name)
+            checked(destination, hashlib.sha256(raw).hexdigest(), check, lambda: raw)
 
 
 def palm_test(root, data, check, endpoint):
@@ -75,7 +76,7 @@ def main():
     parser.add_argument("--endpoint", default=os.getenv("HF_ENDPOINT", "https://hf-mirror.com"))
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1] / "datasets"
+    root = Path(__file__).resolve().parents[1] / "data"
     if root.resolve() != root:
         parser.error("数据目录不能重定向到其他位置")
     name, digest = FILES[args.subset]

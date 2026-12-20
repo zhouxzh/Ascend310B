@@ -135,7 +135,7 @@ def summarize(folder):
 def capture():
     if os.environ.get('CONDA_DEFAULT_ENV') != 'ascend':
         raise RuntimeError('activate ascend')
-    folder = CASE / 'reports/8T/driver/c-stage' / time.strftime('%Y%m%d-%H%M%S')
+    folder = CASE / 'docs/evidence/8T/driver/c-stage' / time.strftime('%Y%m%d-%H%M%S')
     folder.mkdir(parents=True)
     print(folder, flush=True)
     tty = DEVICE.resolve(strict=True)

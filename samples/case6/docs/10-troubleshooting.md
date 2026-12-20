@@ -5,14 +5,25 @@
 ## 环境与证据口径
 
 - 实车证据：Orange Pi AIpro 8T（Ascend310B4 / 8T）、Ubuntu 22.04 arm64、ROS 2 Humble、M10P 2D 雷达、轮趣 R550 差速底盘。20T 未验证。
-- 地图会话：`20261218-214657-native`。当前源码在本轮修复后未做新的实车长跑；已有 5 目标运动证据早于最后的换向/探索器补丁，见[验证与限制](09-validation-and-limitations.md)。
-- 板端原始日志在 `/home/HwHiAiUser/Ascend310B/samples/case6/reports/8T/driver/nav/<会话>/`，包括各节点日志和 `final.pgm/yaml`；这些原始产物不随仓库复制，文档只保留统计和结论。
+- 地图会话：2026-12-19 晚恢复连接后完成禁电自检、低速单目标返航分支和两次受控恢复的五目标实车。5 m 与 3 m 会话均完成 5 个探索目标并自动返航，各触发一次角速度保护并由主程序暂停/恢复后继续。最新结果与证据索引见[融合自主探索、三维建图与自动返航验收](13-r550-fused-navigation-handoff.md)。
+- 板端原始日志在 `/home/HwHiAiUser/Ascend310B/samples/case6/docs/evidence/8T/driver/nav/<会话>/`，包括各节点日志和 `final.pgm/yaml`；这些原始产物不随仓库复制，文档只保留统计和结论。
 - 状态用语：`resolved` 表示根因已确认且回归通过；`mitigated` 表示通过配置/边界降低风险；`open` 表示仍需处理。
 
 ## 当前问题
 
 | 编号 | 状态 / 层级 | 现象与根因 | 处理 / 回归 |
 | --- | --- | --- | --- |
+| `CASE6-ISS-20261219-11` | mitigated / resource contention | `231112-native` 与同板 ESA-Net ATC 模型转换进程并行，内存和 CPU 竞争引发速度指令断流、深度点云超时；OctoMap 服务响应 13.85 s 超出原来保存超时。 | 用户重启板卡、终止转换后，保存超时改为 45 s 且检查文件非空。`232150-native` 五目标、九个返航动作及 2.5 cm 三维保存成功，退出码 0。导航实测期间避免并行 ATC 等重负载，详见[融合复测](16-r550-lidar-rgbd-comparison.md#统一返航策略的融合复测)。 |
+| `CASE6-ISS-20261219-10` | resolved / return coordination | 纯雷达首次五目标成功后返航受阻，Nav2 前进/倒车恢复超时；第三轮在返航途中的真实角速度保护后直接退出。 | 使用探索期间的实际地图位姿组织返航经过点；统一两种模式代价地图更新频率；返航复用探索的驱动故障取消及恢复逻辑。`225821-native` 五目标及六个返航动作通过；`232150-native` 融合五目标及九个返航动作通过，并实车触发一次返航故障恢复。见[详细对照](16-r550-lidar-rgbd-comparison.md)。 |
+| `CASE6-ISS-20261219-09` | resolved / task coordination | 2.5 cm 五目标会话在第三次驱动恢复时误读旧 `exploration_paused`，提前发出返航动作，又被 explore_lite 新目标抢占。日志 `return navigation failed`，退出码 1。 | 等待新的恢复状态，返航前退出探索器并确认导航动作空闲。局部状态回归与板端语法检查通过；`221415-native` 经三次保护恢复完成五目标和自动返航，退出码 0。详见[返航切换故障](13-r550-fused-navigation-handoff.md#25-cm-单分辨率实车探索与返航切换故障)。 |
+| `CASE6-ISS-20261219-08` | resolved / cleanup | 低速单目标返航成功后的收尾以退出码 1 结束：`slam_scan_throttle` 在 SIGINT 处理 rclcpp 上下文失效后 SIGABRT（-6）；更早禁电检查还把超时后被 SIGTERM 结束的 `depth_camera`（-15）误报为失败。根因：Humble `topic_tools/throttle` 收尾竞态与过严的退出码分类。 | 只对实际发送过的信号对应退出码免除误报；只对无状态 `*_throttle` 进程直接终止。`195705-native-check`、`202257-native-check` 均退出码 0；5 m `202521-native` 和 3 m `203113-native` 均正常落盘、清除 `RUNNING`，收尾日志只有预期 `cleanup signaled ... -9/-15`，无 `cleanup exit` 或异常栈。外层 timeout 的 shell 退出码未单独落盘。 |
+| `CASE6-ISS-20261219-07` | open / device-network | `20261219-183402-teaching-5-goals` 任务启动后约 45 s SSH 超时、ARP 未找到板卡。18:34 失联原因仍 unknown，不能判定为重启、无线断链或运动异常。 | 用户 19:46 重新上电后恢复为 `192.168.1.116`、MAC `28:f5:2b:a7:e9:a0`，需要 WSL 的现有密钥。随后禁电与实车会话一直在线到驱动主动失效；18:34 那次根因未确认，见[最新状态](13-r550-fused-navigation-handoff.md#最新验收状态)。 |
+| `CASE6-ISS-20261219-06` | mitigated / driver | `182537-native` 命令约 `0.030 m/s, −0.090 rad/s` 时反馈 `wz≈−0.746, gyro≈−0.701`；原 0.40 档 `195855-native` 命令 `0.080 m/s, −0.370 rad/s` 时 `gyro=−0.70953, wz=−0.765`；降速到上限 0.22 后，`201304-native` 最后非零命令仅 `−0.050 m/s, 0.158 rad/s`，反馈仍 `vx=−0.054, wz=0.684, gyro=0.68555`。超调可重复，单纯降低 ROS 上限未消除；下位机速度环、编码器反馈或机械因素是 hypothesis。 | 已实现有界受控恢复并记录 `motion_trace.csv`：驱动失能后先暂停并等待反馈静止，`clear_fault`、零命令握手、重新选择并 `enable`，最多 3 次，超过或清除/重使能失败才退出。5 m `202521-native` 和 3 m `203113-native` 各在 1 次 invalid 后恢复成功，随后完成 5 个目标并自动返航；恢复后未见再次越限。未放宽 0.65 rad/s 保护，也不把根因写成已修复。 |
+| `CASE6-ISS-20261219-05` | resolved / middleware | `20261219-182352-native` Cyclone DDS 报 `Failed to find a free participant index for domain 90`，驱动创建节点失败，根因 confirmed。 | 设置 `ParticipantIndex=auto`、`MaxAutoParticipantIndex=40` 后全部节点激活；`202521-native`（5 m）和 `203113-native`（3 m）完整自主探索到返航未再出现 DDS 索引错误。 |
+| `CASE6-ISS-20261219-04` | mitigated / performance | `181254-native` 与 `181532-native` 控制指令超时，`182113-native` 出现约 250 ms 串口写帧间隔及反馈超时；TF 阻塞和 CPU 调度竞争是 hypothesis。 | 深度、雷达建图和 OctoMap 支路节流，缩短 RPP TF 查询，EKF TF 偏移，驱动独立 CPU，Cyclone DDS。本轮 `182537-native` 无命令/反馈超时停车，仍有短暂 TF 外推失败和实际运动异常，长期稳定性未通过；详见[关键会话](13-r550-fused-navigation-handoff.md#关键实测记录)。 |
+| `CASE6-ISS-20261219-03` | open / safety | 融合导航会话 `20261219-123916-native` 期间用户报告侧面或车轮撞到约 10 cm 高门槛。静止复查发现 320×240 深度流错误沿用 640×480 内参，导致点云空间偏移。另有前置相机侧方、后方视场限制。 | 已修正 IR 与深度分辨率配置，并将相机直连开发板独立 USB Bus 07。重启后 640×480 实测门槛区域 166 个障碍点全部对应局部代价地图的致命格，共 20 格，前向静止标记通过。侧向和动态避障仍待验收，未恢复运动。见[重启后的静止验收](05-r550-astra-s-rgbd-camera.md#重启后实际门槛静止验收)。 |
+| `CASE6-ISS-20261219-02` | open / safety | 新 8T 会话 `20261219-120138-native` 中，用户报告碰撞纸箱。碰撞监控曾三次短暂进入 Approach 又恢复，随后仍发送前进命令。停机后首轮 60 帧 M10P 扫描，前方 ±140 mm 通道最近点距轮轴 1.636 m。用户随后指出箱子位于右前方约 30 cm，高度可能与 220 mm 扫描面相近。第二轮静止采集 60 帧，直行通道最近点距轮轴 1.634 m，右前最近回波距雷达 0.768 m，全圈没有小于 0.75 m 的有效回波。箱体漏检已观察到，高度临界和距雷达 0.15 m 的量程下限为待区分的原因。碰撞瞬间原始扫描未记录，根因尚未闭环。 | 已停止导航，会话保存 `final.pgm/yaml`，驱动退出前写出三帧零速。第二轮复查数据为会话目录内 `collision_scan_result.json`。后续在静止状态验证不同箱体高度、距离的雷达覆盖，并开发深度相机补充障碍物观测。 |
+| `CASE6-ISS-20261219-01` | open / board-stability | 新 8T 板运行 Docker/PCL C++ 构建期间多次 SSH、ICMP 同时失联，重连时 uptime 从零开始。曾在相机和点云并行运行时采用两路编译，重启后的根分区仍为可写，EXT4 错误计数 0；内核记录 APEI recoverable 硬件告警。上次启动的完整日志缺失，尚无法定位整板重启根因 | 先备份工程及环境清单，编译前暂停本案例占用资源的相机、模型、点云、导航和其他构建进程，保留 SSH、系统、CANN 和 conda；从单任务编译开始，超负载反复重启改用电脑端 ARM64 构建。真实板端回归仍待完成 |
 | `CASE6-ISS-20261218-08` | open / safety | 低矮障碍（鞋、拖鞋、线缆、门槛、宠物等）低于约 0.15 m 扫描面时无回波；玻璃/反光/细薄物也漏检。没有高度与语义 | 结构性边界。清理场地、有人监护、可立即切断驱动；不能靠软件参数修复 |
 | `CASE6-ISS-20261218-07` | open / safety | 当前只保留方向性 `FootprintApproach`，无全向 `BodyStop`；侧方/后方和不在预测方向内的近障碍没有全向停车区 | 已改为方向性保护以避免恢复死锁；保留 RPP 碰撞预测、代价地图和驱动保护。发布说明限定有人监护与净空，不能宣称安全自主导航 |
 | `CASE6-ISS-20261218-10` | open / safety | Humble 扫描源过期或 TF 不可用时会忽略碰撞源；驱动只校验原始扫描年龄/发布者，没有监控器有效观测闭环；驱动也不校验扫描 FOV 完整性 | 当前作为已知边界并保持人工可断电；若用于更高安全等级，需补心跳/FOV 检查和故障注入 |

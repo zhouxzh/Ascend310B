@@ -47,7 +47,7 @@ CHECKPOINT_DIR = MODEL_DIR / "checkpoints"
 TOKENIZER_DIR = MODEL_DIR / "tokenizers"
 ONNX_DIR = MODEL_DIR / "onnx"
 OM_DIR = MODEL_DIR / "om"
-REPORT_DIR = ROOT / "reports" / "model_pipeline"
+REPORT_DIR = ROOT / "docs/evidence" / "model_pipeline"
 REFERENCE_DIR = REPORT_DIR / "references"
 DEFAULT_HF_ENDPOINT = "https://hf-mirror.com"
 MOBILECLIP_ID = "mobileclip_s0__npu__mixed_fp16"
@@ -321,7 +321,7 @@ def _report_root_for_conversion(output_om_dir=None, report_dir=None) -> Path:
     """Choose an isolated report directory for candidate conversions.
 
     Legacy conversions keep writing ``REPORT_DIR``.  An explicit candidate
-    output gets a sibling ``reports`` directory when no report directory is
+    output gets a sibling ``docs/evidence`` directory when no report directory is
     supplied, so a sweep cannot silently overwrite production evidence.
     """
     if report_dir is not None:
@@ -329,7 +329,7 @@ def _report_root_for_conversion(output_om_dir=None, report_dir=None) -> Path:
     if output_om_dir is None:
         return REPORT_DIR.resolve()
     output_dir = _resolve_user_path(output_om_dir, OM_DIR)
-    return (output_dir.parent / "reports").resolve()
+    return (output_dir.parent / "docs/evidence").resolve()
 
 
 def _assert_candidate_report_safe(report_root: Path, explicit_output: bool) -> None:

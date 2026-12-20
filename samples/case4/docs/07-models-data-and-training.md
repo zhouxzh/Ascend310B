@@ -17,7 +17,7 @@
 
 31项中，最新的28项静态扫描结果为`audit_pass` 6项、`blocked_license` 10项、`blocked_source` 8项、`not_applicable` 4项；另外3项`palm_reject_*`属于运行时异构候选，不在该静态扫描集合。28项报告里的ATC、ACL、数值、质量、性能和生命周期门均为`not_started`，因此`audit_pass`只表示来源、清单、声明制品和输入输出合同通过，不是再分发许可、板端执行或质量批准。只有6/28存在当时可验证的本地制品；其余22项仍是权重、制品或合同阻断。
 
-历史转换元数据若来自旧`reports/model_conversion.json`，可能只覆盖CCNet和泛化CompNet，并含旧部署路径，不能作为当前五模型分档资产证明。运行时资产校验在文件缺失时会回退到代码内记录的哈希，随后仍必须按当前manifest核验。
+历史转换元数据若来自旧`docs/evidence/model_conversion.json`，可能只覆盖CCNet和泛化CompNet，并含旧部署路径，不能作为当前五模型分档资产证明。运行时资产校验在文件缺失时会回退到代码内记录的哈希，随后仍必须按当前manifest核验。
 
 服务是否允许一个模型进入对应任务菜单，由以下条件共同决定：
 
@@ -145,7 +145,7 @@ python scripts/download_datasets.py --check
 python -m palmprint_tools.board.check_palm_gate --repeats 5
 ```
 
-缺少 ONNX 时可用 `python scripts/download_models.py --onnx` 获取案例的 ONNX 文件。单独测试刚转换的模型时，把输出放在本案例的 `reports/` 子目录，给检查命令加上 `--candidate reports/子目录/模型名.om`。核对输出中的 `om_sha256`，确认实际加载的文件。
+缺少 ONNX 时可用 `python scripts/download_models.py --onnx` 获取案例的 ONNX 文件。单独测试刚转换的模型时，把输出放在本案例的 `docs/evidence/` 子目录，给检查命令加上 `--candidate docs/evidence/子目录/模型名.om`。核对输出中的 `om_sha256`，确认实际加载的文件。
 
 脚本把同一份输入分别交给 ONNX Runtime 和 NPU。首轮按编号运行，随后打乱顺序。每个输入的 `changed` 记录后续输出与首次 OM 输出不同的次数。`same_decision` 表示各轮是否都与 ONNX 给出相同的掌心判断。`max_abs` 是两个分类分数在各轮中的最大绝对误差。纯噪声输入用于检查数值稳定性，不能用来估算掌纹识别准确率。
 
@@ -164,7 +164,7 @@ python -m palmprint_tools.board.check_palm_gate --repeats 5
   src=models/onnx/palm-reject-classifier/20261123-aug-optimization/palm-reject-efficientnet-b0/palm-reject-efficientnet-b0.onnx
   echo "83a7d7115a068e572bdf294c15fbcb5531ed03d549c6c84e755031b112512bd1  $src" | sha256sum -c -
   mkdir -p reports
-  dest=$(mktemp -d reports/palm-gate.XXXXXXXX)
+  dest=$(mktemp -d docs/evidence/palm-gate.XXXXXXXX)
   MAX_COMPILE_CORE_NUMBER=2 atc --framework=5 --model="$src" --output="$dest/keep_no_reuse" \
     --soc_version="$soc" --input_shape="images:1,3,416,416" --precision_mode=must_keep_origin_dtype \
     --disable_reuse_memory=1 --op_select_implmode=high_precision >"$dest/atc.log" 2>&1

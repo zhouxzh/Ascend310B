@@ -22,7 +22,7 @@ EOF
   done < SHA256SUMS
   sha256sum -c SHA256SUMS
   for file in YOLOv10{n,x}_{gestures,hands}.pt; do
-    python ../../../samples/case8/weights/export_yolo_to_onnx.py \
+    python ../../../samples/case8/scripts/export_yolo_to_onnx.py \
       --weights "$file" --output-dir "${file%.pt}" --opset 13 --device cpu
   done
 )

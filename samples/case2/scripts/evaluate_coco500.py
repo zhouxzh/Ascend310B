@@ -18,7 +18,7 @@ from ssdlite.npu_backend import NpuBackend
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--data", type=Path, default=Path("datasets/coco500"))
+    p.add_argument("--data", type=Path, default=Path("data/coco500"))
     p.add_argument("--om", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
     args = p.parse_args()

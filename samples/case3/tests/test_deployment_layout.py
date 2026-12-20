@@ -23,7 +23,7 @@ def test_classroom_midi_is_visible_without_duplicate_entries(tmp_path, monkeypat
 
     monkeypatch.setattr(core, "ROOT", tmp_path)
     monkeypatch.setattr(core, "UPLOAD_ROOT", tmp_path / "uploads")
-    demo = tmp_path / "datasets/ddsp-test.mid"
+    demo = tmp_path / "data/ddsp-test.mid"
     demo.parent.mkdir()
     midi = mido.MidiFile()
     track = midi.add_track()
@@ -32,7 +32,7 @@ def test_classroom_midi_is_visible_without_duplicate_entries(tmp_path, monkeypat
     midi.save(demo)
     (item,) = core.scan_midi_files()
     assert item["note_count"] == 1 and not item["uploaded"]
-    library = tmp_path / "midi/ddsp-test.mid"
+    library = tmp_path / "data/midi/ddsp-test.mid"
     library.parent.mkdir()
     library.write_bytes(demo.read_bytes())
     (item,) = core.scan_midi_files()
@@ -140,7 +140,7 @@ def test_frontend_switch_preserves_previous_bundle(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
     deploy_webui.install()
     assert (current / "index.html").read_text() == "new"
-    (original,) = (tmp_path / "reports").glob("*/dist/index.html")
+    (original,) = (tmp_path / "docs/evidence").glob("*/dist/index.html")
     assert original.read_text() == "old"
     request["files"]["index.html"][0] = "invalid"
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))

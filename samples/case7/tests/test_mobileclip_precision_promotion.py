@@ -14,7 +14,7 @@ def _digest(path: Path) -> str:
 
 class PromotionEvidenceTests(unittest.TestCase):
     def _summary(self, root: Path, passed=True):
-        candidate = root / "reports" / "precision_sweep" / "mobileclip_s0_image_precision" / "C2"
+        candidate = root / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision" / "C2"
         candidate.mkdir(parents=True)
         om = candidate / "om" / promotion.OM_NAME
         om.parent.mkdir()
@@ -88,7 +88,7 @@ class PromotionEvidenceTests(unittest.TestCase):
             "keep_dtype_nodes": ["/image_encoder/model/network.5/proj/proj.0/lkb_reparam/Conv"],
             "keep_dtype_node_count": 1,
         }
-        summary = root / "reports" / "precision_sweep" / "mobileclip_s0_image_precision" / "summary.json"
+        summary = root / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision" / "summary.json"
         summary.write_text(
             json.dumps({
                 "schema_version": 1, "evidence_schema_version": 2, "status": "passed", "passed": True,
@@ -176,7 +176,7 @@ class PromotionEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             summary, _ = self._summary(root)
-            raw_path = root / "reports" / "precision_sweep" / "mobileclip_s0_image_precision" / "C2" / "acl_numerical_validation.json"
+            raw_path = root / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision" / "C2" / "acl_numerical_validation.json"
             raw = json.loads(raw_path.read_text(encoding="utf-8"))
             raw["references"][0]["cosine_similarity"] = 0.5
             raw_path.write_text(json.dumps(raw), encoding="utf-8")

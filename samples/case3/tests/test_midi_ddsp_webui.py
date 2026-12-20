@@ -67,7 +67,7 @@ class CatalogTest(unittest.TestCase):
         self.original_root = core.ROOT
         self.temp_dir = tempfile.TemporaryDirectory()
         root = Path(self.temp_dir.name)
-        midi_root = root / "midi"
+        midi_root = root / "data/midi"
         om_root = root / "models" / "om" / "8T"
         midi_root.mkdir(parents=True)
         om_root.mkdir(parents=True)
@@ -82,7 +82,7 @@ class CatalogTest(unittest.TestCase):
         (om_root / "Violin_mixed_float16.om").write_bytes(b"fixture")
         core.ROOT = root
         paths = patch.multiple(core, OM_ROOT=om_root, BUNDLE_BASE=om_root,
-                               UPLOAD_ROOT=root / "reports" / "webui" / "uploads")
+                               UPLOAD_ROOT=root / "docs/evidence" / "webui" / "uploads")
         paths.start()
         self.addCleanup(paths.stop)
         core.clear_catalog_cache()
@@ -474,7 +474,7 @@ class ApiValidationTest(unittest.TestCase):
     def test_upload_response_does_not_expose_path(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            upload_root = root / "reports" / "webui" / "uploads"
+            upload_root = root / "docs/evidence" / "webui" / "uploads"
             models = root / "models" / "om" / "8T"
             with patch.object(web_app, "UPLOAD_ROOT", upload_root), patch.multiple(
                 core, ROOT=root, UPLOAD_ROOT=upload_root, OM_ROOT=models, BUNDLE_BASE=models

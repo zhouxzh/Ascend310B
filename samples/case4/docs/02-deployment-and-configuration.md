@@ -6,7 +6,7 @@
 
 程序、模型和登记数据保留在 `~/Ascend310B/samples/case4`。
 
-每次写入前确认实际绝对路径和已有服务归属。8T、20T及不同摄像头合同分别管理资产、模板、校准与报告。源码同步排除`data/`、`reports/`、秘密配置和模型二进制，不使用同步删除。网络暴露、明文数据与备份要求见[数据安全与保留](10-data-security-and-retention.md)。
+每次写入前确认实际绝对路径和已有服务归属。8T、20T及不同摄像头合同分别管理资产、模板、校准与报告。源码同步排除`data/`、`docs/evidence/`、秘密配置和模型二进制，不使用同步删除。网络暴露、明文数据与备份要求见[数据安全与保留](10-data-security-and-retention.md)。
 
 ## 固定来源获取与构建
 
@@ -24,7 +24,7 @@ python scripts/download_models.py --check
 
 脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
 前端在开发电脑的 `samples/case4/frontend` 执行 `npm ci`、`npm test` 和 `npm run build`，仅同步对应提交的 `dist/` 到板端同一位置。
 
@@ -35,7 +35,7 @@ python scripts/download_models.py --check
 | 变量 | 默认值 | 作用与约束 |
 | --- | --- | --- |
 | `PALMPRINT_ROOT` | 包父目录 | 发行根，包含前端、清单和运行状态 |
-| `PALMPRINT_MODEL_ASSET_ROOT` | 发行根 | 模型资产根；不迁移`data/`或`reports/` |
+| `PALMPRINT_MODEL_ASSET_ROOT` | 发行根 | 模型资产根；不迁移`data/`或`docs/evidence/` |
 | `PALMPRINT_PROFILE` | `test` | 只接受`test`；其他值在启动时明确报错，不存在`production`或`manual_test`模式 |
 | `PALMPRINT_PALM_GATE_DEFAULT` | `1` | 识别请求未显式传入`use_palm_gate`时采用的布尔默认值；不是校准结论 |
 | `PALMPRINT_HOST` / `PALMPRINT_PORT` | `0.0.0.0` / `7860` | CLI可显式指定host与port；端口至少1 |
@@ -55,7 +55,7 @@ python scripts/download_models.py --check
 
 模板路径固定为发行根的`data/templates/`。旧模板密钥、模板目录与加密开关不构成有效安全配置，不应依赖它们启用加密。识别和注册阈值由[注册与校准](06-enrollment-and-calibration.md)统一管理。
 
-源码树不携带历史`reports/`；服务或离线工具启动时会按需要创建该目录。发布采用的汇总指标和边界记录在[验证结果与当前限制](08-validation-and-results.md)，不通过复制旧运行目录来证明当前版本。
+源码树不携带历史`docs/evidence/`；服务或离线工具启动时会按需要创建该目录。发布采用的汇总指标和边界记录在[验证结果与当前限制](08-validation-and-results.md)，不通过复制旧运行目录来证明当前版本。
 
 ## 手动启动与就绪检查
 

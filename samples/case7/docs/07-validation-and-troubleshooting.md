@@ -13,7 +13,7 @@ _区分本地检查、板端验证、设备协议和真实电子纸验收证据�
 - Ascend310B4 / 8T 的 `8t-ascend310b4-v1.0.0` 清单和 21 个文件校验通过。三条查询首项得分依次为 0.524766、0.284209 和 0.560118。
 - Ascend310B1 / 20T 的 `20t-ascend310b1-v1.0.0` 清单和 21 个文件校验通过。三条查询首项得分依次为 0.524778、0.284268 和 0.560115。公开提交的健康接口只显示 310B，芯片型号以板端 npu-smi 和模型登记表交叉确认。
 
-两板都在 `deployments/case7/<板型>/native-v1.0.0` 用本机端口 17861 试运行，未替换 7860 上的课堂服务。PyACL 可用，后端为 NPU，三张练习图新建九条向量。中文、英文查询均先返回红黄图，“黑白条纹”先返回黑白图。板端记录在该版本的 `reports/hf-smoke.json`，下载验证记录在 `workspaces/case7/<板型>/hf-v1.0.0/check.txt`。本轮检查公开下载、索引和搜索，未重测性能。
+两板都在 `deployments/case7/<板型>/native-v1.0.0` 用本机端口 17861 试运行，未替换 7860 上的课堂服务。PyACL 可用，后端为 NPU，三张练习图新建九条向量。中文、英文查询均先返回红黄图，“黑白条纹”先返回黑白图。板端记录在该版本的 `docs/evidence/hf-smoke.json`，下载验证记录在 `workspaces/case7/<板型>/hf-v1.0.0/check.txt`。本轮检查公开下载、索引和搜索，未重测性能。
 
 ## 三张练习图与两套原生 OM
 
@@ -33,7 +33,7 @@ _区分本地检查、板端验证、设备协议和真实电子纸验收证据�
 
 20T 的 `assets/case7/20t/album-b1/models/SHA256SUMS` 覆盖登记表、五个 ONNX、五个 OM 和两个分词文件。登记表 SHA-256 为 `f08fd8c93d1f89c71b7e256edecef2459ca81440fbb64b89addc89ce25fa7e53`。8T 登记表沿用下节所列版本。
 
-原校验脚本直接生成均值为 0、标准差为 0.25 的正态张量。MobileCLIP 图像输出余弦在 8T 和 20T 上分别为 0.213486 和 0.213486。保留原始输入在 `reports/normal-input/`。同一 OM 改用种子 310 的 uint8 图片和相册预处理后分别为 0.999989 和 0.999989。阈值始终为 0.995。
+原校验脚本直接生成均值为 0、标准差为 0.25 的正态张量。MobileCLIP 图像输出余弦在 8T 和 20T 上分别为 0.213486 和 0.213486。保留原始输入在 `docs/evidence/normal-input/`。同一 OM 改用种子 310 的 uint8 图片和相册预处理后分别为 0.999989 和 0.999989。阈值始终为 0.995。
 
 另取红黄、黑白、蓝绿三图和种子 310 至 313 的四张合成图，每个图像模型比较 7 次，英文和中文文本模型分别比较 1 次和 2 次。两板各 24 对输出均通过，最低余弦约 0.999961。此项只检查数值一致性，不替代 COCO-CN 召回率或历史精度扫描。
 
@@ -58,7 +58,7 @@ _区分本地检查、板端验证、设备协议和真实电子纸验收证据�
 
 两板均有三张照片，每个模型各三条向量。浏览器重传红黄图显示新增 0、重复 1。最小宽度 700 时返回空列表。图库点选、前后切换、暂停和恢复均可操作。电子纸为 dry-run。
 
-原始记录在上述两个版本目录的 `reports/`，包括 `model_pipeline/`、`native-cosines.json`、`native-recheck.json`、`native-similar.txt`、`native-tests.txt` 和 `native-timing.json`。计时脚本和输入相同，首图为红黄图，单线程预热 20 次，每轮 100 次，共 3 轮，板内访问 7860 端口。两份计时报告的 SHA-256 分别是 `89932740fa96a63887da3e8e03a1de9b5bcb2b6a722f6b68628015125787467f` 和 `a7b8c6b536929c2412e88ff2f06d49f9317a1fdfced3853d323bec146b666cc6`。复测命令见下节，务必进入对应版本目录。
+原始记录在上述两个版本目录的 `docs/evidence/`，包括 `model_pipeline/`、`native-cosines.json`、`native-recheck.json`、`native-similar.txt`、`native-tests.txt` 和 `native-timing.json`。计时脚本和输入相同，首图为红黄图，单线程预热 20 次，每轮 100 次，共 3 轮，板内访问 7860 端口。两份计时报告的 SHA-256 分别是 `89932740fa96a63887da3e8e03a1de9b5bcb2b6a722f6b68628015125787467f` 和 `a7b8c6b536929c2412e88ff2f06d49f9317a1fdfced3853d323bec146b666cc6`。复测命令见下节，务必进入对应版本目录。
 
 ## 早期三图实验与 20T 兼容运行
 
@@ -83,7 +83,7 @@ bash scripts/collect_system_status.sh
 export SMART_ALBUM_PHOTO_DIR="/home/HwHiAiUser/Documents/Ascend310/workspaces/case7/$(basename "$(dirname "$PWD")")/$(basename "$PWD")/library"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 PYTHONPATH="$PWD:${PYTHONPATH:-}" python scripts/benchmark_case7.py \
-  --manifest reports/classroom.json --output "reports/recheck-$(date +%s).json" \
+  --manifest docs/evidence/classroom.json --output "docs/evidence/recheck-$(date +%s).json" \
   --warmup 20 --loops 100 --repeats 3
 ```
 

@@ -1,4 +1,4 @@
-# 01 Hantek 6022BE：sigrok 驱动和实机采集
+# Hantek 6022BE：sigrok 驱动和实机采集
 
 本文件解释 Hantek 6022BE 的硬件边界与 libsigrok 采集实现。安装、桥编译和 `CAL` 实验的操作顺序统一见 [README](../README.md)。
 
@@ -13,7 +13,7 @@ Case 5 的 Hantek 主路径只使用系统 libsigrok 的 `hantek-6xxx` 驱动。
 6022BE 是 USB 双通道示波器，两个输入共地而非隔离输入。首轮验证应把 CH1 探头接在机身低压 `CAL` 输出；CH2 保持未接，或只连接已确认隔离的低压 Little Bee 输出。
 
 - 未确认被测回路的隔离、接地、量程和探头倍率前，禁止测量市电。
-- CH2 要接 Little Bee B1 时，先阅读 [02 Little Bee B1](02_little_bee_b1.md)，完成探头去零并如实记录模式、灵敏度和匝数。
+- CH2 要接 Little Bee B1 时，先阅读 [02 Little Bee B1](02-little-bee-b1.md)，完成探头去零并如实记录模式、灵敏度和匝数。
 - PulseView、`sigrok-cli` 与仪表盘不能同时占用同一台 6022BE；切换程序前必须停止前一个 session。
 - PulseView 退出后若设备仍显示 `1d50:608e`，物理拔插一次，使下一次 sigrok 扫描重新加载 `fx2lafw` 易失固件。
 

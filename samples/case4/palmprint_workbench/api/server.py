@@ -495,7 +495,7 @@ def _forget_camera_session_contract(device: str, session: str | None = None) -> 
 
 
 def _safe_report_paths(paths: Any) -> list[Path]:
-    """Resolve only API-owned report files below ``reports/runs``."""
+    """Resolve only API-owned report files below ``docs/evidence/runs``."""
 
     if not isinstance(paths, dict):
         return []
@@ -1165,7 +1165,7 @@ def _npu_error_detail(exc: BaseException) -> str:
         return f"NPU/PyACL 初始化失败：{message}。请检查 CANN 环境、设备号和 npu-smi 状态。"
     if "acl cleanup" in lowered or "runtime shutdown" in lowered or "blocked_active_runners" in lowered:
         return (
-            f"NPU/PyACL 资源释放异常：{message}。请保留 reports/system 生命周期追踪和板端 LPM 日志，"
+            f"NPU/PyACL 资源释放异常：{message}。请保留 docs/evidence/system 生命周期追踪和板端 LPM 日志，"
             "不要切换到 CPU 后端绕过故障。"
         )
     return f"NPU/PyACL 推理失败：{message}"

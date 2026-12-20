@@ -23,7 +23,7 @@ cleanup_timeout_seconds="${ASCEND_EDGE_CHAT_CLEANUP_TIMEOUT_SECONDS:-30}"
   echo "ASCEND_EDGE_CHAT_CLEANUP_TIMEOUT_SECONDS must be a positive integer" >&2
   exit 2
 }
-report_root="${ASCEND_EDGE_CHAT_REPORT_DIR:-${root_dir}/run/reports}"
+report_root="${ASCEND_EDGE_CHAT_REPORT_DIR:-${root_dir}/docs/evidence}"
 run_id="release-$(date -u +%Y%m%dT%H%M%SZ)"
 run_dir="${report_root}/${run_id}"
 mkdir -p "${run_dir}"

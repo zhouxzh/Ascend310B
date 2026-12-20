@@ -3,7 +3,7 @@
 
 The probe is a board diagnostic, not a production evaluation.  It requires a
 synthetic or public ROI image and writes ignored evidence under
-``reports/system``.  It deliberately uses the offline candidate adapter so a
+``docs/evidence/system``.  It deliberately uses the offline candidate adapter so a
 pending CompNet cannot be silently promoted by a diagnostic command.
 
 By default the process-owned ACL runtime stays initialized while every cycle
@@ -53,7 +53,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--cycles", type=int, default=10)
     parser.add_argument("--threads", type=int, default=1)
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "reports" / "system")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "docs/evidence" / "system")
     parser.add_argument(
         "--shutdown-per-cycle",
         action="store_true",

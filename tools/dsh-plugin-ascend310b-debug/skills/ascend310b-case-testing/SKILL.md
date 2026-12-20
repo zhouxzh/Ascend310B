@@ -33,7 +33,7 @@ model_revision= <commit SHA，不是可变的 main>
 
 - 板端能访问 GitHub；不能访问时，明确把测试标为 `blocked`，不能改用本地副本冒充公开下载。
 - 板端能访问 `https://hf-mirror.com`；不能访问时，记录网络失败，不要悄悄切到作者私有缓存。
-- target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
+- target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`data/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
 ## 案例目录和下载入口
 
@@ -51,7 +51,7 @@ python scripts/download_datasets.py
 - Case1 至 Case9 各自在 `scripts/` 提供入口。脚本按自身位置确定案例根目录，不要求读者传 `--case`、`--output` 或调用上级脚本。公共下载、校验和设备识别逻辑可复用 `samples/common/`。程序从同一目录读取资源。
 - 模型下载器无参数时识别板端算力，仅下载运行必需文件。识别失败时明确指定 `--tier 8T` 或 `--tier 20T`，禁止猜测。开发电脑用 `--all` 获取本案例全部可用模型。统一参数包括 `--onnx`、`--list`、`--missing-only` 和离线 `--check`。
 - ONNX 放入 `models/onnx/`，OM 放入 `models/om/8T/` 和 `models/om/20T/`。原始权重、分词器和配置按需放入 `models/checkpoints/`、`models/tokenizer/`、`models/configs/`。多组件模型在格式或算力目录下按系列分组。导出与转换沿用相同路径。
-- 测试数据放入当前案例的 `datasets/`，报告放入 `reports/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
+- 测试数据放入当前案例的 `data/`，原始报告放入 `docs/evidence/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
 - 优先通过 HF Mirror 下载清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的固定版本。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
 
 发布验收先用 `git rev-parse HEAD` 和 `git status --short` 核对完整 commit 与工作树，记录远端和固定 revision。禁止在有未保存修改或服务正在使用时切换提交。先激活 conda 环境 `ascend`、设置 `PYTHONNOUSERSITE=1` 并加载 CANN。

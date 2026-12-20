@@ -12,7 +12,7 @@
 
 ## 标识与显示名称
 
-`caseN` 是机器可识别的稳定标识，不能随意改名；`src/experiment/caseN.md` 和 `samples/caseN/` 继续作为正式书稿与样例的固定入口。面向读者的标题、README、导航和索引使用“案例 N · 中文功能名（English slug）”格式。完整映射见 [`case-index.json`](case-index.json)。
+`caseN` 是机器可识别的稳定标识，不能随意改名；`src/experiment/caseN.md` 和 `samples/caseN/` 继续作为正式书稿与样例的固定入口。面向读者的案例标题使用根目录 `AGENTS.md` 冻结的“案例 N：中文任务名”。完整映射见 [`case-index.json`](case-index.json)。
 
 语义后缀用于检索和理解，不作为当前文件系统路径的一部分。这样既能让读者根据功能找到案例，也不会破坏 Pandoc 转换、VuePress 路由、GitHub 链接和已有板端命令。
 
@@ -25,12 +25,12 @@ caseN/
 ├── <semantic_package>/       # 业务运行代码；包名按案例语义命名
 ├── scripts/                  # 准备、转换、部署和诊断 CLI
 ├── tests/                    # pytest、合同测试和板端测试
-├── docs/                     # 编号工程文档、验收记录和迁移说明
+├── docs/                     # 工程文档、验收记录；原始证据位于 evidence/
 ├── frontend/                 # React/Vite 前端（有前端时）
 ├── templates/ 或 assets/     # 服务端模板或静态资源
 ├── models/                   # 模型元数据；二进制默认忽略
-├── data/                     # 数据集、缓存和运行时数据；默认忽略
-├── reports/                  # 实验报告和板端证据；默认忽略
+├── data/                     # 教学、训练、评测数据、下载归档和应用持久化状态；默认忽略
+├── outputs/                  # 生成的图片、音频、分析产物；默认忽略
 └── third_party/              # 必要的第三方源码（可选）
 ```
 
@@ -43,4 +43,4 @@ caseN/
 3. 目录迁移不等于功能验收；模型合同、隐私边界、性能指标和板端结果仍须单独验证。
 4. 兼容入口只保证已有命令的过渡期可用，新文档统一指向语义包、`scripts/` 和 `tests/`。
 
-当前进度：Case 1 已完成第一轮目录迁移；Case 2 至 Case 9 保留原目录，待逐案审查后按同一规范处理。
+各案例按需创建目录。数据统一进入 `data/`，按具体数据集或业务用途建立子目录，不再设置 `dataset/` 或 `datasets/`。模型统一进入 `models/`，生成产物统一进入 `outputs/`，审阅后的验证结论和排障记录直接进入 `docs/`，原始日志、测试报告和诊断证据进入默认忽略 Git 的 `docs/evidence/`。不设独立的 `reports/`，也不在案例下建立 `tmp/`；仓库根目录的 `tmp/` 是唯一临时工作区。案例工程文档索引统一为 `docs/README.md`，编号文档使用两位数字和连字符分隔的 ASCII 文件名。迁移时核对代码、配置、清单、测试与文档引用，保留已有资产和用户数据，并验证新入口。

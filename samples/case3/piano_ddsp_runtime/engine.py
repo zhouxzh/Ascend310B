@@ -118,7 +118,7 @@ class PianoDdspEngine:
         self.alsa_route_device_id = alsa_route_device_id
         self.alsa_playback_level = int(alsa_playback_level or 10)
         self.device_id = int(device_id)
-        self.recorder_root = Path(recorder_root or "reports/webui/piano-ddsp").resolve()
+        self.recorder_root = Path(recorder_root or "docs/evidence/webui/piano-ddsp").resolve()
         self.monitor_callback = monitor_callback
         self.model_factory = model_factory
         self.metrics = RuntimeMetrics(RUNTIME_METRIC_CAPACITY)

@@ -256,7 +256,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("reports/publication/ddsp-vst-effect-long-run.json"),
+        default=Path("docs/evidence/publication/ddsp-vst-effect-long-run.json"),
     )
     return parser.parse_args()
 

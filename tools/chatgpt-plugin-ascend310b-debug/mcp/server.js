@@ -43,8 +43,9 @@ async function probe(config, { target: selectedTarget, case: caseId = null, rawT
 		const parsed = parseProbe(rawText, caseId);
 		return { ok: true, source: 'rawText', target: null, ...parsed, text: renderProbeReport(parsed) };
 	}
-	const target = resolveTarget(config ?? loadConfig(), selectedTarget);
-	const transport = await runSshScript(withIdentity(target), probeScript(caseId), timeoutMs ?? 60000);
+	const effectiveConfig = config ?? loadConfig();
+	const target = resolveTarget(effectiveConfig, selectedTarget);
+	const transport = await runSshScript(withIdentity(target, effectiveConfig), probeScript(caseId), timeoutMs ?? 60000);
 	const parsed = parseProbe(transport.stdout, caseId);
 	return {
 		ok: transport.ok,
@@ -85,7 +86,7 @@ function checkResult(result) {
 
 export function createMcpServer(config, local = false) {
 	const server = new McpServer(
-		{ name: 'ascend310b-debug', version: '0.3.1' },
+		{ name: 'ascend310b-debug', version: '0.3.2' },
 		{
 			instructions:
 				'仅适用于 Ascend 310B1/310B4。先调用 ascend_probe，再按 ascend_debug_plan 分层定位。所有结论标记 documented、inferred、observed-pass、observed-fail 或 untested；不以文档遗漏认定 unsupported。' + (local ? '操作前先预览，向用户展示目标和参数，等明确确认后才提交原参数和一次性凭据。' : 'HTTP 仅提供只读工具。')
@@ -185,8 +186,9 @@ export function createMcpServer(config, local = false) {
 			try {
 				const validation = validateReadOnlyCommand(args.command);
 				if (!validation.ok) return toResult({ ok: false, allowed: false, reason: validation.reason, text: `命令被拒绝：${validation.reason}` });
-				const target = resolveTarget(config ?? loadConfig(), args.target);
-				const transport = await runSshScript(withIdentity(target), `set -u\n${args.command}\n`, args.timeoutMs ?? 60000);
+				const effectiveConfig = config ?? loadConfig();
+				const target = resolveTarget(effectiveConfig, args.target);
+				const transport = await runSshScript(withIdentity(target, effectiveConfig), `set -u\n${args.command}\n`, args.timeoutMs ?? 60000);
 				return toResult({
 					ok: transport.ok,
 					allowed: true,

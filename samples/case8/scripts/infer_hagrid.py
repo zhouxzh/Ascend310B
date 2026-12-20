@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from hagrid_yolo.preprocess import preprocess_image
 
-DATA = ROOT / "datasets"
+DATA = ROOT / "data"
 MANIFEST_SHA = "ff9acc4280f1e8d4a9eef178bf128300719d343dd35620dc7fb5e26e8cb6f7e2"
 MODELS = ["YOLOv10" + s + "_" + task for s in "nx" for task in ("gestures", "hands")]
 
@@ -35,7 +35,7 @@ def run(name):
     labels = (ROOT / "models/labels" / (name + "_labels.txt")).read_text().splitlines()
     if labels != json.loads((ROOT / "models/metadata" / (name + "_metadata.json")).read_text())["names"]:
         raise ValueError("标签与模型元数据不一致")
-    dest = ROOT / "reports" / ("hg340-" + name + ".npz")
+    dest = ROOT / "docs/evidence" / ("hg340-" + name + ".npz")
     if dest.exists():
         raise FileExistsError(dest)
     cv2.setNumThreads(1)

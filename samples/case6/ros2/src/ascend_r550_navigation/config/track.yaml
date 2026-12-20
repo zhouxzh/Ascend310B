@@ -4,8 +4,10 @@ planner_server:
       plugin: "nav2_smac_planner/SmacPlannerHybrid"
       motion_model_for_search: "REEDS_SHEPP"
       # Prefer forward turns; keep reverse available for tight corners.
-      reverse_penalty: 10.0
-      minimum_turning_radius: 0.40
+      reverse_penalty: 3.0
+      # Conservative retry after gyro overspeed: 0.07 m/s at 0.22 rad/s
+      # corresponds to a 0.32 m turning radius.
+      minimum_turning_radius: 0.32
       angle_quantization_bins: 72
       lookup_table_size: 3.0
       allow_unknown: false
@@ -23,14 +25,14 @@ controller_server:
       # Frontier arrival is positional. Do not pivot to match a final heading.
       yaw_goal_tolerance: 3.141593
     FollowPath:
-      desired_linear_vel: 0.08
-      # Pure pursuit curvature <= 2 / chord length. Leave margin above
-      # 2 * 0.32 m for the nominal carrot. Short terminal arcs stay guarded.
-      lookahead_dist: 0.70
+      desired_linear_vel: 0.07
+      # Shorter lookahead improves tracking around indoor corners; velocity
+      # smoothing scales the linear and angular commands together.
+      lookahead_dist: 0.35
       use_rotate_to_heading: false
       allow_reversing: true
       use_collision_detection: true
       max_allowed_time_to_collision_up_to_carrot: 3.0
-      regulated_linear_scaling_min_radius: 0.40
-      regulated_linear_scaling_min_speed: 0.06
+      regulated_linear_scaling_min_radius: 0.55
+      regulated_linear_scaling_min_speed: 0.05
       min_approach_linear_velocity: 0.05

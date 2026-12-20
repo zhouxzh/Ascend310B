@@ -48,4 +48,4 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 三块板的`npu-smi`均报告`Health: Alarm`。20T板在`/dev/video0`实测640×480，前240帧均检出目标，ID 1连续出现240帧，未观察到无效框或同帧重复ID。随后网页从同一局域网收到640×480实时画面，暂停与恢复均通过。退出后确认5002端口关闭、摄像头释放。本轮未评估识别精度或长期目标重识别。
 
-三板日志与输出留在各板的`workspaces/case2/deploy-<tier>-<cann>-1289ea3-proxy/reports/`，ATC日志在相应的`-offline`任务目录。20T实时跟踪记录为`reports/live-camera.log`，网页服务记录在`workspaces/case2/web-preview-20t/web.log`。实时摄像头验收只保留运行记录。
+三板日志与输出留在各板的`workspaces/case2/deploy-<tier>-<cann>-1289ea3-proxy/reports/`，ATC日志在相应的`-offline`任务目录。20T实时跟踪记录为`docs/evidence/live-camera.log`，网页服务记录在`workspaces/case2/web-preview-20t/web.log`。实时摄像头验收只保留运行记录。

@@ -53,4 +53,4 @@
 - `app.py`：保持兼容的服务入口
 - `face_attendance/`、`time_frequency_dashboard/` 等语义包：业务运行代码
 - `scripts/`、`tests/`、`docs/`：操作脚本、测试和工程说明
-- `models/`、`data/`、`reports/`：本地模型、运行数据和验证证据，默认不进入 Git
+- `models/`、`data/`、`outputs/`、`docs/evidence/`：分别保存模型、数据及应用状态、生成产物和原始验证证据；二进制资产默认不进入 Git

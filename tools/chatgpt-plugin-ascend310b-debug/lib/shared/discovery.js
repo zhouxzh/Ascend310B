@@ -296,6 +296,78 @@ export function tcpProbe(host, port = 22, timeoutMs = 500, signal = null) {
 	});
 }
 
+/**
+ * Prove that a reachable TCP port really speaks SSH.
+ *
+ * A TCP connect is not an SSH identity. Transparent proxies, VPN TUN clients and
+ * some security gateways accept every local connection and only later discover
+ * that there is no route. A real SSH server sends an identification line that
+ * starts with "SSH-" (RFC 4253 section 4.2). Requiring that line prevents a
+ * proxy from making every historical board address look online.
+ *
+ * @param {string} host - host name or IP address.
+ * @param {number} [port] - TCP port.
+ * @param {number} [timeoutMs] - connection and banner deadline.
+ * @param {AbortSignal|null} [signal] - cancellation.
+ * @returns {Promise<{open: boolean, ssh: boolean, state: string, banner: string|null, remoteAddress: string|null, reason: string|null}>}
+ */
+export function sshBannerProbe(host, port = 22, timeoutMs = 1500, signal = null) {
+	return new Promise((resolve) => {
+		const socket = new Socket();
+		let settled = false;
+		let buffer = '';
+		const finish = (open, ssh, state, reason = null) => {
+			if (settled) return;
+			settled = true;
+			const remoteAddress = connectedAddress(socket.remoteAddress) || null;
+			const line = buffer.split(/\r?\n/u)[0].replace(/\r$/u, '');
+			const banner = line !== '' && /^[\x20-\x7e]{3,200}$/u.test(line) ? line : null;
+			signal?.removeEventListener?.('abort', abort);
+			socket.destroy();
+			resolve({ open, ssh, state, banner, remoteAddress, reason });
+		};
+		const abort = () => finish(false, false, 'aborted', '已取消在线检测。');
+		signal?.addEventListener?.('abort', abort, { once: true });
+		if (signal?.aborted === true) {
+			abort();
+			return;
+		}
+		const address = String(host ?? '').replace(/^\[|\]$/gu, '');
+		const family = isIP(address) === 6 ? 6 : 4;
+		socket.setTimeout(timeoutMs, () => {
+			// A TCP connection can be established by a local proxy while the far
+			// side never sends an SSH identification line. Such a port is not an
+			// online SSH board.
+			if (socket.connecting === true) finish(false, false, 'timeout', '建立 SSH 连接超时。');
+			else if (buffer !== '') finish(true, false, 'not-ssh', '对端返回的数据不是 SSH 标识。');
+			else finish(true, false, 'not-ssh', '端口可连接，但等待超时仍未收到 SSH 标识（可能被代理/TUN 接管，或该端口不是 SSH）。');
+		});
+		socket.once('error', () => finish(false, false, 'unreachable', 'SSH 端口不可达。'));
+		socket.once('connect', () => {
+			// The timeout above covers the identification exchange after connect.
+		});
+		socket.on('data', (chunk) => {
+			buffer += String(chunk).slice(0, 1024);
+			// SSH servers send an ASCII identification line. Stop as soon as the
+			// first line proves (or disproves) it, without waiting for the full
+			// timeout on garbage or an HTTP error banner.
+			const newline = buffer.indexOf('\n');
+			if (newline >= 0) {
+				const line = buffer.slice(0, newline).replace(/\r$/u, '');
+				if (/^SSH-[0-9.]+-/u.test(line)) finish(true, true, 'ssh-open');
+				else finish(true, false, 'not-ssh', '对端返回的数据不是 SSH 标识。');
+				return;
+			}
+			if (buffer.length >= 3 && !'SSH-'.startsWith(buffer.slice(0, 3))) {
+				finish(true, false, 'not-ssh', '对端返回的数据不是 SSH 标识。');
+				return;
+			}
+			if (buffer.length > 512) finish(true, false, 'not-ssh', 'SSH 标识行过长或格式异常。');
+		});
+		socket.connect({ port, host: address, family });
+	});
+}
+
 /** Check whether one TCP port accepts an abortable connection. */
 export async function tcpOpen(host, port = 22, timeoutMs = 500, signal = null) {
 	return (await tcpProbe(host, port, timeoutMs, signal)).open;

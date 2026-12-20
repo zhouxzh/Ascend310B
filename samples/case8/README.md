@@ -23,7 +23,6 @@ case8/
 ├── webrtc_app/        # CANN VENC、DVPP JPEGD、V4L2 采集
 ├── scripts/            # ONNX/OM 推理、ATC 和 WebRTC 入口
 ├── web/                # 浏览器页面
-├── weights/            # 权重导出脚本（权重文件不提交）
 ├── models/             # ONNX/OM/标签/元数据（模型文件不提交）
 └── docs/               # 教程配套工程文档
 ```

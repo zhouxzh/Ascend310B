@@ -2,7 +2,7 @@
   <BehaviorTree ID="Room">
     <RecoveryNode number_of_retries="6" name="NavigateRecovery">
       <PipelineSequence name="NavigateWithReplanning">
-        <RateController hz="1.0">
+        <RateController hz="0.5">
           <RecoveryNode number_of_retries="1" name="PlanRecovery">
             <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
             <ClearEntireCostmap service_name="global_costmap/clear_entirely_global_costmap"/>
@@ -16,12 +16,13 @@
       <ReactiveFallback>
         <GoalUpdated/>
         <RoundRobin name="RecoveryActions">
-          <Wait wait_duration="5"/>
-          <BackUp backup_dist="0.30" backup_speed="0.05" time_allowance="10"/>
           <Sequence>
             <ClearEntireCostmap service_name="local_costmap/clear_entirely_local_costmap"/>
             <ClearEntireCostmap service_name="global_costmap/clear_entirely_global_costmap"/>
           </Sequence>
+          <DriveOnHeading dist_to_travel="0.20" speed="0.05" time_allowance="10"/>
+          <BackUp backup_dist="0.20" backup_speed="0.05" time_allowance="10"/>
+          <Wait wait_duration="5"/>
         </RoundRobin>
       </ReactiveFallback>
     </RecoveryNode>

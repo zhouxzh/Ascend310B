@@ -80,7 +80,7 @@ class CandidateCampaignTests(unittest.TestCase):
             payload = board_campaign(
                 "edcc",
                 Path(directory) / "unused.png",
-                report_root=Path(directory) / "reports",
+                report_root=Path(directory) / "docs/evidence",
             )
             self.assertEqual(payload["status"], "not_applicable")
             self.assertIn("task-specific adapter", payload["failures"][0])

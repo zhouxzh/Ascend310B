@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 
 from mapping import save_grid
 
-ROOT = Path(__file__).resolve().parents[3]/'reports/8T/driver'
+ROOT = Path(__file__).resolve().parents[3]/'docs/evidence/8T/driver'
 OFFSET = .121
 
 

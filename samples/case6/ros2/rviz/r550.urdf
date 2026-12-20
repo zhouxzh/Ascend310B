@@ -1,162 +1,323 @@
-<?xml version="1.0"?>
-<!-- Display only. Axle origin, +X forward. No collision geometry or extra TF. -->
+<?xml version='1.0' encoding='utf-8'?>
 <robot name="r550_top_lidar">
-  <material name="ink"><color rgba="0.055 0.095 0.16 1"/></material>
-  <material name="blue"><color rgba="0.015 0.35 0.88 1"/></material>
-  <material name="sky"><color rgba="0.04 0.78 1 1"/></material>
-  <material name="gold"><color rgba="1 0.63 0.02 1"/></material>
-  <material name="white"><color rgba="0.97 1 1 1"/></material>
-  <material name="rubber"><color rgba="0.035 0.04 0.06 1"/></material>
-  <material name="steel"><color rgba="0.42 0.55 0.66 1"/></material>
+  <material name="honey">
+    <color rgba="1.0000 0.7098 0.1098 1" />
+  </material>
+  <material name="cream">
+    <color rgba="1.0000 0.9608 0.8588 1" />
+  </material>
+  <material name="ink">
+    <color rgba="0.1333 0.1882 0.2824 1" />
+  </material>
+  <material name="tire">
+    <color rgba="0.0784 0.1098 0.1647 1" />
+  </material>
+  <material name="glass">
+    <color rgba="0.0314 0.0863 0.1608 1" />
+  </material>
+  <material name="ice">
+    <color rgba="0.3137 0.9608 1.0000 1" />
+  </material>
+  <material name="peach">
+    <color rgba="1.0000 0.4392 0.2588 1" />
+  </material>
+  <material name="steel">
+    <color rgba="0.5647 0.6627 0.7490 1" />
+  </material>
   <link name="base_footprint">
-    <visual name="chassis">
-      <origin xyz="0.078 0 0.042" rpy="0 0 0"/>
-      <geometry><box size="0.254 0.122 0.026"/></geometry>
-      <material name="ink"/>
+    <visual name="keel">
+      <origin xyz="0.078 0 0.044" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.238 0.13 0.052" />
+      </geometry>
+      <material name="ink" />
     </visual>
     <visual name="caster">
-      <origin xyz="0.167 0 0.019" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.019" length="0.024"/></geometry>
-      <material name="ink"/>
+      <origin xyz="0.167 0 0.019" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.038 0.038 0.028" />
+      </geometry>
+      <material name="tire" />
     </visual>
-    <visual name="left_wheel">
-      <origin xyz="0 0.07975 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.035" length="0.029"/></geometry>
-      <material name="ink"/>
+    <visual name="left_tire">
+      <origin xyz="0 0.07975 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.07 0.07 0.03" />
+      </geometry>
+      <material name="tire" />
+    </visual>
+    <visual name="left_rim">
+      <origin xyz="0 0.093 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.052 0.052 0.007" />
+      </geometry>
+      <material name="cream" />
     </visual>
     <visual name="left_hub">
-      <origin xyz="0 0.095 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.019" length="0.003"/></geometry>
-      <material name="ink"/>
+      <origin xyz="0 0.096 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.038 0.038 0.006" />
+      </geometry>
+      <material name="ink" />
     </visual>
-    <visual name="left_post_0.072">
-      <origin xyz="0.072 0.055 0.087" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
-      <material name="ink"/>
+    <visual name="left_button">
+      <origin xyz="0 0.099 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.022 0.022 0.005" />
+      </geometry>
+      <material name="honey" />
     </visual>
-    <visual name="left_post_0.169">
-      <origin xyz="0.169 0.055 0.087" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
-      <material name="ink"/>
+    <visual name="right_tire">
+      <origin xyz="0 -0.07975 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.07 0.07 0.03" />
+      </geometry>
+      <material name="tire" />
     </visual>
-    <visual name="right_wheel">
-      <origin xyz="0 -0.079776 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.035" length="0.029"/></geometry>
-      <material name="ink"/>
+    <visual name="right_rim">
+      <origin xyz="0 -0.093 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.052 0.052 0.007" />
+      </geometry>
+      <material name="cream" />
     </visual>
     <visual name="right_hub">
-      <origin xyz="0 -0.095 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.019" length="0.003"/></geometry>
-      <material name="ink"/>
+      <origin xyz="0 -0.096 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.038 0.038 0.006" />
+      </geometry>
+      <material name="ink" />
     </visual>
-    <visual name="right_post_0.072">
-      <origin xyz="0.072 -0.055 0.087" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
-      <material name="ink"/>
-    </visual>
-    <visual name="right_post_0.169">
-      <origin xyz="0.169 -0.055 0.087" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.005" length="0.059"/></geometry>
-      <material name="ink"/>
-    </visual>
-    <visual name="laser_base">
-      <origin xyz="0.121 0 0.13" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.046" length="0.018"/></geometry>
-      <material name="ink"/>
-    </visual>
-    <visual name="scan_plane">
-      <origin xyz="0.121 0 0.15" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.041" length="0.022"/></geometry>
-      <material name="ink"/>
-    </visual>
-    <visual name="laser_cap">
-      <origin xyz="0.121 0 0.168" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.034" length="0.005"/></geometry>
-      <material name="ink"/>
+    <visual name="right_button">
+      <origin xyz="0 -0.099 0.035" rpy="1.57079633 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.022 0.022 0.005" />
+      </geometry>
+      <material name="honey" />
     </visual>
   </link>
   <link name="base_link">
-    <visual name="front_deck">
-      <origin xyz="0.137 0 0.055" rpy="0 0 0"/>
-      <geometry><box size="0.136 0.172 0.012"/></geometry>
-      <material name="blue"/>
+    <visual name="bumper">
+      <origin xyz="0.078 0 0.077" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.255 0.171 0.046" />
+      </geometry>
+      <material name="honey" />
     </visual>
-    <visual name="left_cap">
-      <origin xyz="0 0.097 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.011" length="0.003"/></geometry>
-      <material name="blue"/>
+    <visual name="belt">
+      <origin xyz="0.078 0 0.096" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.239 0.158 0.024" />
+      </geometry>
+      <material name="ink" />
     </visual>
-    <visual name="left_rail">
-      <origin xyz="0.121 0.062 0.121" rpy="0 0 0"/>
-      <geometry><box size="0.131 0.008 0.009"/></geometry>
-      <material name="blue"/>
+    <visual name="bonnet">
+      <origin xyz="0.078 0 0.117" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.247 0.166 0.051" />
+      </geometry>
+      <material name="honey" />
     </visual>
-    <visual name="right_cap">
-      <origin xyz="0 -0.097 0.035" rpy="1.57079633 0 0"/>
-      <geometry><cylinder radius="0.011" length="0.003"/></geometry>
-      <material name="blue"/>
+    <visual name="cabin">
+      <origin xyz="0.097 0 0.148" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.208 0.152 0.074" />
+      </geometry>
+      <material name="cream" />
     </visual>
-    <visual name="right_rail">
-      <origin xyz="0.121 -0.062 0.121" rpy="0 0 0"/>
-      <geometry><box size="0.131 0.008 0.009"/></geometry>
-      <material name="blue"/>
+    <visual name="rear_light">
+      <origin xyz="-0.043 0 0.104" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.008 0.068 0.011" />
+      </geometry>
+      <material name="peach" />
     </visual>
-    <visual name="electronics">
-      <origin xyz="0.012 0 0.072" rpy="0 0 0"/>
-      <geometry><box size="0.109 0.106 0.04"/></geometry>
-      <material name="blue"/>
+    <visual name="left_fender">
+      <origin xyz="0.1 0.084 0.076" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.088 0.01 0.02" />
+      </geometry>
+      <material name="ink" />
     </visual>
-    <visual name="upper_deck">
-      <origin xyz="0.121 0 0.116" rpy="0 0 0"/>
-      <geometry><box size="0.136 0.14 0.009"/></geometry>
-      <material name="blue"/>
+    <visual name="left_strip">
+      <origin xyz="0.1 0.089 0.076" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.05 0.004 0.006" />
+      </geometry>
+      <material name="ice" />
     </visual>
-    <visual name="laser_center">
-      <origin xyz="0.121 0 0.172" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.012" length="0.004"/></geometry>
-      <material name="blue"/>
+    <visual name="left_vent_0">
+      <origin xyz="0.038 0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="left_vent_1">
+      <origin xyz="0.05 0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="left_vent_2">
+      <origin xyz="0.062 0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="right_fender">
+      <origin xyz="0.1 -0.084 0.076" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.088 0.01 0.02" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="right_strip">
+      <origin xyz="0.1 -0.089 0.076" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.05 0.004 0.006" />
+      </geometry>
+      <material name="ice" />
+    </visual>
+    <visual name="right_vent_0">
+      <origin xyz="0.038 -0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="right_vent_1">
+      <origin xyz="0.05 -0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="right_vent_2">
+      <origin xyz="0.062 -0.082 0.115" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.009 0.015" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+    <visual name="collar">
+      <origin xyz="0.121 0 0.186" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.094 0.094 0.018" />
+      </geometry>
+      <material name="ink" />
     </visual>
   </link>
   <joint name="mount_base_link" type="fixed">
-    <parent link="base_footprint"/>
-    <child link="base_link"/>
-    <origin xyz="0 0 0"/>
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <origin xyz="0 0 0" />
   </joint>
   <link name="laser">
-    <visual name="left_headlight">
-      <origin xyz="0.0780 0.059 -0.0860" rpy="0 0 0"/>
-      <geometry><box size="0.012 0.034 0.008"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_base">
+      <origin xyz="0 0 -0.022" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.098 0.098 0.016" />
+      </geometry>
+      <material name="honey" />
     </visual>
-    <visual name="left_arrow">
-      <origin xyz="-0.0860 0.017 -0.0540" rpy="0 0 -0.7"/>
-      <geometry><box size="0.061 0.014 0.005"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_window">
+      <origin xyz="0 0 -0.004" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.084 0.084 0.026" />
+      </geometry>
+      <material name="glass" />
     </visual>
-    <visual name="right_headlight">
-      <origin xyz="0.0780 -0.059 -0.0860" rpy="0 0 0"/>
-      <geometry><box size="0.012 0.034 0.008"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_light">
+      <origin xyz="0 0 0.008" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.09 0.09 0.005" />
+      </geometry>
+      <material name="ice" />
     </visual>
-    <visual name="right_arrow">
-      <origin xyz="-0.0860 -0.017 -0.0540" rpy="0 0 0.7"/>
-      <geometry><box size="0.061 0.014 0.005"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_crown">
+      <origin xyz="0 0 0.016" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.098 0.098 0.016" />
+      </geometry>
+      <material name="cream" />
     </visual>
-    <visual name="arrow_shaft">
-      <origin xyz="-0.1190 0 -0.0540" rpy="0 0 0"/>
-      <geometry><box size="0.092 0.015 0.005"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_lid">
+      <origin xyz="0 0 0.024" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.07 0.07 0.006" />
+      </geometry>
+      <material name="honey" />
     </visual>
-    <visual name="laser_rim">
-      <origin xyz="0.0000 0 0.0130" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.045" length="0.006"/></geometry>
-      <material name="gold"/>
+    <visual name="laser_button">
+      <origin xyz="0 0 0.027" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.024 0.024 0.005" />
+      </geometry>
+      <material name="ink" />
     </visual>
   </link>
   <joint name="mount_laser" type="fixed">
-    <parent link="base_footprint"/>
-    <child link="laser"/>
-    <origin xyz="0.121 0 0.15"/>
+    <parent link="base_footprint" />
+    <child link="laser" />
+    <origin xyz="0.121 0 0.22" />
+  </joint>
+  <link name="camera_link">
+    <visual name="visor_frame">
+      <origin xyz="-0.022 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.04 0.161 0.071" />
+      </geometry>
+      <material name="cream" />
+    </visual>
+    <visual name="visor">
+      <origin xyz="-0.01 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.025 0.149 0.057" />
+      </geometry>
+      <material name="glass" />
+    </visual>
+    <visual name="left_eye">
+      <origin xyz="0.002 0.033 0.003" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.015 0.027" />
+      </geometry>
+      <material name="ice" />
+    </visual>
+    <visual name="left_cheek">
+      <origin xyz="0.0015 0.05 -0.01" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.005 0.013 0.005" />
+      </geometry>
+      <material name="peach" />
+    </visual>
+    <visual name="right_eye">
+      <origin xyz="0.002 -0.033 0.003" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.006 0.015 0.027" />
+      </geometry>
+      <material name="ice" />
+    </visual>
+    <visual name="right_cheek">
+      <origin xyz="0.0015 -0.05 -0.01" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_shell.stl" scale="0.005 0.013 0.005" />
+      </geometry>
+      <material name="peach" />
+    </visual>
+    <visual name="camera_center">
+      <origin xyz="0.003 0 -0.006" rpy="0 1.57079633 0" />
+      <geometry>
+        <mesh filename="file:///robot/r550_disc.stl" scale="0.009 0.009 0.003" />
+      </geometry>
+      <material name="ink" />
+    </visual>
+  </link>
+  <joint name="mount_astra" type="fixed">
+    <parent link="base_footprint" />
+    <child link="camera_link" />
+    <origin xyz="0.205 0 0.15" rpy="0 0 0" />
   </joint>
 </robot>

@@ -65,7 +65,7 @@ if inspected:
 top = os.getenv('R550_TOP_SCAN')=='1'
 if top:
     check(not inspected,'conflicting laser profiles')
-    report['top_scan'] = dict(x=.121,y=0.,z=.15,yaw=0.,masked=0)
+    report['top_scan'] = dict(x=.121,y=0.,z=.22,yaw=0.,masked=0)
 scan_pub = None if top else n.create_publisher(LaserScan, '/scan_filtered' if inspected else '/nav_scan', 5)
 slam_pub = None
 align_slam = top and os.getenv('R550_PERSISTENT')=='1'

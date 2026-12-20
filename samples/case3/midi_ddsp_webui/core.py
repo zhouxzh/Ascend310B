@@ -30,7 +30,7 @@ from common.case_assets import om_dir
 
 OM_ROOT = om_dir(ROOT)
 BUNDLE_BASE = OM_ROOT if OM_ROOT.name in ("8T", "20T") else ROOT / "models"
-REPORT_ROOT = ROOT / "reports" / "webui"
+REPORT_ROOT = ROOT / "docs/evidence" / "webui"
 JOB_ROOT = REPORT_ROOT / "jobs"
 UPLOAD_ROOT = REPORT_ROOT / "uploads"
 
@@ -112,13 +112,13 @@ def _precision(path: Path) -> str:
 
 def scan_midi_files() -> list[dict[str, object]]:
     files: list[Path] = []
-    for folder in (ROOT / "midi", UPLOAD_ROOT):
+    for folder in (ROOT / "data/midi", UPLOAD_ROOT):
         if folder.is_dir():
             files.extend(folder.glob("*.mid"))
             files.extend(folder.glob("*.midi"))
     # Keep the original library ID when the classroom track is already installed.
-    demo = ROOT / "datasets" / "ddsp-test.mid"
-    if demo.is_file() and not demo.is_symlink() and demo.resolve().parent == ROOT.resolve() / "datasets":
+    demo = ROOT / "data" / "ddsp-test.mid"
+    if demo.is_file() and not demo.is_symlink() and demo.resolve().parent == ROOT.resolve() / "data":
         if not any(p.name == demo.name and midi_file_sha256(p) == midi_file_sha256(demo) for p in files):
             files.append(demo)
     result = []

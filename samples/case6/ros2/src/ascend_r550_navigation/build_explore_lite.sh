@@ -23,7 +23,7 @@ if ! git -C "$repo" rev-parse --verify HEAD >/dev/null 2>&1; then
 fi
 [[ "$(git -C "$repo" rev-parse HEAD)" == "$revision" ]]
 env -i HOME="$HOME" PATH=/usr/bin:/bin PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 \
-    CMAKE_BUILD_PARALLEL_LEVEL=2 bash -ec '
+    CMAKE_BUILD_PARALLEL_LEVEL=1 bash -ec '
     source /opt/ros/humble/setup.bash
     colcon build --executor sequential --base-paths src/m-explore-ros2/explore_lite_msgs \
         src/m-explore-ros2/explore --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release

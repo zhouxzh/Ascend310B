@@ -27,16 +27,16 @@ class CandidateConversionTests(unittest.TestCase):
                 "--component",
                 "image",
                 "--output-om-dir",
-                "reports/precision_sweep/c1/om",
+                "docs/evidence/precision_sweep/c1/om",
                 "--keep-dtype-file",
                 "atc_configs/mobileclip_s0_image_keep_dtype.cfg",
                 "--report-dir",
-                "reports/precision_sweep/c1",
+                "docs/evidence/precision_sweep/c1",
             ]
         )
-        self.assertEqual(args.output_om_dir, "reports/precision_sweep/c1/om")
+        self.assertEqual(args.output_om_dir, "docs/evidence/precision_sweep/c1/om")
         self.assertEqual(args.keep_dtype_file, "atc_configs/mobileclip_s0_image_keep_dtype.cfg")
-        self.assertEqual(args.report_dir, "reports/precision_sweep/c1")
+        self.assertEqual(args.report_dir, "docs/evidence/precision_sweep/c1")
 
     def test_parser_accepts_alternate_onnx_path(self):
         args = prepare_models.parser().parse_args(
@@ -64,7 +64,7 @@ class CandidateConversionTests(unittest.TestCase):
                         "Ascend310B4",
                         component_kind="image",
                         output_om_dir=prepare_models.OM_DIR,
-                        report_dir=Path(temporary) / "reports",
+                        report_dir=Path(temporary) / "docs/evidence",
                     )
             run.assert_not_called()
 
@@ -82,7 +82,7 @@ class CandidateConversionTests(unittest.TestCase):
                 [self.record],
                 "Ascend310B4",
                 component_kind="image",
-                output_om_dir="reports/precision_sweep/canonical-check/om",
+                output_om_dir="docs/evidence/precision_sweep/canonical-check/om",
                 report_dir=prepare_models.REPORT_DIR / "candidate-overwrite",
             )
 
@@ -90,7 +90,7 @@ class CandidateConversionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             output_dir = root / "om"
-            report_dir = root / "reports"
+            report_dir = root / "docs/evidence"
             keep_dtype = root / "candidate.cfg"
             keep_dtype.write_text("/image_encoder/model/network.5/proj/proj.0/lkb_reparam/Conv\n")
 
@@ -130,7 +130,7 @@ class CandidateConversionTests(unittest.TestCase):
             source = root / "rewritten.onnx"
             source.write_bytes(b"alternate-onnx")
             output_dir = root / "om"
-            report_dir = root / "reports"
+            report_dir = root / "docs/evidence"
 
             def fake_run(command, cwd=None, env=None, log_path=None):
                 self.assertIn(f"--model={source}", command)

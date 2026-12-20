@@ -14,7 +14,7 @@ import numpy as np
 from chassis.r550_heading import Heading
 
 CASE = Path(__file__).resolve().parents[1]
-ROOT = CASE / 'reports/8T/driver/e-stage'
+ROOT = CASE / 'docs/evidence/8T/driver/e-stage'
 EXE = CASE / 'ros2/install/ascend_r550_driver/lib/ascend_r550_driver/r550_driver'
 ATLAS = Path('/home/HwHiAiUser/Documents/Ascend310/workspaces/case6/r550-atlas/install')
 PORT = '/dev/wheeltec_controller'

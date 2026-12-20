@@ -108,11 +108,11 @@ def test():
             nav.angular.z = .020
             data = pump(.20,nav)
             assert data and data==ZERO*(len(data)//11)
-            nav.linear.x,nav.angular.z = -.04,.08
+            nav.linear.x,nav.angular.z = .07,.22
             # Navigation receives only the final command from Nav2. Scan
             # geometry belongs to Collision Monitor, not the serial driver.
             data = pump(.25,nav)
-            assert any(data[i+3:i+9]==bytes.fromhex('ffd800000050') for i in range(0,len(data),11))
+            assert any(data[i+3:i+9]==bytes.fromhex('0046000000dc') for i in range(0,len(data),11))
             pump(.16,Twist())
             data = pump(.18,Twist())
             assert data and data==ZERO*(len(data)//11)

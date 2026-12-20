@@ -1,0 +1,44 @@
+# Separate depth layer: a laser clearing ray cannot erase a depth-only obstacle.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      plugins: ["static_layer", "obstacles", "depth_obstacles", "inflation"]
+      depth_obstacles:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        observation_sources: depth
+        depth:
+          topic: /room/depth_navigation
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.04
+          max_obstacle_height: 1.0
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.0
+          expected_update_rate: 1.0
+local_costmap:
+  local_costmap:
+    ros__parameters:
+      plugins: ["obstacles", "depth_obstacles", "inflation"]
+      depth_obstacles:
+        plugin: "nav2_costmap_2d::ObstacleLayer"
+        observation_sources: depth
+        depth:
+          topic: /room/depth_navigation
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.04
+          max_obstacle_height: 1.0
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.0
+          expected_update_rate: 1.0
+collision_monitor:
+  ros__parameters:
+    observation_sources: [scan, depth]
+    depth:
+      type: pointcloud
+      topic: /room/depth_navigation
+      min_height: 0.04
+      max_height: 1.0
+      enabled: true

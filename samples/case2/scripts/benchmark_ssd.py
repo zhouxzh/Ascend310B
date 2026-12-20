@@ -39,7 +39,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--om", required=True, type=Path)
     ap.add_argument("--onnx", type=Path)
-    ap.add_argument("--data", type=Path, default=Path("datasets"))
+    ap.add_argument("--data", type=Path, default=Path("data"))
     ap.add_argument("--report", type=Path, required=True)
     args = ap.parse_args()
     if args.report.exists():

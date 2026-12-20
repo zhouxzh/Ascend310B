@@ -283,7 +283,7 @@ Rules:
   retrieval instructions.
 - A Git worktree is not temporary build data. Keep worktrees outside this
   checkout at `D:\Github\Ascend310-worktrees\<branch-slug>\`.
-- Board-only output stays in the board's case `reports/` directory; commit a
+- Board-only evidence stays in the board's case `docs/evidence/` directory; commit a
   small reviewed summary under `samples/caseN/docs/` only when required.
 
 ## Evidence-driven hypothesis and empirical validation
@@ -414,7 +414,7 @@ python palmprint_benchmark.py evaluate --model compnet_tongji_600 \
 ```
 
 Run each eligible CompNet variant independently. Keep the resulting
-`reports/runs/` files on the board as evidence; they remain ignored by Git.
+`docs/evidence/runs/` files on the board as evidence; they remain ignored by Git.
 
 ## Board repository and case layout
 
@@ -433,8 +433,19 @@ Run each eligible CompNet variant independently. Keep the resulting
   use --all for the complete case. Pin HF revisions and verify size and SHA-256.
 - Download, export, convert and load within the same case. Use models/onnx/,
   models/om/8T/, models/om/20T/, models/checkpoints/, models/tokenizer/,
-  models/configs/ and models/manifest.json. Use datasets/, reports/ and outputs/
-  for their respective purposes. Track manifests and ignore binary assets.
+  models/configs/ and models/manifest.json. Use one `data/` directory for
+  teaching, training and evaluation data (including downloaded archives) and
+  persistent application state (databases, registrations, templates, and
+  associated captures). Organize its contents by dataset or business purpose;
+  do not create separate `dataset/` or `datasets/` directories. Use `outputs/`
+  for generated application artifacts;
+  and `docs/evidence/` for raw validation, benchmark and diagnostic evidence.
+  Reviewed summaries belong in numbered documents under `docs/`. Do not create
+  case-level `reports/` or `tmp/` directories. Create
+  directories only when needed. Keep one canonical location per asset and
+  use the repository-level `tmp/` for temporary work. Keep one engineering
+  document index at `docs/README.md`. See `samples/CASE_LAYOUT.md` for the
+  case directory contract. Track manifests and ignore binary assets.
   Keep tiers, sensor types and test runs distinct in the evidence.
 - Inspect services and preserve previous assets and reports before migration.
   Never remove a legacy deployment automatically.
@@ -565,7 +576,7 @@ images in screenshots, issue reports, or source control.
   model matrices, hashes, historic logs, or benchmark tables there.
 - Numbered documents in a sample `docs/` directory hold detailed engineering
   evidence. Use a two-digit numeric prefix and a descriptive ASCII slug, for
-  example `00-document-index.md` or
+  example `01-architecture.md` or
   `02-device-deployment-and-acceptance-report.md`.
 - Keep only the frozen H1/frontmatter number (`第N章：`, `案例 N：`,
   `附录 N：`). H2-H6 headings are semantic and do not repeat `1.`, `1.1`, or

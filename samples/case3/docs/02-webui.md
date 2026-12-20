@@ -285,7 +285,7 @@ flowchart LR
 - `webui/src/`：React、TypeScript、Vite、Lucide、Canvas、Vitest 和 Playwright。
 - `midi_ddsp_webui/`：FastAPI 路由、状态、资源协调、MIDI-DDSP 音频库、设备测试和 Effect。
 - `piano_ddsp_runtime/`：Piano-DDSP 实时 MIDI 状态、16 ms 最短门长、worker、FIFO 和 CPU DSP。
-- `reports/webui/library.sqlite3`：可重建目录；MIDI、WAV、任务元数据、manifest、哈希和报告仍是事实来源。
+- `docs/evidence/webui/library.sqlite3`：可重建目录；MIDI、WAV、任务元数据、manifest、哈希和报告仍是事实来源。
 
 浏览器只提交服务端枚举的模型、MIDI、渲染和设备 ID，以及有边界的数值参数。它不提交任意
 路径、shell 命令或推理后端。所有有副作用的 HTTP 请求和 WebSocket 均为同源连接。
@@ -310,7 +310,7 @@ npm run test:e2e
 python tools/deploy_webui.py ascend8t
 ```
 
-脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `reports/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
+脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `docs/evidence/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
 
 Windows 也可执行 `.\tools\deploy_midi_ddsp_webui.ps1 -SshTarget ascend8t`。旧部署方式见[历史脚本](https://github.com/zhouxzh/Ascend310B/blob/22b27da16ec22b3f81f49a4032afc39527d0bd3a/samples/case3/tools/deploy_midi_ddsp_webui.ps1)。
 

@@ -104,7 +104,7 @@ def _assert_isolated_root(root: Path) -> None:
     if not resolved.is_dir():
         raise AggregateError(f"campaign root is not a directory: {resolved}")
     # Temporary test directories are valid.  Exact production names are not.
-    if resolved.name in {"ai-album", "current", "models", "photos", "data", "reports"}:
+    if resolved.name in {"ai-album", "current", "models", "photos", "data", "reports", "evidence"}:
         raise AggregateError(f"refusing production-like campaign root: {resolved}")
     repository_root = Path(__file__).resolve().parents[1]
     if resolved == repository_root:
@@ -589,7 +589,7 @@ def _conversion_records(root: Path) -> Tuple[List[Mapping[str, Any]], List[str]]
     )
     paths.extend(
         path
-        for path in _iter_json(root / "native" / "reports")
+        for path in _iter_json(root / "native" / "docs/evidence")
         if path.name in {"conversion_result.json", "atc_conversion.json"}
     )
     # ``run_mobileclip_cross_board_campaign.sh`` records conversion stages in
@@ -670,8 +670,8 @@ def _conversion_records(root: Path) -> Tuple[List[Mapping[str, Any]], List[str]]
 
 
 def _artifact_manifest(root: Path) -> Optional[Mapping[str, Any]]:
-    candidates = [root / "artifact_manifest.json", root / "reports" / "artifact_manifest.json"]
-    candidates.extend(_iter_json(root / "reports", ("artifact_manifest.json",)))
+    candidates = [root / "artifact_manifest.json", root / "docs/evidence" / "artifact_manifest.json"]
+    candidates.extend(_iter_json(root / "docs/evidence", ("artifact_manifest.json",)))
     seen: set[Path] = set()
     for path in candidates:
         resolved = path.resolve()

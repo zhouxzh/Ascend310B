@@ -44,10 +44,10 @@ def install():
             sys.exit("Stop the current workstation before switching bundles")
 
     check()
-    reports = root / "reports"
+    reports = root / "docs/evidence"
     if reports.is_symlink():
         sys.exit("Unexpected reports symlink")
-    reports.mkdir(exist_ok=True)
+    reports.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(dir=reports, prefix="frontend-"))
     candidate = staging / "dist"
     candidate.mkdir()

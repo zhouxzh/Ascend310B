@@ -69,7 +69,7 @@ def _managed_path(path: Path, root: Path) -> bool:
     """Allow release files and the release's managed shared-asset symlinks."""
     resolved = path.resolve()
     roots = [root.resolve()]
-    for name in ("models", "data", "photos", "reports", "secrets"):
+    for name in ("models", "data", "docs/evidence", "secrets"):
         link = root / name
         if link.exists():
             roots.append(link.resolve())
@@ -123,7 +123,7 @@ def _same_value(actual, expected, label: str) -> None:
 
 
 def _candidate_dir(root: Path, candidate_id: str) -> Path:
-    sweep_root = (root / "reports" / "precision_sweep" / "mobileclip_s0_image_precision").resolve()
+    sweep_root = (root / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision").resolve()
     if candidate_id not in EXPECTED_CANDIDATES:
         raise PromotionError(f"unsupported candidate id: {candidate_id}")
     return (sweep_root / candidate_id).resolve()
@@ -176,7 +176,7 @@ def validate_evidence(summary_path: Path, candidate_id: Optional[str], root: Pat
     summary_path = Path(summary_path).resolve()
     root = Path(root).resolve()
     summary = _json_file(summary_path, "sweep summary")
-    expected_sweep_root = (root / "reports" / "precision_sweep" / "mobileclip_s0_image_precision").resolve()
+    expected_sweep_root = (root / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision").resolve()
     if not _inside(summary_path, expected_sweep_root):
         raise PromotionError(f"sweep summary is outside the precision report directory: {summary_path}")
     if summary_path.name != "summary.json":
@@ -624,10 +624,10 @@ def promote(args) -> dict:
         return result
     if root == Path("/") or (root / "models" / "om").resolve() == root:
         raise PromotionError("unsafe project root")
-    # ``reports`` is a managed symlink to the shared report volume on a
+    # ``docs/evidence`` is a managed symlink to the shared report volume on a
     # release deployment.  Writing below it keeps the rollback evidence out
     # of the immutable release source while still working in local tests.
-    backup_parent = root / "reports" / "mobileclip_precision_promotions"
+    backup_parent = root / "docs/evidence" / "mobileclip_precision_promotions"
     backup_parent.mkdir(parents=True, exist_ok=True)
     backup = backup_parent / time.strftime("%Y%m%d-%H%M%S")
     if backup.exists():

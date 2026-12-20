@@ -160,7 +160,7 @@ def main(argv=None, *, case_dir=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     if case_dir is None:
         parser.add_argument("--case", type=int, required=True, choices=DEFAULTS)
-        parser.add_argument("--output", type=Path, help="指定独立目录，默认使用本案例的 datasets/")
+        parser.add_argument("--output", type=Path, help="指定独立目录，默认使用本案例的 data/")
     else:
         cases = {f"case{i}": i for i in DEFAULTS}
         if case_dir.name not in cases:
@@ -176,7 +176,7 @@ def main(argv=None, *, case_dir=None):
         parser.error("案例与测试子集不匹配")
     if args.output is None:
         case_dir = case_dir or Path(__file__).resolve().parent / f"case{case}"
-        args.output = case_dir / "datasets"
+        args.output = case_dir / "data"
         # 两组 COCO 样本都有 val2017，分开保存以免混用。
         if subset == "coco500":
             args.output = args.output / "coco500"

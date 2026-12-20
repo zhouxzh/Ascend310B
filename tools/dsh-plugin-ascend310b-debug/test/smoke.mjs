@@ -187,13 +187,13 @@ try {
 	const sshKeyRefused = await registeredTools.get('ascend_ssh_key_setup').execute({ target: 'board-8t' });
 	validateOutput('ascend_ssh_key_setup', sshKeyRefused);
 	check(sshKeyRefused.ok === false && sshKeyRefused.executed === false, 'SSH key setup must refuse writes without allowStateChange=true');
-	check(routes.length === 16, `expected sixteen panel routes, got ${routes.length}`);
+	check(routes.length === 18, `expected eighteen panel routes, got ${routes.length}`);
 	check(routes.every((route) => route.kind === 'exact'), 'panel routes must be exact matches');
-	check(effects.length === 16, 'each route must be registered through an effect');
+	check(effects.length === 18, 'each route must be registered through an effect');
 	check(
 		routes.map((route) => route.path).join(',') ===
-			'/ascend310b-debug/report.json,/ascend310b-debug/probe,/ascend310b-debug/discover,/ascend310b-debug/liveness,/ascend310b-debug/camera-refresh,/ascend310b-debug/audio-refresh,/ascend310b-debug/system-refresh,/ascend310b-debug/camera-preview,/ascend310b-debug/camera-capture,/ascend310b-debug/microphone-record,/ascend310b-debug/speaker-test,/ascend310b-debug/play-recording,/ascend310b-debug/bind,/ascend310b-debug/serial-probe,/ascend310b-debug/serial-sessions,/ascend310b-debug/serial-sessions/clear',
-		'routes must expose report, probe, discovery, liveness, category refreshes, peripherals, serial/bind and serial-session endpoints'
+			'/ascend310b-debug/report.json,/ascend310b-debug/probe,/ascend310b-debug/discover,/ascend310b-debug/liveness,/ascend310b-debug/camera-refresh,/ascend310b-debug/audio-refresh,/ascend310b-debug/system-refresh,/ascend310b-debug/camera-preview,/ascend310b-debug/camera-capture,/ascend310b-debug/microphone-record,/ascend310b-debug/speaker-test,/ascend310b-debug/play-recording,/ascend310b-debug/bind,/ascend310b-debug/serial-probe,/ascend310b-debug/serial-sessions,/ascend310b-debug/serial-sessions/clear,/ascend310b-debug/sensor-test,/ascend310b-debug/serial-network',
+		'routes must expose report, probe, discovery, liveness, category refreshes, peripherals, sensor tests, serial-network/bind and serial-session endpoints'
 	);
 	const serialSessionsRoute = routes.find((route) => route.path === '/ascend310b-debug/serial-sessions');
 	const serialClearRoute = routes.find((route) => route.path === '/ascend310b-debug/serial-sessions/clear');
@@ -736,6 +736,39 @@ try {
 	const livenessPayload = JSON.parse(livenessResponse.body);
 	check(livenessResponse.status === 200 && livenessPayload.ok === true, 'the liveness route must return a transport status payload');
 	check(Array.isArray(livenessPayload.targets) && livenessPayload.targets.length === 0, 'an unknown liveness target must not trigger a network probe');
+
+	const sensorRoute = routes.find((route) => route.path === '/ascend310b-debug/sensor-test');
+	const sensorCall = async (body) => {
+		const response = {
+			status: null,
+			body: '',
+			writeHead(status) {
+				this.status = status;
+			},
+			end(chunk) {
+				this.body = chunk ?? '';
+			}
+		};
+		await sensorRoute.handler({
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			async *[Symbol.asyncIterator]() {
+				yield JSON.stringify(body);
+			}
+		}, response);
+		return { status: response.status, payload: JSON.parse(response.body) };
+	};
+	const depthDryRun = await sensorCall({ target: 'board-8t', sensor: 'depth', action: 'test', dryRun: true });
+	check(depthDryRun.status === 200 && depthDryRun.payload.ok === true && depthDryRun.payload.dryRun === true && depthDryRun.payload.executed === false, 'depth test dry-run must preflight without opening the camera');
+	check(JSON.stringify(depthDryRun.payload.options) === JSON.stringify({ width: 640, height: 480, frameCount: 20, fps: 30, minMm: 400, maxMm: 2000 }), 'depth route defaults must expose the bounded OpenNI2 contract');
+	const lidarDryRun = await sensorCall({ target: 'board-8t', sensor: 'lidar', action: 'test', dryRun: true });
+	check(lidarDryRun.status === 200 && lidarDryRun.payload.dryRun === true && lidarDryRun.payload.options?.frameCount === 20, 'lidar test dry-run must preflight without starting the driver');
+	const sensorUnapproved = await sensorCall({ target: 'board-8t', sensor: 'depth', action: 'test' });
+	check(sensorUnapproved.status === 409 && String(sensorUnapproved.payload.error).includes('allowStateChange'), 'sensor sampling must require explicit state-change consent');
+	const sensorMissingTarget = await sensorCall({ sensor: 'lidar', action: 'inventory' });
+	check(sensorMissingTarget.status === 400 && String(sensorMissingTarget.payload.error).includes('target'), 'sensor operations must require an explicit target');
+	const sensorBadKind = await sensorCall({ target: 'board-8t', sensor: 'microphone', action: 'inventory' });
+	check(sensorBadKind.status === 400, 'unknown sensor kinds must be rejected before any board access');
 
 	const previewRoute = routes.find((candidate) => candidate.path === '/ascend310b-debug/camera-preview');
 	const previewResponse = {

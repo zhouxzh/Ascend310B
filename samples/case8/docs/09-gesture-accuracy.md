@@ -4,7 +4,7 @@
 
 使用rock-paper-scissors-2在Roboflow Universe发布的[Rock Paper Scissors v3](https://universe.roboflow.com/rock-paper-scissors-2/rock-paper-scissors-bwev7)，许可为[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。[Xuban整理版](https://huggingface.co/datasets/Xuban/rock-paper-scissors-roboflow/tree/425d28ee29ed2f13b0427b12bd70f49debb7fc45)重新命名、映射类别并划分数据。固定验证集100张，石头58框、布56框、剪刀46框。只使用验证集，不训练、不挑选计分样本。图示选用其中三张不含可辨认人脸的照片，叠加标注、预测框、原始标签和分数后排版。未使用摄像头。
 
-本次为离线复核。两板共用[原生模型复核](08-native-model-checks.md)的工作目录、运行环境和各自四份OM，按其SHA256逐一匹配。8T为310B4，20T为310B1，均使用CANN 8.0.0、Python 3.9.25、OpenCV 4.10.0。先运行 `bash scripts/collect_system_status.sh`，两板状态记录均为 `reports/system-20261213-181305.txt`。不以推理耗时为指标，每个模型逐张处理验证集一次，批次1，无预热或重复采样。
+本次为离线复核。两板共用[原生模型复核](08-native-model-checks.md)的工作目录、运行环境和各自四份OM，按其SHA256逐一匹配。8T为310B4，20T为310B1，均使用CANN 8.0.0、Python 3.9.25、OpenCV 4.10.0。先运行 `bash scripts/collect_system_status.sh`，两板状态记录均为 `docs/evidence/system-20261213-181305.txt`。不以推理耗时为指标，每个模型逐张处理验证集一次，批次1，无预热或重复采样。
 
 ## 复核步骤
 
@@ -37,7 +37,7 @@ bash scripts/collect_system_status.sh
 for n in YOLOv10{n,x}_{gestures,hands}; do
   python -B rps-val/infer_rps.py "$n"
 done
-python -B rps-val/evaluate_rps.py reports/rps-YOLOv10*.json > reports/rps-metrics.jsonl
+python -B rps-val/evaluate_rps.py docs/evidence/rps-YOLOv10*.json > docs/evidence/rps-metrics.jsonl
 ```
 
 ## 计分方法
@@ -66,7 +66,7 @@ board,model,tp,fp,fn,excluded,precision,recall,ap50,ap
 
 ## 图片对应的预测
 
-取8T的 `reports/rps-YOLOv10n_gestures.json`。gt按类别编号、左上角及右下角坐标排列，pred在坐标前列出标签和置信度。图示脚本按摘要核对原图。运行 `python src/experiment/img8/plot-rps.py` 重绘指标图，附加参数 `--images 验证集的images/val目录` 可同时重绘三张图片的检测示意图。
+取8T的 `docs/evidence/rps-YOLOv10n_gestures.json`。gt按类别编号、左上角及右下角坐标排列，pred在坐标前列出标签和置信度。图示脚本按摘要核对原图。运行 `python src/experiment/img8/plot-rps.py` 重绘指标图，附加参数 `--images 验证集的images/val目录` 可同时重绘三张图片的检测示意图。
 
 ```json
 {"val_046":{"sha256":"2ffec7591ed14c4f1c649d5fbe42d264914d3fdc7098699870c5d380f9afd6b7","gt":[[1,191,76.5,565,639.5]],"pred":[["palm",0.5361328125,234,86,487,468]]},"val_084":{"sha256":"95aa52c4bcfbfd1916ef1f5dd390196b9c966a1a4d12e0fefd4e0126cdfdd0c3","gt":[[2,85,58.5,357,309.5],[1,362,75.5,570,260.5]],"pred":[["peace",0.8671875,103,55,341,302],["no_gesture",0.51953125,378,72,565,250]]},"val_090":{"sha256":"cf0f0415c1f5240243d059c81ce9a359ace0b84c654d8dd309718ec4ddfa83f5","gt":[[0,451.5,135,556.5,265],[0,251.5,181,348.5,297]],"pred":[["fist",0.90234375,248,178,353,294],["no_gesture",0.6181640625,447,131,565,264]]}}

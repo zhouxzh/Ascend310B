@@ -9,7 +9,7 @@ const liveBoardEnabled = (
 
 export default defineConfig({
   testDir: './e2e',
-  outputDir: '../reports/webui/playwright',
+  outputDir: '../docs/evidence/webui/playwright',
   use: {
     baseURL: externalBaseURL ?? 'http://127.0.0.1:8765',
     browserName: 'chromium',

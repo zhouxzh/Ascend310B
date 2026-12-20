@@ -127,8 +127,8 @@ active_owner：空
 计数命令只读取文件，不执行清理：
 
 ```bash
-find midi -maxdepth 1 -type f \( -iname '*.mid' -o -iname '*.midi' \) | wc -l
-find midi_wav -maxdepth 1 -type f -iname '*.wav' | wc -l
+find data/midi -maxdepth 1 -type f \( -iname '*.mid' -o -iname '*.midi' \) | wc -l
+find data/midi_wav -maxdepth 1 -type f -iname '*.wav' | wc -l
 ```
 
 ## 本地测试与四视口回归
@@ -191,7 +191,7 @@ Playwright: 31 passed, 3 skipped in 18.7 s
 物理 kiosk 重新采集并复核的 12 张截图固化在 `docs/images/webui/`，依次覆盖实时演奏的
 触摸屏与 MIDI 键盘、MIDI-DDSP 的音频库与新建渲染、DDSP-VST 的音色/输入门/效果，以及
 设备概览、音频输出、音频输入、MIDI 与运行环境。原始候选版与物理 XFCE 截图继续保存在
-`reports/webui/screenshots/` 作为历史证据。
+`docs/evidence/webui/screenshots/` 作为历史证据。
 
 ### 尺寸判定
 
@@ -223,7 +223,7 @@ cd webui
 $env:PLAYWRIGHT_BASE_URL='http://192.168.1.90:8765'
 $env:CASE3_LIVE_BOARD_E2E='1'
 $env:CASE3_UI_SOAK_CYCLES='100'
-$env:CASE3_UI_SOAK_REPORT='../reports/webui/stress/ui-soak.json'
+$env:CASE3_UI_SOAK_REPORT='evidence/webui/stress/ui-soak.json'
 npm run test:e2e:soak
 ```
 
@@ -296,8 +296,8 @@ DDSP-VST 三个参数页，以及设备概览、音频输出、音频输入、MI
 cd webui
 $env:PLAYWRIGHT_BASE_URL='http://192.168.1.90:8765'
 $env:CASE3_LIVE_BOARD_E2E='1'
-$env:CASE3_CONTROLS_AUDIT_REPORT='../reports/webui/stress/live-controls-audit-20260804.json'
-$env:CASE3_CONTROLS_AUDIT_SCREENSHOT_DIR='../reports/webui/screenshots/live-controls-audit-20260804-final'
+$env:CASE3_CONTROLS_AUDIT_REPORT='evidence/webui/stress/live-controls-audit-20260804.json'
+$env:CASE3_CONTROLS_AUDIT_SCREENSHOT_DIR='evidence/webui/screenshots/live-controls-audit-20260804-final'
 npm run test:e2e:live-controls
 ```
 
@@ -369,7 +369,7 @@ python tools/stress_webui_api.py `
   --requests-per-second 10 `
   --workers 20 `
   --timeout-seconds 10 `
-  --output reports/webui/stress/api-load.json
+  --output docs/evidence/webui/stress/api-load.json
 ```
 
 负载由开发电脑发起，使用 20 个工作线程和全局 10 RPS 限流，只执行 GET，不启动、
@@ -444,7 +444,7 @@ python tools/benchmark_ddsp_vst_effect.py `
   --duration-seconds 600 `
   --poll-interval-seconds 10 `
   --stimulus-description "现场未确认独立单音声源；仅验证真实 UGREEN 到 EDIFIER 的 OM 双工链路" `
-  --output reports/webui/stress/ddsp-vst-effect-600s.json
+  --output docs/evidence/webui/stress/ddsp-vst-effect-600s.json
 ```
 
 工具先读取服务端目录并按名称选择 Violin、UGREEN 和 EDIFIER，再启动 Effect。
@@ -524,7 +524,7 @@ WAV 文件：6
 
 静态资源 HTTP SHA256 与本地生产包一致，`/api/v1/status`、Effect 目录和
 `/api/v1/events` WebSocket 均正常。最终 JSON 和 12 张截图已增量复制到开发板
-`reports/webui/`，没有删除或覆盖 MIDI、WAV、模型、任务历史和转换日志。
+`docs/evidence/webui/`，没有删除或覆盖 MIDI、WAV、模型、任务历史和转换日志。
 
 ## 报告读取与复测规则
 
@@ -532,23 +532,23 @@ WAV 文件：6
 
 | 文件 | 用途 |
 | :--- | :--- |
-| `reports/webui/stress/ui-soak.json` | 最终 100 轮 UI soak |
-| `reports/webui/stress/ui-soak-diagnostic.json` | DDSP-VST 重复加载问题的定位数据 |
-| `reports/webui/stress/live-controls-audit-20260804.json` | 17 项真实控件操作、错误和最终资源状态 |
-| `reports/webui/stress/api-load.json` | 最终 5 分钟 API 负载 |
-| `reports/webui/stress/api-load-5s-timeout.json` | 5 秒客户端超时的失败证据 |
-| `reports/webui/stress/ddsp-vst-effect-600s.json` | 最终 600 秒 Effect 报告 |
-| `reports/webui/stress/ddsp-vst-effect-600s-preclock-fix.json` | 计时起点修复前的失败证据 |
-| `reports/webui/screenshots/production-final/*.png` | 12 个真实生产页面 |
-| `reports/webui/screenshots/touchscreen-final-1920x1080.png` | XFCE 物理屏幕证据 |
-| `reports/webui/screenshots/physical-xdotool-*-20260804.png` | xdotool 实际点按四个工作区及实时演奏两种模式的物理截图 |
+| `docs/evidence/webui/stress/ui-soak.json` | 最终 100 轮 UI soak |
+| `docs/evidence/webui/stress/ui-soak-diagnostic.json` | DDSP-VST 重复加载问题的定位数据 |
+| `docs/evidence/webui/stress/live-controls-audit-20260804.json` | 17 项真实控件操作、错误和最终资源状态 |
+| `docs/evidence/webui/stress/api-load.json` | 最终 5 分钟 API 负载 |
+| `docs/evidence/webui/stress/api-load-5s-timeout.json` | 5 秒客户端超时的失败证据 |
+| `docs/evidence/webui/stress/ddsp-vst-effect-600s.json` | 最终 600 秒 Effect 报告 |
+| `docs/evidence/webui/stress/ddsp-vst-effect-600s-preclock-fix.json` | 计时起点修复前的失败证据 |
+| `docs/evidence/webui/screenshots/production-final/*.png` | 12 个真实生产页面 |
+| `docs/evidence/webui/screenshots/touchscreen-final-1920x1080.png` | XFCE 物理屏幕证据 |
+| `docs/evidence/webui/screenshots/physical-xdotool-*-20260804.png` | xdotool 实际点按四个工作区及实时演奏两种模式的物理截图 |
 
 可用 PowerShell 读取摘要：
 
 ```powershell
-$ui = Get-Content reports/webui/stress/ui-soak.json -Raw | ConvertFrom-Json
-$api = Get-Content reports/webui/stress/api-load.json -Raw | ConvertFrom-Json
-$effect = Get-Content reports/webui/stress/ddsp-vst-effect-600s.json -Raw | ConvertFrom-Json
+$ui = Get-Content docs/evidence/webui/stress/ui-soak.json -Raw | ConvertFrom-Json
+$api = Get-Content docs/evidence/webui/stress/api-load.json -Raw | ConvertFrom-Json
+$effect = Get-Content docs/evidence/webui/stress/ddsp-vst-effect-600s.json -Raw | ConvertFrom-Json
 
 $ui.navigation
 $ui.memory

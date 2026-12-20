@@ -23,7 +23,7 @@ test -n "$CONDA_PREFIX"
 test "${CONDA_DEFAULT_ENV:-}" = ascend
 export PYTHONNOUSERSITE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-task=/home/HwHiAiUser/Ascend310B/samples/case1/reports/msprof-smoke
+task=/home/HwHiAiUser/Ascend310B/samples/case1/docs/evidence/msprof-smoke
 entry="/home/HwHiAiUser/Ascend310B/samples/case1/scripts/profile_detection.py"
 test -d "$task" && test "$(realpath -e "$task")" = "$task" || exit 1
 test -r "$entry" || exit 1

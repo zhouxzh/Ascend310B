@@ -39,11 +39,11 @@ from photo_index import AlbumIndex
 MODEL_ID = MOBILECLIP_ID
 COMPONENT = "image"
 FIXED_GALLERY_COUNT = 500
-DEFAULT_MANIFEST = ROOT / "reports" / "datasets" / "coco_cn_case7_manifest.json"
-# ``reports/model_pipeline`` is reserved for production conversion/admission
+DEFAULT_MANIFEST = ROOT / "docs/evidence" / "dataset-evaluation" / "coco_cn_case7_manifest.json"
+# ``docs/evidence/model_pipeline`` is reserved for production conversion/admission
 # evidence.  Candidate artifacts must live in a sibling tree so the pipeline's
 # overwrite guard can prove they cannot replace production reports.
-DEFAULT_OUTPUT_DIR = ROOT / "reports" / "precision_sweep" / "mobileclip_s0_image_precision"
+DEFAULT_OUTPUT_DIR = ROOT / "docs/evidence" / "precision_sweep" / "mobileclip_s0_image_precision"
 DEFAULT_SOC = "Ascend310B4"
 NUMERICAL_THRESHOLD = 0.995
 FIXTURE_IMAGE_COUNT = 32
@@ -426,7 +426,7 @@ def _assert_isolated(output_dir: Path, production_om: Path) -> None:
         (ROOT / "models" / "om").resolve(),
         (ROOT / "data").resolve(),
         (ROOT / "photos").resolve(),
-        (ROOT / "reports" / "model_pipeline").resolve(),
+        (ROOT / "docs/evidence" / "model_pipeline").resolve(),
     )
     for path in protected:
         try:
@@ -1422,7 +1422,7 @@ def parser() -> argparse.ArgumentParser:
         "--report-dir",
         dest="output_dir",
         default=str(DEFAULT_OUTPUT_DIR),
-        help="isolated candidate/report root (never models/om or reports/model_pipeline)",
+        help="isolated candidate/report root (never models/om or docs/evidence/model_pipeline)",
     )
     value.add_argument("--soc-version")
     value.add_argument("--python-executable", default=sys.executable)

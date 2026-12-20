@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { parse } from 'yaml';
 
 export const REMOTE_WORKSPACE_ROOT = '/home/HwHiAiUser/Ascend310B';
 
@@ -27,7 +28,8 @@ function normalizeTarget(value) {
 	}
 	const port = value.port === undefined ? 22 : Number(value.port);
 	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`target ${id}.port 无效。`);
-	return Object.freeze({ id, label: typeof value.label === 'string' ? value.label.trim() || id : id, host, user, port, workdir });
+	const identityFile = value.identityFile == null ? undefined : nonEmptyString(value.identityFile, 'identityFile');
+	return Object.freeze({ id, label: typeof value.label === 'string' ? value.label.trim() || id : id, host, user, port, workdir, identityFile });
 }
 
 export function normalizeConfig(value) {
@@ -45,7 +47,33 @@ export function normalizeConfig(value) {
 	if (!Array.isArray(discoveryCidrs) || discoveryCidrs.some(c => typeof c !== 'string' || !/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)[\d.]+\/(?:2[4-9]|30)$/.test(c))) throw new Error('请配置获准的私有实验网段（/24 至 /30）。');
 	const credentialTarget = value.credentialTarget ?? null;
 	if (credentialTarget !== null && !ids.has(credentialTarget)) throw new Error('credentialTarget 未配置。');
-	return Object.freeze({ repoRoot, defaultTarget, targets, serialPort, discoveryCidrs, credentialTarget });
+	const dshProfile = value.dshProfile == null ? null : resolve(nonEmptyString(value.dshProfile, 'dshProfile'));
+	return Object.freeze({ repoRoot, defaultTarget, targets, serialPort, discoveryCidrs, credentialTarget, dshProfile });
+}
+
+export function readDshProfile(path) {
+	let entries;
+	try {
+		entries = parse(readFileSync(path, 'utf8'));
+	} catch {
+		throw new Error('无法读取 DSH profile，请检查本地路径和 YAML 格式。');
+	}
+	const config = entries?.find?.(entry => entry?.id === 'dsh-plugin-ascend310b-debug')?.config;
+	if (!config || !Array.isArray(config.targets)) throw new Error('DSH profile 缺少昇腾310B调试配置。');
+	return config;
+}
+
+// Only expose connection settings. Credentials are read separately by privileged actions.
+export function importDshProfile(config) {
+	if (!config.dshProfile) return config;
+	const shared = readDshProfile(config.dshProfile);
+	return {
+		...config,
+		repoRoot: shared.repoRoot ?? config.repoRoot,
+		defaultTarget: shared.defaultTarget ?? config.defaultTarget,
+		targets: shared.targets,
+		serialPort: /^(?:COM[1-9]\d*|\/dev\/tty[A-Za-z0-9._-]+)$/i.test(shared.serial?.port ?? '') ? shared.serial.port : config.serialPort,
+	};
 }
 
 export function defaultConfigPath() {
@@ -59,7 +87,7 @@ export function loadConfig(path = process.env.ASCEND310B_CONFIG ?? defaultConfig
 	const configPath = resolve(path);
 	if (!existsSync(configPath)) throw new Error(`找不到配置文件：${configPath}`);
 	try {
-		return normalizeConfig(JSON.parse(readFileSync(configPath, 'utf8')));
+		return normalizeConfig(importDshProfile(JSON.parse(readFileSync(configPath, 'utf8'))));
 	} catch (error) {
 		throw new Error(`无法读取 ASCEND310B_CONFIG：${String(error?.message ?? error)}`);
 	}

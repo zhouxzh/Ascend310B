@@ -166,9 +166,9 @@ def evaluate(args):
 
 def parser():
     value = argparse.ArgumentParser(description=__doc__)
-    value.add_argument("--manifest", default="reports/datasets/coco_cn_case7_manifest.json")
+    value.add_argument("--manifest", default="docs/evidence/dataset-evaluation/coco_cn_case7_manifest.json")
     value.add_argument("--registry", default=str(DEFAULT_REGISTRY))
-    value.add_argument("--output", default="reports/datasets/coco_cn_case7_retrieval.json")
+    value.add_argument("--output", default="docs/evidence/dataset-evaluation/coco_cn_case7_retrieval.json")
     value.add_argument("--warmup", type=int, default=20)
     value.add_argument("--loops", type=int, default=100)
     value.add_argument("--repeats", type=int, default=3)

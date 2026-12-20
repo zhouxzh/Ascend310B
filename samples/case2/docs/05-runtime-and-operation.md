@@ -6,7 +6,7 @@
 
 ```bash
 python scripts/detection_app.py --source 0
-python scripts/detection_app.py --source demo/vtest.avi
+python scripts/detection_app.py --source data/demo/vtest.avi
 ```
 
 摄像头默认尝试 V4L2 和 MJPEG；`--camera-profile 1280x720@30` 指定期望分辨率/FPS，但设备可能返回不同值，启动时会打印实际值和不匹配 warning。
@@ -15,13 +15,13 @@ python scripts/detection_app.py --source demo/vtest.avi
 
 ```bash
 # 有桌面显示
-python scripts/detection_app.py --device cpu --source demo/vtest.avi
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi
 
 # 无头运行
-python scripts/detection_app.py --device cpu --source demo/vtest.avi --no-display
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi --no-display
 
 # 保存标注视频
-python scripts/detection_app.py --device cpu --source demo/vtest.avi --save output/detection.mp4
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi --save outputs/detection.mp4
 ```
 
 显示窗口按 `q` 退出；`--no-display` 不创建窗口。输出 writer 使用实际采集 FPS，缺失时回退到处理 FPS。
@@ -30,7 +30,7 @@ python scripts/detection_app.py --device cpu --source demo/vtest.avi --save outp
 
 ```bash
 python scripts/tracking_app.py --device npu --source 0
-python scripts/tracking_app.py --device cpu --source demo/vtest.avi --track-classes person,bus
+python scripts/tracking_app.py --device cpu --source data/demo/vtest.avi --track-classes person,bus
 ```
 
 跟踪入口默认 `--device npu`；没有 OM 或 ACL 时会准备失败并返回非零，不会静默切换到 CPU。需要 CPU 调试时显式传 `--device cpu`。

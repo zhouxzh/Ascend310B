@@ -46,9 +46,9 @@ for (const viewport of viewports) {
     const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(horizontalOverflow).toBeLessThanOrEqual(1)
 
-    await mkdir('../reports/webui/screenshots', { recursive: true })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
     await page.screenshot({
-      path: `../reports/webui/screenshots/studio-${viewport.name}.png`,
+      path: `../docs/evidence/webui/screenshots/studio-${viewport.name}.png`,
       fullPage: true,
     })
 
@@ -70,7 +70,7 @@ for (const viewport of viewports) {
     const devicesOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(devicesOverflow).toBeLessThanOrEqual(1)
     await page.screenshot({
-      path: `../reports/webui/screenshots/devices-${viewport.name}.png`,
+      path: `../docs/evidence/webui/screenshots/devices-${viewport.name}.png`,
       fullPage: true,
     })
   })
@@ -84,15 +84,15 @@ test('all workspaces can be opened', async ({ page }) => {
   await page.getByRole('button', { name: '新建渲染' }).click()
   await expect(page.getByLabel('MIDI 声部音色分配')).toBeVisible()
   await expect(page.getByLabel('声部 1 音色')).toBeVisible({ timeout: 15_000 })
-  await page.screenshot({ path: '../reports/webui/screenshots/studio-midi-ddsp.png', fullPage: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/studio-midi-ddsp.png', fullPage: true })
   await page.getByRole('button', { name: '实时演奏' }).first().click()
   await page.getByRole('tab', { name: 'MIDI 键盘', exact: true }).click()
   await expect(page.getByRole('region', { name: 'MIDI 键盘实时演奏' })).toBeVisible()
   await expect(page.getByRole('tab', { name: /神经音色/ })).toHaveCount(0)
-  await page.screenshot({ path: '../reports/webui/screenshots/studio-midi-keyboard.png', fullPage: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/studio-midi-keyboard.png', fullPage: true })
   await page.getByRole('tab', { name: '触摸屏' }).click()
   await expect(page.getByRole('region', { name: '触控实时演奏' })).toBeVisible()
-  await page.screenshot({ path: '../reports/webui/screenshots/studio-touch-performance.png', fullPage: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/studio-touch-performance.png', fullPage: true })
   await page.getByRole('button', { name: '设备' }).first().click()
   await expect(page.getByRole('heading', { name: '系统与设备' })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /设备概览/ })).toHaveAttribute('aria-selected', 'true')
@@ -100,7 +100,7 @@ test('all workspaces can be opened', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '触控与 MIDI 演奏' })).toBeVisible()
   await expect(page.getByRole('button', { name: /检查音频|查看输入|查看模型|查看环境/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '扬声器' })).toHaveCount(0)
-  await page.screenshot({ path: '../reports/webui/screenshots/studio-devices.png', fullPage: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/studio-devices.png', fullPage: true })
 })
 
 test('MIDI-DDSP render controls fit a 1366x768 desktop', async ({ page }) => {
@@ -120,7 +120,7 @@ test('MIDI-DDSP render controls fit a 1366x768 desktop', async ({ page }) => {
   await expect(page.locator('.midi-settings')).toBeInViewport()
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(horizontalOverflow).toBeLessThanOrEqual(1)
-  await page.screenshot({ path: '../reports/webui/screenshots/midi-render-1366x768.png', fullPage: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/midi-render-1366x768.png', fullPage: true })
 })
 
 test('physical 10-inch MIDI-DDSP uses one piano-roll visualizer', async ({ page }) => {
@@ -163,7 +163,7 @@ test('physical 10-inch MIDI-DDSP uses one piano-roll visualizer', async ({ page 
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(horizontalOverflow).toBeLessThanOrEqual(1)
   await page.screenshot({
-    path: '../reports/webui/screenshots/midi-ddsp-touch-1920x969.png',
+    path: '../docs/evidence/webui/screenshots/midi-ddsp-touch-1920x969.png',
     fullPage: false,
   })
 })
@@ -240,7 +240,7 @@ for (const viewport of [
     }
     await expect(page.locator('.audio-preview')).toHaveCount(0)
     await page.screenshot({
-      path: `../reports/webui/screenshots/midi-progress-${viewport.name}.png`,
+      path: `../docs/evidence/webui/screenshots/midi-progress-${viewport.name}.png`,
       fullPage: true,
     })
   })
@@ -368,7 +368,7 @@ test('generated WAV files can be selected and sent to the board output', async (
   await expect(page.getByText('4×')).toBeVisible()
   await expect(page.locator('.midi-roll-transport-time')).not.toHaveText('0:00 / 0:02', { timeout: 5_000 })
   await page.screenshot({
-    path: '../reports/webui/screenshots/midi-browser-transport-advanced.png',
+    path: '../docs/evidence/webui/screenshots/midi-browser-transport-advanced.png',
     fullPage: false,
   })
   await page.getByRole('button', { name: '停止浏览器播放' }).click()
@@ -377,7 +377,7 @@ test('generated WAV files can be selected and sent to the board output', async (
   const browserOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(browserOverflow).toBeLessThanOrEqual(1)
   await page.screenshot({
-    path: '../reports/webui/screenshots/midi-browser-transport-advanced-mobile.png',
+    path: '../docs/evidence/webui/screenshots/midi-browser-transport-advanced-mobile.png',
     fullPage: false,
   })
 
@@ -394,7 +394,7 @@ test('generated WAV files can be selected and sent to the board output', async (
     output_gain_db: 0,
   })
   await page.screenshot({
-    path: '../reports/webui/screenshots/midi-audio-library-desktop.png',
+    path: '../docs/evidence/webui/screenshots/midi-audio-library-desktop.png',
     fullPage: true,
   })
 
@@ -403,7 +403,7 @@ test('generated WAV files can be selected and sent to the board output', async (
   const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(horizontalOverflow).toBeLessThanOrEqual(1)
   await page.screenshot({
-    path: '../reports/webui/screenshots/midi-audio-library-mobile.png',
+    path: '../docs/evidence/webui/screenshots/midi-audio-library-mobile.png',
     fullPage: true,
   })
 })

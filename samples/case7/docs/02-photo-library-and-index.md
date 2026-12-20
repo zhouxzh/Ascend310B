@@ -15,7 +15,7 @@ _说明照片上传、系统目录保存、三模型索引、搜索和删除边�
 /home/HwHiAiUser/Pictures/ai-album/.upload-tmp/   上传临时文件
 ```
 
-`samples/case7/photos/`、`data/` 和 `shared/` 只用于兼容旧数据或公开测试资产。不要把个人照片直接复制到这些目录，以免发布、清理或同步操作误处理私人照片。
+`samples/case7/data/photos/` 和其他 `data/` 子目录用于旧数据和公开实验数据。个人照片保存在外部受管相册目录；发布、清理或同步时应保留该目录。
 
 ## 上传方式
 

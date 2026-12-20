@@ -64,7 +64,7 @@ class AssetsTest(unittest.TestCase):
                 run_dataset(case, ["--endpoint", "https://example.org"])
                 fetch.assert_called_once_with(
                     f"https://example.org/datasets/{datasets.REPO}/resolve/{datasets.REVISION}/case3/ddsp-demo.zip")
-            target = case / "datasets/input/a.txt"
+            target = case / "data/input/a.txt"
             self.assertEqual(target.read_bytes(), b"demo")
             with patch.object(datasets, "fetch", side_effect=AssertionError):
                 run_dataset(case, ["--check"])
@@ -83,9 +83,9 @@ class AssetsTest(unittest.TestCase):
             case = root / "case2"
             with patch.object(datasets, "__file__", str(root / "download_case_datasets.py")):
                 datasets.main(["--case", "2", "--check"])
-                self.assertEqual(read.call_args.args[0], case / "datasets/coco32.zip")
+                self.assertEqual(read.call_args.args[0], case / "data/coco32.zip")
                 run_dataset(case, ["--subset", "coco500", "--check"])
-                self.assertEqual(read.call_args.args[0], case / "datasets/coco500/coco500.json")
+                self.assertEqual(read.call_args.args[0], case / "data/coco500/coco500.json")
                 datasets.main(["--case", "2", "--subset", "coco500", "--output", folder, "--check"])
                 self.assertEqual(read.call_args.args[0], root / "coco500.json")
 

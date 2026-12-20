@@ -48,7 +48,7 @@ python scripts/download_models.py --check
 
 脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case6)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `datasets/`。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
 下载成功后可直接使用 `models/om/<算力>/resnet18_scene.om`。手动转换和重新训练时另用目录，避免覆盖已校验的模型。
 
@@ -211,7 +211,7 @@ Nav2 的 `nav2_smac_planner` 包提供三个插件：`SmacPlannerHybrid`（Hybri
 
 ### 纯激光雷达方案看不到什么 {#case6-lidar-map-limits}
 
-- **低矮障碍物**：单层雷达扫描平面约高 0.15 m。鞋、拖鞋、袜子、线缆、门槛、玩具和宠物低于扫描平面且没有轮廓穿过该平面时，不会产生激光回波；地图不会标记它们，碰撞监控器也看不到。这是本方案最重要的安全边界。
+- **低矮障碍物**：本次纯雷达建图试验的扫描平面约高 0.15 m。更换开发板并将雷达重新安装到顶层后，扫描平面提高至 0.220 m。鞋、拖鞋、袜子、线缆、门槛、玩具和宠物低于扫描平面且没有轮廓穿过该平面时，不会产生激光回波；地图不会标记它们，碰撞监控器也看不到。这是本方案最重要的安全边界。
 - **透明、反光和细薄物体**：玻璃门、镜子、黑色低反射表面、细椅脚和网状物可能漏检或产生多径回波。
 - **高度与语义缺失**：地图只有占用/空闲/未知三态二维栅格；没有桌面高度、悬空物、台阶、坑洞等三维信息，也不能识别人或动物。
 - **动态障碍**：不能预测行人或宠物轨迹；当前只保留方向性足迹预测，操作者必须能立即切断驱动。
@@ -220,6 +220,267 @@ Nav2 的 `nav2_smac_planner` 包提供三个插件：`SmacPlannerHybrid`（Hybri
 - **深度相机需要配套工作**：启动深度相机不会自动获得低矮障碍保护；还要标定内参和与雷达的外参、做时间同步与盲区融合。相机本身也受视野、光照和透明/黑色表面影响。
 
 在无人看管、有人或宠物走动、地面有低矮杂物、楼梯或跌落风险的场景中，不能只靠这套纯激光雷达方案保证安全。
+
+## 扩展：RGB-D 感知与 ROS 2 图像通信 {#case6-rgbd-dds}
+
+使用 Orbbec Astra S 短距离结构光相机补充二维激光雷达的高度信息。相机在 ROS 2 Humble 中发布 640×480 的 RGB 图像和 16 位毫米深度图，点云则由深度图及相机内参计算。先在 RViz2 中观察图像与点云，再考虑将深度感知接入导航。
+
+### 深度相机的原理与选型 {#case6-rgbd-camera-selection}
+
+普通 RGB 摄像头记录每个像素的颜色，深度相机还测量视野中物体表面的距离。RGB-D 相机同时提供彩色图和深度图，配合相机内参即可把图像中的像素还原到三维空间。对于智能小车，深度相机可用于补充二维雷达的高度信息，并为物体定位、空间检测和三维地图提供数据。
+
+常见深度测量方案有三类：
+
+| 技术 | 工作原理 | 主要使用条件 |
+| --- | --- | --- |
+| 结构光 | 向物体投射已知红外图案，利用图案的变化计算距离 | 适合室内近距离测量；强环境红外光可能影响结果 |
+| 双目立体视觉 | 匹配左右两个图像的对应像素，利用视差恢复深度；主动双目额外投射红外纹理 | 依赖图像匹配质量、基线和光照条件 |
+| 飞行时间（ToF） | 测量发射光与接收反射光之间的飞行时间或相位变化 | 可用于无明显纹理表面，但受反射率、多路径干扰等因素影响 |
+
+对于经过校正的双目相机，深度 `Z = fB/d`，其中 `f` 为焦距（像素），`B` 为两镜头基线，`d` 为左右图像的像素视差。基线和内参影响测距范围与精度。
+
+以下型号覆盖常见深度测量技术。表中数据为厂家规格，不同分辨率、光照、物体反射率和运行模式可能改变有效测距范围。除 Astra S 外，本案例尚未进行其余型号的 310B 实车兼容性测试。
+
+| 代表型号 | 深度技术与标称能力 | ROS 2 / SDK 接入 | 适合的实验 |
+| --- | --- | --- | --- |
+| Orbbec Astra S | 结构光，0.4～2 m，640×480@30 FPS，USB 2.0 | OpenNI2、`astra_camera` | 室内近距测量。本案例已实测 [厂商规格](https://www.orbbec.com/products/structured-light-camera/astra-series/) |
+| Orbbec Gemini 2 | 主动红外双目，0.15～10 m，1280×800@30 FPS，含 IMU，USB 3.0 | Orbbec SDK、[OrbbecSDK_ROS2](https://github.com/orbbec/OrbbecSDK_ROS2) | 室内外过渡场景、机器人障碍感知 [厂商规格](https://www.orbbec.com/products/structured-light-camera/gemini-2/) |
+| RealSense D435i | 主动双目，约 0.2 m 至超过 3 m，最高 1280×720，含 IMU | librealsense、[realsense2_camera](https://github.com/IntelRealSense/realsense-ros) | 近中距离 RGB-D 定位、视觉与 IMU 融合 [厂商规格](https://www.realsenseai.com/wp-content/uploads/2025/09/Intel-RealSense-D400-Series-Datasheet-October-2025.pdf) |
+| RealSense D455 | 较大基线的主动双目，约 0.4 m 至超过 6 m，最高 1280×720，含 IMU | librealsense、[realsense2_camera](https://github.com/IntelRealSense/realsense-ros) | 较远距离测量和三维感知 [厂商规格](https://www.realsenseai.com/wp-content/uploads/2025/09/Intel-RealSense-D400-Series-Datasheet-October-2025.pdf) |
+| Orbbec Femto Bolt | ToF，多模式约 0.25～5.46 m；640×576@30 FPS 或 1024×1024@15 FPS，USB 3.2 | Orbbec SDK、`OrbbecSDK_ROS2` | 比较 ToF 与双目深度、宽视野室内感知 [厂商规格](https://www.orbbec.com/products/tof-camera/femto-bolt/) |
+| Luxonis OAK-D Lite | 被动双目，含设备侧 RVC2 视觉处理器，可输出立体深度，USB 2/3 | DepthAI、[depthai_ros_driver](https://github.com/luxonis/depthai-ros) | 对比相机侧视觉计算与昇腾板端计算 [厂商规格](https://docs.luxonis.com/hardware/products/oak-d-lite) |
+
+选型时还应核对近距离盲区、视场、功耗、供电、USB 带宽和 ROS 2 Humble 驱动版本。不同相机的 Linux ARM64 SDK 与固件适配条件可能不同。后续接入其他型号时，可复用 RGB、深度、`CameraInfo`、`PointCloud2` 和 TF 的测量流程，并在昇腾 310B 上分别验证相机采集和 NPU 推理。
+
+### Astra S 驱动接入 {#case6-rgbd-driver}
+
+本案例使用 Ubuntu 22.04、ROS 2 Humble 和 [ros2_astra_camera](https://github.com/ar-robotics/ros2_astra_camera/commit/4589ff05de252d3f15cfceea16df678daad7c922) 的 ARM64 OpenNI2 驱动。首先执行 `lsusb -d 2bc5:0402` 确认相机已被识别，然后安装 ROS 2 系统依赖、配置 USB 访问权限，并在独立 ROS 工作空间编译 `astra_camera_msgs` 与 `astra_camera`。
+
+启动驱动后，应重点认识以下原始话题：
+
+| 话题 | 消息类型与含义 |
+| --- | --- |
+| `/camera/color/image_raw` | `sensor_msgs/Image`，RGB 彩色图 |
+| `/camera/depth/image_raw` | `sensor_msgs/Image`，本设备为 16UC1 毫米深度 |
+| `/camera/depth/camera_info` | `sensor_msgs/CameraInfo`，深度相机内参 |
+| `/camera/depth/points` | `sensor_msgs/PointCloud2`，XYZ 完整点云，按需启用 |
+
+在开发板上使用 `ros2 topic list`、`ros2 topic info` 和 `ros2 topic hz` 检查话题。测量深度时还要使用已知距离的靶标核对实际单位、有效范围和误差。完整的换板安装命令与故障处理见 [Astra S 工程文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-r550-astra-s-rgbd-camera.md)。
+
+### 从板端采集到桌面订阅 {#case6-rgbd-transport}
+
+两种远程显示方式的区别在于数据如何到达电脑。SSH 转发需要额外序列化、压缩、解压和重新发布消息。ROS 2 原生 DDS 单播则让 Docker 中的 RViz2 直接订阅开发板上的话题。
+
+```mermaid
+flowchart LR
+    A["Astra S 相机"] --> B["ROS 2 相机驱动"]
+    B --> C["image_transport 压缩 RGB 和深度"]
+    B --> D["image_proc 降采样"]
+    D --> E["depth_image_proc 生成预览点云"]
+    C --> F["DDS 单播"]
+    E --> F
+    F --> G["Docker RViz2"]
+```
+
+RGB 与深度预览使用 JPEG 和 compressedDepth 传输，图像分辨率均保持 640×480。预览点云由降采样后的深度图及同步的相机内参生成。初次采用横纵各 4 倍降采样，网络继续优化后采用横纵各 8 倍降采样，预览点云为 80×60。原始深度图保持完整，可在昇腾 310B 板端进行计算；需要完整 XYZ 点云时可启用对应组件。
+
+ROS 域采用 78，两端配置 Cyclone DDS 静态对等地址和单播端口，并为 Docker 映射 UDP 端口 26910～26929。配置和启动脚本位于 [astra_preview](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case6/ros2/astra_preview)。在不同局域网部署时，应将示例 IP 修改为实际板卡和电脑地址。
+
+### 两种显示方式的实测对比 {#case6-rgbd-benchmark}
+
+同一块 Ascend310B4 / 8T 板通过 Wi-Fi 连接电脑，桌面订阅端接收频率如下。两组 DDS 配置均使用单客户端 18 秒采样。
+
+| 数据 | SSH 转发（Hz） | 初次 DDS（Hz） | DDS 继续优化（Hz） |
+| --- | ---: | ---: | ---: |
+| RGB 图像 | 1.63 | 9.49 | 15.03 |
+| 深度图像 | 1.87 | 16.75 | 13.70 |
+| 点云 | 1.29 | 3.92 | 16.20 |
+
+继续优化时将 JPEG 质量从 95 改为 75（启动时生效），将 DDS 最大 UDP 载荷限制为 1300 B，并将点云预览改为 80×60。RGB 和深度图像的每帧平均载荷分别约为 44 KB 和 56 KB，点云为 76.8 KB。点云接收频率由 3.92 Hz 提高至 16.20 Hz，RGB 则由 9.49 Hz 提高至 15.03 Hz，深度图像接收频率略有下降。
+
+RViz2 三维视口的实际 OpenGL 缓冲区交换频率在优化前为 31.05 FPS，优化后为 31.26 FPS。这与图像或点云的接收频率有区别，渲染循环可以重复绘制最近的数据。
+
+局域网测试中，板端到 Docker 的 TCP 接收吞吐为 44.84 Mbps，UDP 以 25 Mbps 和 50 Mbps 发送时分别产生 2.29% 和 8.47% 的丢包。对于需要在昇腾 310B 上完成计算的边缘系统，可将网络预览降采样，板端仍使用完整分辨率的 RGB-D 数据开展感知和导航实验。深度图与激光雷达融合前还需要相机标定、TF 外参和时间同步。
+
+## 扩展：从深度图到单一分辨率三维地图 {#case6-rgbd-mapping-dataflow}
+
+上一节测试了相机图像怎样传到电脑。本节将所有三维建图计算放在昇腾 310B，电脑仅使用 RViz2 显示板端输出。学生需要观察从深度图到点云、体素和导航的整个数据处理过程，理解为什么采集分辨率、点云密度、地图分辨率及传输频率是不同参数。
+
+### 计算原始深度数据量 {#case6-depth-frame-size}
+
+Astra S 在相机内部计算深度，通过 USB 向开发板输出 `16UC1` 图像，即每个像素使用 16 位无符号整数表示深度。本案例的深度单位为毫米，例如数值 800 表示约 0.8 m，无效像素按驱动定义处理。
+
+只考虑原始像素，宽度 $W$、高度 $H$、每秒 $f$ 帧的深度图，单帧大小为 $B=W\times H\times 2$，数据速率为 $Bf$。
+
+| 深度分辨率 | 像素数 | 原始单帧大小 | 按 30 Hz 计算的数据量 |
+| --- | ---: | ---: | ---: |
+| 640×480 | 307200 | 614400 B | 18.432 MB/s，147.456 Mbit/s |
+| 320×240 | 76800 | 153600 B | 4.608 MB/s，36.864 Mbit/s |
+
+这是按 16 位图像格式和设备配置帧率计算的载荷，不含 ROS 消息头及协议开销。将横纵各减半，原始像素量降为四分之一。学生应验证实际话题帧率，因为设备的配置帧率与应用侧接收频率可能不同。
+
+前面测得板端到电脑 Docker 的 TCP 吞吐为 44.84 Mbit/s。如果按 30 Hz 原封不动地传输 640×480 深度图，单是深度像素的理论数据率已超过本次链路吞吐。这样的数据适合先在板端处理，再按 RViz2 的显示需求发送必要的数据。
+
+### 深度图、点云和体素之间的关系 {#case6-depth-to-point-cloud}
+
+设深度图中像素坐标为 $(u,v)$，把实际深度换成米 $Z$，结合深度相机内参 $f_x,f_y,c_x,c_y$，得到相机光学坐标系中的点：
+
+$$
+(X,Y,Z)=\left(\frac{(u-c_x)Z}{f_x},\frac{(v-c_y)Z}{f_y},Z\right)
+$$
+
+板端真实使用的点云消息 `sensor_msgs/PointCloud2` 中，已有预览实测每个采样位置占 16 B（包含 XYZ 坐标及布局填充）。将深度图展开为三维坐标后，每个采样位置的数据量从 2 B 变为 16 B。320×240 原始深度图的不同处理方式对应以下数据量。
+
+| 点云分辨率 | 降采样方式 | 每帧采样位置 | 理论每帧点云载荷 |
+| --- | --- | ---: | ---: |
+| 320×240 | 原始像素投影 | 76800 | 1228800 B |
+| 160×120 | 横纵各 2 倍 | 19200 | 307200 B |
+| 80×60 | 横纵各 4 倍 | 4800 | 76800 B |
+
+实际有效点数还取决于深度有效范围及反射情况。导航选择 80×60 点云，较少的点能减少板端投影、碰撞检查和地图更新的工作量。若以配置的 8 Hz 计算，80×60 点云载荷为 4.92 Mbit/s；完整 320×240 点云则达到 78.64 Mbit/s。这些是根据消息布局计算的载荷，不能直接当作网络实测速率。
+
+OctoMap 进一步将点云融合为三维占用空间。本节从已经验证的 5 cm 三维体素分辨率出发，再进行 2.5 cm 对照，每轮都只运行一套板端三维地图。5 cm 指最小体素边长，因此墙、桌椅边缘和细小结构在显示时会呈现方块状。点云降采样也可能减少细小物体的可见点。这两项是本案例三维地图细节的明确影响因素，相机测距精度、标定及 TF 误差仍需要用实物分别验证。
+
+二维 SLAM 另有 4 cm 的平面占用栅格，供全局导航使用。二维地图与三维地图承担不同的数据任务，三维建图全程使用同一套 5 cm OctoMap。
+
+### 昇腾 310B 处理哪些数据 {#case6-board-only-mapping}
+
+```mermaid
+flowchart LR
+    A["Astra S 320×240 深度图"] --> B["板端降采样 80×60 XYZ 点云"]
+    B --> C["局部代价地图与碰撞监控"]
+    B --> D["板端 OctoMap 5 cm"]
+    E["M10P 激光扫描、里程计、IMU"] --> F["板端 SLAM：4 cm 二维图及 TF"]
+    D --> G["融合二维地图"]
+    F --> G
+    G --> H["Nav2 / explore_lite / 自动返航"]
+    D --> I["SSH 数据转发"]
+    G --> I
+    B --> I
+    F --> I
+    I --> J["电脑 Docker RViz2 显示"]
+```
+
+| 处理步骤 | 位置 | 数据及参数 |
+| --- | --- | --- |
+| 接收深度图和相机内参 | 310B | 320×240@30 Hz（采集配置） |
+| 计算导航点云 | 310B | 80×60，导航支路配置 8 Hz |
+| 定位及二维建图 | 310B | SLAM Toolbox，4 cm 栅格 |
+| 三维体素建图 | 310B | 单一 2.5 cm OctoMap，5 cm 为对照基线；障碍记忆支路配置 0.5 Hz |
+| 路径规划、避障与控制 | 310B | Nav2、explore_lite 与底盘驱动 |
+| 可视化 | 电脑 | 接收并显示板端已经生成的地图、点云、扫描及 TF |
+
+三维占用图的二维投影与 SLAM 原始地图合并，供全局规划器和探索器使用。原始激光和深度点云继续参与实时障碍更新，局部移动窗口中的体素层用于保留近处三维障碍观测。电脑 Docker 不启动第二个 OctoMap 服务器，显示的是板端已经完成的三维地图。这条链路体现了边缘设备独立计算，同时使学生可以从传感器数据一路追踪到导航与显示结果。
+
+### 单分辨率的体素精度对照实验 {#case6-single-resolution-voxel-comparison}
+
+保持相同的 320×240 深度图、80×60 点云和 RViz2 转发配置，在同一台昇腾 310B 8T、同一静止环境分别运行 5 cm 和 2.5 cm 的单套 OctoMap。每轮禁电建图，节点启动后采样 60 秒，板端完成地图计算，电脑仅显示。两轮都成功保存地图，底盘没有非零速度写出。
+
+| 实测指标 | 5 cm 体素 | 2.5 cm 体素 |
+| --- | ---: | ---: |
+| 相机生成点云频率 | 29.78 Hz | 29.80 Hz |
+| 导航点云频率 | 6.99 Hz | 6.95 Hz |
+| OctoMap 输入频率 | 0.478 Hz | 0.486 Hz |
+| OctoMap 平均 CPU | 3.56% | 10.48% |
+| 占用体素显示快照 | 236 | 761（760 个 2.5 cm、1 个 5 cm 父体素） |
+| 三维八叉树节点数 | 5652 | 36124 |
+| 保存的三维地图大小 | 2492 B | 10888 B |
+| 板端无线平均发送速率 | 1.183 Mbit/s | 1.221 Mbit/s |
+
+CPU 的 100% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加约 6.92 个百分点，而实际点云频率几乎不变。最终三维地图文件约为原来的 4.37 倍，无线平均发送速率只增加约 3.2%。八叉树可将占用情况一致的子体素剪枝成较大的父体素，所以 2.5 cm 地图的显示标记中还出现了一个 5 cm 父体素。这仍是一棵八叉树。在本轮静止场景下，2.5 cm 体素可以显示更细的占用结构，增加的板端计算负担仍然较小，故选取 2.5 cm 作为本节精细建图实验的单一分辨率。
+
+2.5 cm 描述体素空间大小，实际测距精度还受原始深度误差、采样和定位影响。两轮是在相同静止场景独立采集的点云，没有用已知尺寸目标测量真实几何误差。静止比较用于选择体素分辨率，连续运动和返航通过下面的独立实车实验验收。
+
+### 单分辨率建图的实车结果 {#case6-single-resolution-results}
+
+2026 年 12 月 19 日在同一 8T 设备上完成两轮板端独立建图、五目标自主探索和返航，均采用 5 cm 板端 OctoMap 和 4 cm SLAM 栅格，电脑端使用标准 RViz2 观察。
+
+| 实测项目 | 5 m 探索任务 | 3 m 探索任务 |
+| --- | ---: | ---: |
+| 成功探索目标 | 5 | 5 |
+| 运行记录时长 | 228.26 s | 208.96 s |
+| 融合地图已知面积 | 40.94 m² | 32.73 m² |
+| 5 cm 三维地图文件 | 21115 B | 15173 B |
+| Nav2 返航动作 | 成功 | 成功 |
+| 返航位置估计误差 | 0.183 m | 0.155 m |
+| 驱动保护停车并恢复 | 1 次 | 1 次 |
+
+两轮均经 Nav2 完成返航、保存地图，最终底盘写零并释放串口。返航距离残差来自 SLAM/TF 估计，未使用外部测距设备校准；角速度反馈超调曾触发停止，程序完成一次受控恢复后继续探索。地图已知面积反映累计发现的区域，五个目标成功表示任务达到设定数量，房间实际覆盖程度仍应通过地图未知区域和现场环境检查确认。
+
+在 20:34 的非高清融合导航短时观察中，板端 SLAM 的 CPU 读数约 6.0%～18.5%，5 cm OctoMap 约 4.7%～5.5%，相机及点云组件约 28%、SSH 转发约 28%。CPU 的 100% 表示占用一个逻辑核心。此次观察显示三维建图本身、点云生成及数据转发是不同的计算开销来源，其中转发消耗值得关注。由于这些读数仅来自 `ps` 与一次 3 秒 `top` 采样，不能由此推断修改分辨率后整板 CPU 会下降多少。
+
+随后采用 2.5 cm 单一板端 OctoMap 完成了 5 m 范围内五目标自主探索、自动返航及地图保存。最终返航位置估计误差为 0.153 m，融合二维地图已知面积 43.72 m²，三维地图文件 131099 B，程序退出码为 0。运动建图期间 654 个资源样本显示 OctoMap 平均 CPU 为 21.94%、P95 为 47.96%，板端可用内存最低 5682.86 MiB，无线平均发送速率 1.830 Mbit/s。实车运行期间有三次底盘保护恢复及三次导航目标失败后的重新规划，最后完成全部任务。相比静止实验，随着空间探索与八叉树规模增长，计算负载也随之增加。2.5 cm 是本节正式建图分辨率。
+
+![Docker RViz2 显示最终融合二维地图、2.5 cm 三维占用体素、R550 模型及连续运动轨迹](img6/r550-fused-25mm-trace-rviz.png){#fig:case6-fused-25mm-rviz width=680px .center}
+
+蓝色体素展示深度相机所观察到的空间障碍，平面栅格由激光雷达 SLAM 与深度障碍记忆生成，橙线为 TF 记录的探索轨迹，粉线为返航轨迹。机器人模型使用最终记录的返航位置和姿态。
+
+### 纯雷达与深度融合导航的对照 {#case6-lidar-rgbd-comparison}
+
+同一台 8T 开发板从相近的原点和朝向分别执行 5 m 范围五目标探索。两种模式均使用 Nav2、SLAM Toolbox、轮式里程计、IMU 和相同的历史经过点返航策略，融合模式另外将 Astra S 深度信息加入局部代价地图与全局障碍记忆，并建立 2.5 cm OctoMap。
+
+| 完整实车工作流对照 | 纯激光雷达 | 雷达与深度相机融合 |
+| --- | ---: | ---: |
+| 成功探索目标 | 5/5 | 5/5 |
+| 自动返航 | 成功 | 成功 |
+| 终点距起点（估计） | 0.100 m | 0.202 m |
+| 探索与返航任务时长 | 298.57 s | 707.21 s |
+| 地图 TF 轨迹折线长度 | 13.93 m | 22.68 m |
+| 返航经过点（不含起点） | 5 | 8 |
+| 二维地图已知面积 | 45.22 m² | 43.45 m² |
+| 二维占用格数 | 2746 | 5486 |
+| 三维地图 | 无 | 2.5 cm OctoMap |
+| 相机组件平均 CPU | 未运行 | 27.94% |
+| OctoMap 平均 CPU | 未运行 | 18.03% |
+| 最低可用内存 | 5954.79 MiB | 5709.89 MiB |
+| 显示在线期间无线平均发出速率 | 0.795 Mbit/s | 1.693 Mbit/s |
+
+![两种模式使用相同返航方法的二维地图与实际运动轨迹](img6/r550-navigation-trajectory-comparison.png){#fig:case6-navigation-map-comparison width=760px .center}
+
+纯雷达首次回程在障碍附近出现进退恢复超时，最终停于距起点 1.978 m 处。利用实际探索轨迹选择经过点，再交由 Nav2 规划返航，优化后两种模式均返回起点。图中蓝色和紫色曲线分别标出地图坐标 TF 记录的探索与返航轨迹，纯雷达记录 622 个位姿，融合记录 1458 个位姿。融合在最后一个返航目标发生一次底盘保护，程序完成取消、恢复及重新规划后成功返航。融合模式观察到更多占用格，选择了不同的探索区域，生成的历史经过点也更多。其本轮任务时间受到路径长度、局部规划恢复和 TF 时间同步影响；两种模式同用返航策略，可以比较系统工作流表现，实际测距精度仍需用独立标定实验评价。
+
+深度相机补充了单层雷达扫描高度以外的障碍信息，并让系统能够建立三维占用地图。融合地图记录的占用格更多，学生可以观察桌椅和低矮障碍的空间结构；占用格数量并不能直接作为感知精度的评价。代价是增加相机点云生成、OctoMap 更新和数据传输费用，本次显示在线期间融合模式无线发送速率约为纯雷达模式的 2.13 倍。前置相机存在侧后视场缺口、近距缺测和对部分透明反光材料的测量限制，因此融合导航依然依赖雷达、里程计、IMU 与正确的传感器标定。
+
+需要观察机器人车头视角时，可以在融合导航启动命令及电脑端 `run_live.sh` 中分别加入 `--rgb-preview`。RGB 在板端先节流至 5 FPS 再进行 JPEG 压缩，电脑 RViz2 同时显示实时画面与地图。静止检查中电脑端约收到 4.05 FPS。前述导航资源对照没有开启 RGB，学生可以独立测量开启它带来的数据量和 CPU 变化。
+
+### 学生实验：测量板端数据链路 {#case6-hybrid-mapping-experiment}
+
+先完成前面的相机和导航依赖准备，确认小车停驱，使用同一套 5 cm OctoMap 配置运行融合导航禁电观察。该模式启动真实数据处理链路，底盘没有运动输出。
+
+```bash
+cd ~/Ascend310B/samples/case6
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+python -Bu ros2/src/ascend_r550_navigation/native_room.py \
+  --rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025 --check-seconds 90
+```
+
+电脑使用已有的 RViz2 启动脚本，地址按当前板卡 IP 替换。
+
+```bash
+cd /mnt/d/Github/Ascend310/samples/case6
+bash ros2/rviz/run_live.sh HwHiAiUser@192.168.1.116
+```
+
+在另一个板端终端加载 ROS 环境，使用实际运行的本机 ROS 域采样话题。
+
+```bash
+cd ~/Ascend310B/samples/case6
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=90 ROS_LOCALHOST_ONLY=1
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI="file://$PWD/ros2/src/ascend_r550_navigation/config/cyclonedds_room.xml"
+timeout 8 ros2 topic bw /camera/depth/image_raw
+timeout 8 ros2 topic bw /room/depth_navigation
+timeout 8 ros2 topic hz /room/octomap_points
+```
+
+记录原始深度速率、点云载荷、OctoMap 输入频率、相关节点 CPU 占用和图像效果。观察已知墙面与纸箱，区分相机缺测、点云采样不足、体素量化及 TF 错位。然后保持相同场景和原始点云输入，将 `--octomap-resolution` 改为 `0.05` 重复实验，核查表中的变化趋势。再保持体素分辨率不变，尝试不同深度采集分辨率，对比有效帧率和负载。每轮只改变被测参数，才能判断实际影响。
+
+实车运动实验在有现场监护的条件下，由教师确认场地并使用 `--rgbd --depth-width 320 --depth-memory --octomap-resolution 0.025 --supervised --explore-radius 5.0 --max-explore-goals 5` 任务入口。完成后读取成功目标数量、返航状态、停止记录与地图文件。学生需要能解释为什么选择当前分辨率，为什么必须确认动态数据的时间同步，以及为什么渲染速度、建图更新率和感知精度必须分别评价。
+
+完整实车数据和历次传输对照记录见[案例 6 导航实测](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/13-r550-fused-navigation-handoff.md)和[工程传输优化记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/14-r550-hybrid-3d-mapping-optimization.md)。
 
 ## 对比练习 {#src-experiment-case6-h34}
 

@@ -31,19 +31,21 @@ python scripts/download_models.py --profile torchsig --check || exit 1
 export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_headkeep.accepted_v3.manifest.json"
 ```
 
-确认输出中的算力与本板一致，且 `test -s "$CASE5_RTL_MANIFEST"` 成功，再在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07_ascend310b_heterogeneous_signal_processing.md)可供复核。
+确认输出中的算力与本板一致，且 `test -s "$CASE5_RTL_MANIFEST"` 成功，再在同一终端继续。两套 OM 的转换设置、[双板实测及原始权重来源](docs/07-ascend310b-heterogeneous-signal-processing.md)可供复核。
 
 ## 阅读导航
 
+完整工程文档见[文档索引](docs/README.md)。
+
 | 文件 | 何时阅读 | 解决的问题 |
 | --- | --- | --- |
-| [01 Hantek 6022BE](docs/01_hantek6022be.md) | 接线、编译或 USB 采集前 | libsigrok、桥接协议、量程和设备独占 |
-| [02 Little Bee B1](docs/02_little_bee_b1.md) | 把电流探头接到 CH2 前 | 去零、V/A 换算、标定缺口和安全限制 |
-| [03 系统架构与数据合同](docs/03_architecture.md) | 理解窗口、队列和 CPU/NPU 分工时 | 两条数据流、固定形状和追溯字段 |
-| [04 前端说明](docs/04_frontend_design.md) | 使用或维护 1920x1080 触摸界面时 | 页面职责、状态语义、布局和截图范围 |
-| [05 第三方代码与许可证](docs/05_third_party_licenses.md) | 引入或发布第三方实现前 | 来源、许可证和再发布义务 |
-| [06 RTL-SDR 服务说明](docs/06_rtl_sdr_npu_demo.md) | 运行 IQ DFT Demo 或实时检测前 | CU8、FFTW、OM、JSONL 和 QC |
-| [07 异构处理与模型准入](docs/07_ascend310b_heterogeneous_signal_processing.md) | 重新生成候选模型或解释性能时 | 数值准入、模型边界和板端证据 |
+| [01 Hantek 6022BE](docs/01-hantek6022be.md) | 接线、编译或 USB 采集前 | libsigrok、桥接协议、量程和设备独占 |
+| [02 Little Bee B1](docs/02-little-bee-b1.md) | 把电流探头接到 CH2 前 | 去零、V/A 换算、标定缺口和安全限制 |
+| [03 系统架构与数据合同](docs/03-architecture.md) | 理解窗口、队列和 CPU/NPU 分工时 | 两条数据流、固定形状和追溯字段 |
+| [04 前端说明](docs/04-frontend-design.md) | 使用或维护 1920x1080 触摸界面时 | 页面职责、状态语义、布局和截图范围 |
+| [05 第三方代码与许可证](docs/05-third-party-licenses.md) | 引入或发布第三方实现前 | 来源、许可证和再发布义务 |
+| [06 RTL-SDR 服务说明](docs/06-rtl-sdr-npu-demo.md) | 运行 IQ DFT Demo 或实时检测前 | CU8、FFTW、OM、JSONL 和 QC |
+| [07 异构处理与模型准入](docs/07-ascend310b-heterogeneous-signal-processing.md) | 重新生成候选模型或解释性能时 | 数值准入、模型边界和板端证据 |
 | [测试问题台账](docs/08-troubleshooting.md) | 复现失败或核对历史问题时 | 统一记录 ATC、数值、模型合同和语义边界 |
 
 ## 目录职责
@@ -175,11 +177,11 @@ python -m time_frequency_dashboard.model.prepare_rtl_iq_model || exit 1
 python -m time_frequency_dashboard.model.verify_rtl_iq_model
 ```
 
-详见 [06 RTL-SDR 服务说明](docs/06_rtl_sdr_npu_demo.md)。小型 FFT 的实际工程基线通常是 CPU FFTW；这个 OM 用于验证固定 DFT 的 NPU 部署，不应被表述为 FFTW 的替代品。
+详见 [06 RTL-SDR 服务说明](docs/06-rtl-sdr-npu-demo.md)。小型 FFT 的实际工程基线通常是 CPU FFTW；这个 OM 用于验证固定 DFT 的 NPU 部署，不应被表述为 FFTW 的替代品。
 
 ### RTL-SDR 神经网络检测 OM
 
-正式实时入口只接受带来源、ONNX/OM SHA256、数值验证和窗口预算的 `accepted` manifest。现有候选、ONNX/ATC 命令、数值门槛及准入记录见 [07 异构处理与模型准入](docs/07_ascend310b_heterogeneous_signal_processing.md)。若 `models/om/<算力>/torchsig/` 下没有通过准入的 manifest，停止在这里，不要用未验证模型或 CPU fallback 启动真实检测。
+正式实时入口只接受带来源、ONNX/OM SHA256、数值验证和窗口预算的 `accepted` manifest。现有候选、ONNX/ATC 命令、数值门槛及准入记录见 [07 异构处理与模型准入](docs/07-ascend310b-heterogeneous-signal-processing.md)。若 `models/om/<算力>/torchsig/` 下没有通过准入的 manifest，停止在这里，不要用未验证模型或 CPU fallback 启动真实检测。
 
 当前推荐 OM 输入为 `[1,3,1024,1024]`，2.048 MS/s 下一个完整模型窗口为 0.512 s。它的训练配置使用单类信号区域监督；界面中显示的候选标签不构成 51 类调制识别能力或准确率声明。
 
@@ -205,7 +207,7 @@ python -m time_frequency_dashboard.model.verify_rtl_iq_model
 
 ### 实验 2：Little Bee B1 接入 CH2（扩展）
 
-仅当被测回路已确认隔离、接地、量程和电流探头工作方式时才进行。完成 Little Bee 自身去零、选择模式、记录匝数和灵敏度后，再把 SMA-BNC 输出接到 CH2。当前青色档 `1 V/A`、1 匝参数只是声明换算；没有本机零点、增益、幅相和同步标定前，只能观察趋势，不能报告计量级电流、相位、功率或功率因数。详细步骤和限制见 [02 Little Bee B1](docs/02_little_bee_b1.md)。
+仅当被测回路已确认隔离、接地、量程和电流探头工作方式时才进行。完成 Little Bee 自身去零、选择模式、记录匝数和灵敏度后，再把 SMA-BNC 输出接到 CH2。当前青色档 `1 V/A`、1 匝参数只是声明换算；没有本机零点、增益、幅相和同步标定前，只能观察趋势，不能报告计量级电流、相位、功率或功率因数。详细步骤和限制见 [02 Little Bee B1](docs/02-little-bee-b1.md)。
 
 ### 实验 3：合成 IQ 的固定 DFT 冒烟测试（可选）
 
@@ -243,7 +245,7 @@ Hantek 与 RTL-SDR 由 `InstrumentCoordinator` 互斥管理。切换前必须停
 
 仪表盘和 SDR 服务从本板的 `models/om/<算力>/torchsig/` 读取已验证的模型。自行转换的候选模型默认写入 `models/om/<算力>/candidates/`，不会直接出现在 SDR 检测模型列表中。VOLK 基准从 `models/onnx/volk/` 和 `models/om/<算力>/volk/` 读取同名模型。
 
-板端转换前会核对芯片型号。若本板型号与 `--soc-version` 或已选择的算力不符，先检查 `npu-smi info`、`cat models/.active-tier` 和 `printenv ASCEND_MODEL_TIER`。清除误设的环境变量后，在本板重新运行下载和校验命令。具体步骤见[基准与候选模型转换](docs/07_ascend310b_heterogeneous_signal_processing.md)。
+板端转换前会核对芯片型号。若本板型号与 `--soc-version` 或已选择的算力不符，先检查 `npu-smi info`、`cat models/.active-tier` 和 `printenv ASCEND_MODEL_TIER`。清除误设的环境变量后，在本板重新运行下载和校验命令。具体步骤见[基准与候选模型转换](docs/07-ascend310b-heterogeneous-signal-processing.md)。
 
 ## 测试、验收与会话复核
 
@@ -287,7 +289,7 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 | RTL-SDR 检测 | accepted manifest、真实 CU8、JSONL、NPU 后端和 QC | 无标签空口信号的调制类别/检测准确率 |
 | 前端 | 1920x1080 下真实后端和状态可读 | 其他屏幕尺寸或物理英寸标定 |
 
-常见故障优先按以下顺序处理：设备 busy 时先停止占用程序；`writable=False` 时修复 udev；桥不存在时重新编译；Hantek 初始化显示 `NPU unavailable` 时重新验证 OM/CANN；RTL-SDR 运行期报错时保留对应 JSONL 错误并检查 manifest、FFTW、形状或 NaN/Inf，不使用 CPU fallback。专题排查见 [01 Hantek](docs/01_hantek6022be.md)、[06 RTL-SDR](docs/06_rtl_sdr_npu_demo.md) 和 [07 模型准入](docs/07_ascend310b_heterogeneous_signal_processing.md)。
+常见故障优先按以下顺序处理：设备 busy 时先停止占用程序；`writable=False` 时修复 udev；桥不存在时重新编译；Hantek 初始化显示 `NPU unavailable` 时重新验证 OM/CANN；RTL-SDR 运行期报错时保留对应 JSONL 错误并检查 manifest、FFTW、形状或 NaN/Inf，不使用 CPU fallback。专题排查见 [01 Hantek](docs/01-hantek6022be.md)、[06 RTL-SDR](docs/06-rtl-sdr-npu-demo.md) 和 [07 模型准入](docs/07-ascend310b-heterogeneous-signal-processing.md)。
 
 ## 安全边界
 

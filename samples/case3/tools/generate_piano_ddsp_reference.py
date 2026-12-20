@@ -174,7 +174,7 @@ def parse_args() -> argparse.Namespace:
         "--metadata", type=Path, default=Path("models/onnx/piano_ddsp/model-suite-v1.0.1/ddsp_piano_gru_ir_96_64.json")
     )
     parser.add_argument(
-        "--output-dir", type=Path, default=Path("reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64")
+        "--output-dir", type=Path, default=Path("docs/evidence/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64")
     )
     parser.add_argument("--frames", type=int, default=10_000)
     parser.add_argument("--audio-frames", type=int, default=2_048)

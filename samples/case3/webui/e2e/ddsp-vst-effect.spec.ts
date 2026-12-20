@@ -161,9 +161,9 @@ for (const viewport of [
       }
       await page.getByRole('button', { name: '启动' }).click()
       await expect(page.getByRole('button', { name: '停止' })).toBeVisible()
-      await mkdir('../reports/webui/screenshots', { recursive: true })
+      await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
       await page.screenshot({
-        path: `../reports/webui/screenshots/ddsp-vst-effect-${viewport.name}.png`,
+        path: `../docs/evidence/webui/screenshots/ddsp-vst-effect-${viewport.name}.png`,
         fullPage: false,
       })
     } finally {

@@ -3,9 +3,8 @@
 .env.local
 
 # Downloaded or converted models and their board-side contracts/reports.
-/artifacts/
 /contracts/
-/reports/
+/docs/evidence/
 /models/*
 /repro/
 *.om
@@ -14,7 +13,7 @@
 *.part
 
 # Runtime state, caches, and generated Python files.
-/run/
+/data/
 __pycache__/
 *.py[cod]
 !/models/manifest.json

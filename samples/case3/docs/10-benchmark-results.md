@@ -32,8 +32,8 @@
   python scripts/download_datasets.py --check
   tier=$(cat models/.active-tier)
   case "$tier" in 8T) n=40 ;; 20T) n=24 ;; *) exit 1 ;; esac
-  mkdir -p reports
-  root="$PWD/reports/perf-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p docs/evidence
+  root="$PWD/docs/evidence/perf-$(date +%Y%m%d-%H%M%S)"
   mkdir "$root"
   npu-smi info > "$root/system.txt"
   for ((i=0; i<n; i+=4)); do
@@ -45,7 +45,7 @@
     test -s "$out/prof.jsonl"
   done
   m="models/om/$tier"
-  python midi_ddsp_realtime.py --midi datasets/ddsp-test.mid \
+  python midi_ddsp_realtime.py --midi data/ddsp-test.mid \
     --model-bundle "$m/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json" \
     --reverb-ir "$m/midi_ddsp_reverb_ir.npz" --instrument-id 0 --seed 1201103 \
     --render-only --output "$root/midi.wav" --report "$root/midi.json"
@@ -53,7 +53,7 @@
 )
 ```
 
-本次板端工作目录为 `reports/perf-1216v1/`。首批 msprof 将数字参数展开为路径，采集程序未执行推理。修正下标解析后在 `first/` 单独补采，用 `0/retry` 指向它，保留首批有效基线。两板的测试 MIDI 文件 SHA-256 均为 `1eae8cd39f73e45e57d481a8f35edd35c5edcee0a10ed926242b8712f9371489`。电脑端在案例目录运行 `python tools/plot_ddsp_performance.py` 即可用归档的两份明细重画教程插图。默认字体为微软雅黑，可通过 `CASE3_FONT` 指定本机中文字体。
+本次板端工作目录为 `docs/evidence/perf-1216v1/`。首批 msprof 将数字参数展开为路径，采集程序未执行推理。修正下标解析后在 `first/` 单独补采，用 `0/retry` 指向它，保留首批有效基线。两板的测试 MIDI 文件 SHA-256 均为 `1eae8cd39f73e45e57d481a8f35edd35c5edcee0a10ed926242b8712f9371489`。电脑端在案例目录运行 `python tools/plot_ddsp_performance.py` 即可用归档的两份明细重画教程插图。默认字体为微软雅黑，可通过 `CASE3_FONT` 指定本机中文字体。
 
 ## Ascend 8T 混合精度实测
 
@@ -70,7 +70,7 @@
 
 该板的 `npu-smi info` 显示 `Health: Alarm`，但设备可见，两个 OM 都能通过
 `ais_bench` 完成 1024 帧推理，因此本次测试没有把该状态单独判定为转换或推理
-失败。完整环境记录保存在 `reports/ascend8t/environment.txt`。
+失败。完整环境记录保存在 `docs/evidence/ascend8t/environment.txt`。
 
 板端只有约 7.4 GiB 内存且没有 swap。ATC 使用默认并发和
 `TE_PARALLEL_COMPILER=4` 时均被内核 OOM killer 终止，退出码为 137；内核日志
@@ -115,8 +115,8 @@ NRMSE 均低于 FP16。8T 上 FP16 的误差指标与此前 20T 实测完全一�
 `models/om/`。完整诊断记录位于：
 
 ```text
-reports/model_conversion/legacy_ascend8t_violin/ # 早期 ATC 日志和摘要
-reports/ascend8t/                               # 环境、OOM 证据和精度报告
+docs/evidence/model_conversion/legacy_ascend8t_violin/ # 早期 ATC 日志和摘要
+docs/evidence/ascend8t/                               # 环境、OOM 证据和精度报告
 ```
 
 ## Ascend 8T 全部音色模型批量实测
@@ -195,10 +195,10 @@ Python 输入组织、输出复制和状态回灌的 5 次平均单帧延迟中�
 ```text
 models/om/                              # 22 个 DDSP-VST 与 4 个 MIDI-DDSP OM
 models/conversion_logs/ddsp_vst/        # 22 份 ATC 日志、摘要和源哈希
-reports/ascend8t/all_models/            # 参考、精度、速度、环境和汇总
-reports/ascend8t/all_models/summary.md  # 人工可读汇总
-reports/ascend8t/all_models/summary.csv # 逐模型表格
-reports/ascend8t/all_models/summary.json# 完整机器可读结果
+docs/evidence/ascend8t/all_models/            # 参考、精度、速度、环境和汇总
+docs/evidence/ascend8t/all_models/summary.md  # 人工可读汇总
+docs/evidence/ascend8t/all_models/summary.csv # 逐模型表格
+docs/evidence/ascend8t/all_models/summary.json# 完整机器可读结果
 ```
 
 ## Ascend 8T2 驱动与 CANN 不匹配组合实测
@@ -250,8 +250,8 @@ FP16 使用 ATC 默认精度模式，混合精度显式使用
 运行证据保留在：
 
 ```text
-reports/model_conversion/legacy_ascend8t2_violin/ # ATC 原始日志和摘要
-reports/ascend8t2/                              # 环境、dry-run 和 ais_bench 证据
+docs/evidence/model_conversion/legacy_ascend8t2_violin/ # ATC 原始日志和摘要
+docs/evidence/ascend8t2/                              # 环境、dry-run 和 ais_bench 证据
 ```
 
 ## Ascend 20T 同脚本重测结果
@@ -297,11 +297,11 @@ FP16 OM，也不能生成 `mixed_float16` OM。此前 2026-07-20 的混合精度
 完整证据位于：
 
 ```text
-reports/ascend20t_retest/Violin_force_fp16.atc.log
-reports/ascend20t_retest/Violin_mixed_float16.atc.log
-reports/ascend20t_retest/environment.txt
-reports/ascend20t_retest/retest_summary.txt
-reports/ascend20t_retest/SHA256SUMS.txt
+docs/evidence/ascend20t_retest/Violin_force_fp16.atc.log
+docs/evidence/ascend20t_retest/Violin_mixed_float16.atc.log
+docs/evidence/ascend20t_retest/environment.txt
+docs/evidence/ascend20t_retest/retest_summary.txt
+docs/evidence/ascend20t_retest/SHA256SUMS.txt
 ```
 
 ## 8T 混合精度 OM 在 20T 上运行
@@ -347,10 +347,10 @@ OM。该结论只覆盖这些实测模型和 B4 到 B1 的方向，不能推广�
 完整结果位于：
 
 ```text
-reports/cross_soc/status.tsv             # 原生 B1、B4 FP16 和两种 B4 混合精度对照
-reports/cross_soc/all_mixed/status.tsv   # 11 个混合精度模型结果和延迟
-reports/cross_soc/all_mixed/             # 每个模型的 ais_bench 原始日志
-reports/cross_soc/summary.md              # 汇总结论
+docs/evidence/cross_soc/status.tsv             # 原生 B1、B4 FP16 和两种 B4 混合精度对照
+docs/evidence/cross_soc/all_mixed/status.tsv   # 11 个混合精度模型结果和延迟
+docs/evidence/cross_soc/all_mixed/             # 每个模型的 ais_bench 原始日志
+docs/evidence/cross_soc/summary.md              # 汇总结论
 ```
 
 ## 20T 全模型 FP16 与混合精度对比
@@ -450,14 +450,14 @@ Tuba 的改善幅度明显小于其余模型，但四类误差仍全部下降。
 完整结果位于：
 
 ```text
-reports/ascend20t/all_models_runtime/summary.md               # 人类可读汇总
-reports/ascend20t/all_models_runtime/summary.json             # 全部聚合字段
-reports/ascend20t/all_models_runtime/summary.csv              # 逐模型扁平表
-reports/ascend20t/all_models_runtime/precision/               # 22 份精度 JSON 和原始日志
-reports/ascend20t/all_models_runtime/benchmarks/              # 22 份 ais_bench 原始日志
-reports/ascend20t/all_models_runtime/benchmark_validation/    # Violin 三轮速度复测
-reports/ascend20t/all_models_runtime/environment.txt          # 环境和负载边界
-reports/ascend20t/all_models_runtime/SHA256SUMS.txt            # 结果文件哈希
+docs/evidence/ascend20t/all_models_runtime/summary.md               # 人类可读汇总
+docs/evidence/ascend20t/all_models_runtime/summary.json             # 全部聚合字段
+docs/evidence/ascend20t/all_models_runtime/summary.csv              # 逐模型扁平表
+docs/evidence/ascend20t/all_models_runtime/precision/               # 22 份精度 JSON 和原始日志
+docs/evidence/ascend20t/all_models_runtime/benchmarks/              # 22 份 ais_bench 原始日志
+docs/evidence/ascend20t/all_models_runtime/benchmark_validation/    # Violin 三轮速度复测
+docs/evidence/ascend20t/all_models_runtime/environment.txt          # 环境和负载边界
+docs/evidence/ascend20t/all_models_runtime/SHA256SUMS.txt            # 结果文件哈希
 ```
 
 复现命令：

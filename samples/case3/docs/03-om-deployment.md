@@ -31,7 +31,7 @@ Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manife
 python tools/deploy_webui.py ascend8t
 ```
 
-脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `reports/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
+脚本在电脑上安装前端依赖、测试、构建，只发送 `webui/dist`。两端 Git 提交应相同，板端案例和公共代码应无未提交的修改，8765 端口应空闲。板端先核对 SHA-256，再切换目录，旧版保存在 `docs/evidence/frontend-*/dist`。加 `--check-only` 只暂存和校验。脚本不会自动启动服务。
 
 以下命令在开发板运行，下载时自动识别芯片。每一步成功后再继续。
 
@@ -102,7 +102,7 @@ TFLite 到静态 ONNX 的一次性转换在开发电脑的个人
 
 20T 在 CANN 8.0.0 下以 `Ascend310B1` 为 ATC 目标，生成 24 个原生 OM。Piano-DDSP 的 4 个 FP32 模型各通过 10,000 帧数值对照；MIDI-DDSP 的 8 个静态单声部组件完成整曲渲染；DDSP-VST 的 1 个 Feature 和 11 个混合精度 Control 完成板端推理检查。耗时最长的 MIDI 基频解码组件在 15 分 4 秒生成 OM。校验通过后，20T 服务从 `84d121d-310b1-native-debug` 启动。
 
-8T 原始报告保存在板端 `workspaces/case3/dual-board-20261211/native-comparison-8t/`。20T 部署后的原始报告保存在该版本的 `samples/case3/reports/native/`。
+8T 原始报告保存在板端 `workspaces/case3/dual-board-20261211/native-comparison-8t/`。20T 部署后的原始报告保存在该版本的 `samples/case3/docs/evidence/native/`。
 
 ## 转换小提琴模型
 
@@ -221,7 +221,7 @@ Ascend 上 `force_fp16` OM 的输出。测试分为两种模式：
 ```bash
 python tools/compare_onnx_om_precision.py reference \
   --onnx models/onnx/ddsp_vst/Violin.onnx \
-  --output reports/Violin_onnx_reference_1024.npz \
+  --output docs/evidence/Violin_onnx_reference_1024.npz \
   --steps 1024 --seed 20260721
 ```
 
@@ -237,8 +237,8 @@ cd ~/Ascend310B/samples/case3
 TIER=$(cat models/.active-tier) || exit 1
 python tools/compare_onnx_om_precision.py om \
   --om "models/om/$TIER/experiments/Violin.om" \
-  --reference reports/Violin_onnx_reference_1024.npz \
-  --report reports/Violin_fp16_precision_1024.json \
+  --reference docs/evidence/Violin_onnx_reference_1024.npz \
+  --report docs/evidence/Violin_fp16_precision_1024.json \
   --device 0
 ```
 

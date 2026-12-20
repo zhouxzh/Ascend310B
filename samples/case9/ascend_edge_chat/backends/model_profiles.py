@@ -22,7 +22,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BASE_DIR = PROJECT_ROOT
 DEFAULT_REGISTRY_PATH = PROJECT_ROOT / "configs" / "release-model.json"
-DEFAULT_STATE_PATH = PROJECT_ROOT / "run" / "worker-state.json"
+DEFAULT_STATE_PATH = PROJECT_ROOT / "data" / "worker-state.json"
 
 ALLOWED_STATUSES = frozenset(
     {

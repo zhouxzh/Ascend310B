@@ -23,7 +23,7 @@ from common.case_assets import om_dir
 
 DEFAULT_MODELS_DIR = ROOT_DIR / "models" / "onnx" / "ddsp_vst"
 DEFAULT_OM_DIR = om_dir(ROOT_DIR)
-DEFAULT_REPORT_DIR = ROOT_DIR / "reports" / "ascend8t" / "all_models"
+DEFAULT_REPORT_DIR = ROOT_DIR / "docs/evidence" / "ascend8t" / "all_models"
 
 MODES = {
     "fp16": "force_fp16",

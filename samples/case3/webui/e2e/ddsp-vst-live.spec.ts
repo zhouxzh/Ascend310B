@@ -59,10 +59,10 @@ test('served DDSP-VST workspace reports the real board catalog', async ({ page }
   expect(metrics.documentWidth).toBeLessThanOrEqual(metrics.viewportWidth + 1)
   expect(metrics.contentScrollHeight).toBeLessThanOrEqual(metrics.contentClientHeight + 1)
   expect(metrics.canvasNonblank).toBeGreaterThan(50)
-  await mkdir('../reports/webui/screenshots', { recursive: true })
+  await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
   await page.screenshot({
     path: process.env.DDSP_VST_LIVE_SCREENSHOT
-      ?? '../reports/webui/screenshots/ddsp-vst-effect-live-1920x969.png',
+      ?? '../docs/evidence/webui/screenshots/ddsp-vst-effect-live-1920x969.png',
     fullPage: false,
   })
   console.log(JSON.stringify({

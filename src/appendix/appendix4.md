@@ -85,7 +85,7 @@ OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、
 
 图1中有两次判断。助手先检查执行结果，遇到错误便调整计划。到了最后一步，你还要对照自己的需求判断结果是否正确。例如，助手检查了图片文件确实存在，你则要核对横轴是否按日期排列。
 
-![DSH调用工具与复查结果的流程](./img4/dsh-tool-review.png){width=66% .center style="width:min(100%,26rem);height:auto"}
+![DSH调用工具与复查结果的流程](img4/dsh-tool-review.png){width=66% .center style="width:min(100%,26rem);height:auto"}
 
 *图1　DSH调用工具与复查结果的流程*
 
@@ -115,7 +115,7 @@ OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、
 
 > 你现在打开的是哪个文件夹？能找到这本教材的附录4吗？把文件位置告诉我，先别改。
 
-![DSH桌面版主界面](./img4/dsh-webui-main.png){width=96% .center}
+![DSH桌面版主界面](img4/dsh-webui-main.png){width=96% .center}
 
 *图2　DSH桌面版主界面*
 
@@ -179,7 +179,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 
 到程序旁边打开 `study_minutes.png`。图3中第四天的柱子最高，第一天最低。还要看第二天和第五天。即使误把这两天调换，四个统计量也不会变，柱子的位置却会变。
 
-![五天学习时长，第四天最高，第一天最低](./img4/study-minutes-local-intel.png){width=82% .center style="width:min(100%,32rem);height:auto"}
+![五天学习时长，第四天最高，第一天最低](img4/study-minutes-local-intel.png){width=82% .center style="width:min(100%,32rem);height:auto"}
 
 *图3　电脑上运行学习时长程序得到的柱状图*
 
@@ -209,7 +209,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 
 图4是用下面的参考写法在本地生成的对照图。第二天和第四天超过平均值。第五天只有35分钟，柱顶与虚线之间应该留有很小的间隙。
 
-![平均线位于36分钟，第二天和第四天高于平均线](./img4/study-minutes-mean.png){width=82% .center style="width:min(100%,32rem);height:auto"}
+![平均线位于36分钟，第二天和第四天高于平均线](img4/study-minutes-mean.png){width=82% .center style="width:min(100%,32rem);height:auto"}
 
 *图4　平均线与每天学习时长的比较*
 

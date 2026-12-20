@@ -24,8 +24,8 @@
   python scripts/download_models.py --tier "$TIER" --check
   python scripts/download_datasets.py
   python scripts/download_datasets.py --check
-  root=reports/ssd-msprof
-  mkdir -p reports
+  root=docs/evidence/ssd-msprof
+  mkdir -p docs/evidence
   mkdir "$root"
   npu-smi info > "$root/system.txt"
   for om in models/om/$(cat models/.active-tier)/ssd*.om; do

@@ -49,6 +49,8 @@ python3 prepare_models.py --force --soc-version Ascend310B1
 
 `save_pretrained_resnet18()` 保存的是 ImageNet backbone + **随机初始化 5 类 head**。在缺少训练权重时，CPU 页面仍能返回分类，但预测没有质量意义。运行日志会打印 warning，文档和验收不得把随机分类器写成已训练模型。
 
+新生成的 PTH 同时写入同名 `.pth.json`，记录分类头状态、权重来源及 SHA-256。重新导出 ONNX 和转换 OM 时传递经过哈希核对的状态，并记录各级产物及上一级来源的 SHA-256。运行时核对模型文件哈希，缺失元数据或哈希不符时显示训练状态未经验证。已存在的 PTH、ONNX 和 OM 不能仅凭文件存在或实验目录名称判断是否经过训练。
+
 未传入 `--soc-version` 时，脚本只接受 `npu-smi` 明确报告的单一 SoC。若只看到 `310B` 系列名或参数和实机不符，脚本在导出前停止。ONNX 导出、ATC 转换和 NPU 推理应分别记录。
 
 ## NPU 运行

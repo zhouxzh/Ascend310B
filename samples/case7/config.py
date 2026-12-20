@@ -21,7 +21,7 @@ def _is_within(path: str, root: str) -> bool:
 # New user photographs live below a managed directory in the operating
 # system user's Pictures folder so a release archive cannot accidentally
 # contain personal originals.
-PHOTO_DIR = os.path.join(BASE_DIR, "photos")
+PHOTO_DIR = os.path.join(DATA_DIR, "photos")
 _DEFAULT_PICTURES_DIR = os.path.join(os.path.expanduser("~"), "Pictures")
 PHOTO_LIBRARY_DIR = os.path.realpath(
     os.path.expanduser(

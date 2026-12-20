@@ -56,8 +56,8 @@ cplusplus/level1_single_api/6_media/1_audio/audio_gitee/sample_audio.c
 误计入 Git 仓库数量。
 
 `_upstream/` 根目录还可能有 WAV、MIDI、临时 ONNX/JSON 等导出或检查产物。这些
-是测试生成物，不是独立仓库。新增文件时应尽量放到正式的 `midi/`、`models/`
-或 `reports/`，避免和上游源码混在一起。
+是测试生成物，不是独立仓库。新增文件时应尽量放到正式的 `data/midi/`、`models/`
+或 `docs/evidence/`，避免和上游源码混在一起。
 
 ## 前端设计参考
 

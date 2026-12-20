@@ -32,7 +32,7 @@ models/onnx/piano_ddsp/model-suite-v1.0.1/
 models/onnx/piano_ddsp/model-suite-v1.0.1-gru-unrolled/
 models/om/<算力>/piano_ddsp/active-bundle.json
 models/om/<算力>/piano_ddsp/bundles/<模型包名>/manifest.json
-reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/
+docs/evidence/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/
 ```
 
 `prepare_piano_ddsp_models.py` 只能在 aarch64 且已有 ATC 的板端运行。转换固定为
@@ -136,7 +136,7 @@ Piano-DDSP 支持的实时立体声输出。重复故障后，板载设备已改
 DMA IRQ 错误；10 秒流在 36864 帧处主动停止也返回 `stopped` 并释放 PCM。
 正式演奏仍应使用 USB 声卡/音箱或蓝牙。完整判断和证据见
 [音频输出文档](06-audio-output.md)。黑匣子原始证据保存在
-`reports/piano-ddsp/board-crash-20260729/`。
+`docs/evidence/piano-ddsp/board-crash-20260729/`。
 
 ## 验证
 
@@ -149,13 +149,13 @@ DMA IRQ 错误；10 秒流在 36864 帧处主动停止也返回 `stopped` 并释
 TIER=$(cat models/.active-tier) || exit 1
 python tools/validate_piano_ddsp_om.py \
   --bundle "models/om/$TIER/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-rebuild/manifest.json" \
-  --reference reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
-  --report reports/piano-ddsp/gru-ir-96-64-smoke.json --frames 100
+  --reference docs/evidence/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
+  --report docs/evidence/piano-ddsp/gru-ir-96-64-smoke.json --frames 100
 
 python tools/validate_piano_ddsp_om.py \
   --bundle "models/om/$TIER/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin-rebuild/manifest.json" \
-  --reference reports/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
-  --report reports/piano-ddsp/gru-ir-96-64-10000.json --frames 10000 --activate
+  --reference docs/evidence/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
+  --report docs/evidence/piano-ddsp/gru-ir-96-64-10000.json --frames 10000 --activate
 ```
 
 要求无 NaN/Inf，F0 NRMSE 不超过 `1e-5`，其他控制量和状态 NRMSE 不超过 `0.003`，

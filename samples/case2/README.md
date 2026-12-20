@@ -26,7 +26,7 @@ python scripts/download_datasets.py --check
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 MODEL=ssd320_mobilenetv3_large_100
 python scripts/download_models.py --onnx
-python scripts/benchmark_ssd.py --om "models/om/$(cat models/.active-tier)/$MODEL.om" --report "reports/$MODEL.json"
+python scripts/benchmark_ssd.py --om "models/om/$(cat models/.active-tier)/$MODEL.om" --report "docs/evidence/$MODEL.json"
 ```
 
 脚本用 ONNX Runtime 的 CPU 输出作参照，分别比较框偏移和类别分数。OM 推理预热 10 次，再对 32 张图片测 3 轮，含输入、输出拷贝。完整检测另测一轮，含预处理和解码，不含读盘、摄像头和跟踪。切换模型时同步更改 `MODEL`，复测请另取报告名。
@@ -48,7 +48,7 @@ python scripts/benchmark_ssd.py --om "models/om/$(cat models/.active-tier)/$MODE
 说明如下：
 
 * 如果只运行 `cpu` 模式，可以不连接昇腾 NPU，但仍建议接入 USB 摄像头进行实时演示
-* 如果没有 USB 摄像头，可以通过 `--source demo/vtest.avi` 这类方式改用视频文件输入
+* 如果没有 USB 摄像头，可以通过 `--source data/demo/vtest.avi` 这类方式改用视频文件输入
 * 如果运行 `npu` 模式，除了模型为 `.om` 之外，还需要本机已经正确安装 Ascend ACL 运行时
 
 ## 目录结构
@@ -199,7 +199,7 @@ python scripts/convert_onnx_to_om.py
 下载测试视频 `vtest.avi` 到 `demo/` 目录：
 
 ```bash
-wget https://raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.avi -O demo/vtest.avi
+wget https://raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.avi -O data/demo/vtest.avi
 ```
 
 > **注意**：国内网络环境下，访问 GitHub 可能需要代理。如果 `wget` 下载失败或速度过慢，可以通过以下方式解决：
@@ -208,7 +208,7 @@ wget https://raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.a
 > - 或者在自己的 PC 上通过浏览器下载该视频文件，再用 `scp` 上传到开发板：
 
 ```bash
-wget https://gh-proxy.com/raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.avi -O demo/vtest.avi
+wget https://gh-proxy.com/raw.githubusercontent.com/opencv/opencv/master/samples/data/vtest.avi -O data/demo/vtest.avi
 ```
 
 ```bash
@@ -218,8 +218,8 @@ scp vtest.avi user@board-ip:~/Ascend310B/samples/case2/demo/
 下载完成后，即可使用本地视频文件运行检测和跟踪：
 
 ```bash
-python scripts/detection_app.py --device npu --source demo/vtest.avi
-python scripts/tracking_app.py --device npu --source demo/vtest.avi
+python scripts/detection_app.py --device npu --source data/demo/vtest.avi
+python scripts/tracking_app.py --device npu --source data/demo/vtest.avi
 ```
 
 ## Detection
@@ -256,19 +256,19 @@ python scripts/detection_app.py --device cpu --source 0
 检测本地视频：
 
 ```bash
-python scripts/detection_app.py --device npu --source demo/vtest.avi
+python scripts/detection_app.py --device npu --source data/demo/vtest.avi
 ```
 
 指定模型并保存结果：
 
 ```bash
-python scripts/detection_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source demo/vtest.avi --score-threshold 0.35 --no-display --save output/detection.mp4
+python scripts/detection_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source data/demo/vtest.avi --score-threshold 0.35 --no-display --save outputs/detection.mp4
 ```
 
 无界面运行：
 
 ```bash
-python scripts/detection_app.py --device npu --source demo/vtest.avi --no-display --save output/detection.mp4
+python scripts/detection_app.py --device npu --source data/demo/vtest.avi --no-display --save outputs/detection.mp4
 ```
 
 列出当前设备可用模型：
@@ -367,13 +367,13 @@ python scripts/tracking_app.py --device npu --source 0 --camera-profile 1280x720
 跟踪本地视频：
 
 ```bash
-python scripts/tracking_app.py --device npu --source demo/vtest.avi
+python scripts/tracking_app.py --device npu --source data/demo/vtest.avi
 ```
 
 指定模型并保存结果：
 
 ```bash
-python scripts/tracking_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source demo/vtest.avi --no-display --save output/tracking.mp4
+python scripts/tracking_app.py --device npu --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv4_conv_large.om" --source data/demo/vtest.avi --no-display --save outputs/tracking.mp4
 ```
 
 通过调参增强轨迹连续性：
@@ -385,7 +385,7 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 无界面运行：
 
 ```bash
-python scripts/tracking_app.py --device npu --source demo/vtest.avi --no-display --save output/tracking.mp4
+python scripts/tracking_app.py --device npu --source data/demo/vtest.avi --no-display --save outputs/tracking.mp4
 ```
 
 列出当前设备可用模型：

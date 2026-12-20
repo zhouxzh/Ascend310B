@@ -91,7 +91,7 @@ class CaptureStoreTests(unittest.TestCase):
 
     def test_detector_debug_archive_is_disabled_without_writes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "reports" / "debug" / "detector"
+            root = Path(directory) / "docs/evidence" / "debug" / "detector"
             archive = DetectorDebugCaptureStore(
                 root, enabled=False, max_frames=2, min_interval_seconds=0.0
             )
@@ -108,7 +108,7 @@ class CaptureStoreTests(unittest.TestCase):
 
     def test_detector_debug_archive_writes_bounded_raw_overlay_and_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "reports" / "debug" / "detector"
+            root = Path(directory) / "docs/evidence" / "debug" / "detector"
             archive = DetectorDebugCaptureStore(
                 root, enabled=True, max_frames=1, min_interval_seconds=0.0
             )

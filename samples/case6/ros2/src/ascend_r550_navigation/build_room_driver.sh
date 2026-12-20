@@ -16,7 +16,7 @@ env -i HOME="$HOME" PATH=/usr/bin:/bin PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECOD
 source /opt/ros/humble/setup.bash
 cmake -S ros2/src/ascend_r550_driver -B "$D/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_INSTALL_PREFIX="$D/install" -DBUILD_TESTING=ON
-cmake --build "$D/build" -j2
+cmake --build "$D/build" -j1
 ctest --test-dir "$D/build" --output-on-failure
 cmake --install "$D/build"
 sha256sum "$D/install/lib/ascend_r550_driver/r550_driver"

@@ -61,7 +61,7 @@
 **证据**
 
 - <code>src/experiment/case5.md:714-728</code> 给出 600.145 s、1,170/1,170 批次、零丢批和多项 P50/P95/max 数字，并引用配套资料 07。
-- <code>samples/case5/docs/07_ascend310b_heterogeneous_signal_processing.md:239-263</code> 给出固定增益、中心频率、天线状态、报告/CU8/manifest SHA256 和详细结果；<code>:253-254</code> 特别说明其中的 pytest/compileall 是历史工作树结果，不是当前工作树结果。
+- <code>samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md:239-263</code> 给出固定增益、中心频率、天线状态、报告/CU8/manifest SHA256 和详细结果；<code>:253-254</code> 特别说明其中的 pytest/compileall 是历史工作树结果，不是当前工作树结果。
 - <code>samples/case5/data/</code> 下的 CU8、JSONL、QC 和运行报告被仓库规则忽略（<code>.gitignore:289</code>），<code>git ls-files samples/case5</code> 不包含这些原始证据。
 
 **影响**
@@ -88,7 +88,7 @@
 - <code>src/experiment/case5.md:606</code> 把一次 20 批短运行的只读 QC 称为端到端 P95 902.59 ms。
 - <code>src/experiment/case5.md:647-670</code> 又以单窗口 512 ms 和 <code>post_capture_pipeline_max_ms</code> 作为连续性检查点。
 - <code>src/experiment/case5.md:716-728</code> 说明表中时延从主机取得完整 IQ 批次后开始，并另列主机至主机 NPU 边界、FFTW 和后采集流水线。
-- 配套资料 <code>07_ascend310b_heterogeneous_signal_processing.md:260-270</code> 还列出包含采集缓冲的 <code>end_to_end_ms</code>，并明确它不是 RF/ADC 首样本到结果的设备侧时延。
+- 配套资料 <code>07-ascend310b-heterogeneous-signal-processing.md:260-270</code> 还列出包含采集缓冲的 <code>end_to_end_ms</code>，并明确它不是 RF/ADC 首样本到结果的设备侧时延。
 
 **影响**
 

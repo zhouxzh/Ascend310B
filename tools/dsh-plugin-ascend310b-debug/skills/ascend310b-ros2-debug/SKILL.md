@@ -54,7 +54,28 @@ ros2 run tf2_ros tf2_echo map base_footprint
 - 悬空记录中时间以主机写入首帧零速为基准。分开报告首次轮速反馈、最后超阈值时间和持续静止。空值表示窗口内未观测到。历史右轮约 +0.676 s 才明显响应。BLE 和里程计共用编码器，需独立录像或下位机数据区分采样、传输、积分残留和机械因素。没有 STM32 收包时间时不要把主机时间当成接收确认。
 - `chassis/r550_bench.py` 仅用于悬空短测。实车分支直接依赖 rclpy，先核对当前版本的运行环境。不能将静态采集器的跨进程验证外推给控制程序。建图、已有地图导航、边建图边导航和连续探索分别验收。
 
+## Case6 的统一 RViz2 启动和配置复用
+
+当用户要求显示自主导航、SLAM、融合建图、OctoMap 或返航过程时，直接复用仓库 `samples/case6/ros2/rviz/run_live.sh`。它统一挂载 `live.rviz`、`r550.urdf`、`r550_shell.stl`、`r550_disc.stl` 和 `map_palette.frag`，并使用 `map_relay.py` 的 SSH 单向转发。完整参数、安装坐标、三种视图差异见 `samples/case6/docs/12-r550-sensor-model-and-rviz.md`；融合导航接手步骤见 `13-r550-fused-navigation-handoff.md`（同目录）。
+
+在电脑 WSL 终端从实际本地案例目录运行，地址与密钥按当前已授权目标配置替换；不要把历史 IP 视为固定目标。
+
+```bash
+cd /mnt/d/Github/Ascend310/samples/case6
+BOARD=HwHiAiUser@<当前板地址>
+bash ros2/rviz/run_live.sh "$BOARD" \
+  -i ~/.ssh/ascend310b_ed25519 -o ServerAliveInterval=5 -o ServerAliveCountMax=3
+```
+
+- 启动前用 `docker ps --filter name=r550-live-rviz` 检查已有显示容器；若已使用同一配置并正常显示，直接复用。只有需要重连或切换视图时才关闭并重启确认过的显示容器，避免影响板端导航。
+- 标准实时视图使用现有 `case6-astra-dds:humble` 镜像、板端本机 ROS 域 90（Cyclone DDS）和桌面隔离域 91。仅在镜像缺失时使用 `docker build -t case6-astra-dds:humble ros2/astra_preview`。不要为了同一个案例重新创建镜像、URDF、STL、RViz 文件、转发脚本或 RViz 配色配置。
+- 默认 `map` 固定坐标系、`3D follow` 跟随视角、R550 模型、融合二维地图、局部代价地图、激光、深度点云及 OctoMap 体素标记。顶部视图通过已保存的 `Top view`、`Follow R550`、`Room` 选择，无需重新生成配置。
+- `run_combined.sh` / `combined.rviz` 用于独立相机与雷达联合预览（域 78），`r550-saved-*` 临时查看器用于已保存的静态地图。仅在用户要求对应视图时使用这类入口。自主探索进行中使用 `run_live.sh`。
+- 显示不一致时核对容器内实际进程 `rviz2 -d /robot/live.rviz`、`/robot` 只读挂载、文件 SHA-256、板端话题与 TF、当前 RViz 视角及 shader 挂载。显示器只订阅现有导航数据，无需启动另一个传感器驱动、SLAM 或运动节点。
+
 ## 输出与参考
+
+编译 ROS 2/PCL 或安装较重依赖前，按 [崩溃调试技能](../ascend310b-crash-debug/SKILL.md) 的编译负载章节检查并暂停同一块板上已识别的非必要任务。使底盘处于停止状态，暂停相机、点云、SLAM 和其他编译后再进行单任务编译。反复整板重启时保留备份并切换匹配 ARM64 的电脑端构建，板端仅做实际传感器和话题验收。
 
 按 `observed-pass`、`observed-fail`、`inferred`、`documented`、`untested` 区分证据。列出首个异常、可复核数字、仍缺的观察和下一步最小试验。对实车明确说明是否有运动输出、是否修改参数、哪些进程仍在运行。
 

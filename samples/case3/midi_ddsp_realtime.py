@@ -2693,7 +2693,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--report",
         type=Path,
-        default=root / "reports/midi_ddsp_realtime.json",
+        default=root / "docs/evidence/midi_ddsp_realtime.json",
     )
     parser.add_argument("--batch-worker-start", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--batch-worker-stop", type=int, help=argparse.SUPPRESS)

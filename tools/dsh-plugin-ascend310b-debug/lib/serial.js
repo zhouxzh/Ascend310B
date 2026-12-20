@@ -360,7 +360,7 @@ Write-Output ('__SERIAL_LIST__' + ([ordered]@{ ports = $items } | ConvertTo-Json
 }
 
 /** Try another adapter only when the helper proves failure preceded authentication. */
-async function withAutoPort(settings, operation, { signal, onEvent, listPortsImpl = listSerialPorts } = {}) {
+export async function withAutoPort(settings, operation, { signal, onEvent, listPortsImpl = listSerialPorts } = {}) {
 	if (signal?.aborted === true) throw serialAbortError();
 	if (settings.port !== 'auto') {
 		emitSerialEvent(onEvent, 'port-attempt', 'running', `using configured port ${settings.port}`, { port: settings.port });

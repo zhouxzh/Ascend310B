@@ -1,0 +1,59 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 35; 42; 50
+    Fixed Frame: camera_depth_optical_frame
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Image
+      Name: Astra S RGB
+      Enabled: true
+      Topic:
+        Value: /camera/preview/color/image_raw/compressed
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Astra S Depth
+      Enabled: true
+      Topic:
+        Value: /camera/preview/depth_full/image_raw/compressedDepth
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Normalize Range: true
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Astra S Preview Point Cloud
+      Enabled: true
+      Topic:
+        Value: /camera/preview/depth/points
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Points
+      Size (Pixels): 3
+      Color Transformer: AxisColor
+      Axis: Z
+      Use Fixed Frame: true
+      Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 3
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 1
+      Pitch: 0.5
+      Yaw: 0.1
+  Value: true
+Window Geometry:
+  Width: 1400
+  Height: 900

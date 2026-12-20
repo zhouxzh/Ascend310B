@@ -93,8 +93,8 @@ PortAudio 列出的设备名称或编号。先执行 `--list-audio`，再选择�
 python realtime_ddsp.py --demo --duration 1 --output violin_demo.wav
 
 # 生成一段单声部小提琴测试 MIDI，并渲染成 WAV
-python tools/create_test_midi.py --output midi/ddsp-test.mid
-python realtime_ddsp.py --midi-file midi/ddsp-test.mid --output reports/ddsp-test.wav
+python tools/create_test_midi.py --output data/midi/ddsp-test.mid
+python realtime_ddsp.py --midi-file data/midi/ddsp-test.mid --output docs/evidence/ddsp-test.wav
 
 # 查看 MIDI 输入设备
 python realtime_ddsp.py --list-midi
@@ -103,7 +103,7 @@ python realtime_ddsp.py --list-midi
 python realtime_ddsp.py --live --midi-port "你的 MIDI 设备名称" --max-voices 1
 
 # 直接从声卡实时播放 MIDI 文件，不生成 WAV
-python realtime_ddsp.py --play-midi midi/ddsp-test.mid --prebuffer 6 --max-voices 1
+python realtime_ddsp.py --play-midi data/midi/ddsp-test.mid --prebuffer 6 --max-voices 1
 
 # 换成长笛音色实时播放；其他音色只需替换 --model 路径
 python realtime_ddsp.py --play-midi test_violin.mid \
@@ -126,7 +126,7 @@ amixer -c Device set PCM 70% unmute
 
 # 先从上一条 --list-audio 输出中确认 M25 的 PortAudio 编号 N
 python realtime_ddsp.py \
-  --play-midi midi/ddsp-test.mid \
+  --play-midi data/midi/ddsp-test.mid \
   --model models/om/Violin_mixed_float16.om \
   --device-id 0 \
   --audio-device N \
@@ -181,7 +181,7 @@ PyACL 后端按模型描述中的名称映射 3 个输入和 4 个输出，I/O �
 ### OM 实时实测和连贯性判定
 
 2026-07-21 在 `ascend8t2` 上使用 `Violin_mixed_float16.om` 和漫步者 M25 播放
-`midi/ddsp-test.mid`：默认包络、`max-voices=8` 时最大渲染帧为
+`data/midi/ddsp-test.mid`：默认包络、`max-voices=8` 时最大渲染帧为
 9.53 ms；`attack=0.03`、`release=0.35`、`max-voices=4` 时为 7.08 ms。两次均为
 `underruns=0`、`overruns=0`，低于 20 ms 控制周期。
 
@@ -195,7 +195,7 @@ PyACL 后端按模型描述中的名称映射 3 个输入和 4 个输出，I/O �
 
 ```bash
 python realtime_ddsp.py \
-  --play-midi midi/ddsp-test.mid \
+  --play-midi data/midi/ddsp-test.mid \
   --model models/om/Violin_mixed_float16.om \
   --device-id 0 --audio-device 1 --sample-rate 48000 \
   --prebuffer 6 --max-voices 4 --audio-latency-ms 80 \
@@ -218,7 +218,7 @@ python tools/analyze_realtime_playback.py \
 ```
 
 工具在实时线程中只复制到预分配内存，结束后才生成
-`reports/realtime_capture.wav` 和 `reports/realtime_capture.json`。报告会区分
+`docs/evidence/realtime_capture.wav` 和 `docs/evidence/realtime_capture.json`。报告会区分
 PortAudio underflow、callback 时间抖动、块边界跳变、活动音符期间的近静音，
 并从同名 TFLite 元数据读取模型训练音域，判断掉音是否由超音域输入引起。
 

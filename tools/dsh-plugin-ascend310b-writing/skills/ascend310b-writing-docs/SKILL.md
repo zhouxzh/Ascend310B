@@ -35,7 +35,7 @@ compatibility: 固定来源和板端验证依赖 ascend310b-case-testing、ascen
 
 ```text
 samples/caseN/README.md          最短运行、前置条件、一条成功路径
-samples/caseN/docs/              沿用现有 README.md 或 00-document-index.md 作为索引
+samples/caseN/docs/              唯一索引为 README.md
 samples/caseN/docs/NN-*.md       部署、API、配置、验证、限制和审查
 samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏证据
 ```
@@ -45,7 +45,7 @@ samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏�
 新增文档使用两位数字前缀和 ASCII slug，例如：
 
 ```text
-00-document-index.md
+README.md
 01-deployment.md
 02-api-and-security.md
 03-validation.md
@@ -74,7 +74,7 @@ samples/caseN/docs/evidence/     用户明确要求随仓库保留时的脱敏�
 
 ## 测试问题统一记录
 
-每个案例的测试问题进入该案例唯一的 `samples/caseN/docs/NN-troubleshooting.md`，并在案例现有索引登记入口。新建索引时采用 `00-document-index.md`，已有索引时不另建。案例台账归属于样例工程，不得在根维护者文档目录创建案例排障台账。首次创建时复制 [troubleshooting-template.md](references/troubleshooting-template.md)。问题 ID 使用 `CASE<N>-ISS-YYYYMMDD-NN`。禁止把失败原因只写在聊天记录、临时日志、提交说明或另一个专题文档里。
+每个案例的测试问题进入该案例唯一的 `samples/caseN/docs/NN-troubleshooting.md`，并在案例现有索引登记入口。新建索引时采用 `README.md`，已有索引时不另建。案例台账归属于样例工程，不得在根维护者文档目录创建案例排障台账。首次创建时复制 [troubleshooting-template.md](references/troubleshooting-template.md)。问题 ID 使用 `CASE<N>-ISS-YYYYMMDD-NN`。禁止把失败原因只写在聊天记录、临时日志、提交说明或另一个专题文档里。
 
 每个问题至少记录：
 

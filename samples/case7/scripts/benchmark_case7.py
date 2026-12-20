@@ -204,9 +204,9 @@ def run(args):
 
 def parser():
     value = argparse.ArgumentParser(description=__doc__)
-    value.add_argument("--manifest", default="reports/datasets/coco_cn_case7_manifest.json")
+    value.add_argument("--manifest", default="docs/evidence/dataset-evaluation/coco_cn_case7_manifest.json")
     value.add_argument("--registry", default=str(DEFAULT_REGISTRY))
-    value.add_argument("--output", default="reports/benchmarks/coco_cn_case7_performance.json")
+    value.add_argument("--output", default="docs/evidence/benchmarks/coco_cn_case7_performance.json")
     value.add_argument("--api-url", default="http://127.0.0.1:7860")
     value.add_argument("--warmup", type=int, default=20)
     value.add_argument("--loops", type=int, default=100)

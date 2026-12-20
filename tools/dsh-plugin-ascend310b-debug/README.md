@@ -98,7 +98,7 @@ node tools/install-dsh-plugins.mjs --profile desktop
 
 target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
-串口凭据只放在 profile 的本机配置中，不写进插件源码、skill、README 示例或 Git。`port: auto` 会枚举当前存在的 USB 串口；只有 profile 显式设置 `allowAutoLogin: true` 时才允许向候选串口逐个尝试登录。高安全环境应显式填写 `port: COM<N>` 或 `/dev/ttyUSB<N>`，避免密码被发送到无关适配器。`ascend_serial_probe` 会自动登录并执行只读网络探测；`ascend_serial_exec` 用于网络不可用时的单条只读诊断。串口工具只使用 `HwHiAiUser`，不提供 root 串口探测。
+串口凭据只放在 profile 的本机配置中，不写进插件源码、skill、README 示例或 Git。`port: auto` 会枚举当前存在的 USB 串口；只有 profile 显式设置 `allowAutoLogin: true` 时才允许向候选串口逐个尝试登录。高安全环境应显式填写 `port: COM<N>` 或 `/dev/ttyUSB<N>`，避免密码被发送到无关适配器。`ascend_serial_probe` 会自动登录并执行只读网络探测；`ascend_serial_exec` 用于网络不可用时的单条只读诊断。这两个串口诊断工具只使用 `HwHiAiUser` 且保持只读；修改 Wi-Fi 配置只能通过下一节所述的独立显式配网入口。
 
 #### 串口会话记录
 
@@ -113,6 +113,14 @@ $DSH_HOME/ascend310b-debug/serial-sessions/
 日志按原子写入并保留可恢复备份；默认最多 50 条、30 天、合计 20 MiB，超限后从最旧记录开始清理。面板的“串口记录”页可查看列表、阶段时间线和脱敏 transcript；“清理记录”需要二次确认，并且只删除宿主机诊断历史，不修改开发板。
 
 排错时先看阶段和结论：COM 口占用通常停在打开端口；登录超时通常停在等待 `login:`、`password:` 或 shell prompt；串口已经读到 IP/MAC 而 SSH 仍失败时，应继续检查板卡地址、网段、22 端口和公钥认证，不能把“串口登录成功”写成“SSH 或 NPU 已通过”。
+
+#### 串口 Wi-Fi 配网
+
+面板“网络配置”页签提供串口 Wi-Fi 配网。打开页签会自动调用 `POST /ascend310b-debug/serial-network` 的 `action: "scan"`：以 `HwHiAiUser` 登录 profile 配置的串口，执行 `nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan yes`；同时读取本机当前 Wi-Fi SSID（Windows `netsh wlan show interfaces`），扫描完成后自动把它作为默认选择。SSID 也可以手输隐藏网络。
+
+输入密码并点“连接 Wi-Fi”后，路由必须收到显式 `allowStateChange: true`（`dryRun: true` 只预检）。主机使用 profile 的 `sudoPassword`（缺省回退 `serial.password`）通过 stdin 运行 `nmcli`，只管理名为 `ascend310b-debug-wifi` 的插件专用 NetworkManager 配置：先删除旧插件配置，再连接所选 SSID，随后读取 `ip -4 -br addr show wlan0` 与默认路由，返回是否取得 IPv4、地址、网关和接口状态。连接成功后会把密码输入框清空，面板只提示用“串口发现/局域网扫描”刷新资产表。
+
+安全边界：Wi-Fi 密码与 sudo 密码只在本次请求内存中存在，不写回响应、审计日志、串口会话记录或资产表；串口命令与 sudo 输入使用 base64 包装，终端转录不出现明文密码。页签只匹配 `wlan0`，不会改 `eth0`、其他 NetworkManager 连接或 NPU/CANN 环境。若 profile 无 sudo 密码或串口未连接，会返回可操作错误且不执行修改。`action: "scan"` 只读设备枚举和无线扫描；`action: "connect"` 是唯一会修改网络配置的入口。
 
 只需要本机解析探测记录时，可以省略 `targets`；需要 SSH 探测时再填板卡配置。动态 IP 环境应给每块板唯一的 mDNS/DNS 主机名，或使用 DHCP 保留地址；`ascend_discover` 会保存一块逻辑板卡及其全部物理网口 MAC 别名，并记录系统变化。主机名和 IP 只用于当前网络定位。
 
@@ -144,13 +152,13 @@ CANN 8.0.RC3 官方安装文档写明支持 Python 3.7.x 至 3.10.x；本项目�
 
 ### 动态 IP、发现与多板
 
-`ascend_discover` 只扫描私有 IPv4 网段，不会扫描公网。默认不配置固定 CIDR：每次扫描先根据当前默认路由确定实际联网的物理网卡，只扫描该网卡的真实 `/22`–`/30` 网段；WSL、Hyper-V、Docker 等虚拟网卡会被排除。这样换 WiFi、换实验室或换有线网络不需要改配置或重启，也不会因为同时插着 USB 网卡就扫描两个 `/24`。显式传入 `cidrs` 或配置 `discovery.cidrs` 时才固定扫描范围；单次调用参数优先级最高。发现器先探测22端口，再用轻量只读脚本读取主机名、全部物理网口MAC、板型和SoC，然后按逻辑板卡ID写入本地资产表；轻量发现不把库存中的旧驱动/CANN当成实时值。当前CANN、驱动和存储需运行`ascend_probe`或“更新系统信息”：
+`ascend_discover` 只扫描私有 IPv4 网段，不会扫描公网。默认不配置固定 CIDR：每次扫描先根据当前默认路由确定实际联网的物理网卡，只扫描该网卡的真实 `/22`–`/30` 网段；WSL、Hyper-V、Docker 等虚拟网卡会被排除。这样换 WiFi、换实验室或换有线网络不需要改配置或重启，也不会因为同时插着 USB 网卡就扫描两个 `/24`。显式传入 `cidrs` 或配置 `discovery.cidrs` 时才固定扫描范围；单次调用参数优先级最高。发现器先确认 22 端口返回 SSH 标识行（避免本机 TUN/透明代理把所有地址误报为 SSH 开放），再用轻量只读脚本读取主机名、全部物理网口MAC、板型和SoC，然后按逻辑板卡ID写入本地资产表；轻量发现不把库存中的旧驱动/CANN当成实时值。当前CANN、驱动和存储需运行`ascend_probe`或“更新系统信息”：
 
 ```text
 DSH_HOME/ascend310b-inventory.json
 ```
 
-扫描先尝试SSH公钥`BatchMode=yes`。如果失败且profile配置了密码，则只对开放22端口的候选，以固定`HwHiAiUser`账号尝试一次密码登录；密码通过临时ASKPASS程序传递，不进入argv或报告。密码登录成功仍会读取板端身份并写入资产表，但记录和面板会明确标记“密码可登录，未配置免密”，不会误报为免密通过；此时可继续对发现target运行`ascend_ssh_key_setup`。传入`passwordFallback=false`可关闭扫描阶段的密码尝试。
+扫描先尝试SSH公钥`BatchMode=yes`。如果失败且profile配置了密码，则只对返回 SSH 标识的候选，以固定`HwHiAiUser`账号尝试一次密码登录；密码通过临时ASKPASS程序传递，不进入argv或报告。密码登录成功仍会读取板端身份并写入资产表，但记录和面板会明确标记“密码可登录，未配置免密”，不会误报为免密通过；此时可继续对发现target运行`ascend_ssh_key_setup`。传入`passwordFallback=false`可关闭扫描阶段的密码尝试。
 
 同一块板换 IP、换有线/无线网口会归并为同一条记录；重装系统、驱动或 CANN 变化会写入 `changes`，但不会改变逻辑板卡 ID。发现记录只有15分钟新鲜期，超过后不再作为可执行target自动探测；board记录、change、history、serial状态和保存报告最多保留30天，超期记录不会进入target、报告或摄像头选择。发现到的板卡会以 target id（例如 `ascend-c0742bfddd7a`）出现在面板和 `target` 选择中，不需要手工把 IP 写进 `targets`。**多块板可以有相同 hostname**，例如两台出厂镜像都叫 `orangepiaipro`；hostname 只用于显示或回退，不能作为物理板身份。`machine-id` 也不能作为唯一身份，因为克隆镜像可能相同。资产表保留所有物理网口 MAC 别名，并用逻辑板卡 ID 区分不同板卡；资产表包含 MAC，禁止提交到 Git 或放进插件包。固件版本不进入资产指纹：当前板端没有可信、可读的版本来源。
 
@@ -160,6 +168,8 @@ DSH_HOME/ascend310b-inventory.json
 - **不同开发板**：没有共享物理网口 MAC 别名，且没有显式绑定。即使 hostname、machine-id、板型和 OS 完全相同，也必须保留为不同板卡。
 - **无法判断**：所有已知 MAC 都变化、网卡被更换，且没有可验证的板级唯一序列号时，不能自动猜测是同一块板。此时保留新记录，需要用户明确绑定；`hisi,boardid` 等值只能作为辅助证据，不能在未验证唯一性前单独当身份键。
 - **同一 SSH 端点**：配置的主机名和一条发现记录可能解析到同一个 IP。在线检查按实际连接到的 `IP:port` 去重，只点亮一个端点；若两边 MAC 不同，仍保留为身份冲突并提示显式绑定，绝不自动合并。环境探测也不会把 MAC 不匹配的板写入配置目标的身份关联。
+
+**在线判定以 SSH 标识行为准，而不是 TCP 端口可连接。** Clash/TUN 等透明代理可能在本机接受任意历史 IP 和端口的连接，导致资产表中所有旧地址同时显示“在线”。现在只有对端返回 `SSH-2.0-...` 标识行才标为在线；能建立 TCP 但没有 SSH 标识的目标保留 `tcpOpen` 事实并显示“非 SSH 响应”，不会被当作开发板，也不会参与自动选板。面板左侧的绿色仍只表示本次 SSH 服务可达，不代表 CANN、推理或外设测试通过。
 
 如果某块已配置的板没有开机，或者当前网段找不到它的主机名，`ascend_probe` 对那个 target 返回 `offline/unreachable`，并明确“未采集到 SoC、CANN、驱动”。这只是网络电源事实，不能写成 310B 不支持，也不能拿另一块在线板的结果替代。网络迁移后直接重新扫描即可；如果开发板接在非默认路由的有线副网卡上，临时调用 `ascend_discover cidrs=[...]`，不要把临时网段写死到 profile。
 
@@ -176,7 +186,22 @@ ascend_discover cidrs=["10.42.0.0/24"]
 ascend_probe target=ascend-c0742bfddd7a
 ```
 
-对 10 块以上开发板，建议每块板第一次通过串口设置唯一主机名，之后用当前活动网段做周期扫描；如果实验室有多个固定网段，再在 `discovery.cidrs` 中显式列出。网络找不到时，先用 `ascend_serial_probe` 从串口读取当前 IP，再回到 SSH。串口工具只执行只读网络/诊断命令，不做网络配置修改。
+对 10 块以上开发板，建议每块板第一次通过串口设置唯一主机名，之后用当前活动网段做周期扫描；如果实验室有多个固定网段，再在 `discovery.cidrs` 中显式列出。网络找不到时，先用 `ascend_serial_probe` 从串口读取当前 IP，再回到 SSH。串口诊断工具仍只执行只读网络/诊断命令；需要从零配置 Wi-Fi 时使用“网络配置”页签的显式配网入口。
+
+**DHCP 复用旧 IP 不能把两块板合并。** 发现记录和配置目标都按 MAC 别名识别；旧 IP 如果已被另一块最近发现的板占用（MAC 不重叠），旧配置目标会标记为 `ipConflict`，在线检查显示“IP 冲突”且不会被当作在线或自动选中。若串口发现与 Wi-Fi 发现报告的任一物理网口 MAC 相同，资产表仍归并为同一逻辑板卡；只有 MAC 不重叠时才保留为不同板卡并要求显式绑定。显式指定旧 IP 目标会被拒绝并说明当前占用者，直到按 MAC 重新发现正确板卡。
+
+### 深度相机与激光雷达测试
+
+面板新增“深度相机”和“激光雷达”两个页签，分别用于 R550 的 Orbbec Astra S 和轮趣 M10P，不能把它们插进通用“摄像头”页签：Astra S（USB `2bc5:0402`）是厂商私有 USB 深度相机，不是 UVC，不会出现在 `/dev/video*`；M10P 是 USB CDC 串口设备，稳定身份是序列号 `0001` 的 by-id 路径，和底盘控制器 `0002` 是两个设备。
+
+每个页签先提供只读“检测设备”，读取 USB/串口枚举、设备节点权限、占用进程、已部署的 SDK/工作空间路径；再提供显式触发的有界采样：
+
+- **深度相机**：通过板端 `samples/case6/third_party/openni2-astra` 的 ARM64 OpenNI2 SDK 直接打开深度流（sensor 3、`DEPTH_1_MM` 格式 100），可选 640×480@30 或 320×240@30，读取 10～60 帧不同 `frameIndex` 的深度帧后自动释放设备。证据包含协商模式、实际帧数、到达帧率、有效深度比例、0.4～2.0 m 量程内比例与中位数；不保存原始图像，不进入 ROS 导航或点云链路。
+- **激光雷达**：使用 `samples/case6/ros2/lidar_ws` 已构建的 `lslidar_driver_node`，在独立的 `ROS_DOMAIN_ID=87`、`ROS_LOCALHOST_ONLY=1` 临时域中启动驱动并订阅 `/scan`，读取 10～60 帧后由 `trap` 自动停止本次临时驱动。证据包含帧数、到达频率、束数、360°覆盖、有限值/量程内计数和四向扇区中位数；不会打开 `/dev/wheeltec_controller`，不会启动底盘驱动或下发运动指令。
+
+注册路由为 `POST /ascend310b-debug/sensor-test`，请求体为 `{target, sensor: "depth"|"lidar", action: "inventory"|"test", allowStateChange?, dryRun?, width?, frameCount?}`。`inventory` 只读；`test` 必须由用户点击采样按钮并显式携带 `allowStateChange: true`，`dryRun: true` 只预检不执行。若已有 `astra_camera_node` / `lslidar_driver_node` 占用设备，测试会拒绝抢占并提示先停止已有驱动。该测试不依赖 Docker，也不安装系统包。
+
+2026-12-19 在 Ascend310B4 / 8T（CANN 8.0.0）上实测通过：Astra S 640×480@30 取得 20 帧不同的连续深度帧（约 29.78 Hz），随后设备释放；M10P 20 帧 `/scan` 约 11.99 Hz、1667 束、360°覆盖，临时驱动已停止。两个结果分别只证明 OpenNI2 深度出帧和 lslidar 扫描出帧，不代表平面靶标精度、标定、点云融合或实车避障验收。
 
 ### Skill 安装
 
@@ -233,7 +258,7 @@ cp -R "$plugin"/. "$dest"/
 
 `ascend_ssh_key_setup`只接受SSH target，且解析后的账号必须是`HwHiAiUser`。首次登记密码依次取`config.sshPassword`、target的`sshPassword`、`config.serial.password`或`config.sudoPassword`，通过临时ASKPASS程序交给OpenSSH，不接受密码参数、不写入argv或日志。板端操作只追加去重后的公钥，不覆盖已有`authorized_keys`；检测到`.ssh`或授权文件为符号链接会拒绝。验证成功后私钥路径写入本地资产表的`preferences.sshIdentityFiles`，后续SSH工具使用`BatchMode=yes`和`IdentitiesOnly=yes`。
 
-浏览器侧另有 **昇腾310B调试** 面板：顶部提供“检查在线”“串口发现”“局域网扫描”，左侧按逻辑板卡 ID 展示当前板与历史记录（同一块板的稳定网口 MAC 显示为别名），右侧按“概览 / 摄像头 / 音频接口 / 串口记录 / 开发板记录 / 调试 / 原始输出”分区。板卡名称只表达 `Orange Pi AI Pro 8T / 20T` 档位；NPU 内存与系统内存不是同一概念，因此不再把 `npu-smi` 的 Memory-Usage 总量误写进硬件名称。概览显示 SoC、健康/温度、NPU 已用/总内存、CANN、驱动和分类更新时间；存储表显示块设备的介质类型（NVMe/SATA固态硬盘、SD卡、eMMC、USB存储等）、文件系统、挂载点、总容量、已用和剩余可用容量，数据来自板端`df`与`lsblk`；当根文件系统只报告`/dev/root`时，会用`lsblk`的挂载点映射还原真实分区和SD/eMMC/NVMe类型；“检查在线”仅表示本次 SSH 端口可达，不表示 CANN、外设或推理验收通过。摄像头页提供带有设备名称、`/dev/videoN`、Video Capture/Metadata/多平面能力标识的 V4L2 枚举与单帧采集，采集成功后在固定预览框中显示 JPEG；像素格式、分辨率和 FPS 均来自该节点 `v4l2-ctl --list-formats-ext` 的实际输出，metadata-only 节点会明确禁用。音频接口页在同一屏显示麦克风输入、扬声器输出和录音回放；输入与输出可以独立测试，录音回放使用当前输出 Sink，听到声音仍需人工确认。枚举区列出 ALSA、PulseAudio/PipeWire、蓝牙和 USB 事实；蓝牙配对/连接先在系统侧完成，插件不自动配对。串口记录页保留成功、失败和取消的阶段时间线及脱敏 transcript，用于区分 COM 占用、登录失败、网络信息读取与 SSH 验证失败；记录只保存在本机且可明确清理。开发板记录页显示当前板的身份、IP/MAC、软件变化和串口状态；调试页提供症状、样例和案例依赖；原始页保留事实、探测节选和版本组合。面板在探测之前所有版本字段显示**未采集**；探测到非 310B 芯片时，面板顶部会明确写出“不适用”。
+浏览器侧另有 **昇腾310B调试** 面板：顶部提供“检查在线”“串口发现”“局域网扫描”，左侧按逻辑板卡 ID 展示当前板与历史记录（同一块板的稳定网口 MAC 显示为别名），右侧按“概览 / 摄像头 / 深度相机 / 激光雷达 / 音频接口 / 网络配置 / 串口记录 / 开发板记录 / 调试 / 原始输出”分区。网络配置页可选择扫描到或手输的 Wi-Fi，输入密码后经串口写入开发板。板卡名称只表达 `Orange Pi AI Pro 8T / 20T` 档位；NPU 内存与系统内存不是同一概念，因此不再把 `npu-smi` 的 Memory-Usage 总量误写进硬件名称。概览显示 SoC、健康/温度、NPU 已用/总内存、CANN、驱动和分类更新时间；存储表显示块设备的介质类型（NVMe/SATA固态硬盘、SD卡、eMMC、USB存储等）、文件系统、挂载点、总容量、已用和剩余可用容量，数据来自板端`df`与`lsblk`；当根文件系统只报告`/dev/root`时，会用`lsblk`的挂载点映射还原真实分区和SD/eMMC/NVMe类型；“检查在线”仅表示本次 SSH 端口可达，不表示 CANN、外设或推理验收通过。摄像头页提供带有设备名称、`/dev/videoN`、Video Capture/Metadata/多平面能力标识的 V4L2 枚举与单帧采集，采集成功后在固定预览框中显示 JPEG；像素格式、分辨率和 FPS 均来自该节点 `v4l2-ctl --list-formats-ext` 的实际输出，metadata-only 节点会明确禁用。音频接口页在同一屏显示麦克风输入、扬声器输出和录音回放；输入与输出可以独立测试，录音回放使用当前输出 Sink，听到声音仍需人工确认。枚举区列出 ALSA、PulseAudio/PipeWire、蓝牙和 USB 事实；蓝牙配对/连接先在系统侧完成，插件不自动配对。串口记录页保留成功、失败和取消的阶段时间线及脱敏 transcript，用于区分 COM 占用、登录失败、网络信息读取与 SSH 验证失败；记录只保存在本机且可明确清理。开发板记录页显示当前板的身份、IP/MAC、软件变化和串口状态；调试页提供症状、样例和案例依赖；原始页保留事实、探测节选和版本组合。面板在探测之前所有版本字段显示**未采集**；探测到非 310B 芯片时，面板顶部会明确写出“不适用”。
 
 面板启动时直接读取**最近一次保存的设备信息**，不会自动反复执行整板探测。更新动作按项目需要分开：
 
@@ -248,7 +273,7 @@ cp -R "$plugin"/. "$dest"/
 
 ### HTTP 路由
 
-面板使用十六条同源路由：`GET /ascend310b-debug/report.json` 返回最近一次探测形成的报告；带 `?fresh=1` 时绕过 120 秒缓存，但仍不执行板端探测。`POST /ascend310b-debug/liveness` 并行检查 target 的 SSH 端口，按实际远端 `IP:port` 去重同一端点并返回需要显式绑定的 MAC 身份冲突；`POST /ascend310b-debug/probe` 执行整板环境探测；`system-refresh`、`camera-refresh`、`audio-refresh` 分别只刷新系统、V4L2/USB 和 ALSA/Pulse/Bluetooth facts，`POST /ascend310b-debug/discover` 执行局域网扫描，`GET /ascend310b-debug/camera-preview` 只返回固定目录中的 `camera-*.jpg`，`POST /ascend310b-debug/camera-capture`、`microphone-record`、`speaker-test`、`play-recording` 分别执行固定外设动作，录音和回放证据位于 `/tmp/ascend310b-debug/peripherals`，`POST /ascend310b-debug/bind` 将由用户明确确认的发现板绑定到已有配置，`POST /ascend310b-debug/serial-probe` 执行串口发现并尝试 SSH 写入开发板记录，`GET /ascend310b-debug/serial-sessions` 读取本机串口会话列表或一条详情，`POST /ascend310b-debug/serial-sessions/clear` 在显式确认后清理本机会话记录。面板右上角的“检查在线”“串口发现”“局域网扫描”，以及系统、摄像头、音频页内的分类更新按钮调用这些路由。
+面板使用十八条同源路由：`GET /ascend310b-debug/report.json` 返回最近一次探测形成的报告；带 `?fresh=1` 时绕过 120 秒缓存，但仍不执行板端探测。`POST /ascend310b-debug/liveness` 并行检查 target 的 SSH 服务标识，按实际远端 `IP:port` 去重同一端点并返回需要显式绑定的 MAC 身份冲突；`POST /ascend310b-debug/probe` 执行整板环境探测；`system-refresh`、`camera-refresh`、`audio-refresh` 分别只刷新系统、V4L2/USB 和 ALSA/Pulse/Bluetooth facts，`POST /ascend310b-debug/discover` 执行局域网扫描，`GET /ascend310b-debug/camera-preview` 只返回固定目录中的 `camera-*.jpg`，`POST /ascend310b-debug/camera-capture`、`microphone-record`、`speaker-test`、`play-recording` 分别执行固定外设动作，录音和回放证据位于 `/tmp/ascend310b-debug/peripherals`，`POST /ascend310b-debug/sensor-test` 执行深度相机/激光雷达只读检测或有界采样，`POST /ascend310b-debug/serial-network` 执行串口 Wi-Fi 扫描和显式连接，`POST /ascend310b-debug/bind` 将由用户明确确认的发现板绑定到已有配置，`POST /ascend310b-debug/serial-probe` 执行串口发现并尝试 SSH 写入开发板记录，`GET /ascend310b-debug/serial-sessions` 读取本机串口会话列表或一条详情，`POST /ascend310b-debug/serial-sessions/clear` 在显式确认后清理本机会话记录。面板右上角的“检查在线”“串口发现”“局域网扫描”，以及系统、摄像头、深度相机、激光雷达、音频、网络配置页内的分类更新/测试按钮调用这些路由。
 
 ### CPU频率测量实验
 
@@ -374,7 +399,7 @@ powershell -File scripts/verify-profile.ps1 -RepoRoot <仓库>    # 用一次性
 powershell -File scripts/check-patch-compose.ps1                # 验证 profile patch 能被解析并生效
 ```
 
-`npm test` 覆盖：解析、版本判定、适用范围（310B 内/外/未确认）、调试计划、样例检索（含中文症状）、只读命令白名单与绕过回归、显式任务执行策略、HF/GitHub/Huawei 下载 URL 归一化、浏览器半装配、面板渲染（含非 310B 拒绝提示）、可移植性与冒烟路由。
+`npm test` 覆盖：解析、版本判定、适用范围（310B 内/外/未确认）、调试计划、样例检索（含中文症状）、只读命令白名单与绕过回归、显式任务执行策略、HF/GitHub/Huawei 下载 URL 归一化、浏览器半装配、面板渲染（含深度相机/激光雷达/网络配置页签与非 310B 拒绝提示）、SSH 标识判定与代理假连通回归、传感器脚本合同、串口 Wi-Fi 扫描解析与秘密不落命令/响应、可移植性与冒烟路由。硬件出帧和真实 Wi-Fi 写板必须在板端验证，不能用本地断言的通过代替。
 
 **主机半改动需要重启 DSH 才会生效。** 桌面 Electron profile 由应用托管，`dsh --profile desktop` 会拒绝执行，所以改动后用 `verify-profile.ps1` 先在一次性 profile 里验证；浏览器半会热更新，主机半（工具与路由）要重启应用。重启前可以用 `live-probe.mjs` 直接确认板端探测结果。
 

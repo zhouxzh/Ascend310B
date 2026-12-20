@@ -1,0 +1,8 @@
+# Virtual teaching boundary only: raw and fused measurement maps remain intact.
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      static_layer:
+        map_topic: /room/exploration_map
+        map_subscribe_transient_local: true
+        subscribe_to_updates: false

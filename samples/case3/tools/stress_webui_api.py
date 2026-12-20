@@ -191,7 +191,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("reports/webui/stress/api-load.json"),
+        default=Path("docs/evidence/webui/stress/api-load.json"),
     )
     return parser.parse_args()
 

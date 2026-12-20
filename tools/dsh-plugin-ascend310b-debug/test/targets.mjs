@@ -473,6 +473,64 @@ try {
 	if (systemMerged?.missingCore?.[0] !== 'driverVersion') {
 		failures.push('system refresh must persist the environment missingCore list');
 	}
+	const conflictInventoryPath = join(directory, 'ip-conflict-inventory.json');
+	const conflictSeen = new Date().toISOString();
+	const conflictOldSeen = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+	writeFileSync(
+		conflictInventoryPath,
+		JSON.stringify({
+			version: 1,
+			boards: {
+				'c0:74:2b:fd:de:d5': {
+					id: 'ascend-c0742bfdded5',
+					mac: 'c0:74:2b:fd:de:d5',
+					macs: ['c0:74:2b:fd:de:d5', '28:f5:2b:a7:e8:ac'],
+					hostname: 'orangepiaipro',
+					lastIp: '198.51.100.112',
+					lastSeen: conflictSeen,
+					system: { soc: 'Ascend310B4', tier: '8T' },
+					configuredId: 'board-8t-de-d5'
+				},
+				'c0:74:2b:f8:12:76': {
+					id: 'ascend-c0742bf81276',
+					mac: 'c0:74:2b:f8:12:76',
+					hostname: 'orangepiaipro-20t',
+					lastIp: '198.51.100.128',
+					lastSeen: conflictOldSeen,
+					system: { soc: 'Ascend310B1', tier: '20T' },
+					configuredId: 'board-20t'
+				}
+			}
+		}),
+		'utf8'
+	);
+	const conflictConfig = {
+		inventoryPath: conflictInventoryPath,
+		targets: [
+			{ id: 'board-20t', transport: 'ssh', host: '198.51.100.112', mac: 'c0:74:2b:f8:12:76' },
+			{ id: 'board-8t-de-d5', transport: 'ssh', host: '198.51.100.3', mac: 'c0:74:2b:fd:de:d5' }
+		]
+	};
+	const conflictTable = internals.targetTable(conflictConfig);
+	const staleTarget = conflictTable.get('board-20t');
+	const ownerTarget = conflictTable.get('board-8t-de-d5');
+	if (staleTarget?.ipConflict?.mac !== 'c0:74:2b:fd:de:d5') {
+		failures.push('a configured target whose stale IP is now leased to another MAC must carry ipConflict');
+	}
+	if (ownerTarget?.ipConflict !== undefined || ownerTarget?.host !== '198.51.100.112') {
+		failures.push('the discovered MAC-matched board must keep the new DHCP address without a conflict marker');
+	}
+	let conflictRefused = false;
+	try {
+		internals.resolveTarget(conflictConfig, 'board-20t');
+	} catch (error) {
+		conflictRefused = String(error?.message ?? '').includes('另一块');
+	}
+	if (!conflictRefused) failures.push('explicit use of a stale-IP configured target must be refused with the conflicting MAC reason');
+	const conflictLiveness = await internals.checkTargetLiveness(conflictConfig, { targetIds: ['board-20t'], timeoutMs: 250 });
+	if (conflictLiveness.targets?.[0]?.online !== false || conflictLiveness.targets?.[0]?.state !== 'ip-conflict') {
+		failures.push('a stale-IP target must be offline/ip-conflict without probing the new board as if it were that board');
+	}
 } finally {
 	rmSync(directory, { recursive: true, force: true });
 	rmSync(stubRoot, { recursive: true, force: true });

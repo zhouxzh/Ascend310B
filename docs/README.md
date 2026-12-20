@@ -6,10 +6,10 @@ This directory contains maintainer-facing repository governance, release policy,
 
 | Content | Location |
 | --- | --- |
-| Theory, case tutorials, and appendices | [`src/`](../src/) |
-| Runnable code and case-specific engineering docs | [`samples/`](../samples/) |
-| Plugin source, plugin docs, and audit data | [`tools/`](../tools/) |
-| Generated LaTeX and PDF | [`latex/`](../latex/) |
+| Theory, case tutorials, and appendices | [`src/`](../src) |
+| Runnable code and case-specific engineering docs | [`samples/`](../samples) |
+| Plugin source, plugin docs, and audit data | [`tools/`](../tools) |
+| Generated LaTeX and PDF | [`latex/`](../latex) |
 
 Root `docs/` may link to those locations, but it does not duplicate their content, commands, logs, screenshots, or model artifacts.
 

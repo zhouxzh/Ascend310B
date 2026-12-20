@@ -10,7 +10,7 @@
 | CANN / 驱动 | CANN 8.0 / driver 25.2.0 |
 | Python / 框架 | conda `ascend` Python 3.9.25；PyACL |
 | 模型 / revision | `ssd320_mobilenetv2_050.om`，6,061,476 bytes，SHA-256 `d795943d5a8ea2b59afa91dc97140a5eaf199bee1f7970f1f59738a879818b1d` |
-| 输入与命令 | `demo/vtest.avi`；检测与跟踪均使用 `--device npu --no-display` |
+| 输入与命令 | `data/demo/vtest.avi`；检测与跟踪均使用 `--device npu --no-display` |
 
 ## 板端实测结果
 
@@ -33,8 +33,8 @@ video:  768x576@10, FFMPEG, MJPG
 ```bash
 cd samples/case2
 python -m py_compile scripts/detection_app.py scripts/tracking_app.py scripts/download_models.py scripts/convert_onnx_to_om.py
-python scripts/detection_app.py --device cpu --source demo/vtest.avi --no-display
-python scripts/detection_app.py --device cpu --source demo/vtest.avi --save output/check.mp4
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi --no-display
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi --save outputs/check.mp4
 ```
 
 本地没有 `onnxruntime`、`acl`、摄像头或 CANN 时，记录为本地限制，不能当作板端失败。

@@ -529,7 +529,7 @@ python scripts/infer_om_camera.py --model "$out/YOLOv10n_gestures.om" \
 
 ### 下载并校验测试数据（选做） {#case8-data}
 
-只看握拳图或彩条视频时无需下载数据集。复现图12至图15时，在 `~/Ascend310B/samples/case8` 运行下面的命令，脚本将数据写入 `datasets/`。
+只看握拳图或彩条视频时无需下载数据集。复现图12至图15时，在 `~/Ascend310B/samples/case8` 运行下面的命令，脚本将数据写入 `data/`。
 
 按需选择一组命令。HaGRIDv2 只从 HF 下载索引和标注，再从原作者服务器分段读取 340 张图，约 468 MB。石头剪刀布包直接包含 100 张验证图和 160 个框。两组数据都支持离线复核。
 
@@ -543,7 +543,7 @@ python scripts/download_datasets.py --subset rps100
 python scripts/download_datasets.py --subset rps100 --check
 ```
 
-HaGRID 的图片由原站分段提供。若连接中断，保留 `datasets/` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换 HF 镜像只能改变索引的下载来源。
+HaGRID 的图片由原站分段提供。若连接中断，保留 `data/` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换 HF 镜像只能改变索引的下载来源。
 
 ## 实验练习
 

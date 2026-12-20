@@ -90,7 +90,7 @@
 
 ## 纯激光雷达方案的能力边界
 
-1. **低矮障碍物是结构性盲区。** 单层二维激光雷达扫描平面约离地 0.15 m。鞋、拖鞋、袜子、线缆、门槛、玩具、宠物等低于扫描平面且没有轮廓穿过该平面时不会产生激光回波；它们不会进入代价地图，也不会触发 `FootprintApproach`。这是本方案最重要的安全边界。
+1. **低矮障碍物是结构性盲区。** 本次历史建图试验的单层二维激光雷达扫描平面约离地 0.15 m，后续更换开发板及顶层安装后已提高至 0.220 m。鞋、拖鞋、袜子、线缆、门槛、玩具、宠物等低于扫描平面且没有轮廓穿过该平面时不会产生激光回波；它们不会进入代价地图，也不会触发 `FootprintApproach`。这是本方案最重要的安全边界。
 2. **透明、反光和细薄物体不可靠。** 玻璃门、镜子、黑色低反射表面、细椅脚、网状物可能漏检或产生多径回波。
 3. **地图没有高度和语义。** 输出只有占用/空闲/未知三态二维栅格；没有桌面高度、悬空物、台阶、坑洞、地面材质等信息，也不能区分墙、家具和人的腿。
 4. **动态障碍没有预测保证。** 不能识别人或动物，不能预测其轨迹；当前只有方向性足迹预测和代价地图检查，必须由操作者立即切断驱动。
@@ -104,7 +104,7 @@
 ## 复现与参考资料
 
 - 运行、构建、停止与地图保存方法见[原生导航与自动探索](07-r550-native-navigation.md)。
-- 原始 PGM/YAML 与会话日志留在板端 `reports/8T/driver/nav/`，不随仓库复制。
+- 原始 PGM/YAML 与会话日志留在板端 `docs/evidence/8T/driver/nav/`，不随仓库复制。
 - [Nav2 Smac Planner 官方说明（Humble）](https://github.com/ros-navigation/navigation2/blob/humble/nav2_smac_planner/README.md)
 - [Nav2 Regulated Pure Pursuit 官方说明（Humble）](https://github.com/ros-navigation/navigation2/blob/humble/nav2_regulated_pure_pursuit_controller/README.md)
 - [Nav2 Collision Monitor 官方说明（Humble）](https://github.com/ros-navigation/navigation2/blob/humble/nav2_collision_monitor/README.md)

@@ -28,7 +28,7 @@ class BoardDiagnosticsScriptTests(unittest.TestCase):
     def test_python_trace_collector_is_available(self) -> None:
         source = (ROOT / "palmprint_tools" / "board" / "collect_npu_trace.py").read_text(encoding="utf-8")
         self.assertIn("npu-smi", source)
-        self.assertIn("reports/system", source)
+        self.assertIn("docs/evidence/system", source)
 
     def test_runtime_asset_verifier_uses_task_adapted_registry_models(self) -> None:
         source = (ROOT / "palmprint_tools" / "board" / "verify_runtime_assets.py").read_text(

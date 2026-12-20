@@ -9,10 +9,16 @@ import numpy as np
 
 NAV = Path(__file__).resolve().parents[1] / 'ros2/src/ascend_r550_navigation'
 sys.path.insert(0, str(NAV))
-from mapping import save_grid
+from mapping import return_checkpoints, save_grid
 
 
 class NativeMappingExportTest(unittest.TestCase):
+    def test_return_checkpoints_reuse_traversed_route(self):
+        poses = [(0.,0.),(1.,0.),(2.,0.),(2.,1.),(1.,1.),(1.,0.),(1.,-1.),(1.,-2.)]
+        self.assertEqual(return_checkpoints(poses,(0.,0.)),[(1.,-1.),(1.,0.)])
+        self.assertEqual(return_checkpoints([], (0.,0.)),[])
+        self.assertEqual(return_checkpoints([(0.,0.),(.1,0.)], (0.,0.)),[])
+
     def test_save_grid_writes_ros_trinary_pixels(self):
         info = NS(
             width=3,

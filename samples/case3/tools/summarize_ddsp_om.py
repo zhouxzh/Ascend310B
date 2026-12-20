@@ -83,7 +83,7 @@ def report(origin):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not __debug__:
-        sys.exit("python tools/summarize_ddsp_om.py reports/RUN")
+        sys.exit("python tools/summarize_ddsp_om.py docs/evidence/RUN")
     root = Path(sys.argv[1]).resolve()
     case = root.parents[1]
     manifest = json.loads((case / "models/manifest.json").read_bytes())

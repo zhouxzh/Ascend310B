@@ -1,6 +1,6 @@
-# 06 RTL-SDR 实时 NPU 服务与固定 DFT 教学路径
+# RTL-SDR 实时 NPU 服务与固定 DFT 教学路径
 
-本文件解释 RTL-SDR 的两种不同实验入口。安装、完整操作顺序和停止条件以 [README](../README.md) 为准；模型来源、性能和准入证据见 [07 异构处理与模型准入](07_ascend310b_heterogeneous_signal_processing.md)。
+本文件解释 RTL-SDR 的两种不同实验入口。安装、完整操作顺序和停止条件以 [README](../README.md) 为准；模型来源、性能和准入证据见 [07 异构处理与模型准入](07-ascend310b-heterogeneous-signal-processing.md)。
 
 ## 先区分两种路径
 
@@ -60,7 +60,7 @@ Demo 不依赖 `rtl_sdr -n` 结束：它精确读取所需的 `2 * batch_count *
 
 ## 正式实时检测
 
-在开发板的 `samples/case5` 目录中，按[双板下载说明](07_ascend310b_heterogeneous_signal_processing.md)取得本板的 TorchSig 包。接好天线后，在同一终端复查并启动。
+在开发板的 `samples/case5` 目录中，按[双板下载说明](07-ascend310b-heterogeneous-signal-processing.md)取得本板的 TorchSig 包。接好天线后，在同一终端复查并启动。
 
 ```bash
 cd "${CASE5_ROOT:?请按 README 设置项目路径}"

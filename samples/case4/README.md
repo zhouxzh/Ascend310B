@@ -1,6 +1,6 @@
 # 案例 4：掌纹识别
 
-这是一个运行在 Ascend 310B 系列开发板上的 React + FastAPI 掌纹识别工作台。实现按实际 SoC、算力档位和摄像头光谱建立独立运行合同；8T可见光与20T红外是两套独立证据集，其他310B型号必须先完成对应的模型、摄像头、模板和阈值验收。本文只说明源码构建、手动部署、启动和日常操作；模型评测、转换、故障和验收证据从 [`docs/00-document-index.md`](docs/00-document-index.md) 开始阅读。
+这是一个运行在 Ascend 310B 系列开发板上的 React + FastAPI 掌纹识别工作台。实现按实际 SoC、算力档位和摄像头光谱建立独立运行合同；8T可见光与20T红外是两套独立证据集，其他310B型号必须先完成对应的模型、摄像头、模板和阈值验收。本文只说明源码构建、手动部署、启动和日常操作；模型评测、转换、故障和验收证据从 [`docs/README.md`](docs/README.md) 开始阅读。
 
 在线接口固定使用 NPU `mixed_fp16` 推理。CPU 和 EDCC 只用于离线研究，不会出现在 API 或界面模型选择中。整帧输入由PicoDet或NanoDet LetterBox单类别`palm`检测器定位手掌；默认PicoDet-M416，页面提供8个具备当前档位OM的单类别检测器；当前限制为每帧只保留最高分1个框；识别请求通过`use_palm_gate`显式决定是否先用原始RGB框执行掌心门，并用`palm_gate_threshold`显式选择掌心分类阈值；启用时通过后才生成灰度`128×128`身份ROI并检索模板。页面“手掌检测模型”保留单类别模型选择能力，检测器不自动判断左右手；注册页由操作者人工选择左掌或右掌，手背、侧面和直接拉伸模型均不提供。旧的掌心/手背/侧面三分类模型因人脸与耳部误检严重，已废弃并从活动资产和文档中移除。上传已裁好的ROI可显式选择单项输入。
 
@@ -134,7 +134,7 @@ unset PALMPRINT_REQUIRE_TEMPLATE_ENCRYPTION
 python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
 ```
 
-自动注册仅保存最终入选的 5 张原图和 ROI；连续摄像头预览及拒绝帧不会保存图片。模板位于 `data/templates/`，报告位于 `reports/`。删除模板会同步删除关联原图、ROI、元数据和索引记录。
+自动注册仅保存最终入选的 5 张原图和 ROI；连续摄像头预览及拒绝帧不会保存图片。模板位于 `data/templates/`，报告位于 `docs/evidence/`。删除模板会同步删除关联原图、ROI、元数据和索引记录。
 
 查看或清理内测数据必须由操作者手动执行，程序不会自动删除历史图片。删除前先解析并确认发行目录，避免误删其他案例或板端用户目录：
 
@@ -147,7 +147,7 @@ read -r -p "确认删除 $RELEASE_ROOT/data/captures 和 $RELEASE_ROOT/data/temp
 rm -rf -- "$RELEASE_ROOT/data/captures" "$RELEASE_ROOT/data/templates"
 ```
 
-部署同步时始终排除 `data/`、`reports/` 和 `.env`；切换版本时若要继续使用内测模板和图片，需人工复制完整 `data/` 目录到新发行目录。
+部署同步时始终排除 `data/`、`docs/evidence/` 和 `.env`；切换版本时若要继续使用内测模板和图片，需人工复制完整 `data/` 目录到新发行目录。
 
 停止服务时先根据进程命令确认 PID，再执行 `kill <PID>`；不要结束不属于本项目的 Python 进程。启动后从另一终端检查：
 
@@ -165,7 +165,7 @@ curl --fail http://127.0.0.1:7860/
 
 ```bash
 export RELEASE_ROOT=/home/HwHiAiUser/Ascend310B/samples/case4
-export BACKUP_ROOT="$RELEASE_ROOT/reports/backups/$(date +%Y%m%d-%H%M%S)"
+export BACKUP_ROOT="$RELEASE_ROOT/docs/evidence/backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_ROOT/frontend-dist"
 cp -a "$RELEASE_ROOT/models/registry.json" "$BACKUP_ROOT/"
 cp -a "$RELEASE_ROOT/candidate_manifest.json" "$BACKUP_ROOT/"
@@ -259,7 +259,7 @@ python palmprint_tools/board/acl_lifecycle_probe.py --model <candidate-id> \
   --image <roi-image> --cycles 10
 ```
 
-每次只运行一个候选。报告位于被忽略的`reports/candidates/`；出现`139`、`err_ret=-512`、设备 reset、LPM/AICore/RAS 增量、清理失败或资源残留时停止该候选并记录问题，不修改`models/registry.json`或模板。
+每次只运行一个候选。报告位于被忽略的`docs/evidence/candidates/`；出现`139`、`err_ret=-512`、设备 reset、LPM/AICore/RAS 增量、清理失败或资源残留时停止该候选并记录问题，不修改`models/registry.json`或模板。
 
 ## 常见故障
 

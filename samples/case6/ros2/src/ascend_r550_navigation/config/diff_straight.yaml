@@ -1,10 +1,13 @@
 # Measured half width. Rear estimate = model rear + length discrepancy.
-# Retain nav.yaml padding. Turns are checked separately about the axle.
+# Explicit asymmetric padding: retain 20 mm at the front and sides, and
+# 5 mm at the rear. Nav2 checks the same polygon for planning and recovery.
 global_costmap:
   global_costmap:
     ros__parameters:
-      footprint: "[[-0.070,-0.120],[-0.070,0.120],[0.287,0.120],[0.287,-0.120]]"
+      footprint_padding: 0.0
+      footprint: "[[-0.075,-0.140],[-0.075,0.140],[0.307,0.140],[0.307,-0.140]]"
 local_costmap:
   local_costmap:
     ros__parameters:
-      footprint: "[[-0.070,-0.120],[-0.070,0.120],[0.287,0.120],[0.287,-0.120]]"
+      footprint_padding: 0.0
+      footprint: "[[-0.075,-0.140],[-0.075,0.140],[0.307,0.140],[0.307,-0.140]]"

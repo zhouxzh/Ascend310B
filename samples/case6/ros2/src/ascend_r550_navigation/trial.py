@@ -96,7 +96,7 @@ def run(mode, limit=1, radius=1., inspected=False, first_left=False,
         check(Path('/sys/class/tty', tty, 'device/../serial').read_text().strip() == serial,
               'wrong device')
         check(sp.run(['fuser', port]).returncode == 1, 'port busy')
-    root = CASE/'reports/8T/driver/nav'
+    root = CASE/'docs/evidence/8T/driver/nav'
     check(root.resolve() == root, 'report path')
     folder = root/(time.strftime('%Y%m%d-%H%M%S-') + ('lite-view' if viewing else 'lite-track-check' if shadow else 'lite-check' if verify else 'lite-room' if room else mode))
     folder.mkdir(parents=True)
@@ -161,11 +161,11 @@ def run(mode, limit=1, radius=1., inspected=False, first_left=False,
         lidar = ATLAS/'lslidar_driver'
         start('laser', [lidar/'lib/lslidar_driver/lslidar_driver_node','--ros-args',
               '-r','__ns:=/x10','-r','__node:=lslidar_driver_node','--params-file',
-              lidar/'share/lslidar_driver/config/lslidar_x10.yaml'],
+              HERE/'config/lidar_m10p_top.yaml' if top else lidar/'share/lslidar_driver/config/lslidar_x10.yaml'],
               ['bash','-ec','source "$1/setup.bash"; shift; exec "$@"','laser',str(ATLAS)])
         for frame, x in [('laser', '.121'), ('gyro_link', '0'), ('base_link','0')]:
             start('tf_'+frame, ['/opt/ros/humble/lib/tf2_ros/static_transform_publisher',
-                  '--x', x, '--z','.15' if top and frame=='laser' else '0',
+                  '--x', x, '--z','.22' if top and frame=='laser' else '0',
                   '--frame-id','base_footprint','--child-frame-id',frame,
                   '--ros-args','-r','__node:=fixed_'+frame])
         node('robot_localization','ekf_node','-r','__node:=ekf_filter_node',

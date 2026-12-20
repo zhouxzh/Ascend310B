@@ -13,12 +13,12 @@
 | 方法与路径 | 返回内容及边界 |
 | --- | --- |
 | `GET /api/health` | `status`为`ok`或`warning`，含`release_id`、`workbench_mode`、`transport_ready`、`runtime_importable`、`model_ready`、`template_store_ready`、`frontend_bundle`、`readiness`、`model_assets`、`acl_lifecycle`；不主动初始化NPU，`inference_smoke.status=not_run` |
-| `GET /api/bootstrap` | `app_version`、`release_id`、`workbench_mode`、可运行`models`、`detectors`、`datasets`、`validation_pending_model_ids`及`defaults`；默认项含模型、检测器、掌心门、后端、精度、阈值及来源/校准标志、摄像头尺寸 |
+| `GET /api/bootstrap` | `app_version`、`release_id`、`workbench_mode`、可运行`models`、`detectors`、`data`、`validation_pending_model_ids`及`defaults`；默认项含模型、检测器、掌心门、后端、精度、阈值及来源/校准标志、摄像头尺寸 |
 | `GET /api/model-inventory` | 聚合模型矩阵、资产、执行范围、独立数值/数据集状态和原因；不修改registry |
 | `GET /api/candidates` | `items`、`candidate_count`、活动与归档候选ID及归档明细；只读审计目录 |
 | `GET /api/candidate-runtimes` | `items`、`candidate_count`、`test_execution_enabled=true`和`test_endpoint`；不包含profile开关 |
 | `GET /api/cameras` | `items`，含节点、物理ID、别名、模态、光谱、准入、公告尺寸和已有实际采集信息 |
-| `GET /api/system-status` | `summary`、`models`、`datasets`、`cameras`，用于状态展示，不替代硬件验收 |
+| `GET /api/system-status` | `summary`、`models`、`data`、`cameras`，用于状态展示，不替代硬件验收 |
 
 前端保留不可用模型并显示原因，不应在API失败时伪造可用目录。校准、身份阈值和掌心门专属数值统一见[注册与校准](06-enrollment-and-calibration.md)。
 
@@ -61,7 +61,7 @@
 | `POST /api/cameras/{device}/close` | 可选query `resolution`、`session`；返回`ok/status`，旧token不得关闭新session；省略token不具备旧会话隔离保护 |
 | `DELETE /api/cameras/{device}` | close兼容入口，相同query和副作用 |
 | `GET`或`PUT /api/cameras/{device}/roi-guide` | 固定返回410；固定框校准已停用，`FixedRoiCalibration`类存在不代表有效路由 |
-| `POST /api/cameras/{device}/manual-samples` | JSON必需`label=palm\|back`，`resolution`默认配置；可选query `session`。主动保存JPEG和JSON到`reports/manual-palm-samples/<day>/`，返回`ok/label/meaning/created_at/path/metadata_path/relative_path/width/height/bytes/sha256`；该路由没有模式门，但只应在受信的`test`工作台使用 |
+| `POST /api/cameras/{device}/manual-samples` | JSON必需`label=palm\|back`，`resolution`默认配置；可选query `session`。主动保存JPEG和JSON到`docs/evidence/manual-palm-samples/<day>/`，返回`ok/label/meaning/created_at/path/metadata_path/relative_path/width/height/bytes/sha256`；该路由没有模式门，但只应在受信的`test`工作台使用 |
 
 JPEG响应头包括`X-Capture-Timestamp`、`X-Capture-Resolution`、`X-Requested-Resolution`、`X-Preview-Resolution`、`X-Capture-Format`和`X-Camera-Physical-Id`。预览缩放不改变识别输入。物理ID、队列溢出与恢复流程见[摄像头与实时分析](04-camera-and-live-analysis.md)。
 
@@ -110,7 +110,7 @@ commit JSON支持可空`person_id/display_name/name/palm_side/model_id/backend/p
 
 `POST /api/comparisons`开放后台数据集比较，JSON使用`candidate_ids`（模型ID列表）、`dataset_id`、`spectrum`、`precision=mixed_fp16`、`threshold=null`、`assume_roi=false`、`max_identities=10`和`timeout_seconds`。每个模型必须是当前任务适配、文件及SoC/CANN检查通过的embedding；否则启动返回422。响应返回比较ID和状态，随后用`GET /api/comparisons/{id}`查询，完成后从`/{id}/report`下载JSON。比较结果与候选单次运行结果分开记录，不能用一次候选推理替代数据集指标。
 
-`POST /api/evaluations`使用JSON：`dataset_id=tongji`、`spectrum=B`、`model_id=ccnet`、`backend=npu`、`precision=mixed_fp16`、`threshold=null`（0至1）、`assume_roi=false`、`max_identities=10`（1至100）、`threads=1`（只允许1）、`timeout_seconds=900`（默认可由环境调整，至少10且不超过配置最大值）。创建后台任务并返回状态快照，不是即时结果。评测状态含ID、`status/progress/message`、指标、性能、报告位置和错误；报告写入`reports/runs/`。
+`POST /api/evaluations`使用JSON：`dataset_id=tongji`、`spectrum=B`、`model_id=ccnet`、`backend=npu`、`precision=mixed_fp16`、`threshold=null`（0至1）、`assume_roi=false`、`max_identities=10`（1至100）、`threads=1`（只允许1）、`timeout_seconds=900`（默认可由环境调整，至少10且不超过配置最大值）。创建后台任务并返回状态快照，不是即时结果。评测状态含ID、`status/progress/message`、指标、性能、报告位置和错误；报告写入`docs/evidence/runs/`。
 
 `GET /api/evaluations/{id}`查询，`GET .../{id}/report`下载；未知ID404、报告未生成409。`DELETE .../{id}`或`POST .../{id}/cancel`设置取消标志，已终止任务原样返回；运行中NPU调用不能被安全强制打断，超时同样在阶段/进度边界检查。`/api/evaluation-jobs`保留创建、查询和报告别名，不提供该别名下的取消路由。排队与运行总上限为2，超出429；完成任务状态在1小时TTL后按访问触发清理，API报告另有数量/字节上限，不能当永久证据仓库。
 

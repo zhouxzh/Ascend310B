@@ -54,7 +54,7 @@ import {
 	peripheralLockKey,
 	withPeripheralLock
 } from './peripherals.js';
-import { discoverNetwork, discoveryOptions, isLocalScanCandidate, parseIPv4, probeCandidate, registerDiscoveryTool, resolveDiscoveryCidrsForScan, tcpProbe } from './discovery.js';
+import { discoverNetwork, discoveryOptions, isLocalScanCandidate, parseIPv4, probeCandidate, registerDiscoveryTool, resolveDiscoveryCidrsForScan, sshBannerProbe, tcpProbe } from './discovery.js';
 import { SERIAL_PROBE_COMMANDS, runSerialCommand, runSerialProbe, runSerialSystem, validateSerialSettings } from './serial.js';
 import {
 	appendSerialSessionPhase,
@@ -65,6 +65,16 @@ import {
 	persistSerialSessionLog,
 	readSerialSessionLog
 } from './serial-log.js';
+import {
+	buildDepthTestScript,
+	buildLidarTestScript,
+	buildSensorInventoryScript,
+	normalizeSensorRequest,
+	parseSensorMarker,
+	SENSOR_INVENTORY_MARKER,
+	SENSOR_RESULT_MARKER,
+	SENSOR_WORKDIR
+} from './sensors.js';
 import { execFileCapture, isSafeHost, runLocalScript, runLocalShell, runRemoteScript, runRemoteShell, shellQuote, validateReadOnlyCommand, validateTaskCommand } from './shell.js';
 import {
 	ensureIdentityFile,
@@ -113,6 +123,7 @@ const CAMERA_CAPTURE_PATH = '/ascend310b-debug/camera-capture';
 const MICROPHONE_RECORD_PATH = '/ascend310b-debug/microphone-record';
 const SPEAKER_TEST_PATH = '/ascend310b-debug/speaker-test';
 const PLAY_RECORDING_PATH = '/ascend310b-debug/play-recording';
+const SENSOR_PATH = '/ascend310b-debug/sensor-test';
 
 /** Maximum stdout kept in a tool response. */
 const MAX_EXCERPT = 4000;
@@ -701,16 +712,27 @@ async function checkTargetLiveness(config, { targetIds = null, timeoutMs = 1500 
 			return { id: target.id, host: target.host, port: target.port ?? 22, ...identity, online: false, state: 'invalid', reason: '目标地址无效。' };
 		}
 		const port = Number.isInteger(target.port) ? target.port : 22;
-		const probe = await tcpProbe(target.host, port, effectiveTimeout);
+		// TCP connect alone is not proof of an SSH server. A TUN-mode proxy can
+		// accept every address and port, which used to mark every historical
+		// inventory address online at once. Require the SSH identification line.
+		const probe = await sshBannerProbe(target.host, port, effectiveTimeout);
+		const online = probe.ssh === true;
+		const state = online ? 'ssh-open' : probe.open === true ? 'not-ssh' : 'unreachable';
 		return {
 			id: target.id,
 			host: target.host,
 			port,
 			...identity,
 			remoteAddress: probe.remoteAddress,
-			online: probe.open,
-			state: probe.open ? 'ssh-open' : 'unreachable',
-			reason: probe.open ? `SSH ${target.host}:${port} 可达。` : `SSH ${target.host}:${port} 不可达。`
+			tcpOpen: probe.open === true,
+			sshBanner: probe.banner ?? null,
+			online,
+			state,
+			reason: online
+				? `SSH ${target.host}:${port} 已返回 SSH 标识，服务可达。`
+				: probe.open === true
+					? `TCP ${target.host}:${port} 可连接，但没有收到 SSH 标识：${probe.reason ?? '该端口可能不是 SSH，或被本机代理/TUN 接管。'}`
+					: `SSH ${target.host}:${port} 不可达。`
 		};
 	}));
 	const annotated = annotateLivenessEndpoints(results);
@@ -1178,9 +1200,9 @@ function resolveDownloadDestination(target, cwd, value) {
 	const [sample, folder, ...file] = destination.slice(samples.length).split('/');
 	const current = cwd.startsWith(samples) ? cwd.slice(samples.length).split('/')[0] : null;
 	if (!destination.startsWith(samples) || !/^(?:case[1-9]|chapter[1-9][0-9]*)$/u.test(sample) ||
-		(current && current !== sample) || !['models', 'datasets'].includes(folder) ||
+		(current && current !== sample) || !['models', 'data', ...(sample.startsWith('chapter') ? ['datasets'] : [])].includes(folder) ||
 		!file.length || file.some(part => !part || part === '.' || /[\\\x00-\x1f]/u.test(part))) {
-		throw new Error('下载目标必须是当前样例下 models/ 或 datasets/ 内的文件。');
+		throw new Error('下载目标必须是当前样例下 models/ 或 data/ 内的文件（章节样例兼容 datasets/）。');
 	}
 	return destination;
 }
@@ -2061,6 +2083,113 @@ function mergeSavedFacts(config, target, facts, category, updatedAt = new Date()
 
 function mergeSavedCameraFacts(config, target, facts, updatedAt = new Date().toISOString()) {
 	return mergeSavedFacts(config, target, facts, 'camera', updatedAt);
+}
+
+/**
+ * Run one fixed depth-camera or lidar smoke test on an explicitly chosen board.
+ *
+ * A sensor test borrows the real device for a few seconds, so the target is
+ * required and state change consent is explicit. Inventory reads are
+ * read-only. No command in this path instantiates the chassis driver.
+ */
+async function runSensorOperation({ config, payload, allowStateChange, dryRun = false, signal } = {}) {
+	const normalized = normalizeSensorRequest(payload);
+	const requested = typeof payload?.target === 'string' ? payload.target.trim() : '';
+	if (requested === '') throw new Error('深度相机/激光雷达测试必须显式指定 target，避免在错误的开发板上打开设备。');
+	const target = resolveTarget(config, requested);
+	if (target.transport !== 'ssh') throw new Error('深度相机和激光雷达测试只允许已配置的 SSH 开发板，不读取本机设备。');
+	const workdir = typeof target.workdir === 'string' && target.workdir.trim() !== '' ? target.workdir.trim() : SENSOR_WORKDIR;
+	const startedAt = Date.now();
+	const base = {
+		sensor: normalized.sensor,
+		action: normalized.action,
+		targetId: target.id,
+		targetLabel: target.label ?? target.id,
+		evidence: 'untested',
+		executed: false,
+		dryRun: dryRun === true,
+		options: normalized.options
+	};
+	if (normalized.action === 'test' && dryRun === true) {
+		return {
+			...base,
+			ok: true,
+			message: normalized.sensor === 'depth'
+				? '预检通过：将短暂打开 Astra S 深度流读取有限帧，不保存图像、不启动底盘。未执行（dryRun）。'
+				: '预检通过：将在独立 ROS 域临时启动 lslidar 驱动并采样 /scan，不启动底盘。未执行（dryRun）。'
+		};
+	}
+	if (normalized.action === 'test' && allowStateChange !== true) {
+		const error = new Error(`${normalized.sensor === 'depth' ? '深度相机' : '激光雷达'}采样需要显式 allowStateChange=true；预检可用 dryRun=true。`);
+		error.status = 409;
+		throw error;
+	}
+	const run = async () => {
+		let script;
+		let marker;
+		let timeoutMs;
+		if (normalized.action === 'inventory') {
+			script = buildSensorInventoryScript(workdir);
+			marker = SENSOR_INVENTORY_MARKER;
+			timeoutMs = 15000;
+		} else if (normalized.sensor === 'depth') {
+			script = buildDepthTestScript(normalized.options, workdir);
+			marker = SENSOR_RESULT_MARKER;
+			timeoutMs = 35000;
+		} else {
+			script = buildLidarTestScript(normalized.options, workdir);
+			marker = SENSOR_RESULT_MARKER;
+			timeoutMs = (normalized.options.timeoutSec + 15) * 1000;
+		}
+		const remote = await runRemoteScript({
+			script: 'bash -s',
+			target,
+			timeoutMs,
+			input: script,
+			signal
+		});
+		const parsed = parseSensorMarker(remote.stdout, marker);
+		const ok = remote.ok === true && parsed?.ok === true;
+		const durationMs = Date.now() - startedAt;
+		if (normalized.action === 'inventory') {
+			return {
+				...base,
+				ok,
+				durationMs,
+				command: remote.display,
+				data: parsed,
+				error: ok ? null : parsed?.error ?? remote.reason ?? '传感器只读探测未返回有效结果。',
+				stderr: excerpt(remote.stderr ?? ''),
+				stdout: excerpt(remote.stdout ?? '')
+			};
+		}
+		return {
+			...base,
+			ok,
+			executed: true,
+			evidence: ok ? 'observed-pass' : 'observed-fail',
+			durationMs,
+			command: remote.display,
+			data: parsed,
+			error: ok ? null : parsed?.error ?? remote.reason ?? '传感器采集未返回有效结果。',
+			stderr: excerpt(remote.stderr ?? ''),
+			stdout: excerpt(remote.stdout ?? '')
+		};
+	};
+	if (normalized.action !== 'test') return run();
+	const physicalIdentity = target.mac ?? target.discoveredId ?? target.id;
+	const key = peripheralLockKey(physicalIdentity, { backend: 'sensor', device: normalized.sensor });
+	try {
+		return await withPeripheralLock(key, run);
+	} catch (error) {
+		if (error?.code !== 'PERIPHERAL_BUSY') throw error;
+		return {
+			...base,
+			ok: false,
+			error: String(error.message ?? error),
+			evidence: 'observed-fail'
+		};
+	}
 }
 
 /** Clamp a caller-supplied timeout to a positive bounded value. */
@@ -3294,7 +3423,7 @@ export function apply(ctx, config) {
 				'Hugging Face downloads use `https://hf-mirror.com` instead of huggingface.co. GitHub URLs are rewritten ' +
 				'through a web proxy (default `https://gh-proxy.com/`). Set `allowStateChange:true`; use `dryRun:true` to ' +
 				'inspect the resolved URL and command without writing. The destination must be a file path under the configured ' +
-				'repository at samples/caseN/models/ or samples/caseN/datasets/.',
+				'repository at samples/caseN/models/ or samples/caseN/data/.',
 			parameters: {
 				target: { type: 'string', description: 'Configured SSH target id or `user@host`; `local` is refused.' },
 				source: {

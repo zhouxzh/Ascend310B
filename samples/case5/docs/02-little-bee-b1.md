@@ -1,4 +1,4 @@
-# 02 Little Bee B1：开源电流与磁场探头
+# Little Bee B1：开源电流与磁场探头
 
 本文件说明 Little Bee B1 的接线、声明换算与安全/标定边界。它不是 Hantek 或仪表盘的启动手册；完整实验顺序见 [README](../README.md)。
 

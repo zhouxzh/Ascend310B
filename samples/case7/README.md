@@ -66,7 +66,7 @@ http://<BOARD_IP>:7860/
 /home/HwHiAiUser/Pictures/ai-album/.upload-tmp/
 ```
 
-照片不放在仓库发布目录。`models/`、`data/`、`photos/` 和 `reports/` 是模型、兼容数据和证据资产目录，不要复制个人照片进去。
+照片保存在仓库发布目录以外的受管相册目录。`models/`、`data/`（含旧照片和公开实验数据）以及 `docs/evidence/` 分别存放模型、案例数据和验证证据。
 
 ## 部署和启动
 

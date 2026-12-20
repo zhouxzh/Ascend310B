@@ -52,7 +52,7 @@ python scripts/run_webui.py
 地址，默认监听 `0.0.0.0:8765`。安装依赖、全屏启动、逐页操作、12 张实机截图、构建、
 同步和接口索引统一见 [WebUI 操作、部署与 API](docs/02-webui.md)。
 
-电脑试奏时在「实时演奏」选择「电脑键盘」和「当前浏览器」，开始演奏后按 `Z`。在「新建渲染」可选下载到 `datasets/` 的 `ddsp-test.mid`，渲染后在「音频库」选择「当前浏览器」并点「浏览器播放」。
+电脑试奏时在「实时演奏」选择「电脑键盘」和「当前浏览器」，开始演奏后按 `Z`。在「新建渲染」可选下载到 `data/` 的 `ddsp-test.mid`，渲染后在「音频库」选择「当前浏览器」并点「浏览器播放」。
 
 ### 板载触摸屏全屏打开
 
@@ -117,7 +117,7 @@ python tools/validate_piano_ddsp_om.py \
   --bundle models/piano_ddsp/bundles/model-suite-v1.0.1-gru-unrolled-fp32-origin/manifest.json \
   --model-id gru_ir_96_64 \
   --reference models/piano_ddsp/references/model-suite-v1.0.1/gru_ir_96_64/reference-10000.npz \
-  --report reports/piano-ddsp/gru-ir-96-64-10000.json --frames 10000 --activate
+  --report docs/evidence/piano-ddsp/gru-ir-96-64-10000.json --frames 10000 --activate
 ```
 
 ATC 命令固定显式使用 `precision_mode_v2=origin`。为控制板端编译温度和内存，准备脚本
@@ -157,9 +157,8 @@ case3/
 ├── tools/                      # 发布模型下载、ATC、部署、验证和报告工具
 ├── tests/                      # 不调用 Ascend 硬件的本地测试
 ├── models/                     # 模型和校验清单（模型文件不提交）
-├── reports/                    # 精度、性能和 Web 任务报告（不提交）
-├── midi/                       # MIDI 曲库、MuseScore 工程和确定性测试夹具
-├── midi_wav/                   # MIDI 曲库对应的单/双声道试听音频
+├── docs/                       # 工程文档，evidence/ 保存精度、性能和 Web 任务报告
+├── data/                       # MIDI 曲库、MuseScore 工程、测试夹具和试听音频
 ├── _upstream/                  # 固定版本的第三方参考源码
 └── docs/                        # 设计和实测文档
 ```

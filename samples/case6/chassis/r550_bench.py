@@ -24,7 +24,7 @@ COMMANDS["left-extended"] = (0, 500)
 STAGES = (1, 3, 10, 30, 60)
 CASE = Path(__file__).resolve().parents[1]
 BOARD_CASE = Path("/home/HwHiAiUser/Ascend310B/samples/case6")
-REPORTS = CASE / "reports" / "8T" / "bench"
+REPORTS = CASE / "docs/evidence" / "8T" / "bench"
 now = time.monotonic
 
 

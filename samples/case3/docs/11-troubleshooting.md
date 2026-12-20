@@ -5,7 +5,7 @@
 
 本文不把现象直接等同于根因。每一项尽量区分：命令是否成功、设备是否实际工作、
 当前证据支持什么结论，以及还有哪些边界没有验证。原始环境、ATC、精度和速度报告
-保存在本地 `reports/` 与 `models/om/`；这两个目录默认不提交到主仓库。
+保存在本地 `docs/evidence/` 与 `models/om/`；这两个目录默认不提交到主仓库。
 
 > **历史命令边界。** 文中 `realtime_ddsp.py`、DDSP-VST MIDI Synth 和 ONNX 播放命令是
 > 早期排障证据，不是当前用户流程。现在实时触控与实体 MIDI 使用 Piano-DDSP，麦克风
@@ -134,7 +134,7 @@ shell 不理解中文“和”是命令分隔符，整行管道最后仍进入 `
 纯 NPU compute time 与包含 Python/ACL/状态回灌的闭环时间必须分开报告。测试脚本
 没有杀死 root 进程，也没有修改 apport 配置；这类系统修复需要单独的管理员决策。
 证据位于
-[`reports/ascend20t/all_models_runtime/environment.txt`](../reports/ascend20t/all_models_runtime/environment.txt)。
+[`docs/evidence/ascend20t/all_models_runtime/environment.txt`](evidence/ascend20t/all_models_runtime/environment.txt)。
 
 ## Anaconda base 与板端运行环境
 
@@ -262,7 +262,7 @@ card 1, device 0: USB Audio
 
 ```bash
 aplay -Dplughw:CARD=Amplif,DEV=0 \
-  ~/Documents/case3/reports/audio-fixtures/speaker-test-stereo.wav
+  ~/Documents/case3/docs/evidence/audio-fixtures/speaker-test-stereo.wav
 ```
 
 同一个双声道文件通过 USB DAC 可以正常播放，没有板载 3.5mm 的强噪声。这一对照
@@ -292,7 +292,7 @@ cd ~/Documents/case3
 amixer -c Device set PCM 70% unmute
 
 python realtime_ddsp.py \
-  --play-midi midi/ddsp-test.mid \
+  --play-midi data/midi/ddsp-test.mid \
   --model models/ddsp_vst/Violin.onnx \
   --audio-device 1 \
   --sample-rate 48000 \
@@ -311,7 +311,7 @@ mixer 或音箱物理音量；使用正增益时应检查诊断页的削波样�
 
 ```bash
 python realtime_ddsp.py \
-  --midi-file midi/ddsp-test.mid \
+  --midi-file data/midi/ddsp-test.mid \
   --model models/ddsp_vst/Violin.onnx \
   --output /tmp/ddsp-test-ddsp.wav \
   --sample-rate 48000 \
@@ -357,7 +357,7 @@ OMP_NUM_THREADS=1
 较早成功的原生 B1 FP16 OM 在跨 SoC 对照中记录为 4,017,766 字节、SHA256
 `57a8f7fcac6d6add0a276a8d9eda5a7e28dc700db68a70bb8bae41e51d4ea93c`，证明
 20T 的 ACL/NPU 运行路径可以工作。2026-07-20 的原始失败摘要位于
-`reports/atc_precision_attempts/`；它们和重启后的初始化失败属于不同阶段，不能
+`docs/evidence/atc_precision_attempts/`；它们和重启后的初始化失败属于不同阶段，不能
 合并成同一种错误。
 
 FP16 与 `mixed_float16` 都没有生成 OM。关键错误包括：
@@ -372,7 +372,7 @@ OpsManager initialize failed
 
 FP16 进程失败后挂住；混合精度在 180 秒限制内失败并超时。脚本最后确认没有残留
 ATC 进程。原始结论见
-[`reports/ascend20t_retest/retest_summary.txt`](../reports/ascend20t_retest/retest_summary.txt)。
+[`docs/evidence/ascend20t_retest/retest_summary.txt`](evidence/ascend20t_retest/retest_summary.txt)。
 
 ### 为什么不是算子不兼容
 
@@ -390,7 +390,7 @@ ATC 进程。原始结论见
 5. OM 是否能被 `ais_bench` 或 ACL 加载。
 
 只看 shell 退出码或日志中某个 `ERROR` 字样不足以判断算子兼容性。完整环境位于
-[`reports/ascend20t_retest/environment.txt`](../reports/ascend20t_retest/environment.txt)。
+[`docs/evidence/ascend20t_retest/environment.txt`](evidence/ascend20t_retest/environment.txt)。
 
 ## 8T ATC OOM 和退出码 137
 
@@ -404,14 +404,14 @@ ATC 进程。原始结论见
 TE_PARALLEL_COMPILER=1 OMP_NUM_THREADS=1 \
   bash tools/convert_onnx_to_om.sh \
   --model models/ddsp_vst/Violin.onnx \
-  --output reports/model_conversion/manual/Violin_mixed_float16 \
+  --output docs/evidence/model_conversion/manual/Violin_mixed_float16 \
   --soc-version Ascend310B4 \
   --precision-mode-v2 mixed_float16
 ```
 
 限制为单进程后，11 个音色的 FP16 和 mixed_float16 共 22 个 OM 全部转换成功。
-OOM 证据保存在 `reports/ascend8t/dmesg_after_*_oom.txt`，首次失败摘要保存在
-`reports/model_conversion/legacy_ascend8t_violin/*_oom.atc.summary.txt`。遇到退出码 137 时应先查 `dmesg` 和
+OOM 证据保存在 `docs/evidence/ascend8t/dmesg_after_*_oom.txt`，首次失败摘要保存在
+`docs/evidence/model_conversion/legacy_ascend8t_violin/*_oom.atc.summary.txt`。遇到退出码 137 时应先查 `dmesg` 和
 内存，不要直接切换精度模式掩盖问题。
 
 ## 8T2 驱动与 CANN 不匹配
@@ -431,7 +431,7 @@ OOM 证据保存在 `reports/ascend8t/dmesg_after_*_oom.txt`，首次失败摘�
 这不与 20T 本机 ATC 失败冲突：ATC 编译路径在 TBE/CannKB 初始化时失败，而 ACL
 运行时仍能加载已经编译好的 OM。当前兼容性结论只适用于这批固定输入、固定算子图
 和 B4 到 B1 的实测文件，不保证任意模型、动态 shape 或未来运行时版本兼容。证据
-见 [`reports/cross_soc/summary.md`](../reports/cross_soc/summary.md)。
+见 [`docs/evidence/cross_soc/summary.md`](evidence/cross_soc/summary.md)。
 
 ## 精度和速度结果如何解释
 
@@ -488,14 +488,14 @@ noise_amps 和下一帧状态；谐波振荡器和噪声 FFT 合成在 CPU/Pytho
 - 统一模型根目录：`models/`；旧的 `model/` 已合并，不再创建第二套模型目录。
 - DDSP-VST 源模型：`models/ddsp_vst/`。
 - 板端 OM：`models/om/<target>/`。
-- 音频测试文件：`reports/audio-fixtures/`。
-- 原始测试报告：`reports/<target>/`。
+- 音频测试文件：`docs/evidence/audio-fixtures/`。
+- 原始测试报告：`docs/evidence/<target>/`。
 
 ### 同步后必须校验
 
 ```bash
 sha256sum models/ddsp_vst/Violin.onnx
-sha256sum reports/Violin_onnx_reference_1024.npz
+sha256sum docs/evidence/Violin_onnx_reference_1024.npz
 ```
 
 本轮关键基准：

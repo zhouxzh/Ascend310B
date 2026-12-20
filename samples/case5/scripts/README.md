@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | `measure_sigrok_streaming.sh` | 编译/运行 Hantek libsigrok 回调吞吐计数 | 不启动 Qt、不做 NPU 推理，也不证明 ADC 无间隙 |
 | `benchmark_spectrum_efficiency.py` | 比较 Hantek 频谱计算路径 | 仅性能对照，不替代 OM 验收 |
-| `run_volk_npu_benchmark.sh` | 准备并测量 VOLK/ORT/OM 对照 | 板端高级模型评估，见 [07](../docs/07_ascend310b_heterogeneous_signal_processing.md) |
+| `run_volk_npu_benchmark.sh` | 准备并测量 VOLK/ORT/OM 对照 | 板端高级模型评估，见 [07](../docs/07-ascend310b-heterogeneous-signal-processing.md) |
 | `benchmark_fftw.c`、`benchmark_rtl_iq_fftw.c` | FFTW C 基准源码 | 需要 `libfftw3-dev` |
 | `benchmark_volk_kernels.c` | VOLK C 基准源码 | 仅基准用途 |
 

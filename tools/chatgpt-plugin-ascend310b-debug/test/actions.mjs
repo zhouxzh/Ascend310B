@@ -2,11 +2,34 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createActions, formApproval } from '../lib/actions.js';
-import { normalizeConfig } from '../lib/config.js';
+import { importDshProfile, normalizeConfig } from '../lib/config.js';
 
 const conf = normalizeConfig({ ...JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url))), serialPort:'COM4', discoveryCidrs:['192.168.1.0/24'] });
+const directory = mkdtempSync(join(tmpdir(), 'ascend-dsh-profile-'));
+try {
+	const path = join(directory, 'cordis.patch.yml');
+	writeFileSync(path, JSON.stringify([{ id:'dsh-plugin-ascend310b-debug', config:{
+		defaultTarget: conf.targets[0].id, targets:conf.targets, sudoPassword:'fixture-secret'
+	}}]));
+	const imported = normalizeConfig(importDshProfile({dshProfile:path}));
+	assert.equal(imported.defaultTarget, conf.targets[0].id);
+	assert.ok(!JSON.stringify(imported).includes('fixture-secret'));
+	const invoke = createActions(() => imported, {}, () => {}, host => ({
+		get: () => ({parameters:{}, execute(args) {
+			assert.equal(host.sudoPassword, 'fixture-secret');
+			return {executed:args.allowStateChange && !args.dryRun};
+		}})
+	}), async () => true);
+	const preview=await invoke('ascend_apt_install',{packages:['v4l-utils']});
+	assert.ok(!JSON.stringify(preview).includes('fixture-secret'));
+	assert.equal((await invoke('ascend_apt_install',{packages:['v4l-utils'],previewId:preview.previewId,dryRun:false,allowStateChange:true})).executed,true);
+} finally {
+	rmSync(directory,{recursive:true,force:true});
+}
 const samples = {ssh_key_setup:{},
 	camera_capture:{device:'/dev/video0'},
 	microphone_record:{},

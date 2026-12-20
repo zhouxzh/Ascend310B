@@ -70,14 +70,14 @@ stateful v2 离线渲染：
 
 ```bash
 python midi_ddsp_realtime.py \
-  --midi midi/ddsp-test.mid \
+  --midi data/midi/ddsp-test.mid \
   --model-bundle models/midi_ddsp/bundles/google-urmp-stateful-v2-batched-origin/manifest.json \
   --instrument-id 0 \
   --seed 20260724 \
   --render-only \
   --tail-seconds 2 \
-  --output reports/midi_ddsp/ddsp-test.wav \
-  --report reports/midi_ddsp/ddsp-test.json
+  --output docs/evidence/midi_ddsp/ddsp-test.wav \
+  --report docs/evidence/midi_ddsp/ddsp-test.json
 ```
 
 去掉 `--render-only` 即可在完整渲染后播放。可用 `--audio-device` 选择 PortAudio 输出，
@@ -104,7 +104,7 @@ python midi_ddsp_realtime.py \
 ## 验收
 
 本地先完成 [stateful v2 导出与对齐](12-midi-ddsp-export.md)。板端再使用
-`midi/ddsp-test.mid` 验证：
+`data/midi/ddsp-test.mid` 验证：
 
 - 已验证 origin OM 完成整首渲染，速度低于音频时长；
 - 无周期性块接缝、活动音符静音和默认削波；
@@ -114,7 +114,7 @@ python midi_ddsp_realtime.py \
 
 2026-07-22 的旧 32/64 OM 测试曾达到 Synthesis 约 55 ms/128 ms block 且无声卡
 下溢，但该结果只证明旧静态 OM 可运行，不能证明完整歌曲与官方 TensorFlow 音质一致。
-原始历史报告继续保存在 `reports/ascend8t2/midi_ddsp/`，不作为 stateful v2 验收结果。
+原始历史报告继续保存在 `docs/evidence/ascend8t2/midi_ddsp/`，不作为 stateful v2 验收结果。
 
 2026-07-24 在 `ascend8t` 上的最终固定种子渲染为 35.0 秒，墙钟时间 25.70 秒；
 Synthesis P95 为 45.40 ms，混响 P95 为 0.79 ms。干声峰值 `0.0062185`，湿声峰值

@@ -104,6 +104,8 @@ def perceive(image):
                  f"置信度: {top['confidence']:.1%} {bar}")
     if sc.random_head:
         lines.append("分类头为随机初始化，结果仅用于检查程序运行。")
+    elif sc.head_status == "unknown":
+        lines.append("分类头训练状态未经验证，结果仅用于检查程序运行。")
     else:
         lines.append("课堂演示结果，请勿用于驾驶决策。")
 
@@ -175,7 +177,7 @@ def get_system_info():
 
 def teaching_examples():
     # 只展示课程练习包中的合成图，避免自动公开开发板上的私人照片。
-    example = Path(__file__).resolve().parent / "datasets" / "case6-lane-demo-input.png"
+    example = Path(__file__).resolve().parent / "data" / "case6-lane-demo-input.png"
     expected = "358741aa68b1a3785a6af3309d480588a20060d2dcdfb7689cc62e9270345e3d"
     try:
         if example.is_file() and not example.is_symlink():

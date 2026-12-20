@@ -2,7 +2,7 @@
 
 ## 程序和输入
 
-本次为离线调试（offline-bundle）。程序从 `zhouxzh/Ascend310B` 的 `4eb20121b52baf8b315ec05e2877a9e608d6e7d8:samples/case8` 导出，另加本目录上一级的 `scripts/collect_system_status.sh` 与 `scripts/check_gestures.py`。程序归档为266240字节，SHA256为 `3eee4cfe1ea0df09f358f9e2b5c9ded4924a3c611df60e37b2c160de7fc44639`。使用从HaGRID团队权重导出的模型，四份ONNX都通过静态检查，opset为13，模型内类别与标签、元数据逐项一致。后续按[上游模型列表和权重摘要](../weights/README.md)核实了四个原始文件。[公开版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)列出模型归属、上游许可和转换信息。
+本次为离线调试（offline-bundle）。程序从 `zhouxzh/Ascend310B` 的 `4eb20121b52baf8b315ec05e2877a9e608d6e7d8:samples/case8` 导出，另加本目录上一级的 `scripts/collect_system_status.sh` 与 `scripts/check_gestures.py`。程序归档为266240字节，SHA256为 `3eee4cfe1ea0df09f358f9e2b5c9ded4924a3c611df60e37b2c160de7fc44639`。使用从HaGRID团队权重导出的模型，四份ONNX都通过静态检查，opset为13，模型内类别与标签、元数据逐项一致。后续按[上游模型列表和权重摘要](11-weight-provenance.md)核实了四个原始文件。[公开版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)列出模型归属、上游许可和转换信息。
 
 下列清单各列依次为字节数、SHA256和文件名。两板分别校验了全部12个文件。
 
@@ -36,7 +36,7 @@
 
 板端工作目录为 `/home/HwHiAiUser/Documents/Ascend310/workspaces/case8/native-1213`。8T用Ascend310B4，20T用Ascend310B1。两板均为CANN 8.0.0、驱动25.2.0、Python 3.9.25、ascend环境、关闭用户站点、OpenCV 4.10.0。8T的NumPy、aiortc和av为1.22.4、1.5.0、10.0.0，20T分别为1.26.4、1.9.0、12.3.0，两端aiohttp为3.10.10。两块板均显示Health Alarm，实际执行情况单独判断。
 
-运行 `bash scripts/collect_system_status.sh` 后检查 `reports/system-*.txt`。在工作目录内执行以下命令。首次转换因两板重启中断，不纳入性能统计。重启后重新校验，使用ATC默认精度策略，不指定额外精度参数。ATC调用包含 `--framework=5 --input_format=NCHW --input_shape=images:1,3,640,640`。两块板按同样顺序分别串行编译。脚本中的8T芯片名在20T上替换为Ascend310B1。
+运行 `bash scripts/collect_system_status.sh` 后检查 `docs/evidence/system-*.txt`。在工作目录内执行以下命令。首次转换因两板重启中断，不纳入性能统计。重启后重新校验，使用ATC默认精度策略，不指定额外精度参数。ATC调用包含 `--framework=5 --input_format=NCHW --input_shape=images:1,3,640,640`。两块板按同样顺序分别串行编译。脚本中的8T芯片名在20T上替换为Ascend310B1。
 
 ```bash
 set -e
@@ -45,12 +45,12 @@ export MAX_COMPILE_CORE_NUMBER=1 MULTI_THREAD_COMPILE=0 TBE_PARALLEL_COMPILER=1
 for m in models/YOLOv10{n,x}_{gestures,hands}.onnx; do
   n=$(basename "$m" .onnx)
   test ! -e "models/$n.om"
-  nice -n 12 bash scripts/atc_convert.sh "$m" > "reports/$n.retry.atc" 2>&1
+  nice -n 12 bash scripts/atc_convert.sh "$m" > "docs/evidence/$n.retry.atc" 2>&1
   python scripts/infer_om_camera.py --model "models/$n.om" \
-    --warmup-runs 5 --benchmark-runs 20 --print-model-info > "reports/$n.smoke"
+    --warmup-runs 5 --benchmark-runs 20 --print-model-info > "docs/evidence/$n.smoke"
 done
 for n in YOLOv10{n,x}_{gestures,hands}; do
-  python scripts/check_gestures.py "$n" > "reports/$n.results" 2> "reports/$n.errors"
+  python scripts/check_gestures.py "$n" > "docs/evidence/$n.results" 2> "docs/evidence/$n.errors"
 done
 ```
 
@@ -80,7 +80,7 @@ board,model,p50,p95,delta,same,raw,all,grouped,bytes,sha256
 
 两板都在OpenCV中运行当前 `decode_detections`，Conf为0.25，IoU为0.45。另按类别拆分同一批候选后逐组调用同一函数。人工构造两框 `[10,10,110,110]` 与 `[20,20,120,120]`，分数0.9与0.8。两框同类时三项计数为2、1、1，异类时为2、1、2。受控测试复现跨类别抑制，不把它算作自然样本漏检率。运行时代码和默认策略保持原样。
 
-两端分别从 `deployments/case8/8t/4eb2012-lab1` 和 `deployments/case8/20t/4eb2012-lab1` 运行网页服务。测试时仅监听板端回环地址，SSH转发HTTP。用FFmpeg的smptebars生成640×480、30帧/秒、2400帧的MPEG-4文件 `pattern.avi`，标上芯片和帧号。服务使用 `--source pattern.avi --camera-width 640 --camera-height 480 --no-hardware-encode`。两板均选YOLOv10n_gestures、OpenCV、4000 kbps、推理间隔1。显式CPU libx264收到H.264视频，另选CANN VENC时均出现507018，网页停流。设备端日志位于各发行目录的 `reports/web.log`。彩条演示只验证视频通路，文件读取速度不代表USB采集帧率。截图取自网页，未向浏览器传送家庭画面。
+两端分别从 `deployments/case8/8t/4eb2012-lab1` 和 `deployments/case8/20t/4eb2012-lab1` 运行网页服务。测试时仅监听板端回环地址，SSH转发HTTP。用FFmpeg的smptebars生成640×480、30帧/秒、2400帧的MPEG-4文件 `pattern.avi`，标上芯片和帧号。服务使用 `--source pattern.avi --camera-width 640 --camera-height 480 --no-hardware-encode`。两板均选YOLOv10n_gestures、OpenCV、4000 kbps、推理间隔1。显式CPU libx264收到H.264视频，另选CANN VENC时均出现507018，网页停流。设备端日志位于各发行目录的 `docs/evidence/web.log`。彩条演示只验证视频通路，文件读取速度不代表USB采集帧率。截图取自网页，未向浏览器传送家庭画面。
 
 ## 新目录复核
 
@@ -92,9 +92,9 @@ FFmpeg 生成2400帧彩条，使用 CPU libx264 和默认 OM，经回环地址�
 
 ## 从 ONNX 重新编译轻量手势模型
 
-两块板分别在 `workspaces/case8/onnx-atc1` 使用固定提交中的程序，经 SSH 端口转发从开发电脑下载 `YOLOv10n_gestures.onnx`、标签和元数据，逐一核对上述 SHA256。使用前述 ATC 参数在本机编译，详见各板的 `reports/atc.log` 和 `reports/system-*.txt`。两个 OM 的 SHA256 分别与双板汇总表中的 8T、20T 对应项相同。公开握拳图在两端均得到类别14、分数0.943359375和框坐标 (100, 70, 268, 232)。此次复核仅覆盖轻量手势模型的下载、转换和单图推理。
+两块板分别在 `workspaces/case8/onnx-atc1` 使用固定提交中的程序，经 SSH 端口转发从开发电脑下载 `YOLOv10n_gestures.onnx`、标签和元数据，逐一核对上述 SHA256。使用前述 ATC 参数在本机编译，详见各板的 `docs/evidence/atc.log` 和 `docs/evidence/system-*.txt`。两个 OM 的 SHA256 分别与双板汇总表中的 8T、20T 对应项相同。公开握拳图在两端均得到类别14、分数0.943359375和框坐标 (100, 70, 268, 232)。此次复核仅覆盖轻量手势模型的下载、转换和单图推理。
 
-同用 `YOLOv10n_gestures` 和 `/dev/video0`，请求640×480、30帧/秒。20T的Logitech C922同步测试处理60帧并推理60次。编译结束后按正文异步命令复测，处理60帧，推理59次，采集13.73 FPS，推理13.50 FPS，平均NPU耗时31.67毫秒。8T的Jieli USB Composite Device能枚举，首帧等待超时，异步复测0帧。检查了MJPG、YUYV及低分辨率，未确定根因。同步记录在工作目录 `reports/camera.txt`，异步记录在对应发行目录 `reports/camera-async.txt`。相机测试只在板端无窗口执行，不保存帧。
+同用 `YOLOv10n_gestures` 和 `/dev/video0`，请求640×480、30帧/秒。20T的Logitech C922同步测试处理60帧并推理60次。编译结束后按正文异步命令复测，处理60帧，推理59次，采集13.73 FPS，推理13.50 FPS，平均NPU耗时31.67毫秒。8T的Jieli USB Composite Device能枚举，首帧等待超时，异步复测0帧。检查了MJPG、YUYV及低分辨率，未确定根因。同步记录在工作目录 `docs/evidence/camera.txt`，异步记录在对应发行目录 `docs/evidence/camera-async.txt`。相机测试只在板端无窗口执行，不保存帧。
 
 以下三张截图位于 `src/experiment/img8/`。前两张为合成片源，第三张仅截取20T的编码错误提示。
 

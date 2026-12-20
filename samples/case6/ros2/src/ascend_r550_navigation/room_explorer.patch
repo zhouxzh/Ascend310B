@@ -20,26 +20,12 @@ index d72fb18..e347a33 100644
 +++ b/explore/src/explore.cpp
 @@ -41,0 +42 @@
 +#include "room_observation.hpp"
-@@ -232,0 +234,18 @@ void Explore::makePlan()
+@@ -232,0 +234,4 @@ void Explore::makePlan()
 +  if (pose.orientation.w == 0.0 && pose.orientation.z == 0.0) return;
-+  if (goal_active_) {
-+    // Do not preempt an active Nav2 recovery, but do not let a stuck action
-+    // block frontier selection forever either.
-+    if (resuming_) {
-+      resuming_ = false;
-+    } else if (
-+        (this->now() - last_progress_ > tf2::durationFromSec(progress_timeout_))) {
-+      RCLCPP_WARN(logger_, "Goal made no progress before timeout; canceling and blacklisting.");
-+      frontier_blacklist_.push_back(prev_goal_);
-+      goal_active_ = false;
-+      if (navigation_goal_handle_) {
-+        move_base_client_->async_cancel_goal(navigation_goal_handle_);
-+        navigation_goal_handle_.reset();
-+      }
-+    }
-+    return;
-+  }
-@@ -241,5 +260,2 @@ void Explore::makePlan()
++  // Nav2 owns progress checking and recovery. Wait for its action result.
++  if (goal_active_) return;
++
+@@ -241,5 +246,2 @@ void Explore::makePlan()
 -    RCLCPP_WARN(logger_, "No frontiers found, stopping.");
 -    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
 -    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
@@ -47,7 +33,7 @@ index d72fb18..e347a33 100644
 -    stop(true);
 +    RCLCPP_WARN(logger_, "No frontiers found; pausing without a coverage claim.");
 +    stop(false);
-@@ -254,6 +270,5 @@ void Explore::makePlan()
+@@ -254,6 +256,5 @@ void Explore::makePlan()
 -  // find non blacklisted frontier
 -  auto frontier =
 -      std::find_if_not(frontiers.begin(), frontiers.end(),
@@ -59,7 +45,7 @@ index d72fb18..e347a33 100644
 +      frontiers, observation, [this](const geometry_msgs::msg::Point &p) {
 +        return goalOnBlacklist(p);
 +      });
-@@ -261,5 +276,2 @@ void Explore::makePlan()
+@@ -261,5 +262,2 @@ void Explore::makePlan()
 -    RCLCPP_WARN(logger_, "All frontiers traversed/tried out, stopping.");
 -    auto status_msg = explore_lite_msgs::msg::ExploreStatus();
 -    status_msg.status = explore_lite_msgs::msg::ExploreStatus::EXPLORATION_COMPLETE;
@@ -67,7 +53,7 @@ index d72fb18..e347a33 100644
 -    stop(true);
 +    RCLCPP_WARN(logger_, "No untried frontier has a known free observation pose.");
 +    stop(false);  // Paused, not a claim of full coverage.
-@@ -279,11 +290,0 @@ void Explore::makePlan()
+@@ -279,11 +276,0 @@ void Explore::makePlan()
 -  // black list if we've made no progress for a long time
 -  if (goal_active_ &&
 -      (this->now() - last_progress_ >
@@ -79,13 +65,13 @@ index d72fb18..e347a33 100644
 -    return;
 -  }
 -
-@@ -295,5 +295,0 @@ void Explore::makePlan()
+@@ -295,5 +281,0 @@ void Explore::makePlan()
 -  // we don't need to do anything if we still pursuing the same goal
 -  if (same_goal && goal_active_) {
 -    return;
 -  }
 -
-@@ -304,2 +300,6 @@ void Explore::makePlan()
+@@ -304,2 +286,6 @@ void Explore::makePlan()
 -  goal.pose.pose.position = target_position;
 -  goal.pose.pose.orientation.w = 1.;
 +  goal.pose.pose.position = observation;
@@ -94,5 +80,25 @@ index d72fb18..e347a33 100644
 +  const double yaw = std::atan2(observation.y - pose.position.y, observation.x - pose.position.x);
 +  goal.pose.pose.orientation.z = std::sin(yaw / 2);
 +  goal.pose.pose.orientation.w = std::cos(yaw / 2);
-@@ -318,0 +319 @@ void Explore::makePlan()
+@@ -318,0 +305 @@ void Explore::makePlan()
 +          navigation_goal_handle_ = goal_handle;
+@@ -386,0 +374,14 @@ void Explore::reachedGoal(const NavigationGoalHandle::WrappedResult& result,
++      // A frontier that remains at the same position after two successful
++      // observations can be deferred in favor of another unexplored region.
++      // Position tolerance uses the same five-cell neighborhood as the
++      // existing frontier blacklist; this is not a motion-progress check.
++      if (std::any_of(observed_frontiers_.begin(), observed_frontiers_.end(),
++          [this, &frontier_goal](const auto &p) {
++            const auto tolerance = 5 * costmap_client_.getCostmap()->getResolution();
++            return std::abs(p.x-frontier_goal.x)<tolerance && std::abs(p.y-frontier_goal.y)<tolerance;
++          })) {
++        frontier_blacklist_.push_back(frontier_goal);
++        RCLCPP_INFO(logger_, "Deferring an already observed frontier");
++      } else {
++        observed_frontiers_.push_back(frontier_goal);
++      }
+diff --git a/explore/include/explore/explore.h b/explore/include/explore/explore.h
+--- a/explore/include/explore/explore.h
++++ b/explore/include/explore/explore.h
+@@ -130,0 +131 @@
++  std::vector<geometry_msgs::msg::Point> observed_frontiers_;

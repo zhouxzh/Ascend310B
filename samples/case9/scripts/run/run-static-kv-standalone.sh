@@ -10,7 +10,7 @@ source "${env_file}"
 set +a
 [[ "${ASCEND_EDGE_CHAT_BACKEND:-}" == "acl-static-kv" ]] || { echo "standalone static-KV mode requires acl-static-kv" >&2; exit 2; }
 
-report_root="${ASCEND_EDGE_CHAT_RUN_DIR:-${root_dir}/run/static-kv-standalone}"
+report_root="${ASCEND_EDGE_CHAT_RUN_DIR:-${root_dir}/docs/evidence/static-kv-standalone}"
 run_dir="${report_root}/$(date -u +%Y%m%dT%H%M%SZ)"
 cleanup_timeout="${ASCEND_EDGE_CHAT_CLEANUP_TIMEOUT_SECONDS:-30}"
 [[ "${cleanup_timeout}" =~ ^[1-9][0-9]*$ ]] || { echo "cleanup timeout must be a positive integer" >&2; exit 2; }

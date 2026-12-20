@@ -7,6 +7,9 @@ Classifies driving scenes into 5 types with ResNet18.
 """
 
 import os
+import hashlib
+import json
+from pathlib import Path
 from contextlib import ExitStack
 from threading import Lock
 
@@ -23,6 +26,19 @@ from config import (
     OM_MODEL_PATH,
     PTH_MODEL_PATH,
 )
+
+
+def head_status(path):
+    """Trust training metadata only when it identifies the actual artifact."""
+    artifact = Path(path)
+    try:
+        meta = json.loads(artifact.with_suffix(artifact.suffix + ".json").read_text(encoding="utf8"))
+        if meta["sha256"] == hashlib.sha256(artifact.read_bytes()).hexdigest():
+            if meta["head"] in ("random", "trained"):
+                return meta["head"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return "unknown"
 
 
 # ======================================================================
@@ -195,6 +211,7 @@ class SceneClassifier:
         self._om_model = None
         self._torch_model = None
         self.random_head = False
+        self.head_status = "unknown"
         self.use_npu = False
         self._inference_lock = Lock()
         self._init_backend()
@@ -205,7 +222,8 @@ class SceneClassifier:
                 self._acl_resource = AscendResource(NPU_DEVICE_ID)
                 self._om_model = AscendModel(self._acl_resource, OM_MODEL_PATH)
                 self.use_npu = True
-                self.random_head = not USE_EXPERIMENT
+                self.head_status = head_status(OM_MODEL_PATH)
+                self.random_head = self.head_status == "random"
                 print("[SceneClassifier] Backend: NPU (Ascend 310B)")
                 return
             except Exception as exc:
@@ -228,13 +246,15 @@ class SceneClassifier:
         import torch
         import torchvision.models as models
 
-        self.random_head = not os.path.isfile(PTH_MODEL_PATH)
-        weights = models.ResNet18_Weights.IMAGENET1K_V1 if self.random_head else None
+        has_checkpoint = os.path.isfile(PTH_MODEL_PATH)
+        self.head_status = head_status(PTH_MODEL_PATH) if has_checkpoint else "random"
+        self.random_head = self.head_status == "random"
+        weights = None if has_checkpoint else models.ResNet18_Weights.IMAGENET1K_V1
         self._torch_model = models.resnet18(weights=weights)
         in_features = self._torch_model.fc.in_features
         self._torch_model.fc = torch.nn.Linear(in_features, NUM_SCENES)
 
-        if self.random_head:
+        if not has_checkpoint:
             print("[SceneClassifier] 未加载 PTH，随机分类头仅用于演示")
         else:
             state = torch.load(PTH_MODEL_PATH, map_location="cpu", weights_only=True)

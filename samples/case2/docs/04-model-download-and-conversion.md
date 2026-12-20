@@ -38,7 +38,7 @@ python scripts/download_datasets.py --check
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 for f in models/onnx/*.onnx; do
   name=$(basename "$f" .onnx)
-  python scripts/benchmark_ssd.py --om "models/om/$TIER/compare/$name.om" --report "reports/$TIER/$name.json"
+  python scripts/benchmark_ssd.py --om "models/om/$TIER/compare/$name.om" --report "docs/evidence/$TIER/$name.json"
 done
 ```
 

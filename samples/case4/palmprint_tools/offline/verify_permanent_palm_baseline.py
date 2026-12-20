@@ -21,7 +21,7 @@ from palmprint_workbench.services import workbench as service
 
 
 BASELINE_ENV = "PALMPRINT_PERMANENT_BASELINE"
-DEFAULT_BASELINE = "reports/permanent-palmprint-baseline"
+DEFAULT_BASELINE = "docs/evidence/permanent-palmprint-baseline"
 
 
 def _options() -> server.RecognitionOptions:

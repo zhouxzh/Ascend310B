@@ -21,7 +21,7 @@ case1/
 ├── tests/                         # 纯 Python 与板端测试
 ├── models/                        # ONNX/OM 本地资产（不提交二进制）
 ├── data/                          # attendance.db、uploads 等运行时数据
-├── reports/                       # 本地验证报告（不保存真实人脸数据）
+├── docs/evidence/                       # 本地验证报告（不保存真实人脸数据）
 └── docs/                          # 本案例工程说明
 ```
 
@@ -40,7 +40,7 @@ case1/
 ## 路径和证据边界
 
 `face_attendance.config` 以样例根目录为基准解析 `models/`、`data/` 和
-`reports/`，因此从不同当前工作目录启动不会把运行数据写到未知位置。模型、
+`docs/evidence/`，因此从不同当前工作目录启动不会把运行数据写到未知位置。模型、
 ONNX、OM、照片、数据库和板端报告均为本地资产；除明确的小型测试夹具外，不应
 提交到版本库。
 

@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-plugin-ascend310b-debug",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "ChatGPT MCP plugin for evidence-driven Ascend 310B1/310B4 diagnostics.",
   "type": "module",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.20.2",
+    "yaml": "^2.9.1",
     "zod": "^3.25.76"
   },
   "engines": {

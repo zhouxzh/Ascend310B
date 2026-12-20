@@ -389,9 +389,9 @@ def verify(args: argparse.Namespace) -> int:
 def parser() -> argparse.ArgumentParser:
     value = argparse.ArgumentParser(description=__doc__)
     value.add_argument("command", choices=("prepare", "verify"))
-    value.add_argument("--photos-root", default="photos/datasets/coco_cn_case7")
-    value.add_argument("--report-dir", default="reports/datasets")
-    value.add_argument("--manifest", default="reports/datasets/coco_cn_case7_manifest.json")
+    value.add_argument("--photos-root", default="photos/data/coco_cn_case7")
+    value.add_argument("--report-dir", default="docs/evidence/dataset-evaluation")
+    value.add_argument("--manifest", default="docs/evidence/dataset-evaluation/coco_cn_case7_manifest.json")
     value.add_argument("--split", choices=("test", "val", "train"), default="test")
     value.add_argument("--limit", type=int, default=500)
     value.add_argument("--workers", type=int, default=8)

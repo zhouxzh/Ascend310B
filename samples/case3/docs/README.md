@@ -27,9 +27,10 @@
 | 14 | [历史实时 DDSP 路径](14-realtime-ddsp.md) | 历史参考 | 已退役 DDSP-VST MIDI Synth/ONNX 对照 |
 | 15 | [Upstream 参考仓库](15-upstream-repositories.md) | 上游参考 | 第三方仓库、固定提交和保留规则 |
 | 16 | [案例审查报告](16-review.md) | 发布审查 | 文档、实现、证据边界和发布风险 |
+| 17 | [验证证据与保留策略](17-evidence-retention.md) | 证据管理 | 日志、报告及测试产物的保留位置 |
 
 ## 证据与产物
 
-`reports/`、`midi/`、`midi_wav/` 和模型二进制是本地或板端运行证据，默认不提交。当前
+`docs/evidence/`、`data/midi/`、`data/midi_wav/` 和模型二进制是本地或板端运行证据，默认不提交。当前
 WebUI 文档使用的 12 张截图已复制到受版本控制的 `docs/images/webui/`，因此阅读文档不依赖
 会变化的报告目录。模型清单、校验和与发布说明见 `models/`。

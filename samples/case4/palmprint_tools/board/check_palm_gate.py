@@ -14,7 +14,7 @@ def samples():
 
     for seed in range(19):
         if seed == 12:
-            image = cv2.imread(str(ROOT / "datasets/synthetic-roi.png"))
+            image = cv2.imread(str(ROOT / "data/synthetic-roi.png"))
             if image is None:
                 raise FileNotFoundError("请先运行 python scripts/download_datasets.py")
         else:
@@ -58,7 +58,7 @@ def compare(repeats, candidate=None):
         om = verify_candidate_asset(spec)
     else:
         om = candidate.resolve(strict=True)
-        if om.suffix != ".om" or (ROOT / "reports").resolve() not in om.parents:
+        if om.suffix != ".om" or (ROOT / "docs/evidence").resolve() not in om.parents:
             raise ValueError("测试转换结果时请指定当前案例 reports 下的 OM 文件")
     onnx = resolve_model_asset(spec["onnx_path"], "onnx_path", MODEL_ASSET_ROOT)
     manifest = json.loads((MODEL_ASSET_ROOT / "models/manifest.json").read_bytes())

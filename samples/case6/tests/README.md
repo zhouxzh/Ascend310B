@@ -20,6 +20,6 @@ python3 -B tests/hardware/r550_heading_pty.py
 python3 -B tests/hardware/r550_latency_pty.py
 ```
 
-若本机未下载 `samples/case6/datasets/case6-lane-demo-input.png`，`test_teaching_overlay.py` 中的课堂图测试会跳过；这不是失败。缺少 `cv2` 时相关视觉用例同样跳过，应在安装完整依赖的板端环境补跑。
+若本机未下载 `samples/case6/data/case6-lane-demo-input.png`，`test_teaching_overlay.py` 中的课堂图测试会跳过；这不是失败。缺少 `cv2` 时相关视觉用例同样跳过，应在安装完整依赖的板端环境补跑。
 
 旧的 `explore.py`、`tracking.py`、`trial.py`、`lite_room.py` 分段导航已被 `native_room.py` + Nav2 取代，不再作为当前回归测试入口。

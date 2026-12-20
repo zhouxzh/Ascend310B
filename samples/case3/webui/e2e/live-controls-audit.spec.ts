@@ -9,9 +9,9 @@ const liveBoardEnabled = Boolean(
   && environment.CASE3_LIVE_BOARD_E2E === '1',
 )
 const reportPath = environment?.CASE3_CONTROLS_AUDIT_REPORT
-  ?? '../reports/webui/stress/live-controls-audit.json'
+  ?? '../docs/evidence/webui/stress/live-controls-audit.json'
 const screenshotRoot = environment?.CASE3_CONTROLS_AUDIT_SCREENSHOT_DIR
-  ?? '../reports/webui/screenshots/live-controls-audit'
+  ?? '../docs/evidence/webui/screenshots/live-controls-audit'
 
 test.skip(
   !liveBoardEnabled,

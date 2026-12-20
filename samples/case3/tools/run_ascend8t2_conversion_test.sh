@@ -9,7 +9,7 @@ SOC_VERSION="${SOC_VERSION:-Ascend310B4}"
 MODEL="$ROOT_DIR/models/onnx/ddsp_vst/Violin.onnx"
 CONVERTER="$SCRIPT_DIR/convert_onnx_to_om.sh"
 OUTPUT_DIR="$ROOT_DIR/models/om/8T/experiments/$TARGET_ID"
-REPORT_DIR="$ROOT_DIR/reports/$TARGET_ID"
+REPORT_DIR="$ROOT_DIR/docs/evidence/$TARGET_ID"
 EXPECTED_MODEL_SHA256="82d6191868d36f967e8739887edba8e911e2bba6e09a63b514c5f3b8380996a5"
 
 mkdir -p "$OUTPUT_DIR" "$REPORT_DIR"

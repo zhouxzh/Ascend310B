@@ -66,7 +66,7 @@ Web 工作台有四个顶层工作区：“实时演奏”“MIDI-DDSP”“DDSP
 SHA256 清单，`models/README.md` 记录目录约定。生产服务只加载已验证的 OM；本地发布模型
 下载、ATC 和板端验证流程见[模型与 OM 部署](03-om-deployment.md)。
 
-原始机器报告保留在 `reports/`，SQLite 只是可重建的音频库索引，WAV、任务元数据和报告
+原始机器报告保留在 `docs/evidence/`，SQLite 只是可重建的音频库索引，WAV、任务元数据和报告
 文件才是运行事实。界面操作、全屏启动和部署入口见[WebUI 操作、部署与 API](02-webui.md)。
 
 ## 推荐验收顺序

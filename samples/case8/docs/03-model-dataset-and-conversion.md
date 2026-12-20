@@ -63,12 +63,12 @@ NCHW 张量；`AclModel._prepare_input_bytes()` 根据模型输入大小选择
 
 ## 可选实验：从原作者权重导出 ONNX
 
-先按[四份权重的来源与校验](../weights/README.md)核对文件。单独导出一个模型时，在开发电脑的仓库根目录运行下列命令，输出目录必须尚未创建。
+先按[四份权重的来源与校验](11-weight-provenance.md)核对文件。单独导出一个模型时，在开发电脑的仓库根目录运行下列命令，输出目录必须尚未创建。
 
 ```bash
 cd samples/case8
-python weights/export_yolo_to_onnx.py \
-  --weights weights/YOLOv10n_gestures.pt \
+python scripts/export_yolo_to_onnx.py \
+  --weights models/checkpoints/YOLOv10n_gestures.pt \
   --output-dir ../../tmp/case8-export/single-n \
   --imgsz 640 \
   --batch 1 \

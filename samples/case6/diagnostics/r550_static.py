@@ -12,7 +12,7 @@ import time
 
 CASE = Path(__file__).resolve().parents[1]
 ROOT = Path('/home/HwHiAiUser/Ascend310B/samples/case6')
-REPORTS = CASE / 'reports/8T/static'
+REPORTS = CASE / 'docs/evidence/8T/static'
 
 
 def sample(seconds):

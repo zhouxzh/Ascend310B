@@ -41,7 +41,7 @@ class MobileClipTextFixtureTests(unittest.TestCase):
     def test_rejects_the_canonical_production_reference_directory(self):
         with self.assertRaisesRegex(fixtures.FixtureError, "protected"):
             fixtures._ensure_isolated_output(
-                fixtures.ROOT / "reports" / "model_pipeline" / "references"
+                fixtures.ROOT / "docs/evidence" / "model_pipeline" / "references"
             )
 
 

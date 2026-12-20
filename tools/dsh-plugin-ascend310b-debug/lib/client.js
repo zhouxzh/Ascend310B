@@ -34,6 +34,10 @@ window.__ModuleLoader__.load({
 		const BIND_URL = "/ascend310b-debug/bind";
 		/** Transport-level SSH reachability route registered by the host half. */
 		const LIVENESS_URL = "/ascend310b-debug/liveness";
+		/** Fixed depth-camera / lidar smoke-test route registered by the host half. */
+		const SENSOR_TEST_URL = "/ascend310b-debug/sensor-test";
+		/** Explicit serial-console Wi-Fi configuration route registered by the host half. */
+		const SERIAL_NETWORK_URL = "/ascend310b-debug/serial-network";
 
 		/** Class-name prefix keeping this plugin's styles out of other panels. */
 		const CSS = `
@@ -1566,6 +1570,601 @@ window.__ModuleLoader__.load({
 			);
 		}
 
+		/**
+		 * Device-specific smoke test for the Orbbec Astra S depth camera and
+		 * the M10P lidar. The generic camera tab only lists V4L2/UVC nodes, so
+		 * these two non-UVC sensors need their own fixed board helpers.
+		 */
+		function SensorTester(props) {
+			const sensor = props.sensor;
+			const isDepth = sensor === "depth";
+			const displayName = isDepth ? "Orbbec Astra S 深度相机" : "M10P 激光雷达";
+			const [inventory, setInventory] = react.useState({ phase: "idle", payload: null, message: "" });
+			const [sample, setSample] = react.useState({ phase: "idle", payload: null, message: "" });
+			const [width, setWidth] = react.useState("640");
+			const [frameCount, setFrameCount] = react.useState("20");
+			const controllers = react.useRef({ inventory: null, sample: null });
+			const generations = react.useRef({ inventory: 0, sample: 0 });
+			react.useEffect(() => {
+				controllers.current.inventory?.abort();
+				controllers.current.sample?.abort();
+				controllers.current.inventory = null;
+				controllers.current.sample = null;
+				generations.current.inventory += 1;
+				generations.current.sample += 1;
+				setInventory({ phase: "idle", payload: null, message: "" });
+				setSample({ phase: "idle", payload: null, message: "" });
+				return () => {
+					controllers.current.inventory?.abort();
+					controllers.current.sample?.abort();
+					controllers.current.inventory = null;
+					controllers.current.sample = null;
+					generations.current.inventory += 1;
+					generations.current.sample += 1;
+				};
+			}, [props.targetId]);
+			const run = async (action) => {
+				if (!props.targetId || props.targetOnline !== true) return;
+				const slot = action === "inventory" ? "inventory" : "sample";
+				const setter = slot === "inventory" ? setInventory : setSample;
+				controllers.current[slot]?.abort();
+				const controller = new AbortController();
+				controllers.current[slot] = controller;
+				const generation = generations.current[slot] + 1;
+				generations.current[slot] = generation;
+				setter({ phase: "running", payload: null, message: "" });
+				try {
+					const body = { target: props.targetId, sensor, action };
+					if (action === "test") {
+						body.allowStateChange = true;
+						body.frameCount = Number(frameCount);
+						if (isDepth) body.width = Number(width);
+					}
+					const response = await fetch(SENSOR_TEST_URL, {
+						method: "POST",
+						headers: { "content-type": "application/json", accept: "application/json" },
+						signal: controller.signal,
+						body: JSON.stringify(body)
+					});
+					const payload = await response.json();
+					if (generations.current[slot] !== generation) return;
+					if (!response.ok || (payload.ok !== true && !payload.data)) {
+						throw new Error(payload.error ?? `HTTP ${response.status}`);
+					}
+					setter({ phase: "done", payload, message: "" });
+				} catch (error) {
+					if (error?.name === "AbortError" || generations.current[slot] !== generation) return;
+					setter({ phase: "failed", payload: null, message: String(error?.message ?? error) });
+				}
+			};
+			const online = props.targetOnline === true;
+			const enabled = Boolean(props.targetId) && online;
+			const disabledReason = !props.targetId
+				? "请先在左侧选择一块开发板。"
+				: !online
+					? "该开发板本次 SSH 在线检测未通过；请先点击「检查在线」。"
+					: "";
+			const running = inventory.phase === "running" || sample.phase === "running";
+			const factRows = (rows) =>
+				h(
+					"table",
+					{ className: "ad-table" },
+					h(
+						"tbody",
+						null,
+						rows.map(([label, value]) => h("tr", { key: label }, h("th", null, label), h("td", null, value)))
+					)
+				);
+			const inventoryData = inventory.phase === "done" ? inventory.payload?.data : null;
+			let inventoryView = null;
+			if (inventory.phase === "running") {
+				inventoryView = h("div", { className: "ad-note" }, "正在只读读取设备枚举、USB/串口和驱动路径…");
+			} else if (inventory.phase === "failed") {
+				inventoryView = h("div", { className: "ad-error", role: "alert" }, inventory.message || "设备检测失败。");
+			} else if (inventory.phase === "done" && inventoryData === null) {
+				inventoryView = h("div", { className: "ad-error", role: "alert" }, inventory.payload?.error || "设备检测未返回有效数据。");
+			} else if (inventoryData !== null) {
+				if (isDepth) {
+					const depth = inventoryData.depth ?? {};
+					const devices = Array.isArray(depth.usbDevices) ? depth.usbDevices : [];
+					const first = devices[0] ?? null;
+					const node = first?.node ?? null;
+					const sdk = depth.sdk ?? {};
+					const busy = Array.isArray(depth.busyProcesses) ? depth.busyProcesses : [];
+					inventoryView = h(
+						"div",
+						null,
+						factRows([
+							["USB 身份", devices.length === 0 ? "未发现 2bc5:0402（Astra S）" : `${devices.length} 个 2bc5:0402 · ${first?.product || "ASTRA S"} · ${first?.speedMbps || "?"} Mb/s`],
+							["USB 节点", node?.exists ? `${node.path} · ${node.mode} · ${node.owner} · 当前用户可读写：${node.readable === true && node.writable === true ? "是" : "否"}` : "未发现设备节点"],
+							["OpenNI2 SDK", sdk.library?.exists === true && sdk.driver?.exists === true ? "已部署 libOpenNI2.so + OpenNI2/Drivers/liborbbec.so" : `不完整：${sdk.root || "SDK 路径未采集"}`],
+							["占用进程", busy.length === 0 ? "未发现 astra_camera_node" : busy.map((item) => `PID ${item.pid}`).join("、")]
+						]),
+						h("div", { className: "ad-test-note" }, "Astra S 使用厂商 USB 接口，不是 UVC；它不会出现在 /dev/video* 的摄像头列表里。这里的检测只读取系统状态，不打开深度流。")
+					);
+				} else {
+					const lidar = inventoryData.lidar ?? {};
+					const portNode = lidar.portNode ?? {};
+					const link = lidar.links?.wheeltec_lidar?.realpath ?? null;
+					const busy = Array.isArray(lidar.busyProcesses) ? lidar.busyProcesses : [];
+					inventoryView = h(
+						"div",
+						null,
+						factRows([
+							["雷达稳定串口", portNode.exists === true ? `${lidar.port} → ${portNode.realpath || portNode.path}` : `未发现 ${lidar.port || "/dev/serial/by-id/...0001-if00"}`],
+							["/dev/wheeltec_lidar", link ? `→ ${link}` : "未建立（稳定 by-id 路径仍可用于测试）"],
+							["驱动与 ROS", lidar.driver?.executable === true && lidar.ros?.exists === true ? "lidar_ws 已构建 lslidar_driver，ROS 2 Humble 可用" : "驱动可执行文件或 /opt/ros/humble 不完整"],
+							["驱动配置", lidar.config?.exists === true ? lidar.config.path : "缺少 lidar_m10p_top.yaml"],
+							["占用进程", busy.length === 0 ? "未发现 lslidar_driver_node" : busy.map((item) => `PID ${item.pid}`).join("、")]
+						]),
+						h("div", { className: "ad-test-note" }, "串口号按 USB 序列号 0001 定位，不依赖可能变化的 /dev/ttyACM0；检测只读取系统状态，不打开串口。")
+					);
+				}
+			}
+			const sampleData = sample.phase === "done" ? sample.payload?.data : null;
+			let sampleView = null;
+			if (sample.phase === "running") {
+				sampleView = h("div", { className: "ad-note" }, isDepth ? "正在通过板端 OpenNI2 读取深度帧；读取完成后会释放 Astra S…" : "正在独立 ROS 域临时启动 lslidar 并订阅 /scan；采样结束后会自动停止临时驱动…");
+			} else if (sample.phase === "failed") {
+				sampleView = h("div", { className: "ad-error", role: "alert" }, sample.message || "传感器采样失败。");
+			} else if (sample.phase === "done" && sampleData === null) {
+				sampleView = h("div", { className: "ad-error", role: "alert" }, sample.payload?.error || "传感器采样未返回有效数据。");
+			} else if (sampleData !== null) {
+				const passed = sample.payload?.ok === true && sampleData.ok === true;
+				const metrics = [];
+				let note = "";
+				if (isDepth) {
+					const d = sampleData;
+					metrics.push(
+						h(ResultMetric, { key: "frames", label: "不同深度帧", value: d.uniqueFrames !== undefined ? `${d.uniqueFrames} / ${d.requested?.frames ?? frameCount} 帧` : null }),
+						h(ResultMetric, { key: "fps", label: "到达帧率（本地时间）", value: d.measuredFps !== undefined ? `${d.measuredFps} Hz` : null }),
+						h(ResultMetric, { key: "mode", label: "协商模式", value: d.negotiated ? `${d.negotiated.width}×${d.negotiated.height} · ${d.negotiated.fps} fps · fmt ${d.negotiated.pixelFormat}` : null }),
+						h(ResultMetric, { key: "valid", label: "有效深度样本", value: d.samples ? `${(d.samples.validRatio * 100).toFixed(1)}%` : null }),
+						h(ResultMetric, { key: "range", label: `${d.rangeMm?.[0] ?? 400}–${d.rangeMm?.[1] ?? 2000} mm 内比例`, value: d.samples ? `${(d.samples.inRangeRatio * 100).toFixed(1)}%` : null }),
+						h(ResultMetric, { key: "median", label: "量程内中位数", value: d.inRangeMedianMm !== undefined ? `${d.inRangeMedianMm} mm` : "无" }),
+						h(ResultMetric, { key: "validMedian", label: "有效值中位数", value: d.validMedianMm !== undefined ? `${d.validMedianMm} mm` : null }),
+						h(ResultMetric, { key: "released", label: "设备已释放", value: d.released === true ? "是" : "否" })
+					);
+					note = "直接经板端 OpenNI2 读取 DEPTH_1_MM 深度帧；有效样本统计 0 < v < 65535。到达帧率按本地接收时间计算，不是规格帧率；未做平面靶标精度或避障验收。";
+				} else {
+					const d = sampleData;
+					const sectors = d.sectorMediansM ?? {};
+					const sectorValue = (value) => (value === null || value === undefined ? "无" : `${value} m`);
+					metrics.push(
+						h(ResultMetric, { key: "frames", label: "/scan 接收帧", value: d.framesReceived !== undefined ? `${d.framesReceived} / ${d.framesRequested ?? frameCount} 帧` : null }),
+						h(ResultMetric, { key: "hz", label: "到达频率（本地时间）", value: d.measuredHz !== undefined ? `${d.measuredHz} Hz` : null }),
+						h(ResultMetric, { key: "beams", label: "扫描束数", value: d.beams }),
+						h(ResultMetric, { key: "span", label: "角度覆盖", value: d.angularSpanDeg !== undefined ? `${d.angularSpanDeg}°` : null }),
+						h(ResultMetric, { key: "finite", label: "有限值 / 量程内", value: d.finiteValues !== undefined ? `${d.finiteValues} / ${d.inRangeValues}` : null }),
+						h(ResultMetric, { key: "median", label: "量程内中位数", value: d.rangeMedianM !== undefined ? `${d.rangeMedianM} m` : null }),
+						h(ResultMetric, { key: "front", label: "前扇区中位数", value: sectorValue(sectors.front) }),
+						h(ResultMetric, { key: "left", label: "左扇区中位数", value: sectorValue(sectors.left) }),
+						h(ResultMetric, { key: "rear", label: "后扇区中位数", value: sectorValue(sectors.rear) }),
+						h(ResultMetric, { key: "right", label: "右扇区中位数", value: sectorValue(sectors.right) }),
+						h(ResultMetric, { key: "frame", label: "frame_id", value: d.frameId }),
+						h(ResultMetric, { key: "released", label: "临时驱动已停止", value: d.released === true ? "是" : "否" })
+					);
+					note = "在独立 ROS_DOMAIN_ID=87、仅回环的临时域中订阅 /scan；测试结束会停止本次临时 lslidar 驱动。该测试不启动底盘驱动，也不向底盘或电机发送任何指令；频率按本地接收时间计算。";
+				}
+				sampleView = h(
+					"div",
+					null,
+					h(
+						"div",
+						{ className: passed ? "ad-status-ok" : "ad-error", role: "status" },
+						passed ? `${displayName} 采样通过（observed-pass）` : `${displayName} 采样未通过（observed-fail）：${sampleData.error || sample.payload?.error || "未返回有效证据"}`
+					),
+					h("div", { className: "ad-result-grid" }, metrics),
+					h("div", { className: "ad-test-note" }, note),
+					h("details", { className: "ad-peripheral-raw" }, h("summary", null, "查看采样证据"), h("pre", null, JSON.stringify(sampleData, null, 2)))
+				);
+			}
+			return h(
+				"div",
+				null,
+				h(
+					"div",
+					{ className: "ad-section" },
+					h(
+						"div",
+						{ className: "ad-asset-head" },
+						h("h3", null, `${displayName} 测试`),
+						h("span", { className: "ad-note" }, "先设备检测，再执行一次有界采样；两者是不同层次")
+					),
+					typeof props.probeNote === "string" && props.probeNote !== "" ? h("div", { className: "ad-note" }, props.probeNote) : null,
+					h(
+						"div",
+						{ className: "ad-peripheral-tester", style: { marginTop: "10px" } },
+						h(
+							"div",
+							{ className: "ad-test-grid" },
+							isDepth
+								? h(
+										"div",
+										{ className: "ad-field" },
+										h("label", { htmlFor: "ad-sensor-depth-width" }, "深度模式"),
+										h(
+											"select",
+											{
+												id: "ad-sensor-depth-width",
+												className: "ad-select",
+												value: width,
+												disabled: running || !enabled,
+												onChange: (event) => setWidth(event.target.value)
+											},
+											h("option", { value: "640" }, "640×480 @ 30 fps"),
+											h("option", { value: "320" }, "320×240 @ 30 fps")
+										)
+									)
+								: null,
+							h(
+								"div",
+								{ className: "ad-field" },
+								h("label", { htmlFor: "ad-sensor-frame-count" }, isDepth ? "读取不同帧数" : "采样 /scan 帧数"),
+								h(
+									"select",
+									{
+										id: "ad-sensor-frame-count",
+										className: "ad-select",
+										value: frameCount,
+										disabled: running || !enabled,
+										onChange: (event) => setFrameCount(event.target.value)
+									},
+									["10", "20", "30", "60"].map((value) => h("option", { key: value, value }, `${value} 帧`))
+								)
+							)
+						),
+						h(
+							"div",
+							{ className: "ad-test-actions" },
+							h(
+								"button",
+								{
+									className: "ad-button",
+									type: "button",
+									disabled: !enabled || running,
+									title: disabledReason || "只读读取设备、驱动与占用进程信息",
+									onClick: () => run("inventory")
+								},
+								inventory.phase === "running" ? "检测中…" : "检测设备"
+							),
+							h(
+								"button",
+								{
+									className: "ad-button ad-primary",
+									type: "button",
+									disabled: !enabled || running,
+									title: disabledReason || (isDepth ? "短暂打开 Astra S 深度流读取有限帧并自动释放" : "临时启动只读 lslidar 并采样 /scan，结束后自动停止"),
+									onClick: () => run("test")
+								},
+								sample.phase === "running" ? "采样中…" : isDepth ? "读取深度帧" : "采样 /scan"
+							),
+							!enabled ? h("span", { className: "ad-note" }, disabledReason) : null
+						),
+						h(
+							"div",
+							{ className: "ad-test-note" },
+							isDepth
+								? "采样会短暂独占 Astra S：通过板端 OpenNI2 读取深度流，完成后释放设备；不保存图像、不进入导航或点云链路。"
+								: "采样会在独立 ROS 域临时启动已构建的 lslidar 驱动并读取 /scan，结束时自动停止该临时驱动；不会启动底盘驱动或下发运动指令。"
+						),
+						h(
+							"div",
+							{ className: "ad-result-head", style: { marginTop: "10px" } },
+							h("strong", null, "设备检测（只读）"),
+							inventory.phase === "done" && inventory.payload?.ok === true ? h("span", { className: "ad-status-ok" }, "已读取系统状态") : null
+						),
+						h("div", { className: "ad-test-note" }, inventoryView ?? "尚未检测当前开发板的传感器枚举与驱动路径。")
+					)
+				),
+				h(
+					"div",
+					{ className: "ad-section" },
+					h(
+						"div",
+						{ className: "ad-asset-head" },
+						h("h3", null, "最近一次采样证据"),
+						h("span", { className: "ad-note" }, "仅在当前开发板、当前打开的面板会话中显示")
+					),
+					h("div", { style: { marginTop: "9px" } }, sampleView ?? h("div", { className: "ad-empty" }, isDepth ? "尚未读取深度帧。设备能被列出不等于深度流已经出帧。" : "尚未采样 /scan。串口存在不等于驱动已经发布有效扫描。"))
+				)
+			);
+		}
+
+		/**
+		 * Serial-console Wi-Fi configuration: scan visible SSIDs, default to the
+		 * computer's current Wi-Fi, let the user choose an SSID and enter the
+		 * password, then ask the host to write the NetworkManager profile over
+		 * the board's serial console as HwHiAiUser.
+		 */
+		function NetworkConfigPanel(props) {
+			const [networks, setNetworks] = react.useState({ phase: "idle", items: [], localSsid: "", port: "", message: "" });
+			const [ssid, setSsid] = react.useState("");
+			const [password, setPassword] = react.useState("");
+			const [showPassword, setShowPassword] = react.useState(false);
+			const [port, setPort] = react.useState("");
+			const [connection, setConnection] = react.useState({ phase: "idle", payload: null, message: "" });
+			const controllers = react.useRef({ scan: null, connect: null });
+			const generations = react.useRef({ scan: 0, connect: 0 });
+			const autoScanned = react.useRef(false);
+			react.useEffect(() => () => {
+				controllers.current.scan?.abort();
+				controllers.current.connect?.abort();
+				generations.current.scan += 1;
+				generations.current.connect += 1;
+			}, []);
+			const scan = async () => {
+				controllers.current.scan?.abort();
+				const controller = new AbortController();
+				controllers.current.scan = controller;
+				const generation = generations.current.scan + 1;
+				generations.current.scan = generation;
+				setNetworks((previous) => ({ ...previous, phase: "running", message: "" }));
+				try {
+					const response = await fetch(SERIAL_NETWORK_URL, {
+						method: "POST",
+						headers: { "content-type": "application/json", accept: "application/json" },
+						signal: controller.signal,
+						body: JSON.stringify({ action: "scan", ...(port.trim() === "" ? {} : { port: port.trim() }) })
+					});
+					const payload = await response.json();
+					if (!response.ok || payload.ok !== true) throw new Error(payload.error ?? `HTTP ${response.status}`);
+					if (generations.current.scan !== generation) return;
+					const items = Array.isArray(payload.networks) ? payload.networks : [];
+					const localSsid = typeof payload.localSsid === "string" ? payload.localSsid : "";
+					setNetworks({ phase: "done", items, localSsid, port: payload.port ?? "", message: "" });
+					setSsid((previous) => previous !== "" ? previous : (localSsid || items[0]?.ssid || ""));
+				} catch (error) {
+					if (error?.name === "AbortError" || generations.current.scan !== generation) return;
+					setNetworks((previous) => ({ ...previous, phase: "failed", message: String(error?.message ?? error) }));
+				}
+			};
+			react.useEffect(() => {
+				if (props.active === true && autoScanned.current === false) {
+					autoScanned.current = true;
+					void scan();
+				}
+			}, [props.active]);
+			const connect = async () => {
+				if (ssid.trim() === "") return;
+				controllers.current.connect?.abort();
+				const controller = new AbortController();
+				controllers.current.connect = controller;
+				const generation = generations.current.connect + 1;
+				generations.current.connect = generation;
+				setConnection({ phase: "running", payload: null, message: "" });
+				try {
+					const response = await fetch(SERIAL_NETWORK_URL, {
+						method: "POST",
+						headers: { "content-type": "application/json", accept: "application/json" },
+						signal: controller.signal,
+						body: JSON.stringify({
+							action: "connect",
+							ssid,
+							password,
+							allowStateChange: true,
+							...(port.trim() === "" ? {} : { port: port.trim() })
+						})
+					});
+					const payload = await response.json();
+					if (generations.current.connect !== generation) return;
+					if (!response.ok) throw new Error(payload.error ?? `HTTP ${response.status}`);
+					if (payload.ok !== true) {
+						setConnection({ phase: "failed", payload, message: payload.error ?? "Wi-Fi 连接失败。" });
+						return;
+					}
+					setConnection({ phase: "done", payload, message: "" });
+					setPassword("");
+				} catch (error) {
+					if (error?.name === "AbortError" || generations.current.connect !== generation) return;
+					setConnection({ phase: "failed", payload: null, message: String(error?.message ?? error) });
+				}
+			};
+			const scanning = networks.phase === "running";
+			const connecting = connection.phase === "running";
+			const busy = scanning || connecting;
+			const scannedPort = networks.port || port || "auto";
+			const result = connection.phase === "done" ? connection.payload : null;
+			return h(
+				"div",
+				null,
+				h(
+					"div",
+					{ className: "ad-section" },
+					h(
+						"div",
+						{ className: "ad-asset-head" },
+						h("h3", null, "串口 Wi-Fi 配网"),
+						h("span", { className: "ad-note" }, "串口控制台 · HwHiAiUser · 显式写入开发板")
+					),
+					h(
+						"div",
+						{ className: "ad-note" },
+						"先扫描开发板周围可见的 Wi-Fi，选择网络并输入密码，再点“连接 Wi-Fi”。插件会通过串口以 HwHiAiUser 登录，并使用 profile 中的 sudo 权限调用 nmcli；只创建/更新插件专用配置 ascend310b-debug-wifi，不删除其他网络配置。"
+					),
+					h(
+						"div",
+						{ className: "ad-peripheral-tester", style: { marginTop: "10px" } },
+						h(
+							"div",
+							{ className: "ad-test-grid" },
+							h(
+								"div",
+								{ className: "ad-field" },
+								h("label", { htmlFor: "ad-network-port" }, "串口端口（可留空使用 profile）"),
+								h("input", {
+									id: "ad-network-port",
+									className: "ad-select",
+									value: port,
+									disabled: busy,
+									placeholder: "auto / COM9",
+									onChange: (event) => setPort(event.target.value)
+								})
+							),
+							h(
+								"div",
+								{ className: "ad-field" },
+								h("label", { htmlFor: "ad-network-ssid" }, "Wi-Fi SSID"),
+								h("input", {
+									id: "ad-network-ssid",
+									className: "ad-select",
+									value: ssid,
+									disabled: busy,
+									placeholder: "扫描后选择，或手动输入隐藏 SSID",
+									list: "ad-network-ssid-list",
+									autoComplete: "off",
+									onChange: (event) => setSsid(event.target.value)
+								}),
+								h(
+									"datalist",
+									{ id: "ad-network-ssid-list" },
+									networks.items.map((item) => h("option", { key: item.ssid, value: item.ssid }, `${item.ssid}（${item.signal}%${item.open ? " · 开放" : ` · ${item.security}`}）`))
+								)
+							),
+							h(
+								"div",
+								{ className: "ad-field" },
+								h("label", { htmlFor: "ad-network-password" }, "Wi-Fi 密码"),
+								h("input", {
+									id: "ad-network-password",
+									className: "ad-select",
+									type: showPassword ? "text" : "password",
+									value: password,
+									disabled: busy,
+									placeholder: "WPA/WPA2 密码 8–63 位；开放网络留空",
+									autoComplete: "off",
+									spellCheck: false,
+									onChange: (event) => setPassword(event.target.value)
+								})
+							)
+						),
+						h(
+							"div",
+							{ className: "ad-test-actions" },
+							h(
+								"button",
+								{
+									className: "ad-button",
+									type: "button",
+									disabled: busy,
+									title: "通过串口执行 nmcli 扫描开发板周围可见的 Wi-Fi",
+									onClick: () => void scan()
+								},
+								scanning ? "扫描中…" : "扫描 Wi-Fi"
+							),
+							h(
+								"button",
+								{
+									className: "ad-button",
+									type: "button",
+									disabled: busy,
+									title: showPassword ? "隐藏密码输入" : "显示密码输入",
+									onClick: () => setShowPassword((value) => !value)
+								},
+								showPassword ? "隐藏密码" : "显示密码"
+							),
+							h(
+								"button",
+								{
+									className: "ad-button ad-primary",
+									type: "button",
+									disabled: busy || ssid.trim() === "",
+									title: ssid.trim() === "" ? "请先选择或输入 Wi-Fi SSID" : "通过串口将 Wi-Fi 配置写入开发板并激活",
+									onClick: () => void connect()
+								},
+								connecting ? "连接中…" : "连接 Wi-Fi"
+							),
+							networks.localSsid !== ""
+								? h("span", { className: "ad-note" }, `本机当前 Wi-Fi：${networks.localSsid}${networks.localSsid === ssid ? "（已默认选中）" : ""}`)
+								: null
+						),
+						h(
+							"div",
+							{ className: "ad-test-note" },
+							networks.phase === "done"
+								? `开发板串口 ${scannedPort} 扫描到 ${networks.items.length} 个 Wi-Fi。选择后将用插件专用配置 ascend310b-debug-wifi 连接；密码只在本次请求内存中传递，不回显、不保存。`
+								: "打开此页会自动扫描一次；如串口未连接或端口未自动识别，可在上方填写串口（例如 COM9）后点“扫描 Wi-Fi”。连接需要 profile 中的 sudoPassword（或 serial.password）和 HwHiAiUser 登录权限。"
+						),
+						networks.phase === "failed" ? h("div", { className: "ad-error", role: "alert" }, networks.message || "Wi-Fi 扫描失败。") : null,
+						networks.phase === "running" ? h("div", { className: "ad-test-note" }, "正在通过串口读取开发板周围的 Wi-Fi…") : null,
+						networks.items.length > 0
+							? h(
+									"div",
+									{ style: { marginTop: "10px", maxHeight: "230px", overflow: "auto" } },
+									h(
+										"table",
+										{ className: "ad-table" },
+										h("thead", null, h("tr", null, h("th", null, "选择"), h("th", null, "SSID"), h("th", null, "信号"), h("th", null, "安全"))),
+										h(
+											"tbody",
+											null,
+											networks.items.map((item) =>
+												h(
+													"tr",
+													{ key: item.ssid },
+													h(
+														"td",
+														null,
+														h(
+															"button",
+															{
+																className: "ad-button",
+																type: "button",
+																disabled: busy,
+																onClick: () => setSsid(item.ssid)
+															},
+															item.ssid === ssid ? "已选择" : "选择"
+														)
+													),
+													h("td", null, item.ssid),
+													h("td", null, `${item.signal}%`),
+													h("td", null, item.open ? "开放" : item.security)
+												)
+											)
+										)
+									)
+								)
+							: null,
+						h(
+							"div",
+							{ className: "ad-result-head", style: { marginTop: "12px" } },
+							h("strong", null, "连接结果"),
+							connection.phase === "done" && result?.verified === true ? h("span", { className: "ad-status-ok" }, "已连接并取得 IPv4") : null
+						),
+						connection.phase === "idle" ? h("div", { className: "ad-empty", style: { marginTop: "8px" } }, "尚未写入 Wi-Fi 配置。") : null,
+						connection.phase === "running" ? h("div", { className: "ad-test-note" }, "正在通过串口删除旧插件配置、写入新 Wi-Fi 并等待 DHCP 获取 IP…") : null,
+						connection.phase === "failed" ? h("div", { className: "ad-error", role: "alert" }, connection.message || "Wi-Fi 连接失败。") : null,
+						connection.phase === "done" && result
+							? h(
+									"div",
+									null,
+									h(
+										"div",
+										{ className: result.verified === true ? "ad-status-ok" : "ad-error", role: "status" },
+										result.verified === true
+											? `Wi-Fi ${result.ssid} 连接成功（observed-pass）`
+											: `Wi-Fi ${result.ssid} 已写入并激活，但尚未取得 IPv4；请检查 DHCP 或路由器`
+									),
+									h(
+										"div",
+										{ className: "ad-result-grid" },
+										h(ResultMetric, { label: "Wi-Fi", value: result.ssid }),
+										h(ResultMetric, { label: "串口", value: result.port }),
+										h(ResultMetric, { label: "接口", value: result.interfaceName }),
+										h(ResultMetric, { label: "IPv4", value: result.address ?? result.ipv4 }),
+										h(ResultMetric, { label: "默认网关", value: result.gateway }),
+										h(ResultMetric, { label: "连接配置", value: result.profile }),
+										h(ResultMetric, { label: "接口状态", value: result.state }),
+										h(ResultMetric, { label: "验证", value: result.verified === true ? "wlan0 已取得 IPv4" : "未取得 IPv4" })
+									),
+									h("div", { className: "ad-test-note" }, "密码没有写入响应或本地记录。连接成功后，可点击顶部“串口发现”或“局域网扫描”把新的 IP 写入开发板记录，再用 SSH 探测。")
+								)
+							: null
+					)
+				)
+			);
+		}
+
 		/** Full v4l2-ctl --list-formats-ext capability report for one camera node. */
 		function CameraFormats(props) {
 			const formats = [...(props.inventory?.videoFormats?.get?.(props.device)?.formats ?? [])]
@@ -1820,7 +2419,10 @@ window.__ModuleLoader__.load({
 			const tabs = [
 				["overview", "概览"],
 				["camera", "摄像头"],
+				["depth-camera", "深度相机"],
+				["lidar", "激光雷达"],
 				["audio", "音频接口"],
+				["network", "网络配置"],
 				["serial-records", "串口记录"],
 				["assets", "开发板记录"],
 				["debug", "调试"],
@@ -2043,9 +2645,15 @@ window.__ModuleLoader__.load({
 				const targetId = target?.id ?? board.id;
 				const recent = isRecent(board.lastSeen);
 				const liveState = liveness[targetId];
+				const liveInfo = liveness.details?.[targetId];
 				const duplicate = liveState === true && typeof duplicateOf[targetId] === "string";
 				const online = liveState === true && !duplicate;
 				const offline = liveState === false;
+				const offlineText = liveInfo?.state === "ip-conflict"
+					? "配置的 IP 已被另一块已发现板占用（旧 IP / 身份冲突）"
+					: liveInfo?.state === "not-ssh"
+						? "端口可连接但不是 SSH 响应（可能被代理/TUN 接管）"
+						: "本次检测 SSH 不可达";
 				const serialOnline = serialLive(board);
 				const status = checking
 					? liveState === true
@@ -2064,7 +2672,7 @@ window.__ModuleLoader__.load({
 							? "串口已登录，SSH 不可达"
 							: "串口已登录"
 					: offline
-						? "本次检测 SSH 不可达"
+						? offlineText
 						: recent
 							? "最近 15 分钟发现（尚未做本次连通性检测）"
 							: board.lastSeen
@@ -2092,16 +2700,20 @@ window.__ModuleLoader__.load({
 				.filter((target) => !boards.some((board) => liveTargetForBoard(board, [target])))
 				.map((target) => {
 					const liveState = liveness[target.id];
+					const liveInfo = liveness.details?.[target.id];
 					const duplicate = liveState === true && typeof duplicateOf[target.id] === "string";
 					const online = liveState === true && !duplicate;
 					const offline = liveState === false;
+					const offlineText = liveInfo?.state === "not-ssh"
+						? "端口可连接但不是 SSH 响应（可能被代理/TUN 接管）"
+						: "本次检测 SSH 不可达";
 					return {
 						key: `target:${target.id}`,
 						targetId: target.id,
 						title: `${targetName(target)}${macSuffix(target.mac)}`,
 						mac: target.mac,
 						aliases: (Array.isArray(target.macs) ? target.macs : [target.mac]).filter(Boolean).join(" "),
-						detail: `${target.host} · ${authState(target)} · ${checking ? liveState === true ? "上次检测可达（正在重新检查）" : offline ? "上次检测不可达（正在重新检查）" : "正在检查 SSH 连通性" : duplicate ? `同一 SSH 端点已归入 ${duplicateOf[target.id]}，身份待绑定` : online ? "本次检测 SSH 可达" : offline ? "本次检测 SSH 不可达" : isRecent(target.lastSeen) ? "最近 15 分钟发现（尚未做本次连通性检测）" : "未建档或未探测"}`,
+						detail: `${target.host} · ${authState(target)} · ${checking ? liveState === true ? "上次检测可达（正在重新检查）" : offline ? "上次检测不可达（正在重新检查）" : "正在检查 SSH 连通性" : duplicate ? `同一 SSH 端点已归入 ${duplicateOf[target.id]}，身份待绑定` : online ? "本次检测 SSH 可达" : offline ? offlineText : isRecent(target.lastSeen) ? "最近 15 分钟发现（尚未做本次连通性检测）" : "未建档或未探测"}`,
 						seenAt: target.lastSeen ?? "",
 						changed: false,
 						online,
@@ -2357,7 +2969,7 @@ window.__ModuleLoader__.load({
 			const [tab, setTab] = react.useState("overview");
 			const [boardQuery, setBoardQuery] = react.useState("");
 			const [dependencyCase, setDependencyCase] = react.useState("case1");
-			const [liveness, setLiveness] = react.useState({ kind: "idle", byTarget: {}, checkedAt: null });
+			const [liveness, setLiveness] = react.useState({ kind: "idle", byTarget: {}, details: {}, checkedAt: null });
 			const [peripheralMode, setPeripheralMode] = react.useState("camera");
 			// Camera and audio pages set their own default mode when opened.
 			const [peripheralForm, setPeripheralForm] = react.useState({
@@ -2465,10 +3077,20 @@ window.__ModuleLoader__.load({
 							.filter((entry) => entry.online === true && typeof entry.duplicateOf === "string")
 							.map((entry) => [entry.id, entry.duplicateOf])
 					);
+					const details = Object.fromEntries(
+						(payload.targets ?? []).map((entry) => [entry.id, {
+							online: entry.online === true,
+							state: entry.state ?? "",
+							reason: entry.reason ?? "",
+							tcpOpen: entry.tcpOpen === true,
+							sshBanner: entry.sshBanner ?? null
+						}])
+					);
 					setLiveness({
 						kind: "done",
 						byTarget,
 						duplicateOf,
+						details,
 						conflicts: Array.isArray(payload.conflicts) ? payload.conflicts : [],
 						checkedAt: payload.checkedAt ?? new Date().toISOString(),
 						message: ""
@@ -3104,18 +3726,19 @@ window.__ModuleLoader__.load({
 								h("span", { className: "ad-state-badge" }, dataState(payload, state.kind)),
 								(() => {
 									const onlineNow = liveness.byTarget?.[selected];
+									const liveInfo = liveness.details?.[selected];
 									const text = liveness.kind === "checking"
 										? "检查连接中"
 										: onlineNow === true
 											? "SSH 在线"
 											: onlineNow === false
-												? "SSH 离线"
+												? liveInfo?.state === "ip-conflict" ? "IP 冲突" : liveInfo?.state === "not-ssh" ? "非 SSH 响应" : "SSH 离线"
 												: "在线未检测";
 									return h(
 										"span",
 										{
 											className: onlineNow === true ? "ad-status-ok" : "ad-note",
-											title: liveness.checkedAt ? `最近检测：${stamp(liveness.checkedAt)}` : "尚未完成在线检测"
+											title: liveInfo?.reason || (liveness.checkedAt ? `最近检测：${stamp(liveness.checkedAt)}` : "尚未完成在线检测")
 										},
 										text
 									);
@@ -3538,6 +4161,31 @@ window.__ModuleLoader__.load({
 					h("div", { className: "ad-note", style: { marginTop: "10px" } }, "设备能被列出不等于已经验证可读写；请分别执行麦克风录音和扬声器播放。")
 				)
 			);
+			const depthCameraPage = h(
+				"div",
+				{ className: "ad-section" },
+				h(SensorTester, {
+					sensor: "depth",
+					targetId: selected,
+					targetOnline: liveness.byTarget?.[selected],
+					probeNote: "R550 实测为 Orbbec Astra S（USB 2bc5:0402，短距结构光 RGB-D）；它不是通用 UVC 摄像头，也不是 Astra Pro / Astra 2。"
+				})
+			);
+			const lidarPage = h(
+				"div",
+				{ className: "ad-section" },
+				h(SensorTester, {
+					sensor: "lidar",
+					targetId: selected,
+					targetOnline: liveness.byTarget?.[selected],
+					probeNote: "R550 搭载轮趣 M10P 2D 激光雷达；雷达（USB 序列号 0001）与底盘控制器（0002）是两个独立串口设备。"
+				})
+			);
+			const networkPage = h(
+				"div",
+				{ className: "ad-section" },
+				h(NetworkConfigPanel, { active: tab === "network" })
+			);
 
 			const serialRecordsPage = h(SerialSessionsPage, {
 				state: serialSessions,
@@ -3568,7 +4216,10 @@ window.__ModuleLoader__.load({
 			const pages = [
 				["overview", overview],
 				["camera", cameraPage],
+				["depth-camera", depthCameraPage],
+				["lidar", lidarPage],
 				["audio", audioPage],
+				["network", networkPage],
 				["serial-records", serialRecordsPage],
 				["assets", assets],
 				["debug", debug],

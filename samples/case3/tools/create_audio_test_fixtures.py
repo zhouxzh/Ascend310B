@@ -42,7 +42,7 @@ def create_fixtures(output_dir: Path, sample_rate: int, duration: float) -> list
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output-dir", type=Path, default=ROOT_DIR / "reports" / "audio-fixtures"
+        "--output-dir", type=Path, default=ROOT_DIR / "docs/evidence" / "audio-fixtures"
     )
     parser.add_argument("--sample-rate", type=int, default=48_000)
     parser.add_argument("--duration", type=float, default=3.0)

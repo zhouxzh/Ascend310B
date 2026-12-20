@@ -1,9 +1,23 @@
 from pathlib import Path
+import hashlib
+import json
 import sys
 
 import pytest
 import prepare_models as prep
 from vision import scene_classifier as scene
+
+
+def test_training_status_requires_matching_artifact(tmp_path):
+    model = tmp_path / "scene.pth"
+    model.write_bytes(b"random weights")
+    assert scene.head_status(model) == "unknown"
+    model.with_suffix(".pth.json").write_text(json.dumps({
+        "head": "random", "sha256": hashlib.sha256(model.read_bytes()).hexdigest()
+    }))
+    assert scene.head_status(model) == "random"
+    model.write_bytes(b"replacement weights")
+    assert scene.head_status(model) == "unknown"
 
 
 def test_experiment_isolation(tmp_path, monkeypatch):

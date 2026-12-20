@@ -4,6 +4,7 @@
 #include <std_srvs/srv/set_bool.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <std_msgs/msg/bool.hpp>
+#include <std_msgs/msg/string.hpp>
 #include <iostream>
 #include <cmath>
 #include <vector>
@@ -33,6 +34,7 @@ struct Control {
   Reason previous = Reason::waiting;
   Time report_at{};
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr enabled_pub;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr reason_pub;
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan;
   Time scan_at{};
 
@@ -42,7 +44,8 @@ struct Control {
 
   bool allowed(Velocity v) const {
     if (axis == "navigation")
-      return v.vx >= -.05 && v.vx <= .08 && std::abs(v.wz) <= .091 &&
+      // Match room.yaml's smoother envelope with one milli-unit tolerance.
+      return v.vx >= -.051 && v.vx <= .071 && std::abs(v.wz) <= .221 &&
              (v.vx != 0 || v.wz == 0);
     if (axis == "reverse_track")
       return v.vx <= 0 && v.vx >= -.05 && std::abs(v.wz) <= .091 &&
@@ -66,6 +69,7 @@ struct Control {
       // One executor serializes selection, enable and velocity callbacks.
       // A selection grants one enable only. No serial or odometry reset.
       enabled_pub = node->create_publisher<std_msgs::msg::Bool>("~/enabled", 1);
+      reason_pub = node->create_publisher<std_msgs::msg::String>("~/stop_reason", 1);
       for (std::string name : {"forward", "left", "right", "track", "reverse_track", "navigation"}) {
         selectors.push_back(n->create_service<Clear>("~/select_" + name,
           [this,name](Clear::Request::SharedPtr, Clear::Response::SharedPtr res) {
@@ -115,7 +119,7 @@ struct Control {
         // The smoother can finish linear deceleration before yaw deceleration.
         // Never turn in place or send a sub-mm/s arc as a pure yaw command.
         if (axis == "navigation" && std::abs(cmd.vx) < .001 &&
-            std::abs(cmd.wz) <= .091 && encode(cmd)) cmd = {};
+            std::abs(cmd.wz) <= .221 && encode(cmd)) cmd = {};
         if (!allowed(cmd) || !fresh_scan(now)) {
           g.stop(Reason::invalid, now);
           std::cerr << "invalid command vx=" << cmd.vx << " wz=" << cmd.wz
@@ -170,9 +174,9 @@ struct Control {
     executor.spin_some(1ms);
     auto &g = port.guard();
     auto now = Clock::now();
-    if (previous == Reason::enabled && g.reason() != previous) {
-      const char *names[] = {"waiting","enabled","stopped","stale_feedback",
+    const char *names[] = {"waiting","enabled","stopped","stale_feedback",
                              "stale_command","disabled","invalid","sources","disconnected"};
+    if (previous == Reason::enabled && g.reason() != previous) {
       std::cerr << "disarmed reason=" << names[static_cast<unsigned>(g.reason())]
                 << " scan_ok=" << fresh_scan(now);
       if (port.latest) std::cerr << " volts=" << port.latest->volts << " gyro=" << port.latest->gyro[2]
@@ -184,6 +188,9 @@ struct Control {
       std_msgs::msg::Bool status;
       status.data = g.reason() == Reason::enabled;
       enabled_pub->publish(status);
+      std_msgs::msg::String reason;
+      reason.data = names[static_cast<unsigned>(g.reason())];
+      reason_pub->publish(reason);
       report_at = now + 100ms;
     }
     if (g.reason() != Reason::enabled) return;
@@ -196,9 +203,10 @@ struct Control {
              (!axis.empty() && (std::abs(port.latest->vx) > ((axis == "forward" || axis == "track" || navigation) ? .20 : .09) ||
                                 std::abs(port.latest->wz) > (axis == "forward" ? .80 : 1.8))))
       g.stop(Reason::invalid, now);
-    // Nav2 stops publishing at rest. Only an explicit zero can stay idle.
-    // Every moving command still expires after 300 ms without a new message.
-    else if (navigation && primed && neutral) g.command({}, 1, now);
+    // Maintain zero while waiting for the initial neutral command or while
+    // Nav2 is idle. The first received command must still be neutral, and
+    // every moving command expires after 300 ms without a new message.
+    else if (navigation && (!primed || neutral)) g.command({}, 1, now);
   }
 };
 

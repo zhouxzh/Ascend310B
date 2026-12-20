@@ -131,7 +131,7 @@ CAMPAIGN_ROOT="$(resolve_path "$CAMPAIGN_ROOT")"
 inside() { [[ "$1" == "$2" || "$1" == "$2"/* ]]; }
 reject_production() {
   local path="$(realpath -m -- "$1")" root
-  for root in "$CASE_ROOT/models/om" "$CASE_ROOT/models/registry.json" "$CASE_ROOT/data" "$CASE_ROOT/photos" "$CASE_ROOT/reports/model_pipeline" "$CASE_ROOT/reports/precision_sweep" "/home/HwHiAiUser/Documents/ai-album"; do
+  for root in "$CASE_ROOT/models/om" "$CASE_ROOT/models/registry.json" "$CASE_ROOT/data" "$CASE_ROOT/docs/evidence/model_pipeline" "$CASE_ROOT/docs/evidence/precision_sweep" "/home/HwHiAiUser/Documents/ai-album"; do
     root="$(realpath -m -- "$root")"
     inside "$path" "$root" && die "refusing production/active path: $path"
   done
@@ -168,7 +168,7 @@ reference_for() {
     if [[ -d "$(resolve_path "$REFERENCE_DIR/$component")" ]]; then candidate="$REFERENCE_DIR/$component"
     elif [[ -d "$(resolve_path "$REFERENCE_DIR/$component-references")" ]]; then candidate="$REFERENCE_DIR/$component-references"
     else candidate="$REFERENCE_DIR"; fi
-  else candidate="$CASE_ROOT/reports/model_pipeline/references"; fi
+  else candidate="$CASE_ROOT/docs/evidence/model_pipeline/references"; fi
   if [[ -d "$(resolve_path "$candidate/$component")" ]]; then
     candidate="$candidate/$component"
   elif [[ -d "$(resolve_path "$candidate/$component-references")" ]]; then
@@ -400,7 +400,7 @@ def refs(component):
     options=[resolve(explicit)] if explicit else []
     if common:
         p=resolve(common); options += [p/component,p/(component+"-references"),p]
-    else: options += [case_root/"reports"/"model_pipeline"/"references"]
+    else: options += [case_root/"docs/evidence"/"model_pipeline"/"references"]
     expected=36 if component=="image" else 20
     # A reference directory can also contain the one-sample canonical NPZ.
     # Select the immutable fixed fixture set explicitly so validate-candidate

@@ -14,7 +14,7 @@ from chassis.r550_ros_bench import AXES
 from diagnostics.r550_pi_read import read, require, trace_data
 
 now = time.monotonic
-ROOT = CASE / 'reports/8T/driver/d-stage'
+ROOT = CASE / 'docs/evidence/8T/driver/d-stage'
 PREFIX = CASE / 'ros2/install/ascend_r550_driver'
 EXE = PREFIX / 'lib/ascend_r550_driver/r550_driver'
 PORT = '/dev/wheeltec_controller'

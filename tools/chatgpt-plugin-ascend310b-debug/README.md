@@ -16,7 +16,7 @@
 
 ## 本机受控操作
 
-0.3.1 的 stdio 入口另有 12 个工具，复用 DSH 的执行代码。HTTP 入口不注册这 12 项。工具名称一致不代表界面、权限或所有参数一致。
+stdio 入口另有 12 个工具，复用 DSH 的执行代码。HTTP 入口提供只读工具。
 
 - 接入设备用 `ascend_discover`、`ascend_serial_probe`、`ascend_serial_exec`、`ascend_ssh_key_setup`。
 - 外设测试用 `ascend_camera_capture`、`ascend_microphone_record`、`ascend_speaker_test`、`ascend_play_recording`。
@@ -24,7 +24,11 @@
 
 默认只返回预览。助手必须把目标、操作、参数和预期影响展示给用户，取得本次明确确认后，才可用原参数附加 `previewId`、`dryRun: false` 和 `allowStateChange: true` 执行。预览编号只在同一进程内有效，五分钟到期，执行后不能重用。编号用于绑定参数，不能证明真人已同意，执行时必须在客户端的 MCP 表单中明确同意。客户端不支持表单、取消或拒绝确认时，仅可预览。预览不验证设备在线或现场权限。
 
-本机配置中的 `discoveryCidrs` 仅填写获准的实验室私有 IPv4 网段（/24 至 /30），默认不启用发现。发现不使用密码回退。串口使用本机明确配置的 `serialPort`，不向多个串口尝试登录。SSH 目标只从配置选取，不自动执行发现到的新设备。首次公钥配置或系统包安装须将 `credentialTarget` 指向指定目标。需要时由本机受信任启动环境分别提供 `ASCEND310B_SSH_PASSWORD`、`ASCEND310B_SERIAL_PASSWORD` 或 `ASCEND310B_SUDO_PASSWORD`。禁止把凭据放入参数、对话或仓库。
+本机配置中的 `discoveryCidrs` 仅填写获准的实验室私有 IPv4 网段（/24 至 /30），默认不启用发现。串口使用明确指定的 `serialPort`。SSH 目标从配置选取。
+
+DSH 桌面端用户可在 `~/.ascend310b-debug/config.json` 增加 `dshProfile`，指向自己的 `~/.dsh/profiles/desktop/cordis.patch.yml`（Windows 使用绝对路径）。插件将复用 DSH 的目标、默认目标、SSH 密钥及已配置的具体串口。对于与 profile 中目标完全匹配的设备，安装工具在本机读取 `sudoPassword`（其次为 `serial.password`），通过 SSH 标准输入传给 sudo。首次公钥配置复用 DSH 登录凭据。凭据无需重复录入。
+
+独立配置仍支持 `credentialTarget` 和环境变量 `ASCEND310B_SSH_PASSWORD`、`ASCEND310B_SERIAL_PASSWORD`、`ASCEND310B_SUDO_PASSWORD`。禁止把凭据放入参数、对话或仓库。
 
 板端任务限定为 ascend 环境，不开放提权、破坏性操作或退出沙箱的开关。任务命令仍会执行代码，审核时要核对脚本内容、目录和影响。网页截图仅允许配置中的主机，输出填写简单 PNG 文件名。截图、密钥、设备记录与操作摘要位于用户目录下的 `.ascend310b-debug`，其中 `actions.jsonl` 只记录时间、工具名、摘要和执行阶段。任务返回不等于硬件验证通过。
 

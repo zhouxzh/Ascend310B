@@ -11,11 +11,11 @@ from vision.lane_detector import LaneDetector
 def test_examples_only_show_course_image(monkeypatch, tmp_path):
     monkeypatch.setattr(app, "__file__", str(tmp_path / "app.py"))
     assert app.teaching_examples() == []
-    target = tmp_path / "datasets" / "case6-lane-demo-input.png"
+    target = tmp_path / "data" / "case6-lane-demo-input.png"
     target.parent.mkdir()
     target.write_bytes(b"other")
     assert app.teaching_examples() == []
-    course_image = Path(__file__).resolve().parents[1] / "datasets" / "case6-lane-demo-input.png"
+    course_image = Path(__file__).resolve().parents[1] / "data" / "case6-lane-demo-input.png"
     if not course_image.is_file():
         pytest.skip("course dataset image is not downloaded")
     target.write_bytes(course_image.read_bytes())

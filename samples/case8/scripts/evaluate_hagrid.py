@@ -107,7 +107,7 @@ def measure(images, mode):
 
 
 def run(model):
-    path = ROOT / "reports" / ("hg340-" + model)
+    path = ROOT / "docs/evidence" / ("hg340-" + model)
     items = manifest()
     data = np.load(path.with_suffix(".npz"), allow_pickle=False)
     if str(data["manifest"]) != MANIFEST_SHA or data["names"].tolist() != list(items) or str(data["model"]) != model:

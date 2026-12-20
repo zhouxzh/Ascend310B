@@ -497,12 +497,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--wav",
         type=Path,
-        default=ROOT_DIR / "reports" / "realtime_capture.wav",
+        default=ROOT_DIR / "docs/evidence" / "realtime_capture.wav",
     )
     parser.add_argument(
         "--report",
         type=Path,
-        default=ROOT_DIR / "reports" / "realtime_capture.json",
+        default=ROOT_DIR / "docs/evidence" / "realtime_capture.json",
     )
     args = parser.parse_args()
     if not args.midi.exists():

@@ -26,10 +26,10 @@ MODEL_ASSET_ROOT = (
 )
 MODEL_DIR = MODEL_ASSET_ROOT / "models"
 DATA_DIR = ROOT / "data"
-REPORT_DIR = ROOT / "reports"
+REPORT_DIR = ROOT / "docs" / "evidence"
 TEMPLATE_DIR = DATA_DIR / "templates"
 CAPTURE_DIR = DATA_DIR / "captures"
-DATASET_DIR = DATA_DIR / "datasets"
+DATASET_DIR = DATA_DIR
 REGISTRY_PATH = MODEL_DIR / "registry.json"
 
 ROI_SIZE = 128
@@ -112,7 +112,7 @@ def _float_environment(name: str, default: str, *, minimum: float | None = None)
 
 # HTTP evaluation is deliberately bounded. Full-dataset campaigns belong to
 # ``palmprint_tools.offline`` and must not occupy the interactive NPU worker indefinitely
-# or grow ``reports/runs`` without limit.
+# or grow ``docs/evidence/runs`` without limit.
 JOB_TIMEOUT_SECONDS = _integer_environment(
     "PALMPRINT_JOB_TIMEOUT_SECONDS", "900", minimum=10
 )
@@ -171,7 +171,7 @@ LIVE_ANALYSIS_FRAME_WAIT_SECONDS = _float_environment(
 
 # Camera detection frames contain biometric information. Continuous capture is
 # disabled by default and can only be enabled explicitly for a bounded board-side
-# debugging session. Debug files are intentionally kept in reports/, not in
+# debugging session. Debug files are intentionally kept in docs/evidence/, not in
 # template/capture storage or source control.
 DETECTOR_DEBUG_CAPTURE_ENABLED = _boolean_environment(
     "PALMPRINT_DETECTOR_DEBUG_CAPTURE", "0"

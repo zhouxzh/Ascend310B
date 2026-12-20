@@ -51,8 +51,8 @@ preprocess / inference / decode
 
 ```bash
 cd samples/case2
-python scripts/detection_app.py --device cpu --source demo/vtest.avi --no-display
-python scripts/detection_app.py --device npu --source 0 --save output/tracking.mp4
+python scripts/detection_app.py --device cpu --source data/demo/vtest.avi --no-display
+python scripts/detection_app.py --device npu --source 0 --save outputs/tracking.mp4
 python scripts/detection_app.py --device npu --list-models
 ```
 

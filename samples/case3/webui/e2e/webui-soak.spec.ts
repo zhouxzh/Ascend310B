@@ -10,9 +10,9 @@ const liveBoardEnabled = Boolean(
 )
 const cycles = Math.max(1, Number.parseInt(environment?.CASE3_UI_SOAK_CYCLES ?? '100', 10))
 const reportPath = environment?.CASE3_UI_SOAK_REPORT
-  ?? '../reports/webui/stress/ui-soak.json'
+  ?? '../docs/evidence/webui/stress/ui-soak.json'
 const screenshotRoot = environment?.CASE3_UI_SCREENSHOT_DIR
-  ?? '../reports/webui/screenshots/production-final'
+  ?? '../docs/evidence/webui/screenshots/production-final'
 const navigationActionLabels = [
   'realtime-touch',
   'realtime-midi',

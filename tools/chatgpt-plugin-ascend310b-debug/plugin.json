@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ascend310b-debug",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "昇腾310B1/310B4 的本机调试、只读诊断和经确认的板端任务。",
   "license": "CC0-1.0",
   "keywords": ["ascend", "ascend310b", "debugging", "mcp"],

@@ -34,7 +34,7 @@ decisions. Detailed operator instructions and API descriptions remain in
 - `midi_ddsp_webui/`: FastAPI service, jobs, MIDI analysis, playback, and audio
   library index.
 - `piano_ddsp_runtime/`: Piano-DDSP runtime and real-time MIDI state.
-- `reports/webui/`: local/board test output and screenshots; these are generated
+- `docs/evidence/webui/`: local/board test output and screenshots; these are generated
   evidence, not source code.
 - Filesystem task metadata, MIDI files, WAV files, reports, model manifests,
   checksums, and conversion logs are authoritative artifacts. SQLite is only a
@@ -74,7 +74,7 @@ decisions. Detailed operator instructions and API descriptions remain in
 
 ## Test Assets
 
-- Files under `midi/` and `midi_wav/` are local test assets for MIDI parsing,
+- Files under `data/midi/` and `data/midi_wav/` are local test assets for MIDI parsing,
   DDSP rendering, WebUI catalog checks, and audio playback validation. Do not
   delete them during cleanup or code reduction.
 - These MIDI, MuseScore, and WAV files are intentionally excluded from the
@@ -82,7 +82,7 @@ decisions. Detailed operator instructions and API descriptions remain in
   workspace and board staging area, but do not add them with `git add -f` or
   upload them to GitHub.
 - Regenerate only the deterministic fixture when needed with
-  `python tools/create_test_midi.py --output midi/ddsp-test.mid`; preserve the
+  `python tools/create_test_midi.py --output data/midi/ddsp-test.mid`; preserve the
   rest of the local test library.
 
 ## System Architecture
@@ -96,7 +96,7 @@ The production data flow is:
 3. Existing CANN/PyACL and OM bundles perform board inference. Audio is routed
    explicitly to a selected board device.
 4. Rendered WAV, metadata, reports, checksums, and logs stay on the filesystem.
-   `reports/webui/library.sqlite3` indexes successful MIDI-DDSP versions.
+   `docs/evidence/webui/library.sqlite3` indexes successful MIDI-DDSP versions.
 
 Do not run a Vite or Node production server on the board. Do not make the
 browser responsible for model inference or board device selection.
@@ -299,7 +299,7 @@ their time models.
 ## MIDI-DDSP Audio Library
 
 - Use Python standard-library `sqlite3`; do not add a database dependency.
-- Database path: `reports/webui/library.sqlite3`.
+- Database path: `docs/evidence/webui/library.sqlite3`.
 - Enable foreign keys, WAL, `busy_timeout`, and migration through
   `PRAGMA user_version`.
 - `midi_sources` identifies a composition by MIDI content SHA256.
@@ -400,7 +400,7 @@ npm run test:e2e
   `midi_to_pcm_ms`, `queue_latency_ms`, render block time, PCM nonzero data,
   clipping, and underruns. A successful HTTP response alone does not validate
   sound.
-- Recount `midi/` and `midi_wav/` before and after deployment. Never use a
+- Recount `data/midi/` and `data/midi_wav/` before and after deployment. Never use a
   mirroring command that deletes board-only test assets, task history,
   conversion logs, checksums, or user files.
 

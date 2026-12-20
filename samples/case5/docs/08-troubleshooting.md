@@ -1,6 +1,6 @@
-# 08 测试问题记录
+# 测试问题记录
 
-> 本文件是案例 5 的唯一测试问题台账。模型准入和性能数字来自 [异构处理与模型准入](07_ascend310b_heterogeneous_signal_processing.md)，不把候选数值通过、任务质量或性能结论互相替代。
+> 本文件是案例 5 的唯一测试问题台账。模型准入和性能数字来自 [异构处理与模型准入](07-ascend310b-heterogeneous-signal-processing.md)，不把候选数值通过、任务质量或性能结论互相替代。
 
 ## 测试环境快照
 
@@ -14,7 +14,7 @@
 | 模型 / revision | TorchSig YOLO11、RealCNN、ComplexCNN 等候选 |
 | 代码提交 | 未记录 |
 | 输入与命令 | ATC/ACL 候选命令；固定输入形状见专题文档 |
-| 原始证据 | `data/`、`models/om/<算力>/` 下的转换记录和 `reports/` 下的板端报告 |
+| 原始证据 | `data/`、`models/om/<算力>/` 下的转换记录和 `docs/evidence/` 下的板端报告 |
 
 ## 问题索引
 
@@ -53,7 +53,7 @@ E10016 Opname[input_tensor] not found
 
 ### 证据与关联
 
-- [异构处理与模型准入](07_ascend310b_heterogeneous_signal_processing.md)
+- [异构处理与模型准入](07-ascend310b-heterogeneous-signal-processing.md)
 - 原始板端 ATC 日志未提交到 Git。
 
 ## CASE5-ISS-20260812-02：YOLO 基础 OM box 数值不一致
@@ -99,6 +99,6 @@ E10016 Opname[input_tensor] not found
 
 ## 关联文档
 
-- [异构处理与模型准入](07_ascend310b_heterogeneous_signal_processing.md)
-- [RTL-SDR 服务说明](06_rtl_sdr_npu_demo.md)
-- [系统架构与数据合同](03_architecture.md)
+- [异构处理与模型准入](07-ascend310b-heterogeneous-signal-processing.md)
+- [RTL-SDR 服务说明](06-rtl-sdr-npu-demo.md)
+- [系统架构与数据合同](03-architecture.md)

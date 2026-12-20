@@ -62,7 +62,7 @@ export MAKEFLAGS=-j1
 
 bash scripts/collect_system_status.sh
 python prepare_models.py check --model all
-RUN=$(mktemp -d "$PWD/reports/atc-20T-XXXXXX") || exit 1
+RUN=$(mktemp -d "$PWD/docs/evidence/atc-20T-XXXXXX") || exit 1
 python prepare_models.py convert --model all --soc-version Ascend310B1 \
   --output-om-dir "$RUN/om" --report-dir "$RUN/logs"
 ```
@@ -97,7 +97,7 @@ python prepare_models.py validate --model all --admit
 
 `check` 用种子 310 生成三通道 uint8 图片，调用相册的图像预处理，然后用 ONNX 计算参考向量。文本使用固定种子的词元编号。参考向量计算和 ACL 校验分进程执行。修改预处理后要重新运行 `check`，避免复用旧的输入。
 
-`--admit` 从 ATC 记录读取目标芯片，核对转换命令、ONNX 和 OM 的 SHA-256。分次编译时保留 `reports/model_pipeline/` 下每个组件的 `.atc.json`。更换芯片时要一次登记完整的三个模型，不能在同一份登记表里混用两套 OM。20T 的模型目录连同新生成的 `registry.json` 按[部署说明](01-deployment-and-operation.md)独立保存，仓库默认的 8T 登记表保持不变。
+`--admit` 从 ATC 记录读取目标芯片，核对转换命令、ONNX 和 OM 的 SHA-256。分次编译时保留 `docs/evidence/model_pipeline/` 下每个组件的 `.atc.json`。更换芯片时要一次登记完整的三个模型，不能在同一份登记表里混用两套 OM。20T 的模型目录连同新生成的 `registry.json` 按[部署说明](01-deployment-and-operation.md)独立保存，仓库默认的 8T 登记表保持不变。
 
 服务端只加载已注册且 hash 匹配的 OM。ACL 初始化失败、模型缺失或准入失败时请求直接报错，不切换 CPU/PyTorch。
 

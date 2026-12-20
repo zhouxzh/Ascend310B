@@ -29,7 +29,7 @@ CONTEXT_LENGTH = 77
 PAD_TOKEN_ID = 0
 EMBEDDING_DIM = 512
 FIXED_QUERY_COUNT = 20
-DEFAULT_MANIFEST = ROOT / "reports" / "datasets" / "coco_cn_case7_manifest.json"
+DEFAULT_MANIFEST = ROOT / "docs/evidence" / "dataset-evaluation" / "coco_cn_case7_manifest.json"
 DEFAULT_ONNX = ROOT / "models" / "onnx" / "mobileclip_s0_text.onnx"
 DEFAULT_TOKENIZER = ROOT / "models" / "tokenizers" / "mobileclip_s0" / "tokenizer.json"
 
@@ -173,7 +173,7 @@ def _ensure_isolated_output(output_dir: Path) -> None:
         ROOT / "models",
         ROOT / "data",
         ROOT / "photos",
-        ROOT / "reports" / "model_pipeline" / "references",
+        ROOT / "docs/evidence" / "model_pipeline" / "references",
     )
     resolved = output_dir.resolve()
     for protected in protected_roots:

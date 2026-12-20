@@ -36,7 +36,7 @@ def sha256_file(path: Path) -> str:
 def conversion_hashes() -> dict[tuple[str, str], str]:
     """Read locally captured OM and CompNet ONNX hashes when available."""
     hashes = dict(RECORDED_HASHES)
-    manifest = ROOT / "reports" / "model_conversion.json"
+    manifest = ROOT / "docs/evidence" / "model_conversion.json"
     try:
         records = json.loads(manifest.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):

@@ -3,7 +3,7 @@
 
 This helper is intentionally board-only.  It never changes driver, CANN,
 firmware, cooling, model assets, datasets, or templates.  Its reports live
-under the ignored ``reports/system`` directory so a failed ACL process still
+under the ignored ``docs/evidence/system`` directory so a failed ACL process still
 leaves a time-correlated diagnostic trail outside source control.
 """
 
@@ -23,7 +23,7 @@ from typing import Any
 from palmprint_workbench.config import ROOT
 
 
-DEFAULT_OUTPUT_DIR = ROOT / "reports" / "system"
+DEFAULT_OUTPUT_DIR = ROOT / "docs/evidence" / "system"
 _LABEL = re.compile(r"[^a-zA-Z0-9_.-]+")
 FAULT_BLOCKED_EXIT_CODE = 70
 _BLOCKING_PATTERNS = {

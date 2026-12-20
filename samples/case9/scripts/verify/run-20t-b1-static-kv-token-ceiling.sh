@@ -52,7 +52,7 @@ if ss -ltn "sport = :${port}" | grep -q LISTEN; then
   exit 2
 fi
 
-report_dir="${ASCEND_EDGE_CHAT_TOKEN_CEILING_REPORT_DIR:-${root_dir}/run/reports/20t-b1-static-kv-token-ceiling-$(date -u +%Y%m%dT%H%M%SZ)}"
+report_dir="${ASCEND_EDGE_CHAT_TOKEN_CEILING_REPORT_DIR:-${root_dir}/docs/evidence/20t-b1-static-kv-token-ceiling-$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "${report_dir}"
 worker_log="${report_dir}/acl-worker.log"
 report_path="${report_dir}/results.json"

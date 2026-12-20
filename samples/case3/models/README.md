@@ -22,7 +22,7 @@ models/
 The canonical DDSP-VST OMs were generated on `ascend8t` for Ascend310B4 with
 CANN 8.3.RC1. The same OMs were verified on the 20T board, so no second copy is
 kept for that board. Historical compatibility and failed-conversion evidence
-is retained under `reports/`, not in the runtime model directory.
+is retained under `docs/evidence/`, not in the runtime model directory.
 
 The DDSP-VST Effect Feature runtime is
 `om/ddsp_vst_feature_mixed_float16.om`, SHA256

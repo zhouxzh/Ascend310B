@@ -39,7 +39,7 @@ def review(folder):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('run')
-    root = CASE/'reports/8T/driver/nav'
+    root = CASE/'docs/evidence/8T/driver/nav'
     folder = (root/parser.parse_args().run).resolve(strict=True)
     check(folder.parent==root, 'invalid report directory')
     print(json.dumps(review(folder),allow_nan=False))

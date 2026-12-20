@@ -16,7 +16,7 @@ from hagrid_yolo.backends.acl_backend import AclModel
 from hagrid_yolo.postprocess import decode_detections
 from hagrid_yolo.preprocess import preprocess_image
 
-DATA = ROOT / "datasets"
+DATA = ROOT / "data"
 SHA = "cc5dece730a966670f8d964587f5db65f9f0900941c8e7ff7fd375d2d5497f25"
 
 
@@ -59,7 +59,7 @@ def run(name):
             report["images"][key] = item
     finally:
         device.release()
-    dest = ROOT / "reports" / ("rps-" + name + ".json")
+    dest = ROOT / "docs/evidence" / ("rps-" + name + ".json")
     dest.write_text(json.dumps(report, allow_nan=False))
     print(name, len(report["images"]), digest(dest))
 

@@ -137,9 +137,9 @@ for (const viewport of [
     await expect(page.getByRole('combobox', { name: '当前音色' }).locator('option')).toHaveCount(1)
     await expect(page.getByRole('option', { name: 'Violin' })).toHaveCount(0)
 
-    await mkdir('../reports/webui/screenshots', { recursive: true })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
     await page.screenshot({
-      path: `../reports/webui/screenshots/realtime-midi-keyboard-${viewport.name}.png`,
+      path: `../docs/evidence/webui/screenshots/realtime-midi-keyboard-${viewport.name}.png`,
       fullPage: true,
     })
 
@@ -250,10 +250,10 @@ test('10-inch touch layout opens a readable two-octave performance keyboard by d
     expect(blackKeyBox!.height).toBeLessThan(pianoBox!.height)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
 
-    await mkdir('../reports/webui/screenshots', { recursive: true })
-    await page.screenshot({ path: '../reports/webui/screenshots/realtime-touch-10inch-1280x800.png', fullPage: true })
-    await page.locator('.keyboard-stage').screenshot({ path: '../reports/webui/screenshots/realtime-touch-stage-10inch.png' })
-    await piano.screenshot({ path: '../reports/webui/screenshots/realtime-touch-piano-25keys.png' })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
+    await page.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-10inch-1280x800.png', fullPage: true })
+    await page.locator('.keyboard-stage').screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-stage-10inch.png' })
+    await piano.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-piano-25keys.png' })
 
     await page.getByRole('button', { name: '使用 13 键' }).click()
     await expect(page.getByText('C4–C5')).toBeVisible()
@@ -267,7 +267,7 @@ test('10-inch touch layout opens a readable two-octave performance keyboard by d
     expect(largeWhiteKeyBox).not.toBeNull()
     expect(largeWhiteKeyBox!.width).toBeGreaterThan(140)
     expect(largePianoBox!.x).toBeLessThan(40)
-    await piano.screenshot({ path: '../reports/webui/screenshots/realtime-touch-piano-13keys.png' })
+    await piano.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-piano-13keys.png' })
 
     await page.setViewportSize({ width: 600, height: 400 })
     const [narrowLabelSize, narrowValueSize, narrowControlBox] = await Promise.all([
@@ -335,8 +335,8 @@ test('physical 10-inch touch stage keeps performance controls in the first viewp
     expect(frameBox!.y + frameBox!.height).toBeLessThanOrEqual(viewport.height - 6)
     expect(frameBox!.y + frameBox!.height - (pianoBox!.y + pianoBox!.height)).toBeGreaterThanOrEqual(9)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
-    await mkdir('../reports/webui/screenshots', { recursive: true })
-    await page.screenshot({ path: '../reports/webui/screenshots/realtime-touch-stage-1920x969.png', fullPage: false })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
+    await page.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-stage-1920x969.png', fullPage: false })
   } finally {
     await context.close()
   }
@@ -398,8 +398,8 @@ test('touch workbench keeps sound, routing, performance, and recording controls 
     expect(toolbarBox!.y + toolbarBox!.height).toBeLessThanOrEqual(rollBox!.y)
     expect(rollBox!.y + rollBox!.height).toBeLessThanOrEqual(pianoBox!.y)
 
-    await mkdir('../reports/webui/screenshots', { recursive: true })
-    await page.screenshot({ path: '../reports/webui/screenshots/realtime-touch-compact-workbench-1920x969.png', fullPage: false })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
+    await page.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-touch-compact-workbench-1920x969.png', fullPage: false })
   } finally {
     await context.close()
   }
@@ -451,8 +451,8 @@ test('physical 10-inch MIDI stage keeps controller controls and visualizer reada
     expect(navigationBox).not.toBeNull()
     expect(navigationBox!.height).toBeGreaterThanOrEqual(80)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
-    await mkdir('../reports/webui/screenshots', { recursive: true })
-    await page.screenshot({ path: '../reports/webui/screenshots/realtime-midi-stage-1920x969.png', fullPage: false })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
+    await page.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-midi-stage-1920x969.png', fullPage: false })
   } finally {
     await context.close()
   }
@@ -580,8 +580,8 @@ test('live piano roll paints websocket note activity', async ({ page }) => {
     }
     return count
   }), { timeout: 1_000 }).toBeGreaterThan(10)
-  await mkdir('../reports/webui/screenshots', { recursive: true })
-  await page.screenshot({ path: '../reports/webui/screenshots/realtime-roll-active-1366x768.png', fullPage: true })
+  await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
+  await page.screenshot({ path: '../docs/evidence/webui/screenshots/realtime-roll-active-1366x768.png', fullPage: true })
 })
 
 test('live piano roll keeps a note that starts and ends within one browser frame', async ({ page }) => {

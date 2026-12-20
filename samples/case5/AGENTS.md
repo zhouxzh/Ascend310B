@@ -97,8 +97,8 @@ case5/
 ## 文档规范
 
 - `README.md` 是唯一总入口，必须按“阅读导航、目录职责、固定分析契约、板端准备、模型生成、仪表盘启动、测试、安全边界”的顺序组织。
-- `docs/` 当前文档数量较少，不再设置 `docs/hardware/` 中间目录。文档直接按学习顺序编号，例如 `01_hantek6022be.md`、`02_little_bee_b1.md`、`03_architecture.md`。
-- 文档文件名和一级标题都必须带相同序号；新增文档时保持连续编号，并更新 README 导航。
+- `docs/` 当前文档数量较少，不再设置 `docs/hardware/` 中间目录。文档直接按学习顺序编号，例如 `01-hantek6022be.md`、`02-little-bee-b1.md`、`03-architecture.md`。
+- 编号只保留在文档文件名中，标题使用语义名称；新增文档时保持连续编号，并更新 `docs/README.md` 导航。
 - Hantek 6022BE 和 Little Bee B1 必须维持两份独立文档。硬件资料、采购记录、接线、驱动、固件、标定、安全限制和实测状态不得混成一个难以维护的大文件。
 - 文档中的实机截图必须注明信号来源、接线方式和验证范围。现有 PulseView 截图来自探头接触 6022BE `CAL` 标准测试输出，只证明真实采集链路连通，不代表幅值、带宽、双通道或 NPU 已验收。
 - Markdown 源文件是内容真源。修改案例内容时先更新 `samples/case5/README.md`、`samples/case5/docs/` 和 `src/experiment/case5.md`；不要直接修改生成的 LaTeX。

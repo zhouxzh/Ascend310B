@@ -12,6 +12,8 @@ Usage:
 """
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -45,6 +47,20 @@ def get_soc_version():
     return None
 
 
+def record_export_status(source, destination):
+    from vision.scene_classifier import head_status
+    source, destination = Path(source), Path(destination)
+    metadata = {
+        "head": head_status(source),
+        "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
+        "source": source.name,
+        "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest()
+                       if source.is_file() else None,
+    }
+    destination.with_suffix(destination.suffix + ".json").write_text(
+        json.dumps(metadata, indent=2), encoding="utf8")
+
+
 def save_pretrained_resnet18(pth_path):
     """Save a torchvision ResNet18 with 5-class head (ImageNet backbone).
 
@@ -62,6 +78,11 @@ def save_pretrained_resnet18(pth_path):
 
     os.makedirs(os.path.dirname(pth_path), exist_ok=True)
     torch.save(model.state_dict(), pth_path)
+    artifact = Path(pth_path)
+    artifact.with_suffix(artifact.suffix + ".json").write_text(
+        json.dumps({"head": "random", "sha256": hashlib.sha256(artifact.read_bytes()).hexdigest(),
+                    "source": "torchvision ResNet18 ImageNet1K_V1; randomly initialized scene head"},
+                   indent=2), encoding="utf8")
     print(f"[PTH] Saved {pth_path}")
 
 
@@ -198,6 +219,7 @@ def main():
                 staged = Path(folder) / Path(onnx_path).name
                 export_onnx(str(staged))
                 staged.replace(onnx_path)
+            record_export_status(PTH_MODEL_PATH, onnx_path)
         except ImportError as e:
             print(f"[ERROR] Missing dependency: {e}")
             print("  Install: pip install onnx")
@@ -221,6 +243,7 @@ def main():
         try:
             os.makedirs(os.path.dirname(om_path), exist_ok=True)
             convert_om(onnx_path, om_path, soc)
+            record_export_status(onnx_path, om_path)
         except FileNotFoundError:
             parser.exit(1, "ATC was not found. Load CANN or use --onnx-only.\n")
         except (RuntimeError, subprocess.CalledProcessError) as exc:

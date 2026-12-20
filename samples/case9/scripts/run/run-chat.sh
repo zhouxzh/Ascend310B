@@ -21,7 +21,7 @@ cann_env="${ASCEND_EDGE_CHAT_CANN_ENV:-/usr/local/Ascend/ascend-toolkit/set_env.
 supervisor_port="${ASCEND_EDGE_CHAT_BACKEND_SUPERVISOR_PORT:-7863}"
 supervisor_url="${ASCEND_EDGE_CHAT_BACKEND_SUPERVISOR_URL:-http://127.0.0.1:${supervisor_port}}"
 default_model="${ASCEND_EDGE_CHAT_PROFILE:-qwen1.5-0.5b-chat}"
-report_root="${ASCEND_EDGE_CHAT_REPORT_DIR:-${root_dir}/run/reports}"
+report_root="${ASCEND_EDGE_CHAT_REPORT_DIR:-${root_dir}/docs/evidence}"
 cleanup_timeout_seconds="${ASCEND_EDGE_CHAT_CLEANUP_TIMEOUT_SECONDS:-30}"
 
 [[ "${conda_env}" == "ascend" ]] || { echo "chat processes require conda env ascend" >&2; exit 2; }

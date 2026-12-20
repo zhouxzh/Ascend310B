@@ -1,6 +1,6 @@
-# 07 昇腾 310B 异构信号处理评估与 SDR-NPU 指引
+# 昇腾 310B 异构信号处理评估与 SDR-NPU 指引
 
-本文是 Case 5 的模型准入与板端实测说明，不是首次运行教程；安装、Hantek `CAL`、RTL-SDR 启动和 QC 的操作顺序见 [README](../README.md)，服务的数据语义见 [06 RTL-SDR](06_rtl_sdr_npu_demo.md)。
+本文是 Case 5 的模型准入与板端实测说明，不是首次运行教程；安装、Hantek `CAL`、RTL-SDR 启动和 QC 的操作顺序见 [README](../README.md)，服务的数据语义见 [06 RTL-SDR](06-rtl-sdr-npu-demo.md)。
 
 文中的数字、哈希和日志属于带日期的证据记录。结论只适用于当次板卡、软件版本、输入形状和测量方法，不外推到其他昇腾型号，也不能代替本工作树当前版本的测试结果。
 
@@ -27,7 +27,7 @@ export CASE5_RTL_MANIFEST="$PWD/models/om/$TIER/torchsig/torchsig_yolo11_b1_mix_
 (cd "models/om/$TIER/torchsig" && sha256sum -c SHA256SUMS)
 ```
 
-脚本先按内置 SHA-256 校验对应的 `SHA256SUMS`，再核对 5 个文件的长度和摘要。最后一条命令可用系统工具交叉检查。启动时显式传入 `--manifest "$CASE5_RTL_MANIFEST"`，避免选中历史版本。见 [RTL-SDR 运行步骤](06_rtl_sdr_npu_demo.md)。
+脚本先按内置 SHA-256 校验对应的 `SHA256SUMS`，再核对 5 个文件的长度和摘要。最后一条命令可用系统工具交叉检查。启动时显式传入 `--manifest "$CASE5_RTL_MANIFEST"`，避免选中历史版本。见 [RTL-SDR 运行步骤](06-rtl-sdr-npu-demo.md)。
 
 ### TorchSig 双板推理实测
 
@@ -228,7 +228,7 @@ python -m time_frequency_dashboard.model.compile_inference_candidate \
   --output-prefix "models/om/$TIER/candidates/torchsig_yolo11_b1_mix_headkeep" \
   --precision-mode allow_mix_precision \
   --keep-dtype models/configs/candidates/yolo11_head_keep_dtype.cfg \
-  --check-report "reports/model_admission/$TIER/torchsig_yolo11_b1_mix_headkeep/atc_check.json"
+  --check-report "docs/evidence/model_admission/$TIER/torchsig_yolo11_b1_mix_headkeep/atc_check.json"
 ```
 
 该方案没有使用 `force_fp32`。官方 CANN 文档说明默认 ATC 精度模式为 `force_fp16`，

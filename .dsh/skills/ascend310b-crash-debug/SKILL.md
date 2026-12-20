@@ -27,6 +27,16 @@ stderr / plog:
 
 没有原始日志和可复现输入时，不写“硬件坏了”或“算子不支持”。
 
+## 编译负载与开发板意外重启
+
+- 编译 ROS 2、PCL、OpenCV 等大型 C++ 工程之前，先确认目标板 MAC、8T/20T、`uptime`、`/proc/sys/kernel/random/boot_id`、`free -h`、`df -h`、根分区读写状态、温度和运行进程。需要时用 `vmstat 1 5` 查看内存和 I/O 等待，记录 `npu-smi info`。出现 I/O 错误或只读根分区时优先备份工程。
+- 对已授权的高负载板端构建，暂停本次任务正在运行且确实占用 CPU、内存或 I/O 的相机、点云、SLAM、推理及无关构建等进程。先记录启动参数和恢复入口，仅停止已识别的任务进程。保留 SSH、网络、系统服务、CANN 驱动及已有 conda 环境。
+- 8T 或有编译重启历史的开发板从单任务编译开始，使用 `CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1 colcon build --executor sequential --parallel-workers 1`，按内存、温度和实际稳定性决定是否提高并发。保留增量产物和日志，避免重复全量编译。ROS 2 Humble C++/Python 构建用系统 ROS 环境，NPU 任务使用原有 `ascend`。
+- 如果 SSH 与 ping 同时失联，优先核对电源、网络、串口、重连后的启动 ID 和 uptime，区别进程退出、整板重启及单纯 Wi-Fi 丢失。查看 `journalctl -b -1 -k`、当前内核日志、OOM/thermal/watchdog/存储错误和 APEI/LPM 告警。没有上次故障日志时不得把重启直接归因于内存、供电、温度或 CANN。已知 NPU Alarm 不单独作为阻断依据。
+- 多次在同一构建阶段出现整板重启，保留源码、配置、报告和部署清单的校验备份，停止反复全量构建。优先在电脑上以匹配的 ARM64 Ubuntu/ROS 版本构建可校验的镜像或二进制，随后在真实目标板做最小运行验证。QEMU 下的 `ldconfig`/libc-bin 崩溃属于仿真构建问题，单独分析，不能归结为板端 CANN 或驱动故障。
+- 构建结束后核对原有 CANN、conda 环境，按任务需要恢复已暂停的传感器和服务，验证实际数据。只在用户授权的范围内恢复设备动作。
+
+
 ## 分层排查
 
 ### 1. 进程退出 / signal
@@ -64,7 +74,7 @@ dmesg 中相关设备错误（按权限）
 /var/log 下相关 CANN 日志（按权限）
 ```
 
-通过 `ascend_board_run` 运行最小复现程序，必须显式 `allowStateChange: true`。target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`datasets/`，不得回退到 home。详见 `ascend310b-case-testing`。
+通过 `ascend_board_run` 运行最小复现程序，必须显式 `allowStateChange: true`。target 的 `workdir` 固定为 `/home/HwHiAiUser/Ascend310B`。`cwd` 仅限仓库及其子目录或 `/tmp/ascend310b-debug/` 外设诊断目录。进入 `samples/caseN/` 后使用 `python scripts/download_models.py` 和按需使用 `python scripts/download_datasets.py`。模型、数据分别落在当前案例的 `models/`、`data/`，不得回退到 home。详见 `ascend310b-case-testing`。
 
 ## 停止条件
 

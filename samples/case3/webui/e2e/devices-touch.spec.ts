@@ -110,10 +110,10 @@ test('devices workspace fits the physical 10-inch touch viewport', async ({ brow
     expect(metrics.tabs!.bottom).toBeLessThanOrEqual(metrics.panel!.y + 1)
     expect(Math.min(...metrics.tabHeights)).toBeGreaterThanOrEqual(52)
 
-    await mkdir('../reports/webui/screenshots', { recursive: true })
+    await mkdir('../docs/evidence/webui/screenshots', { recursive: true })
     const screenshotName = process.env.DEVICES_SCREENSHOT_NAME ?? 'devices-touch-1920x969.png'
     await page.screenshot({
-      path: `../reports/webui/screenshots/${screenshotName}`,
+      path: `../docs/evidence/webui/screenshots/${screenshotName}`,
       fullPage: false,
     })
 
@@ -130,7 +130,7 @@ test('devices workspace fits the physical 10-inch touch viewport', async ({ brow
     await expect(page.locator('.speaker-workspace > .panel')).toHaveCount(1)
     const audioMetrics = await layoutMetrics()
     await page.screenshot({
-      path: '../reports/webui/screenshots/devices-audio-output-touch-1920x969.png',
+      path: '../docs/evidence/webui/screenshots/devices-audio-output-touch-1920x969.png',
       fullPage: false,
     })
     expect(audioMetrics.contentArea.scrollHeight).toBeLessThanOrEqual(audioMetrics.contentArea.clientHeight + 1)
@@ -159,19 +159,19 @@ test('devices workspace fits the physical 10-inch touch viewport', async ({ brow
     expect(inputTestMetrics.contentArea.scrollHeight).toBeLessThanOrEqual(inputTestMetrics.contentArea.clientHeight + 1)
     expect(inputTestMetrics.audioTestPanel!.height).toBeLessThanOrEqual(440)
     await page.screenshot({
-      path: '../reports/webui/screenshots/devices-audio-input-test-touch-1920x969.png',
+      path: '../docs/evidence/webui/screenshots/devices-audio-input-test-touch-1920x969.png',
       fullPage: false,
     })
 
     await page.getByRole('button', { name: /^输入 \d+$/ }).click()
     await page.screenshot({
-      path: '../reports/webui/screenshots/devices-audio-input-touch-1920x969.png',
+      path: '../docs/evidence/webui/screenshots/devices-audio-input-touch-1920x969.png',
       fullPage: false,
     })
 
     await page.getByRole('button', { name: /^MIDI \d+$/ }).click()
     await page.screenshot({
-      path: '../reports/webui/screenshots/devices-audio-midi-touch-1920x969.png',
+      path: '../docs/evidence/webui/screenshots/devices-audio-midi-touch-1920x969.png',
       fullPage: false,
     })
 
@@ -185,7 +185,7 @@ test('devices workspace fits the physical 10-inch touch viewport', async ({ brow
     expect(runtimeMetrics.runtimeSummary).not.toBeNull()
     expect(runtimeMetrics.runtimeDetails).not.toBeNull()
     await page.screenshot({
-      path: '../reports/webui/screenshots/devices-runtime-touch-1920x969.png',
+      path: '../docs/evidence/webui/screenshots/devices-runtime-touch-1920x969.png',
       fullPage: false,
     })
 
@@ -316,7 +316,7 @@ for (const viewport of [
       expect(metrics.startButtonHeight).toBeGreaterThanOrEqual(viewport.touch ? 48 : 40)
 
       await page.screenshot({
-        path: `../reports/webui/screenshots/devices-audio-input-test-${viewport.name}.png`,
+        path: `../docs/evidence/webui/screenshots/devices-audio-input-test-${viewport.name}.png`,
         fullPage: false,
       })
     } finally {

@@ -1,0 +1,81 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 52; 61; 70
+    Fixed Frame: base_footprint
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/RobotModel
+      Name: R550
+      Enabled: true
+      Description Source: File
+      Description File: /robot/r550.urdf
+      Visual Enabled: true
+      Collision Enabled: false
+      Alpha: 1
+      Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: M10P 360-degree scan
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Flat Squares
+      Size (m): 0.015
+      Color Transformer: FlatColor
+      Color: 255; 189; 56
+      Value: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Astra S Preview Point Cloud
+      Enabled: true
+      Topic:
+        Value: /camera/preview/depth/points
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Points
+      Size (Pixels): 3
+      Color Transformer: AxisColor
+      Axis: Z
+      Use Fixed Frame: true
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Astra S RGB
+      Enabled: true
+      Topic:
+        Value: /camera/preview/color/image_raw/compressed
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Value: true
+    - Class: rviz_default_plugins/Image
+      Name: Astra S Depth
+      Enabled: true
+      Topic:
+        Value: /camera/preview/depth_full/image_raw/compressedDepth
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Normalize Range: true
+      Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 2.0
+      Focal Point:
+        X: 0.25
+        Y: 0
+        Z: 0.15
+      Pitch: 0.65
+      Yaw: 0.8
+  Value: true
+Window Geometry:
+  Width: 1400
+  Height: 900

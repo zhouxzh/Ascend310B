@@ -20,6 +20,7 @@ case8 是教材中的一个实践案例：在 Ascend 310B 上使用 YOLOv10 和 
 | [HaGRIDv2测试子集与三种NMS策略](10-hagrid-nms.md) | 官方测试集固定抽样、双板四模型精度与后处理比较 |
 | [石头剪刀布泛化实验](09-gesture-accuracy.md) | 跨数据集标签映射、双板计分和示例图来源 |
 | [模型权重来源与校验](11-weight-provenance.md) | 原作者权重、SHA-256、导出方法和许可 |
+| [8 GB 开发板目录、数据与运行验收](12-8gb-board-validation.md) | 上游下载中断、离线缓存复核、WebRTC 入口和 PyACL 推理 |
 
 ## 🔗 代码入口
 

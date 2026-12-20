@@ -15,6 +15,7 @@
 | 准备发布 | [发布检查表](09-release-checklist.md) | 源码、模型、板端、人工验收和回滚门 |
 | 处理生物数据 | [数据安全与保留](10-data-security-and-retention.md) | 网络边界、明文存储、保留、删除和备份 |
 | 获取实验数据 | [掌纹数据资产与本地目录](11-local-data-assets.md) | 公共数据集、固定版本、下载归档与完整性 |
+| 复核 8 GB 开发板 | [目录、资产与运行验收](12-8gb-board-validation.md) | 默认运行资产、离线资产缺失与复测、NPU 实测 |
 
 最短构建与运行路径见[案例入口](../README.md)。模型文件、检测器、候选审计和发布状态分别以[运行时目录](../models/registry.json)、[检测器清单](../detector_manifest.json)、[候选清单](../candidate_manifest.json)和[发布清单](../release_manifest.json)为准。
 

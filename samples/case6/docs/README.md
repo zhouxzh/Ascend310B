@@ -41,6 +41,7 @@
 | 14 | [R550 边端协同三维建图与传输优化方案](14-r550-hybrid-3d-mapping-optimization.md) | 当前板端单分辨率教学链路、5 cm 与 2.5 cm CPU/点云/带宽实测对照、历史双端实验 |
 | 15 | [R550 多传感器神经网络模型选型与 Ascend 310B 移植方案](15-r550-npu-multisensor-model-plan.md) | 模型原理、GitHub Star 与许可、固定源码版本、ATC/PyACL、分阶段测试 |
 | 16 | [纯激光雷达与深度相机融合导航实车对照](16-r550-lidar-rgbd-comparison.md) | 五目标探索、返航、轨迹、地图图片、资源实测与返航优化 |
+| 20 | [8 GB 开发板目录与运行验收](20-8gb-board-validation.md) | 旧数据迁移、模型校验、场景分类 NPU 推理与 Web 入口 |
 
 ## 目录结构
 
@@ -63,6 +64,7 @@ samples/case6/docs/
 ├── 14-r550-hybrid-3d-mapping-optimization.md
 ├── 15-r550-npu-multisensor-model-plan.md
 ├── 16-r550-lidar-rgbd-comparison.md
+├── 20-8gb-board-validation.md
 └── images/
     └── pure-lidar-map.png
 ```

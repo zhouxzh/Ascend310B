@@ -28,6 +28,7 @@
 | 15 | [Upstream 参考仓库](15-upstream-repositories.md) | 上游参考 | 第三方仓库、固定提交和保留规则 |
 | 16 | [案例审查报告](16-review.md) | 发布审查 | 文档、实现、证据边界和发布风险 |
 | 17 | [验证证据与保留策略](17-evidence-retention.md) | 证据管理 | 日志、报告及测试产物的保留位置 |
+| 18 | [8 GB 开发板目录与运行验收](18-8gb-board-validation.md) | 板端验收 | 模型、课堂数据、WebUI 和 DDSP OM 推理 |
 
 ## 证据与产物
 

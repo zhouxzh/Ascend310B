@@ -19,6 +19,7 @@ _按任务查找 Case7 当前部署、照片、显示、设备、模型、API �
 | 测试、验收和故障排查 | [07-validation-and-troubleshooting.md](07-validation-and-troubleshooting.md) |
 | 统一测试问题台账 | [08-troubleshooting.md](08-troubleshooting.md) |
 | 案例结构与发布风险审查 | [09-review.md](09-review.md) |
+| 8 GB 板目录、资产与 NPU 实测 | [10-8gb-board-validation.md](10-8gb-board-validation.md) |
 
 ## 先读哪份
 

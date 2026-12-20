@@ -13,5 +13,6 @@
 | [08-onnx-to-om.md](08-onnx-to-om.md) | 下载并校验 ONNX，分别为 8T 与 20T 板转换和验收 OM |
 | [09-om-inference-performance.md](09-om-inference-performance.md) | 三套板端环境的单张图推理耗时与复测命令 |
 | [10-20t-github-deployment.md](10-20t-github-deployment.md) | 从GitHub固定提交重新部署20T板并验收推理与摄像头 |
+| [11-8gb-board-validation.md](11-8gb-board-validation.md) | 8 GB 板目录、资产、Web 入口与 NPU 实测 |
 
 快速运行入口见 [`../README.md`](../README.md)。

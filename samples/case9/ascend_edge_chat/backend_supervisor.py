@@ -169,7 +169,7 @@ class BackendSupervisor:
         self._worker = None
 
     async def _spawn(self, command: list[str], *, environment: Mapping[str, str], name: str) -> asyncio.subprocess.Process:
-        log_root = self.candidate_data_dir / "logs"
+        log_root = self.candidate_data_dir / "docs" / "evidence" / "workers"
         log_root.mkdir(parents=True, exist_ok=True)
         log_path = log_root / (name + "-%d.log" % int(time.time()))
         log_stream = log_path.open("ab")

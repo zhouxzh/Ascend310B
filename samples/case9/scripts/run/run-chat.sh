@@ -94,7 +94,7 @@ for _ in $(seq 1 30); do
 done
 (( supervisor_ready == 1 )) || { echo "backend supervisor did not become ready; see ${run_dir}" >&2; exit 1; }
 
-curl --fail --silent --show-error --max-time 240 \
+curl --fail-with-body --silent --show-error --max-time 240 \
   -H 'Content-Type: application/json' \
   -d "{\"backend\":\"mindspore\",\"model\":\"${default_model}\"}" \
   "${supervisor_url}/api/select" >"${run_dir}/backend-selection.json"

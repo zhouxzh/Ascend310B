@@ -713,7 +713,7 @@ async def _start_managed_worker(
     """Start one fixed-profile worker and wait for its NPU health signal."""
 
     data_dir = data_root()
-    log_dir = data_dir / "model-switch-logs"
+    log_dir = data_dir / "docs" / "evidence" / "model-switch"
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / ("worker-%s-%d.log" % (profile_id, int(time.time())))
     environment = os.environ.copy()

@@ -13,7 +13,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter8
+cd ~/Ascend310B/samples/chapter8
 PY="$(command -v python)"
 python -V
 python -c "import acl; print(acl.__file__)"
@@ -54,7 +54,7 @@ python3 05_pipeline_queue_demo.py --simulate --frames 30
 
 ## Ascend 310B 验证命令
 
-作者实测使用的远端主机编号是 `313`。读者复现时只需要在自己的 Ascend 310B 设备上进入本目录运行下面的命令。
+作者实测使用一块 Ascend 310B 开发板。读者复现时只需要在自己的开发板上进入本目录运行下面的命令。
 
 ```bash
 $PY -m py_compile *.py tools/*.py

@@ -76,7 +76,7 @@ python3 05_pipeline_queue_demo.py --simulate --frames 30
 
 ```bash
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter8
+cd ~/Ascend310B/samples/chapter8
 python3 tools/download_model.py
 python3 01_baseline_resnet_sync.py --runs 100
 ```
@@ -349,11 +349,11 @@ python3 05_pipeline_queue_demo.py --frames 100
 
 | 项目 | 内容 |
 |---|---|
-| 测试主机 | `313`，作者内部测试主机编号 |
-| 设备名 | `orangepiaipro` |
-| 远端仓库 | `/home/HwHiAiUser/Documents/Ascend310` |
+| 测试主机 | 匿名测试板 A |
+| 设备 | Orange Pi AI Pro |
+| 远端仓库（历史位置） | `~/Documents/Ascend310` |
 | CANN 路径 | `/usr/local/Ascend/ascend-toolkit/latest` |
-| Python（历史运行） | `/home/HwHiAiUser/.conda/envs/npu/bin/python`；仅保留为历史证据，当前复现使用 `ascend` |
+| Python（历史运行） | `~/.conda/envs/npu/bin/python`；仅保留为历史证据，当前复现使用 `ascend` |
 | 测试日期 | `2026-06-08` |
 | 设备状态 | `npu-smi` 显示 310B4，Health 为 `Alarm`，温度约 61 C，测试前后内存约 2939-3003 / 7545 MB |
 
@@ -421,7 +421,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/Ascend310/samples/chapter8
+cd ~/Ascend310B/samples/chapter8
 PY="$(command -v python)"
 $PY -m py_compile *.py tools/*.py
 $PY tools/download_model.py

@@ -117,6 +117,8 @@ OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、
 
 ![DSH桌面版主界面](img4/dsh-webui-main.png){width=96% .center}
 
+界面中的工作区名称和历史会话已匿名化，实际使用时选择自己的课程工作区。
+
 *图2　DSH桌面版主界面*
 
 路径末尾应当是 `src/appendix/appendix4.md`。若找到的是网页文件，检查自己是否打开了网站输出目录。若没有课程仓库，也可以新建一个空文件夹作为工作区，直接做下面的绘图练习。

@@ -12,12 +12,12 @@
 
 工具参数与 ChatGPT 写作插件一致。`root` 传当前 Ascend310 检出的绝对路径；也可以在 DSH profile 为本插件设置 `repoRoot`/`tutorialRoot`，或设置 `TUTORIAL_WRITING_ROOT`。
 
-例如：
+例如，以下路径为示例，应替换为本机仓库的绝对路径：
 
 ```text
-ascend310b_writing_audit root=D:/Github/Ascend310 scope=book
-ascend310b_writing_style root=D:/Github/Ascend310 scope=book
-ascend310b_writing_build root=D:/Github/Ascend310 target=site
+ascend310b_writing_audit root=D:/workspace/Ascend310 scope=book
+ascend310b_writing_style root=D:/workspace/Ascend310 scope=book
+ascend310b_writing_build root=D:/workspace/Ascend310 target=site
 ```
 
 教材构建默认只预检；只有需要生成产物且用户明确确认时才传 `confirm: true`。

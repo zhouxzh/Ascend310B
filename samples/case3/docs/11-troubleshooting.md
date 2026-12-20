@@ -70,7 +70,7 @@ systemd[1]: Freezing execution.
 
 ### 已保存的证据
 
-- `wlan0` 已取得 `192.168.1.95`，所以并非最初就没有网络。
+- `wlan0` 已取得局域网 IPv4 地址，所以并非最初就没有网络。
 - 开机约 3 分钟时 load average 已到约 `16.28`。
 - PID 1 是 systemd，但 systemd-journald 多次报告：
 

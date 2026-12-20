@@ -73,7 +73,7 @@ python scripts/run_webui.py
 板载触摸屏打开 Firefox kiosk：
 
 ```bash
-DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority \
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" \
 firefox --kiosk http://127.0.0.1:8765
 ```
 

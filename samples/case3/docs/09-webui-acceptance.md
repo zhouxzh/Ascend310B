@@ -38,19 +38,19 @@ DDSP-VST 的计算、调度和音频安全指标全部通过，但整项报告�
 
 ### 开发电脑
 
-- 工作目录：`D:\Github\Ascend310\samples\case3`
+- 工作目录：`<仓库根目录>\samples\case3`
 - 测试发起端：Windows PowerShell
 - 前端工具：Node/npm、Vitest、Vite、Playwright、Microsoft Edge Chromium
 - Python 测试入口：当前 case3 开发环境中的 `python -m pytest`
-- 负载发起地址：`http://192.168.1.90:8765`
+- 负载发起地址：`http://192.0.2.10:8765`（示例；下文所有该地址均须替换为当前开发板的实际地址）
 
 ### 开发板
 
 | 项目 | 实测值 |
 | :--- | :--- |
-| SSH 名称 | `ascend8t` |
-| 主机名 | `orangepiaipro` |
-| IPv4 | `192.168.1.90` |
+| SSH 名称 | `ascend8t`（示例别名，复现时使用已配置的目标板别名） |
+| 主机名 | 已匿名化 |
+| IPv4 | `192.0.2.10`（文档示例地址） |
 | 平台 | Ascend 310B4，aarch64，Linux 5.10.0+ |
 | Python | `/usr/local/miniconda3/bin/python` 3.9.2 |
 | pytest | 8.4.2 |
@@ -99,7 +99,7 @@ cd ..
 部署前先确认实时演奏、扬声器测试、输入测试和 Effect 都已停止：
 
 ```powershell
-Invoke-RestMethod http://192.168.1.90:8765/api/v1/status |
+Invoke-RestMethod http://192.0.2.10:8765/api/v1/status |
   Select-Object active_owner,realtime,ddsp_vst_effect
 ```
 
@@ -220,7 +220,7 @@ MIDI 文件卷帘使用三层 Canvas。空闲时允许只有静态层含有效�
 
 ```powershell
 cd webui
-$env:PLAYWRIGHT_BASE_URL='http://192.168.1.90:8765'
+$env:PLAYWRIGHT_BASE_URL='http://192.0.2.10:8765'
 $env:CASE3_LIVE_BOARD_E2E='1'
 $env:CASE3_UI_SOAK_CYCLES='100'
 $env:CASE3_UI_SOAK_REPORT='evidence/webui/stress/ui-soak.json'
@@ -294,7 +294,7 @@ DDSP-VST 三个参数页，以及设备概览、音频输出、音频输入、MI
 
 ```powershell
 cd webui
-$env:PLAYWRIGHT_BASE_URL='http://192.168.1.90:8765'
+$env:PLAYWRIGHT_BASE_URL='http://192.0.2.10:8765'
 $env:CASE3_LIVE_BOARD_E2E='1'
 $env:CASE3_CONTROLS_AUDIT_REPORT='evidence/webui/stress/live-controls-audit-20260804.json'
 $env:CASE3_CONTROLS_AUDIT_SCREENSHOT_DIR='evidence/webui/screenshots/live-controls-audit-20260804-final'
@@ -341,8 +341,8 @@ npm run test:e2e:live-controls
 先确认只有一个可见 Firefox 窗口，并激活、刷新它：
 
 ```powershell
-ssh ascend8t "DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority xdotool search --onlyvisible --class firefox"
-ssh ascend8t "DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority xdotool windowactivate --sync WINDOW_ID key --clearmodifiers ctrl+r"
+ssh ascend8t 'DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" xdotool search --onlyvisible --class firefox'
+ssh ascend8t 'DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" xdotool windowactivate --sync WINDOW_ID key --clearmodifiers ctrl+r'
 ```
 
 在 1920x1080 kiosk 中再用 `xdotool mousemove --sync X 42 click 1` 依次点按实时演奏、
@@ -364,7 +364,7 @@ physical-xdotool-devices-20260804.png
 
 ```powershell
 python tools/stress_webui_api.py `
-  --base-url http://192.168.1.90:8765 `
+  --base-url http://192.0.2.10:8765 `
   --duration-seconds 300 `
   --requests-per-second 10 `
   --workers 20 `
@@ -440,7 +440,7 @@ p95 500 ms、p99 1 s 或错误率 0 的验收阈值。
 
 ```powershell
 python tools/benchmark_ddsp_vst_effect.py `
-  --base-url http://192.168.1.90:8765 `
+  --base-url http://192.0.2.10:8765 `
   --duration-seconds 600 `
   --poll-interval-seconds 10 `
   --stimulus-description "现场未确认独立单音声源；仅验证真实 UGREEN 到 EDIFIER 的 OM 双工链路" `
@@ -504,7 +504,7 @@ python tools/benchmark_ddsp_vst_effect.py `
 测试结束后必须再次读取总状态，并确认资源锁已释放：
 
 ```powershell
-$status = Invoke-RestMethod http://192.168.1.90:8765/api/v1/status
+$status = Invoke-RestMethod http://192.0.2.10:8765/api/v1/status
 $status.active_owner
 $status.realtime.state
 $status.ddsp_vst_effect.state

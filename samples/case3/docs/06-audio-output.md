@@ -346,13 +346,13 @@ DDSP-VST 实时输出将范围限制为 `-60..+6 dB`，默认 `0 dB`，避免继
 ssh ascend8t "hostname; uname -a; whoami; pwd"
 ```
 
-本次返回的主机和用户信息为：
+本次返回的主机和用户信息如下（主机名、登录账号与主目录已匿名化）：
 
 ```text
-orangepiaipro
-Linux orangepiaipro 5.10.0+ ... aarch64 GNU/Linux
-HwHiAiUser
-/home/HwHiAiUser
+board-example
+Linux board-example 5.10.0+ ... aarch64 GNU/Linux
+board-user
+/home/board-user
 ```
 
 插入 USB 喇叭后，检查 USB 设备、ALSA 声卡和播放设备：
@@ -450,8 +450,8 @@ aplay -Dplughw:CARD=Pro,DEV=0 speaker-test-stereo.wav
 可以优先通过 `blueman-manager` 和 `pavucontrol` 完成连接与模式切换。
 
 > 注意 MAC 地址格式差异：`bluetoothctl` 使用冒号分隔，例如
-> `84:26:7A:6C:EB:FC`；`pactl` 的 PulseAudio 对象名使用下划线分隔，例如
-> `84_26_7A_6C_EB_FC`。两者不能混用。
+> `02:00:00:00:00:01`；`pactl` 的 PulseAudio 对象名使用下划线分隔，例如
+> `02_00_00_00_00_01`。下文均使用这组虚构地址，执行命令时应替换为实际扫描所得地址，并保持各命令要求的分隔符。
 
 ### 首次扫描、配对和连接
 
@@ -469,13 +469,13 @@ agent on
 scan on
 ```
 
-看到目标设备的 MAC 地址后执行以下命令。下面以 `84:26:7A:6C:EB:FC` 为例，实际
+看到目标设备的 MAC 地址后执行以下命令。下面以 `02:00:00:00:00:01` 为例，实际
 使用时替换为扫描得到的地址：
 
 ```text
-pair 84:26:7A:6C:EB:FC
-trust 84:26:7A:6C:EB:FC
-connect 84:26:7A:6C:EB:FC
+pair 02:00:00:00:00:01
+trust 02:00:00:00:00:01
+connect 02:00:00:00:00:01
 quit
 ```
 
@@ -495,13 +495,13 @@ A2DP 是高音质播放模式，适合听歌，但通常不提供麦克风输入
 切换到 HFP 免提模式，准备录音：
 
 ```bash
-pactl set-card-profile bluez_card.84_26_7A_6C_EB_FC handsfree_head_unit
+pactl set-card-profile bluez_card.02_00_00_00_00_01 handsfree_head_unit
 ```
 
 切换到 A2DP 高音质模式，准备听歌：
 
 ```bash
-pactl set-card-profile bluez_card.84_26_7A_6C_EB_FC a2dp_sink
+pactl set-card-profile bluez_card.02_00_00_00_00_01 a2dp_sink
 ```
 
 如果 `pactl list short sources` 查不到 `bluez_source`，通常是当前还在 A2DP 模式。
@@ -512,20 +512,20 @@ pactl set-card-profile bluez_card.84_26_7A_6C_EB_FC a2dp_sink
 查看和设置 A2DP 播放音量：
 
 ```bash
-pactl get-sink-volume bluez_sink.84_26_7A_6C_EB_FC.a2dp_sink
-pactl set-sink-volume bluez_sink.84_26_7A_6C_EB_FC.a2dp_sink 80%
-pactl set-sink-volume bluez_sink.84_26_7A_6C_EB_FC.a2dp_sink +10%
-pactl set-sink-volume bluez_sink.84_26_7A_6C_EB_FC.a2dp_sink -10%
-pactl set-sink-mute bluez_sink.84_26_7A_6C_EB_FC.a2dp_sink toggle
+pactl get-sink-volume bluez_sink.02_00_00_00_00_01.a2dp_sink
+pactl set-sink-volume bluez_sink.02_00_00_00_00_01.a2dp_sink 80%
+pactl set-sink-volume bluez_sink.02_00_00_00_00_01.a2dp_sink +10%
+pactl set-sink-volume bluez_sink.02_00_00_00_00_01.a2dp_sink -10%
+pactl set-sink-mute bluez_sink.02_00_00_00_00_01.a2dp_sink toggle
 ```
 
 查看和设置 HFP 麦克风音量：
 
 ```bash
-pactl get-source-volume bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit
-pactl set-source-volume bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit 100%
-pactl set-source-volume bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit +20%
-pactl set-source-mute bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit toggle
+pactl get-source-volume bluez_source.02_00_00_00_00_01.handsfree_head_unit
+pactl set-source-volume bluez_source.02_00_00_00_00_01.handsfree_head_unit 100%
+pactl set-source-volume bluez_source.02_00_00_00_00_01.handsfree_head_unit +20%
+pactl set-source-mute bluez_source.02_00_00_00_00_01.handsfree_head_unit toggle
 ```
 
 ### 蓝牙麦克风录音流水线
@@ -534,10 +534,10 @@ pactl set-source-mute bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit toggle
 
 ```bash
 # 1. 切到免提模式
-pactl set-card-profile bluez_card.84_26_7A_6C_EB_FC handsfree_head_unit
+pactl set-card-profile bluez_card.02_00_00_00_00_01 handsfree_head_unit
 
 # 2. 提高麦克风增益
-pactl set-source-volume bluez_source.84_26_7A_6C_EB_FC.handsfree_head_unit 100%
+pactl set-source-volume bluez_source.02_00_00_00_00_01.handsfree_head_unit 100%
 
 # 3. 录制 5 秒。这里强制走 PulseAudio，不直接访问底层 ALSA 设备
 arecord -D pulse -d 5 -r 8000 -f S16_LE -c 1 my_record.wav
@@ -546,7 +546,7 @@ arecord -D pulse -d 5 -r 8000 -f S16_LE -c 1 my_record.wav
 aplay -D pulse my_record.wav
 
 # 5. 录音结束后切回高音质播放模式
-pactl set-card-profile bluez_card.84_26_7A_6C_EB_FC a2dp_sink
+pactl set-card-profile bluez_card.02_00_00_00_00_01 a2dp_sink
 ```
 
 如果 `parecord` 报 `No such entity`，优先改用 `arecord -D pulse ...`。该命令仍然

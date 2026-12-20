@@ -76,7 +76,7 @@ Next.js 组件、Canvas 实现、图片或其他资源。case3 的实时历史�
 本机还有一个不属于 case3 `_upstream` 的用户训练仓库：
 
 ```text
-D:\Github\piano-ddsp-pytorch
+<工作区>\piano-ddsp-pytorch
 origin: https://github.com/zhouxzh/piano-ddsp-pytorch.git
 HEAD: 4354d0727bac80d5d834dce824e83af329cd36be
 ```
@@ -122,7 +122,7 @@ git check-ignore -v _upstream
 3. 主仓库忽略该目录，因此每次重要调研后把 origin、HEAD 和用途更新到本文。
 4. 保持 `ascend-cann-samples-official` 为干净基线，本地实验只改适配副本。
 5. 第三方代码、模型和数据继续遵守各自仓库的许可证，不直接纳入 case3 提交。
-6. 不覆盖 `D:\Github\piano-ddsp-pytorch` 等用户独立工作仓库。
+6. 不覆盖 `<工作区>\piano-ddsp-pytorch` 等用户独立工作仓库。
 7. 板端同步脚本继续排除 `_upstream`，但本地清理脚本不得把它作为缓存自动删除。
 
 模型接口、训练路线和各参考仓库的技术比较见

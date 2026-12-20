@@ -65,7 +65,7 @@ http://127.0.0.1:8765
 推荐使用 Firefox kiosk 模式隐藏地址栏和标签栏，使界面铺满 10 英寸触摸屏：
 
 ```bash
-DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority \
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" \
 firefox --kiosk http://127.0.0.1:8765
 ```
 
@@ -196,10 +196,10 @@ command -v xdotool
 xdotool --version
 ```
 
-Codex 通过 SSH 操作当前 `HwHiAiUser` 图形会话时需要显式指定显示器和授权文件：
+通过 SSH 操作当前登录用户的图形会话时需要显式指定显示器和授权文件：
 
 ```bash
-DISPLAY=:0 XAUTHORITY=/home/HwHiAiUser/.Xauthority \
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" \
   xdotool search --onlyvisible --class firefox
 ```
 

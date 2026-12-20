@@ -135,13 +135,13 @@ ibus engine pinyin
 先检查用户自动启动目录的所有者：
 
 ```bash
-ls -ld /home/HwHiAiUser/.config/autostart
+ls -ld "$HOME/.config/autostart"
 ```
 
 如果所有者显示为 `root root`，由用户手动修复该目录的所有权：
 
 ```bash
-sudo chown HwHiAiUser:HwHiAiUser /home/HwHiAiUser/.config/autostart
+sudo chown "$(id -u):$(id -g)" "$HOME/.config/autostart"
 ```
 
 不要对整个用户主目录执行递归 `chown`。然后在 XFCE 中打开：

@@ -1,0 +1,24 @@
+digraph precision_selection {
+  graph [rankdir=TB, nodesep=0.12, ranksep=0.22, splines=polyline, fontsize=18]; node [fontsize=18, margin="0.08,0.04"]; edge [fontsize=18];
+    // neato -n2 -Tpng precision-selection.dot -o precision-selection.png
+    graph [ size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", ];
+    node [shape=box, style=filled,   fontname="Microsoft YaHei", fontsize=18, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    source [ label="生产 ONNX",   fillcolor="#EEF2F6", color="#54697C"];
+    candidate [ label="生成 C0 至 C4 白名单",   fillcolor="#E5EFFA", color="#35516A"];
+    source -> candidate [];
+    convert [ label="单线程 ATC 隔离转换",   fillcolor="#E5EFFA", color="#35516A"];
+    candidate -> convert [];
+    numeric [ label="36 个输入的余弦相似度\n均 ≥ 0.995？",   fillcolor="#FFF0CC", color="#92713A"];
+    recall [ label="500 张图库的 Recall\n不下降？",   fillcolor="#FFF0CC", color="#92713A"];
+    latency [ label="P50 ≤ 生产基线\n的 90%？",   fillcolor="#FFF0CC", color="#92713A"];
+    convert -> numeric [];
+    numeric -> recall [label="是"];
+    recall -> latency [label="是"];
+    admit [ label="候选可推广",   fillcolor="#DFF3EA", color="#40745F"];
+    reject [ label="保留日志，拒绝候选",   fillcolor="#FCE8E6", color="#963E39"];
+    latency -> admit [label="是"];
+    latency -> reject [label="否"];
+    numeric -> reject [label="否"];
+    recall -> reject [label="否"];
+}

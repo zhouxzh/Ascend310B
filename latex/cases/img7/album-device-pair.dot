@@ -1,0 +1,16 @@
+digraph album_device_pair {
+  graph [rankdir=TB, nodesep=0.12, ranksep=0.22, splines=polyline, fontsize=18]; node [fontsize=18, margin="0.08,0.04"]; edge [fontsize=18];
+    // neato -n2 -Tpng:cairo album-device-pair.dot -o album-device-pair.png
+    graph [ size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white,  fontname="Microsoft YaHei"];
+    node [shape=box, style=filled,   fontname="Microsoft YaHei", fontsize=18, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontname="Microsoft YaHei", color="#50677B", penwidth=1.15, arrowsize=0.68];
+    s0 [   label="唤醒并联网\nmDNS 发现", fillcolor="#F1F5F8", color="#617587"];
+    s1 [   label="已发现？", fillcolor="#FFF0CC", color="#92713A", shape=diamond];
+    s2 [   label="核对设备编号\n和板型", fillcolor="#E5EFFA", color="#355E89"];
+    s3 [   label="注册设备\n等待拉图", fillcolor="#EAE5F8", color="#665A8C"];
+    s0 -> s1; s1 -> s2 [label="是"]; s2 -> s3;
+    probe [   label="输入当前 IP\n读取并验证", fillcolor="#E5EFFA", color="#355E89"];
+    s1 -> probe [label="否"]; probe -> s2;
+    pull [   label="设备主动\n请求照片", fillcolor="#DFF3EA", color="#40745F"];
+    s3 -> pull;
+}

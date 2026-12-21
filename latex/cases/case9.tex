@@ -1,342 +1,805 @@
 \chapter{案例
 9：智能聊天机器人}\label{ux6848ux4f8b-9ux667aux80fdux804aux5929ux673aux5668ux4eba}
 
-本案例实现 \textbf{Ascend Edge
-Chat}：一个部署在昇腾边缘设备上的文字聊天服务。它将浏览器文字界面、带
-Bearer 鉴权的 OpenAI 兼容网关和 MindSpore 推理 worker
-分成三个进程。这样既能在局域网中提供易用的聊天页面，也能让后续应用通过标准接口调用模型。
+\section{为什么回答会一个字一个字地出现}\label{ux4e3aux4ec0ux4e48ux56deux7b54ux4f1aux4e00ux4e2aux5b57ux4e00ux4e2aux5b57ux5730ux51faux73b0}
 
-本案例的发布基线是 Ascend 310B1 / 20T，默认模型为
-Qwen1.5-0.5B-Chat。它是技术预览；文字聊天是当前唯一有 20T
-运行证据的发布链。源码包含默认关闭的浏览器与板端双模式语音控制面，但
-ASR/TTS、USB/3.5mm 录放音、HTTPS
-浏览器语音和设备协议均未通过验收，不能写成发布能力。教学目录还保留所有已经出现技术运行证据的模型；模型是否能运行与中文回答质量分开判断。其他硬件、模型或软件版本不能直接继承本案例的结论，必须重新执行本章的验证门。
+在网页上输入「请用一句中文介绍昇腾310B」，第一段文字出现后，后面的内容还在陆续补全。开发板是在逐字生成，还是已经想好了整段回答，只是网页显示得慢？
 
-\section{学习目标}\label{ux5b66ux4e60ux76eeux6807}
+本例用 \textbf{Ascend Edge Chat}
+在开发板上运行一个小型语言模型。模型每次预测一个词元（token），网页可以边接收边显示。一个词元可能包含多个字，一次网络传输也可能带来几个词元。要弄清等待时间花在哪里，可以分别记录第一段文字出现的时间和整段回答完成的时间。
 
-完成本章后，你应能：
+准备一块 \textbf{16 GB 版 8T 或 24 GB 版 20T
+开发板}、电源、网络连接和一台带浏览器的电脑。电脑和开发板应在同一可信局域网内。文字对话不需要麦克风或音箱。默认使用
+Qwen1.5-0.5B-Chat 模型，由 MindSpore 和 MindNLP 在 NPU
+上推理，无需先转换成 OM。若手中的 8T 开发板只有 8 GB
+内存，可先阅读下文的内存容量表，并使用可选的 PyACL 静态 KV 实验。
+
+\section{大语言模型如何生成回答}\label{case9-llm-basics}
+
+\subsection{从对话到下一个token}\label{ux4eceux5bf9ux8bddux5230ux4e0bux4e00ux4e2atoken}
+
+输入「请用一句中文介绍昇腾310B」后，程序先用对话模板把系统消息、用户消息和助手回复的起始标记拼成一段提示，再由分词器将它转换为token
+ID序列。一个token可能对应一个汉字、一段字词或标点，切分由词表决定。输入的每个ID经嵌入层查表后，变成一个供网络处理的向量。
+
+语言模型用已有序列预测下一个token。预训练阶段，模型反复预测文本中给定前缀后面的真实token，并根据预测误差更新权重。Chat和Instruct版本还经过面向对话或指令的后训练。本案例加载已训练的权重做推理，板端收到的消息作为本轮输入。
+
+推理时，语言模型头输出词表中各token的分数（logits）。本案例的常规生成采用贪心解码，在可选token中取分数最高的一个，将它接回序列，再预测下一个。这种逐步续写称为\textbf{自回归生成}。模型生成结束标记（EOS）或达到请求预算时结束，程序把已生成的ID解码成文字，并可通过服务器发送事件（SSE）分段发给网页。
+
+\subsection{Qwen的解码器结构}\label{qwenux7684ux89e3ux7801ux5668ux7ed3ux6784}
+
+本例的Qwen1.5-0.5B-Chat和Qwen2.5-0.5B-Instruct都采用仅解码器的Transformer。图1中的\passthrough{\lstinline!B!}是批大小，\passthrough{\lstinline!T!}是本次网络输入的token数，\passthrough{\lstinline!d!}是每个token在网络中的隐藏向量维数。嵌入后的向量依次通过24层解码块，再经RMSNorm和词表投影。生成时取最后一个输入位置对应的分数向量，两种模型的词表投影输出均为151936维。\href{https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat/resolve/4d14e384a4b037942bb3f3016665157c8bcb70ea/config.json}{Qwen1.5模型配置}
+·
+\href{https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/config.json}{Qwen2.5模型配置}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=116.1mm,height=\textheight,keepaspectratio,alt={Qwen从token ID、嵌入和24层解码块得到下一token分数}]{cases/img9/qwen-model-textbook.png}
+\caption{Qwen的整体网络结构。词表投影给出候选token的分数。}\label{fig:case9-qwen-model}
+\end{figure}
+
+解码块的两个子层分别是因果自注意力和前馈网络。因果自注意力让每个位置读取自身及之前的token。「因果」由注意力掩码实现，预测时不能提前看到后面的token。查询（Q）和键（K）决定各位置的注意力权重，值（V）提供要汇总的信息。旋转位置编码（RoPE）作用于Q和K，使注意力分数能反映token之间的相对位置。前馈网络用SwiGLU门控变换各位置的向量。两个子层都先做RMSNorm，再把子层输出与它收到的输入相加。图2的两条旁路画出了这两次残差相加。\href{https://github.com/huggingface/transformers/blob/v4.37.2/src/transformers/models/qwen2/modeling_qwen2.py}{Qwen解码块实现}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=114.4mm,height=\textheight,keepaspectratio,alt={Qwen解码块的因果自注意力、SwiGLU前馈网络和两条残差连接}]{cases/img9/qwen-decoder-textbook.png}
+\caption{单个Qwen解码块。加号表示将子层的输出与该子层的输入逐元素相加。}\label{fig:case9-qwen-decoder}
+\end{figure}
+
+\begin{longtable}[]{@{}lrrrl@{}}
+\caption{Qwen1.5与Qwen2.5的解码层和注意力头}\tabularnewline
+\toprule\noalign{}
+模型 & 解码层数 & 隐藏维度 & Q头 / KV头 & 注意力方式 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+模型 & 解码层数 & 隐藏维度 & Q头 / KV头 & 注意力方式 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Qwen1.5-0.5B-Chat & 24 & 1024 & 16 / 16 & 多头注意力（MHA） \\
+Qwen2.5-0.5B-Instruct & 24 & 896 & 14 / 2 & 分组查询注意力（GQA） \\
+\end{longtable}
+
+Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头共享一组键和值，每层只需缓存2组KV头的数据。
+
+\subsection{预填充、逐步解码与KV缓存}\label{ux9884ux586bux5145ux9010ux6b65ux89e3ux7801ux4e0ekvux7f13ux5b58}
+
+处理提示词的阶段称为\textbf{预填充}。在常见实现中，模型一次处理提示序列，建立各层的K、V缓存，并得到第一个新token所需的分数。进入解码后，每步只为新输入的token计算各层的K和V，追加到缓存并读取前面保存的数据。KV缓存因此减少了对历史token的重复计算，所需的内存会随缓存容量增加。
+
+选用 PyACL 时，程序使用单token计算图，提示词也逐token写入缓存。本例的
+Qwen2.5
+OM为24层分别准备K和V缓存，共48个缓存张量，每个张量的形状为\passthrough{\lstinline!1×2×1024×64!}，依次对应批大小、KV头数、缓存位置数和每头维度。这里的1024是该OM的固定窗口。一次请求能生成多长，还要看输入已占用的位置和服务的请求预算。\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md}{静态
+KV 模型与张量说明}
+
+输入和输出共用这段空间。保留的对话轮次越多，输入占去的位置就越多，留给新回答的位置也就越少。
+
+\section{模型能写多长，回答要等多久}\label{ux6a21ux578bux80fdux5199ux591aux957fux56deux7b54ux8981ux7b49ux591aux4e45}
+
+\subsection{允许生成 80 个词元，为什么只写了 41
+个}\label{ux5141ux8bb8ux751fux6210-80-ux4e2aux8bcdux5143ux4e3aux4ec0ux4e48ux53eaux5199ux4e86-41-ux4e2a}
+
+在 8T 上用 Qwen2.5 静态 KV 模型问「简单介绍一下昇腾310B」，输入占了 38
+个 token。虽然允许生成 80 个 token，模型写到第 41 个就结束了。返回的 54
+个字符里还有重复句。由此可以分别检查三件事。
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{长度}看
+  \passthrough{\lstinline!completion\_tokens!}。这里实际生成了 41 个
+  token，和汉字数不同。
+\item
+  \textbf{是否截断}看
+  \passthrough{\lstinline!finish\_reason!}。\passthrough{\lstinline!stop!}
+  表示模型正常停止，\passthrough{\lstinline!length!}
+  表示已达到长度限制。遇到后者，先检查句子是否完整。
+\item
+  \textbf{内容}要读原文。即便正常停止，也可能出现重复、答非所问或事实错误。
+\end{itemize}
+
+\subsection{对话模板会怎样影响回答}\label{_20t-ux957fux8f93ux51faux8fb9ux754cux5b9eux6d4bux793aux4f8b}
+
+在 20T 上测试 Qwen2-1.5B-Instruct
+时，模型答完第一轮又开始替用户提问。检查发现，分词器目录缺少
+\passthrough{\lstinline!tokenizer\_config.json!}，程序用了另一种模型的角色标记。改用适合
+Qwen2 的 ChatML 模板后，前三档回答都没有再出现多余的角色标记或替换字符
+\passthrough{\lstinline!U+FFFD!}。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T 开发板上生成不同数量词元的请求耗时}]{cases/img9/length.png}
+\caption{20T 上 Qwen2-1.5B-Instruct
+强制生成不同长度文本的耗时}\label{fig:case9-length}
+\end{figure}
+
+图3记录的是网页流式请求的总耗时。由 64 增至 128 个 token，多花了约 79
+秒。再增加 64 个 token，又多花了约 79 秒。这三次都以
+\passthrough{\lstinline!length!} 结束。请求 256 个 token
+时，推理进程在输出结束前退出，日志中有
+\passthrough{\lstinline!main process disappeared!}，没有完整耗时可画。该模型在这套环境中只开放到
+192 个 token。仅凭这条日志还不能断定内存不足。
+
+\subsection{两块板上怎样选择模型}\label{ux4e24ux5757ux677fux4e0aux600eux6837ux9009ux62e9ux6a21ux578b}
+
+先用表2的第一行完成短对话，再根据需要试其他模型。JSON
+请求一次返回完整回答，SSE
+请求分段返回。表中「请求」指允许生成的最大长度，「生成」指实际输出量。8T
+一列来自 16 GB 设备，使用 CANN 8.0.0、Python 3.9.25、MindSpore 2.4.10 和
+MindNLP 0.4.1。各行的输入和长度不同，不能据此给两块板的速度排名。
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{MindSpore 在 20T 和 16 GB 版 8T
+上的历次生成记录}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+20T Ascend310B1实测
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+16GB 8T Ascend310B4实测
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+20T Ascend310B1实测
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+16GB 8T Ascend310B4实测
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Qwen1.5-0.5B-Chat & 统一环境下通过JSON、SSE和10次短请求测试 &
+JSON、SSE通过；长输出实测生成256 token，耗时149.807秒 \\
+Qwen1.5-1.8B-Chat & JSON、SSE和短请求稳定性通过 &
+权重加载成功；首次请求8
+token时出现内存分配错误\passthrough{\lstinline!Alloc failed!} \\
+Qwen2-0.5B-Instruct & JSON、SSE通过，短请求10/10；请求64 token时生成46
+token后自然停止 & 请求8和64
+token的JSON响应通过，两档均未出现替换字符\passthrough{\lstinline!U+FFFD!} \\
+Qwen2-1.5B-Instruct & 修正ChatML模板后实测生成64、128和192
+token；请求256 token时推理进程在SSE结束前退出 & 请求8和32
+token的JSON响应通过，两档均未出现\passthrough{\lstinline!U+FFFD!} \\
+Qwen2.5-0.5B-Instruct & 延长客户端超时后，JSON、SSE和短请求稳定性通过 &
+JSON生成通过，测试覆盖256 token请求 \\
+Qwen2.5-1.5B-Instruct &
+NPU占用较低时API生成通过；高占用时出现\passthrough{\lstinline!Alloc failed!}，历史回答出现\passthrough{\lstinline!U+FFFD!}
+& 中文生成32、64和96 token时文本完整；生成128
+token时两次出现\passthrough{\lstinline!U+FFFD!}，同档英文正常 \\
+TinyLlama-1.1B-Chat &
+短请求通过；历史长输出出现\passthrough{\lstinline!U+FFFD!}和TBE相关故障
+& 英文请求8、32和64 token的JSON响应通过，未见替换字符或角色标记 \\
+DeepSeek-R1-Distill-Qwen-1.5B & 能通过接口在 NPU
+上生成回答；历史短预算样本出现\passthrough{\lstinline!<think>!}前缀和事实错误
+& 加载阶段出现TBE子进程错误，推理进程未就绪，未获得API响应 \\
+\end{longtable}
+
+读表时要区分``加载成功''和``能回答问题''。例如，8T 能加载 Qwen1.5-1.8B
+的权重，但第一次生成时申请内存失败。Qwen2.5-1.5B
+则能生成较长文本，中文出现替换字符时可先对照同长度的英文输出，再检查分词和解码。表中各模型还没有统一的人工中文评分。
+
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/04-validation-and-limitations.md}{20T板端记录}
+·
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/16-8t-16gb-mindspore-validation.md}{8T长输出记录}
+·
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/17-8t-16gb-model-validation-matrix.md}{8T模型实测矩阵}
+
+\subsection{按模型选择板卡内存}\label{case9-model-memory}
+
+Ascend310B4 的 8T 开发板有 8 GB 和 16 GB
+两种内存容量。两者算力相同，能装入的模型和运行时缓存却可能不同。模型权重文件只占运行内存的一部分，框架初始化、中间结果和
+KV 缓存也需要空间。
+
+\subsubsection{三种容量与逐模型运行结果}\label{ux4e09ux79cdux5bb9ux91cfux4e0eux9010ux6a21ux578bux8fd0ux884cux7ed3ux679c}
+
+下表综合 2026-12-20 三板统一环境复测及此前逐模型实验，软件组合为 CANN
+8.0.0、NPU 驱动 25.2.0、Python 3.9.25、MindSpore 2.4.10 和 MindNLP
+0.4.1。本轮重新执行了 8 GB 的静态 KV、16 GB 和 24 GB 的默认 MindSpore
+模型，其他候选沿用已归档的历史实测。权重包体积包含同一配置的分词器及配置文件，PyACL
+一行记录 B4 OM 文件体积。
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2105}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型和推理方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+权重包约 GiB
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB / 8T
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+16 GB / 8T
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+24 GB / 20T
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+最低已验证成功容量
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Qwen1.5-0.5B-Chat / MindSpore & 1.17 & 实测失败，启动预检 &
+实测通过，历史生成 256 token & 实测通过，JSON/SSE & 16
+GB，需足够空闲内存 \\
+Qwen1.5-1.8B-Chat / MindSpore & 3.43 & 未测试，启动前置条件受阻 &
+实测失败，首次生成分配不足 & 实测通过，短生成 & 24 GB \\
+Qwen2-0.5B-Instruct / MindSpore & 0.93 & 未测试，启动前置条件受阻 &
+实测通过，8/64 token 请求 & 实测通过，短请求和 46 token 生成 & 16 GB \\
+Qwen2-1.5B-Instruct / MindSpore & 2.88 & 未测试，启动前置条件受阻 &
+实测通过，8/32 token 请求 & 实测通过，64/128/192 token；256 token 曾中断
+& 16 GB，短生成 \\
+Qwen2.5-0.5B-Instruct / MindSpore & 0.93 & 未测试，启动前置条件受阻 &
+实测通过，256 token 请求 & 实测通过，JSON/SSE & 16 GB \\
+Qwen2.5-1.5B-Instruct / MindSpore & 2.89 & 未测试，启动前置条件受阻 &
+实测有条件通过，中文至 96 token 文本完整；128 token 曾异常 &
+实测有条件通过，高占用时曾分配失败 & 16 GB，受测预算内 \\
+TinyLlama-1.1B-Chat / MindSpore & 2.05 & 未测试，启动前置条件受阻 &
+实测通过，英文 8/32/64 token 请求 & 实测通过，短请求；长输出曾异常 & 16
+GB，英文短生成 \\
+DeepSeek-R1-Distill-Qwen-1.5B / MindSpore & 3.32 &
+未测试，启动前置条件受阻 & 实测失败，加载退出 &
+实测有条件通过，曾生成，另有 OOM & 24 GB，稳定下限未知 \\
+Qwen2.5-0.5B-Instruct / PyACL 静态 KV & 1.18 & 实测通过，worker
+与完整网页服务短答 & 实测通过，独立长生成 & 实测通过，B1 专用 OM & 8
+GB，B4 专用短生成 \\
+\end{longtable}
+}
+
+「实测失败」（\passthrough{\lstinline!observed-fail!}）表示已执行相应操作并观察到失败。「未测试」（\passthrough{\lstinline!untested!}）表示尚未独立执行该模型的加载和生成。8
+GB 板只有默认 MindSpore
+模型实际执行了启动预检并因内存不足退出，其余七款尚未逐个加载，当前均受同一启动前置条件阻塞（\passthrough{\lstinline!blocked!}）。「实测有条件通过」表示有成功生成的记录，也保留其他负载、长度或语言条件下的失败及异常。
+
+\subsubsection{模型实际内存占用与启动余量}\label{ux6a21ux578bux5b9eux9645ux5185ux5b58ux5360ux7528ux4e0eux542fux52a8ux4f59ux91cf}
+
+{ % do not increment counter
+\begin{longtable}[]{@{}lrrr@{}}
+\toprule\noalign{}
+内存指标 & 8 GB / 8T & 16 GB / 8T & 24 GB / 20T \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NPU 记账总量 & 7,546 MB & 15,610 MB & 23,673 MB \\
+MindSpore 启动最低记账空闲要求 & 6,144 MB & 6,144 MB & 8,192 MB \\
+\end{longtable}
+}
+
+下表记录已完成的独立内存采样实验。「最高采样占用」是
+\passthrough{\lstinline!npu-smi!}
+在相应运行中记录的整板使用量，包含系统及其他记账内存。各模型缺少的独立峰值仍为未测量。
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+板卡及推理实验
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实际内存观测
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+运行现象
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+8 GB，Qwen1.5-0.5B MindSpore & 启动预检已用 6,116 MB，空闲 1,430 MB &
+实测失败，权重未加载 \\
+8 GB，Qwen2.5-0.5B 静态 KV worker & 最高采样占用 6,253 MB & HTTP
+200，生成 2 token「北京」 \\
+8 GB，Qwen2.5-0.5B 静态 KV 完整服务 & 最高采样占用 6,207 MB &
+网页、网关和真实短生成通过 \\
+16 GB，Qwen1.5-0.5B MindSpore & 启动预检空闲 6,545 MB；最高采样占用
+14,960 MB & 短生成通过，剩余约 650 MB \\
+16 GB，Qwen1.5-0.5B MindSpore 历史长生成 & 生成 256 token 时占用达
+14,603 MB & 生成通过 \\
+24 GB，MindSpore 历史长文本实验 & 生成 850 token 时 NPU 峰值 14,444
+MB，进程 RSS 约 4.01 GiB & 生成通过，临时长输出实验配置 \\
+\end{longtable}
+}
+
+本轮统一环境复测中，16 GB 板的前两次 MindSpore 启动预检分别仅余 2,498 MB
+和 5,680 MB，均低于 6,144 MB
+的保护值。待其他案例完成并定向释放相关普通文件缓存后，第三次启动成功。三个档位均实际返回
+HTTP 200、生成 2 个 token；8 GB 静态 KV、16 GB MindSpore 和 24 GB
+MindSpore 分别用时 67.91、60.42、60.70 秒就绪。24 GB
+此前一次完整服务验证超过 90
+秒等待时限，延长等待后成功，首次超时未证实为内存不足。
+
+随后新增一块 8 GB B4，使用相同模型和固定公开版本复测。默认 MindSpore
+实测预检空闲 2,585 MB，仍因低于 6,144 MB 启动保护值而退出；静态 KV
+完整服务用时 67.73 秒就绪，最高 NPU 记账采样 6,969 / 7,546
+MB，生成结束采样 5,923 MB，实际回答「北京」。24 GB B1 同期复测默认
+MindSpore，60.60 秒就绪，最高 NPU 记账采样 18,839 / 23,673
+MB，也实际生成 2 个词元。两块板的结果验证了上述容量档位，新增 8 GB
+板的其他 MindSpore 模型仍保持未测试状态。
+
+2026-12-20 同步公开提交
+\passthrough{\lstinline!6a48209655018a76b89de24d0cfb4577a1878465!} 后，8
+GB B4（测试板 A）在模型文件校验期间发生存储 I/O
+错误，文件系统变为只读，CLI、软件测试和 NPU 查询均以信号
+7（SIGBUS）终止，随后 SSH
+连接重置。该轮完整聊天服务未测试，无法由此次故障判断模型内存需求，存储根因仍待查。
+
+同规格的 8 GB B4（测试板 B）完成独立复测，数据与 21
+个模型文件校验通过，206 项软件测试通过。默认 Qwen1.5-0.5B Chat /
+MindSpore 在启动前再次触发 HBM
+保护（\passthrough{\lstinline!observed-fail!}），空闲记账量 2,419
+MB，启动要求 6,144 MB。Qwen2.5-0.5B Instruct / PyACL 静态 KV
+完整服务实际生成通过（\passthrough{\lstinline!observed-pass!}），67.64
+秒就绪，网页、网关及问答 HTTP 200；输入 39 个词元、生成 2
+个词元「北京」，最高 NPU 记账采样为 6,966 / 7,546
+MB。本轮复测维持表中的最低已验证物理容量结论。
+
+不同模型的独立内存峰值还需按相同输入、精度、输出预算和采样协议逐一测量。上表的
+6,144 MB、8,192 MB
+是启动保护值，最低已验证物理容量来自成功生成的离散板卡档位。读取内存时还需区分
+Linux 可用内存、NPU
+记账余量和实际分配器可用内存。\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/18-memory-capacity-validation.md}{完整容量与失败记录}保留各档位证据。
+
+\subsection{同一个问题，两块板要等多久}\label{case9-board-latency}
+
+试着问「中国的首都是哪里？只回答城市名。」从发出请求到看到第一个字，要等多久？再等多久，才能确认回答已经结束？图4左边从发送请求计时，直到收到第一段非空文字，右边从同一时刻计时，直到收到流式结束标记
+\passthrough{\lstinline![DONE]!}。这两段时间有重叠，不能相加。
+
+这次用 16 GB 的 8T 和 24 GB 的 20T 分别运行表2的 8 款 MindSpore
+模型。每次只启动一款，先发一次「你好」预热，最多生成 4 个
+token。随后依次用中文问中国首都、用英文问法国首都，每题只测一次，不带对话历史，最多生成
+8 个 token。两板都设
+\passthrough{\lstinline!temperature=0!}、\passthrough{\lstinline!top\_p=1!}。8T
+除默认模型外，其余 7 款使用单独的实验配置指定板型。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={五款 Qwen 模型回答北京时两块板的首段文字耗时和请求总耗时}]{cases/img9/short-boards.png}
+\caption{8T 和 20T 回答同一道中文短问题的耗时（均生成 2 个
+token）}\label{fig:case9-short-boards}
+\end{figure}
+
+图4中的 5 款模型在两板上都只回答了「北京」和「Paris」。以 Qwen2.5-1.5B
+为例，8T 等了 2.20 秒看到首段文字，4.14 秒收到结束标记。20T 分别用了
+1.50 秒和 2.80
+秒。这里测到的是一次请求的等待时间，包含分词、推理、解码和传输。换一个问题，耗时也会变化。
+
+\textbf{为什么图里只有 5 款？} 8T 有 6 款完成了预热和两次问答，20T 有 7
+款。两板上的 TinyLlama 都把中文题答成了「Beijing is the capital city
+of」，用完 8 个 token
+还没说完。英文题虽然答对了城市，也多写了一整句。它能接收请求，但没有按要求只给出城市名。另两款模型在部分测试中没有生成回答，无法比较耗时。
+
+\subsection{模型已经加载，为什么还会内存不足}\label{ux6a21ux578bux5df2ux7ecfux52a0ux8f7dux4e3aux4ec0ux4e48ux8fd8ux4f1aux5185ux5b58ux4e0dux8db3}
+
+模型加载后，生成第一个词还要为中间计算和缓存分配内存。遇到网页迟迟没有回答，先看工作进程是否就绪，再检查第一次请求的返回值。
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Qwen1.5-1.8B-Chat} 在 16 GB 8T 上已经就绪，第一次请求却返回
+  HTTP 503。MindSpore 报出
+  \passthrough{\lstinline!Alloc failed, size:632186368!}，表示这次申请约
+  603 MiB 内存失败。24 GB 20T 完成了两次问答，中文回答共用 2.96
+  秒，英文回答共用 2.10 秒。
+\item
+  \textbf{DeepSeek-R1-Distill-Qwen-1.5B} 在 16 GB 8T
+  上还没就绪就退出了，在 24 GB 20T
+  上则在就绪后的第一次生成中断开连接。两板的 Linux
+  内核日志都记录了内存不足（OOM）时被终止的进程，进程号与推理进程一致。表2保留了
+  20T 以前能生成回答的记录，可见同一模型在不同运行条件下的表现会有差异。
+\item
+  \textbf{Qwen2.5-1.5B-Instruct} 在 24 GB 20T
+  上已有低占用条件下成功生成的记录，高占用时则出现
+  \passthrough{\lstinline!Alloc failed!}。16 GB 8T 的部分 128 token
+  中文回答出现替换字符
+  \passthrough{\lstinline!U+FFFD!}，这是文本输出异常，内存分配失败仍需对应的分配器或内核日志证实。
+\end{itemize}
+
+在开发板终端用 \passthrough{\lstinline!free -h!} 查看系统可用内存，用
+\passthrough{\lstinline!dmesg -T | grep -i 'out of memory: killed process' | tail!}
+查找内核记录，核对时间和进程号。只看到
+\passthrough{\lstinline!main process disappeared!}
+还无法判断原因。清理磁盘能腾出文件空间，无法直接解决运行内存不足。首次练习可先用
+Qwen1.5-0.5B-Chat 完成问答。
+
+\subsection{中文回答停在半句，怎样判断原因}\label{ux4e2dux6587ux56deux7b54ux505cux5728ux534aux53e5ux600eux6837ux5224ux65adux539fux56e0}
+
+重新启动
+Qwen2.5-1.5B-Instruct，等模型就绪后直接问「请用中文写一篇五百字的科普文章，详细说明太阳光如何转化为电能。」这次不预热，两板各测一次，生成上限为
+128 个 token，超时设为 300 秒。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={Qwen2.5-1.5B 在两块板上生成 128 个词元时的首段文字耗时和总耗时}]{cases/img9/long-boards.png}
+\caption{Qwen2.5-1.5B-Instruct 在 8T 和 20T 上生成 128 个 token
+的耗时}\label{fig:case9-long-boards}
+\end{figure}
+
+图5中，8T 和 20T 分别用时 259.39 秒和 180.09
+秒。两板返回的文字完全相同，都停在「由于自由电子和空穴之间的」。查看
+\passthrough{\lstinline!finish\_reason!}，两次都是
+\passthrough{\lstinline!length!}。要求写五百字，并不会自动提高程序设置的生成上限。
+
+表2还记录了另一种情况。8T 以前两次生成 128 个 token
+时，中文里都出现了替换字符
+\passthrough{\lstinline!U+FFFD!}，同长度的英文正常。这次两板的完整回答都没有出现该字符。若再次遇到，先保存完整回答，比较同一问题在不同长度下的结尾，再用相同上限测试英文，检查分词器和流式解码。单次没有复现，还不能说明问题已消失。
+
+\subsection{静态 KV
+缓存能装下多少词元}\label{ux9759ux6001-kv-ux7f13ux5b58ux80fdux88c5ux4e0bux591aux5c11ux8bcdux5143}
+
+Qwen2.5-0.5B-Instruct 的静态 KV 模型预留了 1024 个位置。若提示词已占 55
+个，理论上还剩 969 个。一次 8T 实验临时延长超时，分别生成了 80、128 和
+256 个 token，最后一次约用 1983.8 秒，NPU 内存占用维持在约 5.9
+GB。缓存能放下 969 个词元，不代表课堂上适合等这么久。
+
+另一次实验屏蔽了结束标记，让模型连续生成 256 个 token。16 GB 版 8T
+使用本地转换的 OM，耗时 1969.424 秒；20T 使用对应的实验版 OM，耗时
+1829.767 秒。两次 512 个 token 的实验都没有得到完整结果，8T
+是手动中止，20T
+未收到完整响应。日常对话保留结束标记，不必让模型写满上限。
+
+20T 上还做过一次 MindSpore 长文本实验。相同的 171 个输入 token，生成 256
+个用时 143.984 秒。临时提高上限后，生成 850 个用时 507.982 秒，生成 853
+个用时 483.612 秒。最后一次正好用完 1024
+个位置。单次耗时会波动，不能据两次记录推断多写几个字反而更快。
+
+\section{从网页提问到开发板回答}\label{ux7cfbux7edfux67b6ux6784}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=122.5mm,height=\textheight,keepaspectratio,alt={浏览器经UI服务和网关访问默认的 MindSpore 或选配的 PyACL 后端}]{cases/img9/system_architecture.png}
+\caption{浏览器、网页服务、网关和两种推理方式}\label{fig:case9_system_architecture}
+\end{figure}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  说明浏览器、网关、推理 worker 和 NPU 的职责边界；
+  电脑经 SSH 转发访问开发板的 \passthrough{\lstinline!7865!}
+  端口。网页服务保存最近的对话，把本轮问题和上下文一起交给网关。
 \item
-  用固定模型锁文件验证权重、tokenizer 和配置文件；
+  网关在开发板本机的 \passthrough{\lstinline!7861!} 端口检查 Bearer
+  密钥。密钥由网页服务保管，浏览器无须填写。
 \item
-  部署 OpenAI 兼容的 JSON 与 SSE 文字聊天接口；
-\item
-  理解局域网网页未鉴权的风险，以及为什么 Bearer 密钥不能进入浏览器；
-\item
-  为一个新模型设计受控的 Provider、模型配置、工件锁和板端验收流程；
-\item
-  区分``技术可运行''\,``输出质量''和``正式发布准入''三个不同结论。
+  默认由 \passthrough{\lstinline!8090!} 端口的 MindSpore
+  进程生成回答。选用 PyACL 时，由 \passthrough{\lstinline!8084!}
+  端口的进程调用对应芯片的 OM。网关把生成的内容分段送回网页。
 \end{enumerate}
 
-\section{系统架构}\label{ux7cfbux7edfux67b6ux6784}
-
-浏览器不接触模型和网关密钥。密钥保存在 UI
-服务进程中；请求经回环地址上的网关鉴权后，再由网关转发给 MindSpore
-worker。worker 一次只加载一个模型
-profile，并按顺序执行生成，避免多个模型同时占用
-NPU。切换到教学模型时，服务端会停止旧 worker、启动指定
-profile、检查健康状态并清空会话。客户端只能选择已注册的
-profile，不能提交任意模型路径或替换模型代码。
-
-\begin{figure}
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={Ascend Edge Chat 系统架构：浏览器经 UI、网关、worker 到 NPU}]{cases/img9/case9_system_architecture.png}}
-\caption{Ascend Edge Chat 系统架构：浏览器经 UI、网关、worker 到 NPU}
-\end{figure}
-
-三个端口承担不同角色：
-
-\begin{longtable}[]{@{}llll@{}}
-\toprule\noalign{}
-端口 & 绑定地址 & 职责 & 安全要求 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!7865!} & \passthrough{\lstinline!0.0.0.0!} &
-浏览器文字页面 & 仅可信局域网；没有网页登录 \\
-\passthrough{\lstinline!7861!} & \passthrough{\lstinline!127.0.0.1!} &
-OpenAI 兼容网关 & Bearer 鉴权 \\
-\passthrough{\lstinline!8090!} & \passthrough{\lstinline!127.0.0.1!} &
-MindSpore 推理 worker & 不向网络暴露 \\
-\end{longtable}
-
-网页没有浏览器登录功能。因此，同一可达网段中的主机都可以发送消息。不要做端口映射，不要将
+负责切换模型的程序只在开发板本机监听
+\passthrough{\lstinline!7863!}。同一时间只运行一个推理后端。网页本身没有登录功能，能访问
 \passthrough{\lstinline!7865!}
-放到公网反向代理之后，也不要在不可信网络使用本页面。
+的人都能提交问题。请只在可信局域网使用，不要把这个端口开放到公网。
 
-\subsection{双模式语音交互（设计中，未验收）}\label{ux53ccux6a21ux5f0fux8bedux97f3ux4ea4ux4e92ux8bbeux8ba1ux4e2dux672aux9a8cux6536}
+\section{在开发板上开始第一次对话}\label{ux5728ux5f00ux53d1ux677fux4e0aux5f00ux59cbux7b2cux4e00ux6b21ux5bf9ux8bdd}
 
-语音扩展有两个互斥的音频所有权模式，二者不能互相替代验收结果：
+已有课堂服务时，向老师确认开发板地址，直接阅读\hyperref[case9-chat]{在网页上提问}。需要自己部署时，先确认开发板装好了匹配的驱动、CANN
+和 \passthrough{\lstinline!ascend!} 环境，再准备程序和模型。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-模式
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-麦克风与扬声器所有者
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-关键边界
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-当前状态
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!board!} & 20T 板连接的 USB/3.5mm 设备 &
-\passthrough{\lstinline!voice-agent!} 直接打开 ALSA，浏览器只看状态/文字
-& 仅设备枚举事实；语音闭环 \passthrough{\lstinline!untested!} \\
-\passthrough{\lstinline!browser!} & 访问页面的浏览器 &
-浏览器采集/播放，UI 代理到 loopback
-\passthrough{\lstinline!voice-agent!} & HTTPS、权限、音频和闭环均
-\passthrough{\lstinline!untested!} \\
-\end{longtable}
+\subsection{在板上检查环境和端口}\label{ux5728ux677fux4e0aux68c0ux67e5ux73afux5883ux548cux7aefux53e3}
 
-板端模式的路径是：
+在电脑上通过 SSH 登录开发板。下面的命令都在\textbf{开发板的 Bash
+终端}执行。先看芯片型号，再检查聊天服务要用的端口。
 
-\begin{lstlisting}
-USB 麦克风 -> voice-agent -> VAD -> ASR -> :7861 网关 -> :8090 worker
-USB 音箱   <- voice-agent <- TTS <- 完整文本或按句文本
+\begin{lstlisting}[language=bash]
+npu-smi info
+ss -ltn 'sport = :7865 or sport = :7861 or sport = :7863 or sport = :8090 or sport = :8084'
 \end{lstlisting}
 
-第一版板端模式必须半双工运行：\passthrough{\lstinline!LISTENING -> SPEECH -> SILENCE\_HOLD -> ASR -> LLM -> TTS -> PLAYING -> COOLDOWN!}。
-播放时停止采集，或在将来以独立证据验证回声控制；不能一边播放一边把扬声器声音当作下一轮输入。VAD
-阈值、静音时长、最大话语时长和冷却时长均为待测参数，不能从文字聊天的成功推导。
+在第一条命令的输出中找到芯片型号和内存用量。Ascend310B4 对应
+8T，Ascend310B1 对应 20T。第二条命令只列出正在监听的 TCP
+端口。只有表头时，这几个端口都没有服务监听。如果已列出
+\passthrough{\lstinline!7865!}，先确认是否已有可用的课堂服务，不要重复启动或停止别人的进程。
 
-浏览器模式的路径是：\passthrough{\lstinline!HTTPS 浏览器录音 -> UI 代理 -> loopback voice-agent -> ASR -> 网关/worker -> TTS -> UI 代理 -> 浏览器播放!}。远程浏览器的麦克风权限要求安全上下文；当前
-\passthrough{\lstinline!http://<board-ip>:7865/!}
-的文字页面不能被当作浏览器录音已可用的证据。浏览器不能直接访问
-\passthrough{\lstinline!127.0.0.1:7862!}，因为那是浏览器自身的
-loopback；也不能访问开发板 ALSA 或直接访问 voice-agent。
+接下来让当前终端使用 \passthrough{\lstinline!ascend!} 环境，并加载
+CANN。\passthrough{\lstinline!PYTHONNOUSERSITE=1!} 让 Python
+忽略个人目录里的包，避免误用其他版本。
 
-当前语音核心的源码合同已限制为
-\passthrough{\lstinline!disabled!}、\passthrough{\lstinline!browser!} 和
-\passthrough{\lstinline!board!}
-三种模式。\passthrough{\lstinline!browser!} 模式只处理受限的 16
-kHz、单声道、S16 WAV；\passthrough{\lstinline!board!} 模式才会枚举和打开
-ALSA。源码合同不等同于当前 20T 语音服务、ASR 或 TTS 已通过。
+\begin{lstlisting}[language=bash]
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python - <<'PY'
+import sys
+import acl, mindspore, mindnlp
+print(sys.executable, sys.version.split()[0])
+print("PyACL", acl.__file__)
+print("MindSpore", mindspore.__version__, "MindNLP", mindnlp.__version__)
+PY
+\end{lstlisting}
 
-20T 板的 ALSA 枚举会随 USB
-外设连接状态变化。\passthrough{\lstinline!2026-10-20!}
-的只读快照曾看到板载 \passthrough{\lstinline!ascend310b!} ALSA
-卡的播放节点 \passthrough{\lstinline!/dev/snd/pcmC0D0p!}、采集节点
-\passthrough{\lstinline!/dev/snd/pcmC0D1c!}，以及 Jieli USB Composite
-Device 的采集节点 \passthrough{\lstinline!/dev/snd/pcmC1D0c!}；未看到
-USB playback PCM。\passthrough{\lstinline!2026-10-21!}
-的一次重新枚举只保留板载 card 0，Jieli USB 设备已不在当前系统中；连接
-UGREEN 1080P 摄像头后，系统又枚举到 \passthrough{\lstinline!hw:1,0!} 的
-USB capture 端。其实际参数是 S16\_LE、双声道、16--48 kHz，不能套用强制
-单声道采集；语音模块会在内存中下混为 ASR/VAD 所需的 16 kHz 单声道
-PCM。没有 USB playback PCM 条目，且两次快照中节点均为
-\passthrough{\lstinline!root:audio!}、模式
-\passthrough{\lstinline!0660!}， \passthrough{\lstinline!HwHiAiUser!}
-未显示在 \passthrough{\lstinline!audio!} 组中。USB
-枚举不等于已成功录音或播放；实际启用前，管理员需按当前板端枚举审查账户权限，例如选择加入
-\passthrough{\lstinline!audio!} 组后重新登录并用
-\passthrough{\lstinline!id -nG!} 复核，不能让服务以 root 身份绕过权限。
+\passthrough{\lstinline!python -!} 从终端读取一小段程序，单独一行的
+\passthrough{\lstinline!PY!}
+标志代码结束。\passthrough{\lstinline!sys.executable!} 应指向
+\passthrough{\lstinline!ascend!} 环境，Python 版本应为
+3.9.25。\passthrough{\lstinline!acl.\_\_file\_\_!}
+告诉我们实际载入了哪一份 PyACL。本例测试使用 MindSpore 2.4.10 和 MindNLP
+0.4.1。若出现
+\passthrough{\lstinline!ModuleNotFoundError!}，先按\href{../appendix/appendix1.md}{开发板环境}检查缺少的组件，暂时不要下载模型。
 
-两种模式的 USB/3.5mm
-采集播放、权限生效、HTTPS、浏览器权限、VAD、ASR、TTS、隐私和十轮闭环均为
-\passthrough{\lstinline!untested!}。ASR/TTS 即使先在 CPU
-隔离进程运行，也只能说明音频服务路径，不构成 NPU
-语音推理证据。详细的模型锁、隐私边界和分模式人工验收门见\href{https://github.com/zhouxzh/Ascend310/blob/main/samples/case9/docs/08-board-voice-terminal-plan.md}{语音模式与板端终端方案}。
+\subsection{取出本例程序}\label{ux53d6ux51faux672cux4f8bux7a0bux5e8f}
 
-\section{发布模型与工件锁}\label{ux53d1ux5e03ux6a21ux578bux4e0eux5de5ux4ef6ux9501}
+首次安装执行
+\passthrough{\lstinline!git clone https://github.com/zhouxzh/Ascend310B.git \~/Ascend310B!}。已有仓库时直接进入案例目录，核对课程指定的提交。以下命令在已激活
+\passthrough{\lstinline!ascend!} 的终端执行。
 
-模型来自
-\href{https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat}{Qwen1.5-0.5B-Chat}。程序不会根据模型名称自动下载任何版本，而是读取
-\passthrough{\lstinline!configs/release-model.json!} 中的固定
-revision、文件名、大小和 SHA-256。
+\begin{lstlisting}[language=bash]
+cd ~/Ascend310B/samples/case9 || exit 1
+git rev-parse HEAD
+python -m pip install --no-deps .
+\end{lstlisting}
 
-需要的工件包括：
+末尾的点代表当前目录，\passthrough{\lstinline!--no-deps!} 让 pip
+使用已装好的依赖，避免更换板上的框架版本。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-文件
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-用途
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!model.safetensors!} & 模型权重 \\
-\passthrough{\lstinline!tokenizer.json!} & tokenizer 数据 \\
-\passthrough{\lstinline!config.json!} & 模型结构配置 \\
-\passthrough{\lstinline!tokenizer\_config.json!}、\passthrough{\lstinline!vocab.json!}、\passthrough{\lstinline!merges.txt!}
-& tokenizer 元数据与词表 \\
-\passthrough{\lstinline!generation\_config.json!} & 生成元数据 \\
-\end{longtable}
+\subsection{给程序指定模型目录和网关密钥}\label{ux7ed9ux7a0bux5e8fux6307ux5b9aux6a21ux578bux76eeux5f55ux548cux7f51ux5173ux5bc6ux94a5}
 
-下载或离线导入都必须执行相同的完整性流程：
+下列步骤适用于已经验证默认 MindSpore 路径的 16 GB 8T 和 24 GB
+20T。程序启动时读取 \passthrough{\lstinline!.env!}。先用
+\passthrough{\lstinline!npu-smi info!} 确认板型和内存总量；16 GB 8T 用
+\passthrough{\lstinline!TIER=8t!}，24 GB 20T 改为
+\passthrough{\lstinline!TIER=20t!}。8 GB 8T
+可直接采用\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md}{独立
+PyACL 静态 KV 安装与运行步骤}。
 
-\begin{figure}
+\begin{lstlisting}[language=bash]
+TIER=8t
+case "$TIER" in
+  8t)  TEMPLATE=configs/release-8t.env.example ;;
+  20t) TEMPLATE=configs/release.env.example ;;
+esac
+MODELS="$PWD"
+printf '%s\n' "$TEMPLATE" "$MODELS"
+\end{lstlisting}
+
+\passthrough{\lstinline!case!} 根据板型选择模板。确认打印的路径末尾是
+\passthrough{\lstinline!samples/case9!}。首次部署执行下面的代码，已有
+\passthrough{\lstinline!.env!} 时先核对配置，保留原密钥。
+
+\begin{lstlisting}[language=bash]
+python - "$TEMPLATE" "$MODELS" <<'PY'
+from pathlib import Path
+import secrets, sys
+
+template, models = map(Path, sys.argv[1:])
+text = template.read_text(encoding="utf-8")
+key = secrets.token_hex(32)
+text = text.replace("replace-with-a-random-long-token", key)
+text = text.replace("replace-with-the-same-random-long-token", key)
+text = text.replace("/opt/ascend-edge-chat/configs", str(Path.cwd() / "configs"))
+
+folders = {"ASCEND_EDGE_CHAT_DATA_DIR": models,
+           "ASCEND_EDGE_CHAT_ACL_CANDIDATE_DATA_DIR": models}
+with Path(".env").open("x", encoding="utf-8") as out:
+    Path(".env").chmod(0o600)
+    for line in text.splitlines():
+        name = line.partition("=")[0]
+        print(f"{name}={folders[name]}" if name in folders else line, file=out)
+PY
+\end{lstlisting}
+
+\begin{itemize}
+\tightlist
+\item
+  \passthrough{\lstinline!sys.argv[1:]!}
+  读取命令行传入的模板文件名和模型目录。\passthrough{\lstinline!Path.cwd()!}
+  是当前的
+  \passthrough{\lstinline!samples/case9!}，用它替换模板中示例安装位置，保留两份清单各自的文件名。
+\item
+  \passthrough{\lstinline!secrets.token\_hex(32)!} 生成随机密钥。20T
+  模板还为语音服务预留了同一密钥，替换它不会开启录音。密钥只写入板上的文件。
+\item
+  \passthrough{\lstinline!partition("=")[0]!}
+  取等号左边的变量名。两个数据根目录都指向案例目录，程序在
+  \passthrough{\lstinline!models/checkpoints/mindspore/!} 查找权重。
+\item
+  \passthrough{\lstinline!"x"!} 只允许新建文件，已有文件时会报
+  \passthrough{\lstinline!FileExistsError!}
+  并保留原内容。\passthrough{\lstinline!0o600!}
+  限制为只有当前用户可读写。
+\end{itemize}
+
+下面只查看目录和模型名称，避免在屏幕上显示密钥。
+
+\begin{lstlisting}[language=bash]
+stat -c '%a %n' .env
+grep -E '^ASCEND_EDGE_CHAT_(PROFILE|DATA_DIR|MODEL_CATALOG|ACL_CANDIDATE_CATALOG|ACL_CANDIDATE_DATA_DIR)=' .env
+\end{lstlisting}
+
+第一行应为 \passthrough{\lstinline!600 .env!}。默认模型应为
+\passthrough{\lstinline!qwen1.5-0.5b-chat!}，模型清单应以
+\passthrough{\lstinline!release-model-catalog.json!}
+结尾。后端清单应与板型一致，分别为
+\passthrough{\lstinline!8t-backend-catalog.json!} 或
+\passthrough{\lstinline!20t-backend-catalog.json!}。如果仍看到
+\passthrough{\lstinline!/opt/ascend-edge-chat!}，先修正对应的配置项再继续。
+
+\subsection{下载模型并核对文件}\label{ux542fux52a8ux670dux52a1}
+
+两块板使用\href{https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case9}{同一版
+Qwen1.5 权重}。下载脚本按算力选择其他配套文件。
+
+\begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={模型工件下载与原子校验流程}]{cases/img9/case9_artifact_verification.png}}
-\caption{模型工件下载与原子校验流程}
+\includegraphics[width=118.8mm,height=\textheight,keepaspectratio,alt={模型文件写入临时文件后校验，通过则原子改名，失败则清理并中止}]{cases/img9/artifact_verification.png}
+\caption{下载或离线导入时的文件校验}\label{fig:case9_artifact_verification}
 \end{figure}
 
-模型目录应位于源代码目录之外，例如
-\passthrough{\lstinline!/opt/ascend-edge-chat-data!}。模型、日志、缓存和报告都不应提交到
-Git。源代码使用 Apache-2.0；锁定的 Qwen revision 使用
-\href{https://huggingface.co/Qwen/Qwen1.5-0.5B-Chat/blob/4d14e384a4b037942bb3f3016665157c8bcb70ea/LICENSE}{Tongyi
-Qianwen Research License
-Agreement}，仅覆盖非商业用途；商业使用需要向模型发布方另行取得许可。不能从代码许可证推断模型使用权。
-
-正式发布锁只包含默认 Qwen1.5 profile。教学实验使用
-\passthrough{\lstinline!configs/tutorial-model-catalog.json!}
-展示模型的技术状态、质量状态和失败原因，使用
-\passthrough{\lstinline!configs/tutorial-models.json!} 作为显式 worker
-registry。这样既不会污染正式发布工件锁，也不会把``中文质量失败''误写成``模型不能运行''。
-
-\section{环境准备}\label{ux73afux5883ux51c6ux5907}
-
-本案例不安装或升级驱动、固件、CANN、OPP、MindSpore 或
-MindNLP。先在目标开发板上选择一个已经验证的 Conda 环境，再在同一个 shell
-中激活 CANN 环境。
+先把自己刚创建并检查过的配置读入当前终端。\passthrough{\lstinline!source!}
+会执行文件中的 Shell 语句，只加载自己确认过的文件。
 
 \begin{lstlisting}[language=bash]
-cd /opt/ascend-edge-chat
-export ASCEND_EDGE_CHAT_CONDA_ENV='<已验证的 Conda 环境名称>'
-source /usr/local/miniconda3/etc/profile.d/conda.sh
-conda activate "$ASCEND_EDGE_CHAT_CONDA_ENV"
-python -m pip install --no-deps .
-export ASCEND_EDGE_CHAT_DATA_DIR=/opt/ascend-edge-chat-data
-cp configs/release.env.example .env
-chmod 600 .env
+set -a
+source ./.env
+set +a
 \end{lstlisting}
 
-编辑 \passthrough{\lstinline!.env!}，将
-\passthrough{\lstinline!ASCEND\_EDGE\_CHAT\_GATEWAY\_API\_KEY!} 改成至少
-24 个 ASCII 字符的随机值。不要将密钥写入源代码、浏览器
-JavaScript、终端截图或 Git 提交。
-
-若预检发现当前环境缺少 FastAPI、Pydantic、Uvicorn 或 dotenv，不要依赖
-user-site。应先准备经过审核的本地 wheel
-目录，再执行带哈希的最小服务依赖安装：
+这里为什么要写
+\passthrough{\lstinline!set -a!}？直接加载配置时，变量只在当前 Shell
+里可用。打开这个选项后，新定义的变量会传给下载脚本和 Python
+子进程。\passthrough{\lstinline!set +a!}
+关闭自动导出，已导出的变量仍然有效。
 
 \begin{lstlisting}[language=bash]
-export ASCEND_EDGE_CHAT_WHEELHOUSE=/opt/ascend-edge-chat-wheelhouse
-bash scripts/verify/install-service-dependencies.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check &&
+python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 \end{lstlisting}
 
-该脚本使用
-\passthrough{\lstinline!--no-index --no-deps --require-hashes!}，只安装发布锁中的服务层依赖，不升级
-CANN、MindSpore、MindNLP，也不安装新的模型推理框架。
+前两行按 \passthrough{\lstinline!models/manifest.json!}
+下载并离线校验。最后一行核对默认模型的 \passthrough{\lstinline!profile!}
+和
+\passthrough{\lstinline!artifacts!}。校验失败时，先检查文件路径、剩余空间和网络连接。课堂测试题可用
+\passthrough{\lstinline!python scripts/download\_datasets.py!}
+下载，运行
+\passthrough{\lstinline!python scripts/download\_datasets.py --check!}
+复核。
 
-执行环境预检：
+\Needspace{6\baselineskip}
+
+\subsection{启动服务并确认后端}\label{ux542fux52a8ux670dux52a1ux5e76ux786eux8ba4ux540eux7aef}
 
 \begin{lstlisting}[language=bash]
 bash scripts/verify/release-preflight.sh
 \end{lstlisting}
 
-预检会显示 Python 可执行文件，导入
-\passthrough{\lstinline!acl!}、MindSpore 与 MindNLP，显示
-\passthrough{\lstinline!npu-smi info!}，核对所有模型文件，并解析网关配置。预检失败时应先定位环境、CANN
-或模型文件问题；不能为了获得响应而自动改用 CPU、云端或其他推理框架。
-
-\section{获取或导入模型}\label{ux83b7ux53d6ux6216ux5bfcux5165ux6a21ux578b}
-
-通过镜像下载时：
+先找 \passthrough{\lstinline!runtime\_lock=passed!}，再检查 Python
+和各个模块的实际位置。脚本最后还要验证模型，所以等整条命令成功结束再继续。若提示依赖版本不符，核对前面打印的
+Python 路径和模块版本，避免在另一个环境里反复重装。
 
 \begin{lstlisting}[language=bash]
-bash scripts/import/download-model.sh
+hostname -I
+bash scripts/run/run-chat.sh
 \end{lstlisting}
 
-通过离线目录导入时：
+第一行列出开发板地址，记下与电脑处在同一局域网的地址。第二行会读取
+\passthrough{\lstinline!.env!}，启动负责管理模型的进程，再启动推理、网关和网页服务。它会一直占用这个终端，等下面两行出现后再打开浏览器。
+
+\begin{lstlisting}
+default_backend=mindspore
+default_model=qwen1.5-0.5b-chat
+\end{lstlisting}
+
+启动出错时查看本次运行目录里的
+\passthrough{\lstinline!preflight.log!}、\passthrough{\lstinline!supervisor.log!}
+和
+\passthrough{\lstinline!ui.log!}，分别对应环境检查、模型管理和网页服务。默认运行目录位于
+\passthrough{\lstinline!run/reports/!} 下，名称以
+\passthrough{\lstinline!chat-!} 开头。全部练习结束后，在这个终端按
+\passthrough{\lstinline!Ctrl+C!} 停止本次服务。
+
+使用 ChatGPT 或 DSH
+辅助排查时，说明板型、工作目录、执行到哪条命令、预期看到什么，以及实际出现的第一条错误。例如，预检通过但网页打不开，可以对照
+\passthrough{\lstinline!ss -ltn!} 的结果与
+\passthrough{\lstinline!ui.log!}
+查找原因。只提供相关几行，隐藏密钥，不要粘贴整个
+\passthrough{\lstinline!.env!}。
+
+\subsection{启动时返回 HTTP 409 怎么办}\label{case9-memory-check}
+
+先读响应里的错误原因。如果出现
+\passthrough{\lstinline!hbm\_accounted\_headroom\_insufficient!}，比较可用余量
+\passthrough{\lstinline!accounted\_free\_mb!} 和启动门槛
+\passthrough{\lstinline!minimum\_accounted\_free\_mb!}。默认 MindSpore
+后端在 8T 上要求 6144 MB，在 20T 上要求 8192
+MB。这里检查的是加载模型之前的余量，与生成过程中耗尽内存的情况不同。
+
+在板端另开一个终端，执行 \passthrough{\lstinline!npu-smi info!}
+查看设备占用，用 \passthrough{\lstinline!free -m!}
+查看系统内存。系统的可用内存与服务报告的余量计算方式不同。若其他实验还在运行，等它们结束，再按上节步骤启动。不要仅凭状态码降低门槛或终止其他人的进程。
+
+例如，并行测试时 8T 仅余 4702 MB，20T 仅余 7970
+MB，两块板都拒绝启动。批量任务结束并释放本次测试文件占用的缓存后，保持原门槛重试，两板的
+Qwen1.5-0.5B-Chat 都生成了 17 个词元的中文回答。
+
+\subsection{在网页上提问}\label{case9-chat}
+
+网页默认只监听开发板本机。若沿用旧的
+\passthrough{\lstinline!.env!}，请先将
+\passthrough{\lstinline!ASCEND\_EDGE\_CHAT\_UI\_HOST!} 设为
+\passthrough{\lstinline!127.0.0.1!}
+再启动。另开一个电脑终端，将示例账号和 IP
+换成实际值，执行以下命令并保持连接。
 
 \begin{lstlisting}[language=bash]
-bash scripts/import/import-model.sh /mnt/offline/qwen1.5-0.5b
+ssh -N -L 7865:127.0.0.1:7865 board-user@192.0.2.10
 \end{lstlisting}
 
-两种方法都会先写入临时文件，再检查服务端声明长度、本地实际长度和
-SHA-256。校验失败的临时文件会被删除，已验证的目标文件不会被覆盖。可在启动前再次核验：
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  在电脑浏览器打开
+  \passthrough{\lstinline!http://127.0.0.1:7865/!}。找不到侧栏时点「设置」。
+\item
+  查看「开发板信息」中的「芯片」「算力」「后端」和「模型」。第一次使用默认配置时，应看到
+  MindSpore 和
+  Qwen1.5-0.5B-Chat。再看「运行设置」中的「模型」和「最大输出
+  token」。默认模型的输出长度设为 32 个 token，上限 256
+  个，其他模型可选的长度可能不同。
+\item
+  在「给模型发送消息\ldots」输入框中写下「只回复四个字：测试通过」，点「发送」或按
+  Enter。Shift+Enter
+  可以换行。观察首段文字出现后，回答是否继续更新。等本轮结束再提问。
+\item
+  点「清空」，改问「请用一句中文介绍昇腾310B」。核对回答用的语言和事实。如果句子被截断，清空后只增加「最大输出
+  token」，用原问题再试一次。
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=6.45833in,height=\textheight,keepaspectratio,alt={20T 版 Ascend Edge Chat 前端页面}]{cases/img9/board-20t-ui.png}
+\caption{20T 上运行 Qwen2-0.5B-Instruct 的网页示例}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=6.45833in,height=\textheight,keepaspectratio,alt={8T 版 Ascend Edge Chat 固定 ACL 后端页面}]{cases/img9/board-8t-ui.png}
+\caption{8T 上单独运行 Qwen2.5 静态 KV 模型的网页示例}
+\end{figure}
+
+图8和图9记录了两次不同的实验。图9的独立版固定使用
+PyACL，不能在网页切换模型。现在两块板用同一程序启动，侧栏列出的模型取决于本机配置和文件。若「运行后端」中没有
+PyACL，先用默认模型完成对话，再检查芯片对应的 OM 和配置文件。
+
+\subsection{切换模型时为什么要清空对话}\label{ux5207ux6362ux6a21ux578bux65f6ux4e3aux4ec0ux4e48ux8981ux6e05ux7a7aux5bf9ux8bdd}
+
+不同模型的分词器和对话模板可能不同。等回答结束后，在「运行设置」里选择已经安装好的模型。程序先检查文件，再停止旧的推理进程，加载新模型。切换成功后会清空对话，核对「开发板信息」后再发消息。生成过程中选择器会暂时禁用。切换失败时先查看提示，确认原模型是否已恢复。
+
+选做 PyACL 实验时，8T 使用适配 Ascend310B4 的 OM，20T 使用适配
+Ascend310B1 的 OM。即使名称相同也不能交换文件。8T 独立版使用 51
+个输入、49 个输出，其中 48
+对用于传递各层的键和值。可对照\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md}{8T
+模型文件与安装步骤}和\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/14-20t-b1-static-kv-token-ceiling.md}{20T
+静态 KV 实验}。
+
+\section{怎样检查聊天程序的结果}\label{src-experiment-case9-board-evidence}
+
+\subsection{对照一次返回和逐段返回}\label{ux8c03ux7528-openai-ux517cux5bb9ux63a5ux53e3}
+
+保持聊天服务运行，另开一个板端终端，回到同一案例目录并读取网关密钥。
 
 \begin{lstlisting}[language=bash]
-ascend-edge-chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
+cd ~/Ascend310B/samples/case9 &&
+set -a && source ./.env && set +a
 \end{lstlisting}
 
-\section{启动服务}\label{ux542fux52a8ux670dux52a1}
-
-分别打开三个终端，在项目根目录执行：
-
-\begin{lstlisting}[language=bash]
-# 终端一：NPU worker
-bash scripts/run/start-worker.sh
-
-# 终端二：网关
-bash scripts/run/start-gateway.sh
-
-# 终端三：文字页面
-bash scripts/run/start-ui.sh
-\end{lstlisting}
-
-三个脚本都在前台运行，便于查看错误并按 \passthrough{\lstinline!Ctrl+C!}
-停止对应进程。不要使用宽泛的进程名匹配来结束其他 NPU 任务。
-
-命令行入口等价于：
-
-\begin{lstlisting}[language=bash]
-ascend-edge-chat worker
-ascend-edge-chat gateway --check-config
-ascend-edge-chat ui
-\end{lstlisting}
-
-\subsection{选择教学模型}\label{ux9009ux62e9ux6559ux5b66ux6a21ux578b}
-
-页面会列出教学目录。\passthrough{\lstinline!selectable=true!}
-表示已有技术运行证据，哪怕 \passthrough{\lstinline!quality\_status!} 是
-\passthrough{\lstinline!failed!} 或 \passthrough{\lstinline!pending!}
-也仍可选；\passthrough{\lstinline!blocked!}/\passthrough{\lstinline!not-run!}
-表示 尚未完成 loader、工件或 NPU
-前置门，暂时不能启动。页面选择不同模型后会执行 受控的 worker
-重启：先检查固定 registry 和本地缓存，停止当前 worker，使用 CANN
-启动脚本加载目标 profile，并等待 \passthrough{\lstinline!/health!}
-返回目标模型。切换成功后会清空
-浏览器会话；若目标启动失败，会尝试恢复原模型。它不是在同一进程中同时加载多个
-模型，也不允许网页提交路径、shell 命令或 Python
-表达式。生成期间，页面会禁用 选择器；收到终止 SSE
-事件后，服务端还会等待一个短暂的流式收尾窗口再开始切换。
-
-\begin{lstlisting}[language=bash]
-export ASCEND_EDGE_CHAT_PROFILE=qwen2-1.5b-instruct-mindspore
-ascend-edge-chat worker \
-  --profile "$ASCEND_EDGE_CHAT_PROFILE" \
-  --registry configs/tutorial-models.json
-\end{lstlisting}
-
-如果选择的模型没有完整本地缓存，页面会在停止当前 worker
-前报告失败；它不会 自动改用
-CPU、云端或未锁定的远程权重。下面的命令仍可用于无浏览器的恢复操作，
-或者在自动回滚也失败后恢复默认 profile：
-
-\begin{lstlisting}[language=bash]
-ascend-edge-chat worker --profile qwen1.5-0.5b-chat
-\end{lstlisting}
-
-\passthrough{\lstinline!app.py!} 与
-\passthrough{\lstinline!text\_chat\_app.py!}
-仅为短期兼容包装器。新部署和二次开发脚本应使用
-\passthrough{\lstinline!ascend-edge-chat!} 命令。
-
-\section{调用 OpenAI
-兼容接口}\label{ux8c03ux7528-openai-ux517cux5bb9ux63a5ux53e3}
-
-网关公开模型名固定为
-\passthrough{\lstinline!ascend-edge-chat!}。调用方必须携带 Bearer 密钥。
+先查询网关公开的模型名，再发送一条消息。这里的
+\passthrough{\lstinline!127.0.0.1!}
+指开发板本机，所以不能在电脑的普通终端直接运行这两条命令。
 
 \begin{lstlisting}[language=bash]
 curl http://127.0.0.1:7861/v1/models \
@@ -354,326 +817,149 @@ curl http://127.0.0.1:7861/v1/chat/completions \
   }'
 \end{lstlisting}
 
-将 \passthrough{\lstinline!stream!} 设置为
-\passthrough{\lstinline!true!} 可获得 Server-Sent Events。网关会将
-worker 的内部模型名改写为公开模型名，再把增量返回给客户端。
+\passthrough{\lstinline!-H!} 添加请求头。第一条命令在请求头中提供 Bearer
+密钥，返回的模型名应为
+\passthrough{\lstinline!ascend-edge-chat!}。第二条命令用
+\passthrough{\lstinline!-d!} 发送 JSON
+数据。\passthrough{\lstinline!messages!} 中的
+\passthrough{\lstinline!role!}
+表示谁在说话，\passthrough{\lstinline!content!}
+是问题，\passthrough{\lstinline!max\_tokens!} 限制回答长度。收到 JSON
+后，读 \passthrough{\lstinline!choices[0].message.content!} 看回答，读
+\passthrough{\lstinline!choices[0].finish\_reason!} 看结束原因，再对照
+\passthrough{\lstinline!usage!} 里的输入与输出长度。
 
-接口限制如下：
+把第二条命令的 \passthrough{\lstinline!curl!} 改为
+\passthrough{\lstinline!curl -N!}，在
+\passthrough{\lstinline!"max\_tokens":32!} 前加一行
+\passthrough{\lstinline!"stream":true,!}。\passthrough{\lstinline!stream!}
+让服务逐段发送，\passthrough{\lstinline!-N!} 关闭 curl
+的输出缓冲，方便观察文字到达的顺序。找出以
+\passthrough{\lstinline!data:!} 开头的事件，观察第一段文字和末尾的
+\passthrough{\lstinline![DONE]!}。两种请求都使用贪心解码，保持
+\passthrough{\lstinline!temperature=0!} 和
+\passthrough{\lstinline!top\_p=1!}。
+
+网关接受
+\passthrough{\lstinline!system!}、\passthrough{\lstinline!user!} 和
+\passthrough{\lstinline!assistant!} 三种角色，请求体最大 256
+KiB。上下文窗口为 1024 时，输入和预留输出合计不能超过 1024 个
+token。网页服务在内存中最多保留 4 条消息和 4000
+个字符，清空或重启后不再保留。
+
+\subsection{为什么首段文字要等很久}\label{ux4e3aux4ec0ux4e48ux9996ux6bb5ux6587ux5b57ux8981ux7b49ux5f88ux4e45}
 
 \begin{itemize}
 \tightlist
 \item
-  仅接受
-  \passthrough{\lstinline!system!}、\passthrough{\lstinline!user!}、\passthrough{\lstinline!assistant!}
-  三种角色；
+  \textbf{20T 的一次短对话。} 图8的 Qwen2-0.5B-Instruct
+  在一次流式请求中，首个 token 用了 723.051 毫秒，全部完成用了 1370.604
+  毫秒，平均每秒 1.459 个
+  token。这里只测了一次，无法估计多数请求的等待时间。
 \item
-  仅支持 greedy
-  解码：\passthrough{\lstinline!temperature=0!}、\passthrough{\lstinline!top\_p=1!}；
-\item
-  最大上下文为 1024 token；网页默认输出预算为 128 token，服务硬上限为
-  256 token，具体 profile 可以声明更小上限；
-\item
-  单进程、单请求串行执行；
-\item
-  请求体最大 256 KiB；
-\item
-  超时或运行时错误时 fail-closed，不自动切换后端。
+  \textbf{8T 的连续短对话。} 图9的独立版在 30 次请求中每次生成 2 个
+  token。首个 token 的中位耗时为 10623.506 毫秒，95 分位数为 10656.206
+  毫秒。总耗时的中位数和 95 分位数分别为 10755.880 和 10786.937
+  毫秒，平均每秒 0.186 个 token。大部分时间花在第一个 token
+  出现之前。该模型逐个处理提示词，缩短提示词是值得尝试的实验。
 \end{itemize}
 
-浏览器会话只保存在 UI 进程内存中，最多保留 4 条消息和 4,000
-个字符。清空会话、重启页面服务或停止进程都会丢弃这些消息。
+两组测试的模型、执行方式和样本数都不同。比较自己的结果时，固定提示词、模型和输出长度，分别测首个
+token 和整次请求。8T 独立版生成 80 个 token 的一次请求耗时 225.071
+秒，已经接近推理进程的 240 秒超时。这次实验里，网关和网页分别等待 270
+秒和 300 秒。仅增加网页等待时间无法解决后端超时。
 
-\section{验收方法}\label{ux9a8cux6536ux65b9ux6cd5}
+\subsection{回答不符合要求时先查什么}\label{ux9a8cux6536ux65b9ux6cd5}
 
-不能用``服务已启动''代替模型验收。每个目标板都应独立记录以下证据：
+两次板端实验各有 10 次短请求返回了「测试通过」。但在 20T
+上，要求模型用中文介绍开发板时，也收到过英文道歉句。可以用下面的练习区分请求故障和内容错误。
+
+从\href{https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case9}{对话练习包}打开
+\passthrough{\lstinline!prompts.jsonl!}，逐条复制
+\passthrough{\lstinline!message!}
+的内容到聊天框，等上一条回答结束再发送下一条。切换模型后清空对话，保持提示词顺序和生成参数不变。分别记录请求是否完成、回答是否符合要求。
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  SoC、CANN、Python、MindSpore、MindNLP、驱动和模型 SHA-256；
+  \textbf{没有收到回答。} 网页打不开时检查地址和
+  \passthrough{\lstinline!7865!}。网页能打开却无法对话时，核对后端和模型是否就绪。接口返回
+  401 时检查密钥是否已导入。遇到 429 时等上一轮完全结束再发送。20T
+  曾因连续请求过密返回 429，拉开间隔后完成了短请求测试。
 \item
-  worker NPU 初始化和单 token 生成；
+  \textbf{回答突然停下。} 先找
+  \passthrough{\lstinline!finish\_reason!}。20T 的 Qwen2-0.5B 在
+  8、16、32 个 token 时都触及上限，允许 64 个时写到 46 个就正常停止。8T
+  独立版在另一组测试中，允许 32 或 64 个时都写到 24
+  个便停止。若没有结束事件，再查进程和超时记录。
 \item
-  \passthrough{\lstinline!/health!}、\passthrough{\lstinline!/v1/models!}、JSON
-  与 SSE；
-\item
-  \passthrough{\lstinline!8!}、\passthrough{\lstinline!16!}、\passthrough{\lstinline!32!}、\passthrough{\lstinline!64!}、\passthrough{\lstinline!128!}、\passthrough{\lstinline!256!}
-  token 的 UTF-8、结束原因和截断检查；
-\item
-  连续 10 轮短请求的 PID、RSS、文件描述符和 NPU 快照；
-\item
-  浏览器页面通过网关完成一次对话；
-\item
-  明确 warmup、轮数、百分位算法的首 token、总延迟和 token/s；
-\item
-  保存中文和英文完整响应，分别标注``可理解、部分可理解、不可理解''；
-\item
-  将技术门和质量门分别写入报告，不因为质量失败而删除可运行模型。
+  \textbf{文字异常或答非所问。} 出现 替换字符
+  \passthrough{\lstinline!U+FFFD!}
+  或多余的角色标记时先检查分词器、模板和解码。比较回答质量时，选 10
+  个相同问题，每题新建对话，用相同的生成上限。把截断的回答单独列出，请两位同学分别按相关性、事实性、流畅性和完整性给出
+  0、1、2 分，保留有分歧的原句。
 \end{enumerate}
 
-本案例在 20T 参考硬件的历史测量中记录过约
-\passthrough{\lstinline!672 ms!} 的首 token p50、约
-\passthrough{\lstinline!1.31 s!} 的完成 p50 与约
-\passthrough{\lstinline!1.53 token/s!} 的吞吐
-p50。该数据只描述特定日期、环境、负载和提示词条件，不能外推到 8T、另一块
-20T 板、不同 CANN、不同模型 revision 或并发负载。
+\section{扩展实验}\label{ux6269ux5c55ux5b9eux9a8c}
 
-\section{教学模型的实测结果与原因}\label{ux6559ux5b66ux6a21ux578bux7684ux5b9eux6d4bux7ed3ux679cux4e0eux539fux56e0}
+\subsection{麦克风和扬声器接在哪里}\label{case9-voice}
 
-下表是本案例已有板端证据的摘要。\passthrough{\lstinline!observed-pass!}
-只说明机器和接口路径
-通过；它不等同于中文回答优秀。相反，\passthrough{\lstinline!quality\_status=failed!}
-也不等同于 NPU 不能运行。
+如果希望开口提问、听到回答，先看麦克风接在哪台设备上。图10上排适合坐在电脑前的使用者，下排适合把开发板做成独立的语音终端。程序默认关闭语音。下面讲的是设计和检查方法，现有文字对话测试没有验证完整的语音问答。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-模型
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-技术结果
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-质量结果
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-现象原因
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Qwen1.5 0.5B & 20T 机器门通过 & 待人工审核 &
-默认基线，先用它验证环境和协议 \\
-Qwen1.5 1.8B & 20T 机器门通过 & 待人工审核 &
-更大模型，速度和内存需要单独测量 \\
-Qwen2 0.5B/1.5B & 2026-10-18 20T：JSON/SSE、长度、10 次稳定性通过（Qwen2
-0.5B）；Qwen2 1.5B 另有长输出证据 & 语义质量待人工复核 & 当前 20T
-教学验收使用 Qwen2 0.5B；Qwen2-1.5B 已定位并修复缺失 ChatML
-模板，不能把模板问题写成 NPU 加载失败 \\
-Qwen2.5 0.5B & 修正客户端超时后机器门通过 & 待审核 & 早期 30
-秒超时误杀了测试，不能当作模型崩溃 \\
-Qwen2.5 1.5B & 低占用路径可运行；另有高占用
-\passthrough{\lstinline!Alloc failed!} & 历史探测含
-\passthrough{\lstinline!U+FFFD!}，语义质量待复核 &
-内存占用路径和文本解码问题必须分开记录 \\
-TinyLlama 1.1B & 短请求可运行；长输出退化 &
-中文语义质量待复核；历史长输出出现文本完整性/TBE 问题 & 主要面向英文，短
-smoke 仍适合课堂复现边界 \\
-DeepSeek-R1 Distill 1.5B & 两板有 NPU/API 证据，速度较慢 &
-中文语义质量待复核 & \passthrough{\lstinline!<think>!}
-预算和模型行为影响结果，不代表没有 NPU 推理 \\
-Qwen3 0.6B & 未进入加载 & 未测试 & 当前 MindNLP 没有
-loader，属于前置阻断 \\
-MiniCPM3 4B & 未测试 & 未测试 & 专用 loader、权重和内存门尚未完成 \\
-\end{longtable}
-
-学生应先复制原始响应，再分析 tokenizer、chat
-template、\passthrough{\lstinline!finish\_reason!}、 请求的
-\passthrough{\lstinline!max\_tokens!}、设备内存和
-\passthrough{\lstinline!npu-smi!}。不要把中文质量表格改写成硬件兼容性结论。
-
-\subsection{长度、文本完整性与中文语义质量}\label{ux957fux5ea6ux6587ux672cux5b8cux6574ux6027ux4e0eux4e2dux6587ux8bedux4e49ux8d28ux91cf}
-
-\passthrough{\lstinline!max\_tokens!} 是本轮\textbf{最多新生成多少
-tokenizer token}，不是``最多多少汉字''。 同一段中文可能被分成一个或多个
-token；它还受
-\passthrough{\lstinline!prompt\_tokens + max\_tokens <= 1024!}
-的上下文上限约束。页面默认发出
-\passthrough{\lstinline!128!}，可以在页面的``最大输出 token''
-下拉菜单中选择当前模型允许的档位；普通 Qwen 教学 profile 当前可选
-\passthrough{\lstinline!32/64/96/128/192/256!}。如果模型没有在上限前输出
-EOS，接口返回 \passthrough{\lstinline!finish\_reason=length!}，页面会
-保留已生成文本并提示截断。这是长度门结果，不是模型崩溃，也不能直接作为中文
-质量差的证据。
-
-质量验收必须单独进行。针对每个 profile，以新会话、greedy
-解码、\passthrough{\lstinline!max\_tokens=256!} （或该 profile
-的已验证上限）运行同一组 10 条中文提示，保存完整 JSON/SSE、模型
-revision、提示与完成 token
-数、\passthrough{\lstinline!finish\_reason!}。先标注是否出现
-\passthrough{\lstinline!U+FFFD!} 等文本
-完整性异常；\passthrough{\lstinline!finish\_reason=length!}
-的回答标为``未完成''，不计入语义失败。随后由
-至少两名评审者对相关性、事实性、流畅性和完成度分别打 0/1/2
-分，并保留分歧。 只有该人工流程才能把
-\passthrough{\lstinline!quality\_status!}
-标为通过或失败；历史短预算中的替换字符 只能保留为
-tokenizer/解码的待复核观察。
-
-\subsection{20T
-长输出边界实测示例}\label{t-ux957fux8f93ux51faux8fb9ux754cux5b9eux6d4bux793aux4f8b}
-
-不要把配置文件中的 \passthrough{\lstinline!max\_tokens!}
-当作已验证能力。以 20T 的 \passthrough{\lstinline!Qwen2 1.5B Instruct!}
-为例，在 \passthrough{\lstinline!Ascend310B1!}、CANN
-\passthrough{\lstinline!8.0.0!}、MindSpore
-\passthrough{\lstinline!2.4.10!}、MindNLP
-\passthrough{\lstinline!0.4.1!} 上，先发现其 tokenizer 目录没有
-\passthrough{\lstinline!tokenizer\_config.json!}，默认模板为空。旧通用回退错误使用
-Qwen1.5 风格的 \passthrough{\lstinline!<|user|>!} /
-\passthrough{\lstinline!<|assistant|>!}，于是模型在第一轮回答后继续生成下一轮角色标记。将
-审核后的 Qwen2 ChatML 模板固定到 profile 后，经网页 SSE
-链路的强制长输出测试中： \passthrough{\lstinline!64!} token 在
-\passthrough{\lstinline!80.029 s!}、\passthrough{\lstinline!128!} token
-在 \passthrough{\lstinline!158.946 s!}、\passthrough{\lstinline!192!}
-token 在 \passthrough{\lstinline!238.133 s!} 均跑满，三轮都返回
-\passthrough{\lstinline!finish\_reason=length!}，无
-\passthrough{\lstinline!U+FFFD!} 和角色标记， worker
-恢复健康。\passthrough{\lstinline!256!} token 请求仍在产生长段 SSE
-输出后失去 worker 终态， 日志含 TBE
-\passthrough{\lstinline!main process disappeared!}
-与资源清理警告，而不是显存用尽记录。因此该 profile 的页面下拉菜单和
-worker 当前只允许到 \passthrough{\lstinline!192!}，服务的全局
-\passthrough{\lstinline!256!} 上限仍保留给 需要单独验收的其他 profile。
-
-这组数据说明三件事：token
-预算与汉字数无一一对应；速度和可完成的最大长度必须 分开测量；一次 worker
-退出只能说明该软件、模型 revision、提示词和 watchdog 组合
-的失败，不能外推成整个 310B 产品族不支持该模型。学生应保存每一档的 SSE、
-\passthrough{\lstinline!finish\_reason!}、完成 token 数、worker
-健康状态和 \passthrough{\lstinline!npu-smi!} 快照，再更新 profile
-的可选档位。
-
-可在板端以如下命令重复长度门。应从较小档位逐级升高，并在前一档 worker
-已恢复 健康后才运行后一档：
-
-\begin{lstlisting}[language=bash]
-python scripts/verify/output_budget_probe.py \
-  --profile qwen2-1.5b-instruct-mindspore \
-  --budgets 128,192 \
-  --timeout 330 \
-  --output run/output-budget-$(date -u +%Y%m%dT%H%M%SZ).json
-\end{lstlisting}
-
-该工具调用和网页相同的 SSE 路由。若 worker
-消失，它会保留``unavailable''观察，
-不能把该次运行写成成功，也不能用配置中的全局上限代替板端结果。
-
-\section{二次开发}\label{ux4e8cux6b21ux5f00ux53d1}
-
-新模型不是通过任意请求参数注入路径或 Python 代码。教学模型通过受控
-registry 和目录加入页面；正式发布模型仍需要独立锁文件。新模型需要实现
-\passthrough{\lstinline!BackendProvider!} 协议，并提供：
-
-\begin{itemize}
-\tightlist
-\item
-  \passthrough{\lstinline!start()!}：加载已验证工件并初始化设备；
-\item
-  \passthrough{\lstinline!healthy!}：报告是否可以继续服务；
-\item
-  \passthrough{\lstinline!status()!}：返回不含密钥的运行状态；
-\item
-  \passthrough{\lstinline!stream()!}：为一次 greedy 请求产生累计文本与
-  token 数；
-\item
-  \passthrough{\lstinline!close()!}：按确定顺序释放模型和设备资源。
-\end{itemize}
-
-为新模型建立固定 revision、文件大小、SHA-256、tokenizer、chat
-template、许可证、目标 SoC 和运行时指纹。先完成本地 JSON/SSE
-契约测试，再在每一种目标硬件上完成上述
-NPU、稳定性、性能和人工质量门。技术门通过即可进入教学目录；质量结论必须原样保留。只有经过独立复核并人工批准的模型才能进入正式发布配置。
-
-\section{板端实测记录}\label{src-experiment-case9-board-evidence}
-
-\subsection{2026-10-18 20T 验收}\label{t-ux9a8cux6536}
-
-本轮在 \textbf{Ascend310B1 / 20T} 的真实开发板上，对已经启动的 Ascend
-Edge Chat 服务执行最终验收。运行中的教学 profile 是
-\passthrough{\lstinline!qwen2-0.5b-instruct-mindspore!}，不是正式发布默认的
-Qwen1.5 profile；因此下面的结果只证明该 profile 和该软件组合在当前 20T
-板上可运行，不代表其他模型或 8T 也通过。
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-项目
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-实测值
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-SoC / 档位 & \passthrough{\lstinline!Ascend310B1!} / 20T \\
-CANN / 驱动 & 8.0.0 / 25.2.0 \\
-Python & 3.9.2（base conda） \\
-设备健康 & \passthrough{\lstinline!Alarm!}，73 C；不作为单独阻塞条件 \\
-worker & \passthrough{\lstinline!127.0.0.1:8090!}，profile
-\passthrough{\lstinline!qwen2-0.5b-instruct-mindspore!} \\
-gateway & \passthrough{\lstinline!127.0.0.1:7861!} \\
-UI & \passthrough{\lstinline!0.0.0.0:7865!}，浏览器页面 HTTP 200 \\
-模型公开名 & \passthrough{\lstinline!ascend-edge-chat!} \\
-网关契约 & \passthrough{\lstinline!/v1/models!}、Bearer
-拒绝、未知模型拒绝均通过 \\
-UI 契约 & \passthrough{\lstinline!/api/config!}、真实
-\passthrough{\lstinline!/api/chat!} 均通过 \\
-JSON / SSE & 两条浏览器同链路请求均为 HTTP
-200，\passthrough{\lstinline!finish\_reason=stop!} \\
-长度门 & 8 / 16 / 32 token 达到预算并返回
-\passthrough{\lstinline!length!}；64 token 在生成 46 token 后
-\passthrough{\lstinline!stop!} \\
-稳定性 & 10/10 个短请求成功，返回``测试通过'' \\
-中文探针 & 10 条均完成机器链路；回答内容与人工语义质量另行判断 \\
-性能 & 本轮只运行 1 个流式性能样本：首 token 723.051 ms、完成 1370.604
-ms、1.459 token/s \\
-验收报告 & 板端
-\passthrough{\lstinline!run/case9-acceptance-20261018-20t-spaced2.json!}（ignored
-evidence） \\
-UI 截图 & 1440×900，保存为
-\passthrough{\lstinline!src/experiment/img9/case9-board-20t-ui.png!} \\
-测试后进程 & UI RSS 约 55.6 MB；gateway RSS 约 53.5 MB；worker RSS 约
-3.57 GB \\
-测试后 NPU & 19,540 / 23,673 MB 已用；设备仍可查询 \\
-\end{longtable}
-
-本轮第一次运行完整验收脚本时，在没有请求间隔的情况下连续发送请求，稳定性段收到
-HTTP 429：
-
-\begin{lstlisting}
-Too many request bodies are being read
-\end{lstlisting}
-
-这属于测试客户端突发请求触发的服务 admission 限制，不是 NPU
-推理失败。加入请求间隔和流式收尾等待后，同一服务、同一模型、同一 20T
-板通过完整机器验收。因此文档不能把第一次 429
-写成模型或设备结论，也不能用第二次结果掩盖服务确实有单请求串行/限流边界。
-
-中文质量仍需单独判断。直接请求``请用一句中文介绍昇腾310B开发板''时，模型返回了英文道歉句，说明这次生成在技术上完成、但内容质量不通过本次中文语义期望；它不会反向否定
-NPU/网关/UI 的 \passthrough{\lstinline!observed-pass!}。
-
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={20T 版 Ascend Edge Chat 前端页面}]{cases/img9/case9-board-20t-ui.png}}
-\caption{20T 版 Ascend Edge Chat 前端页面}
+\includegraphics[width=140.1mm,height=\textheight,keepaspectratio,alt={浏览器和板端两种模式各自的录音和播放设备}]{cases/img9/voice.png}
+\caption{电脑与开发板分别负责录放音的两种方案}\label{fig:case9-voice}
 \end{figure}
 
-\textbf{证据等级}：环境、worker、gateway、UI、JSON、SSE、10
-次短稳定请求为
-\passthrough{\lstinline!observed-pass!}（20T）；中文语义质量、长文质量、并发和
-8T 兼容性仍为 \passthrough{\lstinline!untested!}。性能只记录单样本，不把
-p50/p95 当成多轮基准。
+\textbf{使用电脑的麦克风和扬声器。} 选择
+\passthrough{\lstinline!browser!} 模式时，网页需要通过 HTTPS
+等安全上下文取得麦克风权限。网页把录音整理成 16 kHz、单声道、16
+位有符号整数的 WAV，经网页服务转交开发板的
+\passthrough{\lstinline!voice-agent!}。语音识别（ASR）把问题转成文字，模型回答后由语音合成（TTS）读出来，电脑播放返回的音频。前面用
+IP 地址打开的 HTTP 文字页面不能直接用于这项录音练习。
 
-\subsection{2026-10-17 历史记录}\label{ux5386ux53f2ux8bb0ux5f55}
+为什么网页要经服务转发？电脑浏览器里的
+\passthrough{\lstinline!127.0.0.1!}
+指电脑本身，只有开发板上的网页服务才能用本机地址访问板上的
+\passthrough{\lstinline!7862!} 端口。网页不直接操作板上的声卡。
 
-更早的 20T 记录使用固定 Qwen1.5-0.5B Chat 和低 token 预算，完成了
-worker/gateway/UI 启动、一次真实 completion 和 1440×900 UI
-截图；它是本案例的历史基线，不与 2026-10-18 的 Qwen2 教学 profile
-结果合并。旧原始日志与响应保存在
-\href{https://github.com/zhouxzh/Ascend310/blob/main/docs/case-board-runs-20261017/case9/README.md}{\passthrough{\lstinline!docs/case-board-runs-20261017/case9/!}}。
+\textbf{使用开发板的麦克风和扬声器。} 在 \passthrough{\lstinline!board!}
+模式下，板上的语音服务通过 Linux 音频接口 ALSA
+读写设备，网页只显示状态和文字。在开发板上用
+\passthrough{\lstinline!arecord -l!} 查看录音设备，用
+\passthrough{\lstinline!aplay -l!} 查看播放设备，用
+\passthrough{\lstinline!id -nG!}
+核对用户组。摄像头有麦克风并不代表它带扬声器。
 
-8T / Ascend310B4 不是该版本发布目标，没有继承本节的 20T 结论，也没有混入
-8T 结果。
+例如，20T 曾识别到一只支持 16 至 48 kHz、双声道、S16\_LE 的 USB
+摄像头麦克风。应先按设备支持的格式采集，再合并声道并重采样到 16
+kHz。更换 USB
+设备后重新查看编号。遇到权限不足时，请管理员核对音频设备权限，避免用管理员身份启动整个服务。
 
-\section{小结}\label{ux5c0fux7ed3}
+\subsection{怎样避免机器人把自己的声音当成提问}\label{ux600eux6837ux907fux514dux673aux5668ux4ebaux628aux81eaux5df1ux7684ux58f0ux97f3ux5f53ux6210ux63d0ux95ee}
 
-Ascend Edge Chat 将网页、鉴权网关和 NPU worker
-分离，使文字聊天服务具备清晰的网络边界、模型完整性边界和二次开发边界。固定发布模型和严格工件校验提高了复现性；回环
-worker、Bearer
-网关和局域网安全提示降低了误配置风险。后续扩展应以实测硬件证据为准，而不是以目录中存在的历史实验、模型名称或文档推断为准。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=98.5mm,height=\textheight,keepaspectratio,alt={半双工语音问答中收音、识别、回答、播放与恢复收音的顺序}]{cases/img9/turn.png}
+\caption{板端半双工语音问答的一个回合}\label{fig:case9-turn}
+\end{figure}
+
+语音活动检测（VAD）用来判断说话的起止。人说话时常在句中停顿，等待静音的时间太短会截断问题，太长又会让人觉得反应迟钝。播放回答时暂停收音，等扬声器的回声消退再听下一句。这种收音和播放轮流进行的方式叫作半双工。
+
+可以用同一句话做两次实验，一次连贯地说，一次在句中停顿。先检查转写文字是否完整，再听播放有没有回授。每次只改一个参数，例如静音等待时长。两种模式分别检查录音权限、播放设备和连续十轮对话。只看到设备名称，还不能说明录放音已可用。具体参数和设备记录见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/08-board-voice-terminal-plan.md}{语音实验方案}。
+
+\subsection{给聊天程序增加一个模型}\label{ux7ed9ux804aux5929ux7a0bux5e8fux589eux52a0ux4e00ux4e2aux6a21ux578b}
+
+先核对新模型的来源、版本、使用许可、文件大小、SHA-256、分词器和对话模板，再在服务端的模型目录里声明适用芯片和运行环境。网页只选择已登记的模型，不能上传执行命令或指定任意本地文件。
+
+实现 \passthrough{\lstinline!BackendProvider!} 时，用
+\passthrough{\lstinline!start()!} 加载模型并初始化设备，用
+\passthrough{\lstinline!healthy!} 和 \passthrough{\lstinline!status()!}
+报告运行状态，\passthrough{\lstinline!stream()!} 逐步返回累计文字和
+token 数，最后由 \passthrough{\lstinline!close()!} 释放资源。先检查 JSON
+和 SSE 返回格式，再在目标板上复做短对话、长输出和人工内容检查。
+
+回到开头的问题，网页上一次出现几个字，既取决于模型怎样分词，也取决于服务怎样传送回答。想知道模型何时开始回答，记录首个
+token 的到达时间。想知道它有没有把话说完，结合结束原因读最后一句。

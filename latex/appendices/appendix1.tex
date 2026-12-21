@@ -16,30 +16,30 @@ USB（用于串口打印调试）、两个MIPI摄像头接口以及一个MIPI屏
 该开发板广泛适用于AI边缘计算、深度视觉学习、视频流AI分析、自然语言处理、智能小车、机械臂、无人机、云计算、AR/VR、智能安防及智能家居等领域，覆盖AIoT的各个行业。在软件方面，OrangePi
 AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原型验证及推理应用开发的需求。在这个教程中，我们只介绍基于Ubuntu操作系统的昇腾310B开发流程。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={产品图}]{appendices/img1/aipro.png}
-\caption{产品图}\label{fig:aipro}
+\caption{香橙派AI Pro开发板外观}\label{fig:aipro}
 \end{figure}
 
 \subsection{开发板详细视图}\label{src-appendix-appendix1-h2}
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={正面标注视图}]{appendices/img1/1.png}
-\caption{正面标注视图}\label{fig:1}
+\caption{开发板正面接口与部件}\label{fig:1}
 \end{figure}
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={背面标注视图}]{appendices/img1/2.png}
-\caption{背面标注视图}\label{fig:2}
+\caption{开发板背面接口与部件}\label{fig:2}
 \end{figure}
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={GPIO接口定义}]{appendices/img1/3.png}
-\caption{GPIO接口定义}\label{fig:3}
+\caption{开发板GPIO引脚定义}\label{fig:3}
 \end{figure}
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
@@ -59,7 +59,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={tf卡}]{appendices/img1/tf.jpg}
-  \caption{tf卡}\label{fig:tf}
+  \caption{用于启动开发板的TF卡}\label{fig:tf}
   \end{figure}
 \item
   \textbf{TF卡读卡器} 用于在电脑上读写TF卡以刷写系统镜像。建议选择USB
@@ -68,7 +68,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={读卡器}]{appendices/img1/reader.jpg}
-  \caption{读卡器}\label{fig:reader}
+  \caption{写入系统镜像用的TF卡读卡器}\label{fig:reader}
   \end{figure}
 \item
   \textbf{HDMI线}
@@ -77,13 +77,13 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={HDMI}]{appendices/img1/hdmi.jpg}
-  \caption{HDMI}\label{fig:hdmi}
+  \caption{连接显示器的HDMI线}\label{fig:hdmi}
   \end{figure}
 
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={Mini HDMI}]{appendices/img1/minihdmi.jpg}
-  \caption{Mini HDMI}\label{fig:minihdmi}
+  \caption{Mini HDMI转接线}\label{fig:minihdmi}
   \end{figure}
 \item
   \textbf{电源适配器}
@@ -93,7 +93,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={PD电源}]{appendices/img1/power.png}
-  \caption{PD电源}\label{fig:power}
+  \caption{开发板USB-C PD电源}\label{fig:power}
   \end{figure}
 \item
   \textbf{USB鼠标和键盘} 用于在本地桌面环境下对开发板进行操作和调试。
@@ -103,7 +103,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={外壳}]{appendices/img1/cover.png}
-  \caption{外壳}\label{fig:cover}
+  \caption{开发板保护外壳}\label{fig:cover}
   \end{figure}
 \item
   \textbf{散热风扇及散热鳍片}
@@ -112,7 +112,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={风扇}]{appendices/img1/fan.png}
-  \caption{风扇}\label{fig:fan}
+  \caption{开发板散热风扇与散热片}\label{fig:fan}
   \end{figure}
 \item
   \textbf{Type-C转USB 3.0转接线（可选）} 开发板的一个Type-C接口支持USB
@@ -121,7 +121,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={转接线}]{appendices/img1/otg.png}
-  \caption{转接线}\label{fig:otg}
+  \caption{USB OTG转接线}\label{fig:otg}
   \end{figure}
 \item
   \textbf{M.2 NVMe SSD（可选）}
@@ -131,7 +131,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={nvme ssd}]{appendices/img1/nvme.png}
-  \caption{nvme ssd}\label{fig:nvme}
+  \caption{NVMe固态硬盘}\label{fig:nvme}
   \end{figure}
 \item
   \textbf{M.2 SATA SSD（可选）}
@@ -140,7 +140,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={ngff ssd}]{appendices/img1/ngff.png}
-  \caption{ngff ssd}\label{fig:ngff}
+  \caption{NGFF固态硬盘}\label{fig:ngff}
   \end{figure}
 \item
   \textbf{eMMC模块（可选）}
@@ -149,13 +149,13 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={emmc正面}]{appendices/img1/emmc1.png}
-  \caption{emmc正面}\label{fig:emmc1}
+  \caption{eMMC模块正面}\label{fig:emmc1}
   \end{figure}
 
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={emmc背面}]{appendices/img1/emmc2.png}
-  \caption{emmc背面}\label{fig:emmc2}
+  \caption{eMMC模块背面}\label{fig:emmc2}
   \end{figure}
 \item
   \textbf{USB摄像头（可选）} 用于图像识别、视频通话等应用开发。
@@ -163,7 +163,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={摄像头}]{appendices/img1/camera.png}
-  \caption{摄像头}\label{fig:camera}
+  \caption{用于图像采集的USB摄像头}\label{fig:camera}
   \end{figure}
 \item
   \textbf{网线（可选）}
@@ -194,7 +194,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={Micro USB数据线}]{appendices/img1/microusb.png}
-  \caption{Micro USB数据线}\label{fig:microusb}
+  \caption{用于串口调试的Micro USB数据线}\label{fig:microusb}
   \end{figure}
 \end{enumerate}
 
@@ -206,18 +206,19 @@ AIpro(8T)支持Ubuntu和openEuler两种操作系统。由于开发板板载无�
 
 首先，访问香橙派官网的\href{http://www.orangepi.cn/html/hardWare/computerAndMicrocontrollers/service-and-support/Orange-Pi-AIpro.html}{技术支持页面}。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={技术支持页面}]{appendices/img1/技术支持.png}
-\caption{技术支持页面}\label{fig:ux6280ux672fux652fux6301}
+\caption{香橙派AI Pro技术支持入口}\label{fig:ux6280ux672fux652fux6301}
 \end{figure}
 
 在页面下方找到``官方镜像''区域。官方提供了预装昇腾NPU应用环境及软件的Ubuntu和openEuler镜像，极大地方便了开发者快速上手。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={官方镜像}]{appendices/img1/官方镜像.png}
-\caption{官方镜像}\label{fig:ux5b98ux65b9ux955cux50cf}
+\caption{香橙派AI
+Pro官方系统镜像列表}\label{fig:ux5b98ux65b9ux955cux50cf}
 \end{figure}
 
 \subsection{镜像下载}\label{src-appendix-appendix1-h6}
@@ -232,7 +233,7 @@ AIpro(8T)支持Ubuntu和openEuler两种操作系统。由于开发板板载无�
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={下载}]{appendices/img1/download_ubuntu.png}
-  \caption{下载}\label{fig:download_ubuntu}
+  \caption{Ubuntu镜像下载入口}\label{fig:download_ubuntu}
   \end{figure}
 \item
   \textbf{获取提取码}：复制弹出的百度网盘提取码，并点击跳转链接。
@@ -240,7 +241,7 @@ AIpro(8T)支持Ubuntu和openEuler两种操作系统。由于开发板板载无�
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={跳转}]{appendices/img1/copyandjump.png}
-  \caption{跳转}\label{fig:copyandjump}
+  \caption{Ubuntu镜像网盘提取码与跳转入口}\label{fig:copyandjump}
   \end{figure}
 \item
   \textbf{选择镜像文件}：在网盘中找到名为\passthrough{\lstinline!Ubuntu!}的文件夹并进入。
@@ -248,7 +249,7 @@ AIpro(8T)支持Ubuntu和openEuler两种操作系统。由于开发板板载无�
   \begin{figure}
   \centering
   \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={文件夹}]{appendices/img1/folder.png}
-  \caption{文件夹}\label{fig:folder}
+  \caption{网盘中的Ubuntu镜像目录}\label{fig:folder}
   \end{figure}
 \item
   \textbf{文件说明}：
@@ -276,7 +277,7 @@ AIpro(8T)支持Ubuntu和openEuler两种操作系统。由于开发板板载无�
   \begin{figure}
   \centering
   \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={选择镜像}]{appendices/img1/chooseubuntu.png}
-  \caption{选择镜像}\label{fig:chooseubuntu}
+  \caption{选择Ubuntu系统镜像版本}\label{fig:chooseubuntu}
   \end{figure}
 \item
   \textbf{下载与解压}：下载完成后，请先校验文件完整性，再解压\passthrough{\lstinline!.xz!}压缩包得到\passthrough{\lstinline!.img!}镜像文件。
@@ -300,13 +301,13 @@ certutil -hashfile opiaipro_ubuntu22.04_desktop_aarch64_20241128.img.xz md5
   \begin{figure}
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={终端}]{appendices/img1/shell.png}
-  \caption{终端}\label{fig:shell}
+  \caption{在Windows中打开镜像目录的终端}\label{fig:shell}
   \end{figure}
 
   \begin{figure}
   \centering
   \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={md5校验}]{appendices/img1/md5.png}
-  \caption{md5校验}\label{fig:md5}
+  \caption{在Windows中校验镜像的MD5}\label{fig:md5}
   \end{figure}
 \item
   \textbf{Ubuntu}：
@@ -358,7 +359,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={TF卡格式化}]{appendices/img1/SDFmt.png}
-  \caption{TF卡格式化}\label{fig:SDFmt}
+  \caption{启动SD Card Formatter}\label{fig:SDFmt}
   \end{figure}
 \item
   确认选中了正确的盘符，点击右下角的 \textbf{Format} 按钮。
@@ -366,7 +367,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={格式化}]{appendices/img1/fmt.png}
-  \caption{格式化}\label{fig:fmt}
+  \caption{选择TF卡并执行格式化}\label{fig:fmt}
   \end{figure}
 
   \emph{警告：格式化将清除TF卡上所有数据，请确认无误后点击``是''。}
@@ -374,7 +375,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={warning}]{appendices/img1/warning.png}
-  \caption{warning}\label{fig:warning}
+  \caption{TF卡格式化前的确认提示}\label{fig:warning}
   \end{figure}
 \item
   等待格式化完成，点击确定。
@@ -382,7 +383,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={格式化完成}]{appendices/img1/fmtfin.png}
-  \caption{格式化完成}\label{fig:fmtfin}
+  \caption{TF卡格式化完成提示}\label{fig:fmtfin}
   \end{figure}
 \end{enumerate}
 
@@ -396,7 +397,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={balenaEther}]{appendices/img1/ether1.png}
-  \caption{balenaEther}\label{fig:ether1}
+  \caption{balenaEtcher烧录工具}\label{fig:ether1}
   \end{figure}
 \item
   选择解压后的镜像文件（\passthrough{\lstinline!.img!}格式），然后点击``Select
@@ -405,7 +406,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={选择磁盘}]{appendices/img1/chooseether.png}
-  \caption{选择磁盘}\label{fig:chooseether}
+  \caption{选择镜像及目标TF卡}\label{fig:chooseether}
   \end{figure}
 \item
   点击``Flash!''开始烧录。
@@ -413,7 +414,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={烧录过程}]{appendices/img1/dd.png}
-  \caption{烧录过程}\label{fig:dd}
+  \caption{系统镜像写入TF卡的进度}\label{fig:dd}
   \end{figure}
 \item
   烧录完成后软件会自动进行校验，请耐心等待。
@@ -421,7 +422,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={校验过程}]{appendices/img1/val.png}
-  \caption{校验过程}\label{fig:val}
+  \caption{balenaEtcher校验写入结果}\label{fig:val}
   \end{figure}
 \item
   校验通过后，关闭软件并安全弹出TF卡。
@@ -429,7 +430,7 @@ md5 <filename>
   \begin{figure}
   \centering
   \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={完毕}]{appendices/img1/finish.png}
-  \caption{完毕}\label{fig:finish}
+  \caption{系统镜像烧录完成提示}\label{fig:finish}
   \end{figure}
 \end{enumerate}
 
@@ -449,16 +450,20 @@ md5 <filename>
 开发板支持从TF卡、eMMC或M.2
 SSD启动。当连接了多种存储设备时，需通过背面的拨码开关（BOOT开关）指定启动设备。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={boot开关}]{appendices/img1/bootswitch.png}
-\caption{boot开关}\label{fig:bootswitch}
+\caption{开发板启动拨码开关的位置}\label{fig:bootswitch}
 \end{figure}
 
 拨码开关状态说明（ON方向为1/右，相反为0/左，具体请参考板上丝印或下表）：
 
-{ % do not increment counter
 \begin{longtable}[]{@{}ccc@{}}
+\caption{拨码开关与启动设备对应关系}\tabularnewline
+\toprule\noalign{}
+Boot1 & Boot2 & 启动设备 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 Boot1 & Boot2 & 启动设备 \\
 \midrule\noalign{}
@@ -470,7 +475,6 @@ Boot1 & Boot2 & 启动设备 \\
 左 & 右 & eMMC \\
 右 & 左 & M.2 SSD \\
 \end{longtable}
-}
 
 \textbf{注意}：切换拨码开关后，必须\textbf{完全断电}（拔掉电源线）再重新上电，新的启动配置才会生效。仅按RESET键重启无效。
 
@@ -500,13 +504,13 @@ Boot1 & Boot2 & 启动设备 \\
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={HDMI0}]{appendices/img1/HDMI0.png}
-  \caption{HDMI0}\label{fig:HDMI0}
+  \caption{连接显示器的HDMI0接口}\label{fig:HDMI0}
   \end{figure}
 
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={TYPE-C Power}]{appendices/img1/typecp.png}
-  \caption{TYPE-C Power}\label{fig:typecp}
+  \caption{开发板Type-C供电接口}\label{fig:typecp}
   \end{figure}
 \item
   \textbf{系统启动}：
@@ -522,7 +526,7 @@ Boot1 & Boot2 & 启动设备 \\
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={登录}]{appendices/img1/beforelogin.png}
-  \caption{登录}\label{fig:beforelogin}
+  \caption{Ubuntu图形界面的登录页}\label{fig:beforelogin}
   \end{figure}
 \item
   \textbf{登录系统}： 这些账号密码是Orange
@@ -541,14 +545,28 @@ Boot1 & Boot2 & 启动设备 \\
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={桌面}]{appendices/img1/logingui.png}
-  \caption{桌面}\label{fig:desktop}
+  \caption{开发板登录后的Ubuntu桌面}\label{fig:desktop}
   \end{figure}
 
   若无法登陆请检查输入的密码是否正确，大小写以及符号是否正确
 
-  默认账户表格： \textbar{} 用户名 \textbar{} 密码 \textbar{} \textbar{}
-  :---: \textbar{} :---: \textbar{} \textbar{} root \textbar{} Mind@123
-  \textbar{} \textbar{} HwHiAiUser \textbar{} Mind@123 \textbar{}
+  默认账户表格：
+
+  \begin{longtable}[]{@{}cc@{}}
+  \caption{开发板镜像的默认账户}\tabularnewline
+  \toprule\noalign{}
+  用户名 & 密码 \\
+  \midrule\noalign{}
+  \endfirsthead
+  \toprule\noalign{}
+  用户名 & 密码 \\
+  \midrule\noalign{}
+  \endhead
+  \bottomrule\noalign{}
+  \endlastfoot
+  root & Mind@123 \\
+  HwHiAiUser & Mind@123 \\
+  \end{longtable}
 \end{enumerate}
 
 \subsection{方式二：串口登录}\label{src-appendix-appendix1-h17}
@@ -557,10 +575,10 @@ Boot1 & Boot2 & 启动设备 \\
 USB接口，该方法不需要额外接线，只需要一根Micro
 USB数据线，接入电脑后打开设备管理器查询对应的串口，然后使用PUTTY进行连接即可。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={MicroUSB串口}]{appendices/img1/microusbser.png}
-\caption{MicroUSB串口}\label{fig:microusbser}
+\caption{开发板Micro USB调试串口}\label{fig:microusbser}
 \end{figure}
 
 \begin{enumerate}
@@ -573,7 +591,7 @@ USB数据线，接入电脑后打开设备管理器查询对应的串口，然�
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={端口号}]{appendices/img1/ttl.png}
-  \caption{端口号}\label{fig:ttl}
+  \caption{Windows设备管理器中的串口号}\label{fig:ttl}
   \end{figure}
 \item
   \textbf{打开串口调试软件（PUTTY）}
@@ -581,7 +599,7 @@ USB数据线，接入电脑后打开设备管理器查询对应的串口，然�
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={PUTTY}]{appendices/img1/putty.png}
-  \caption{PUTTY}\label{fig:putty}
+  \caption{PuTTY串口连接参数}\label{fig:putty}
   \end{figure}
 
   将Connection Type选择为\passthrough{\lstinline!Serial!}，然后在Serial
@@ -592,13 +610,13 @@ USB数据线，接入电脑后打开设备管理器查询对应的串口，然�
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={串口}]{appendices/img1/serial.png}
-  \caption{串口}\label{fig:serial}
+  \caption{开发板串口登录提示}\label{fig:serial}
   \end{figure}
 
   \begin{figure}
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={登录成功}]{appendices/img1/login.png}
-  \caption{登录成功}\label{fig:login}
+  \caption{开发板串口登录成功界面}\label{fig:login}
   \end{figure}
 \end{enumerate}
 
@@ -617,11 +635,12 @@ USB数据线，接入电脑后打开设备管理器查询对应的串口，然�
 nmcli dev wifi list
 \end{lstlisting}
 \item
-  \textbf{连接WiFi}
-  将\passthrough{\lstinline!<SSID>!}替换为你的WiFi名称，\passthrough{\lstinline!<PASSWORD>!}替换为密码。
+  \textbf{连接WiFi} 按提示输入 Wi-Fi 名称和密码。密码由 NetworkManager
+  交互读取。
 
 \begin{lstlisting}[language=bash]
-nmcli dev wifi connect <SSID> password <PASSWORD>
+read -r -p "Wi-Fi SSID: " wifi_ssid
+nmcli --ask dev wifi connect "$wifi_ssid"
 \end{lstlisting}
 \item
   \textbf{查看连接状态}
@@ -643,15 +662,30 @@ sudo nmtui
 \end{lstlisting}
 
   接着就会出现如下的界面：
+
+  \begin{figure}
+  \centering
   \pandocbounded{\includegraphics[keepaspectratio,alt={nmtui}]{appendices/img1/nmtui.png}}
+  \caption{NetworkManager终端界面主菜单}
+  \end{figure}
 \item
   \textbf{选择无线网络}
   在界面中选择\passthrough{\lstinline!Activate a connection!}，进入连接列表后选择需要连接的WiFi名称。
+
+  \begin{figure}
+  \centering
   \pandocbounded{\includegraphics[keepaspectratio,alt={nmtui2}]{appendices/img1/nmtui2.png}}
+  \caption{在NetworkManager连接列表中选择无线网络（网络名称已匿名化）}
+  \end{figure}
 \item
   \textbf{输入密码并连接}
   按提示输入WiFi密码，确认后等待连接状态变为已连接。完成后选择\passthrough{\lstinline!Back!}返回，再选择\passthrough{\lstinline!Quit!}退出。
+
+  \begin{figure}
+  \centering
   \pandocbounded{\includegraphics[keepaspectratio,alt={nmtui3}]{appendices/img1/nmtui3.png}}
+  \caption{NetworkManager无线网络连接界面（网络名称已匿名化）}
+  \end{figure}
 \item
   \textbf{确认网络状态}
 
@@ -692,10 +726,10 @@ ifconfig
 ssh HwHiAiUser@<开发板IP地址>
 \end{lstlisting}
 
-  例如：
+  例如，以下文档专用地址需替换为实际开发板 IP：
 
 \begin{lstlisting}[language=bash]
-ssh HwHiAiUser@192.168.1.100
+ssh HwHiAiUser@192.0.2.10
 \end{lstlisting}
 
   默认密码为：\passthrough{\lstinline!Mind@123!}。这是公开发布的出厂默认值，首次登录后必须修改。
@@ -832,18 +866,15 @@ scp .\example.txt ascend310b:~/
 npu-smi info
 \end{lstlisting}
 
-  如果能看到类似以下的输出，说明NPU工作正常：
+  下面摘录了输出中的主要字段。设备型号为310B4，健康状态显示为\passthrough{\lstinline!OK!}。
 
 \begin{lstlisting}
-+------------------------------------------------------------------------------------------------+
-| npu-smi 23.0.0                       Version: 23.0.0                                           |
-|------------------------------------------------------------------------------------------------|
-| NPU     Name                         Health   Power(W)     Temp(C)           Hugepages-Usage(page) |
-| Chip    Device                       Bus-Id   AICore(%)    Memory-Usage(MB)                        |
-|================================================================================================|
-| 0       310B4                        OK       12.8         45                0    / 0              |
-| 0       0                            0000:00:00.0 0            2433 / 7564                         |
-|================================================================================================|
+npu-smi 23.0.0
+NPU 0: 310B4, Health OK
+Power: 12.8 W, Temperature: 45 C
+Chip 0, Device 0, Bus-Id 0000:00:00.0
+AICore: 0%, Memory: 2433 / 7564 MB
+Hugepages: 0 / 0
 \end{lstlisting}
 \item
   \textbf{检查CANN环境} 官方镜像通常已预装CANN（Compute Architecture for
@@ -860,6 +891,320 @@ echo $ASCEND_HOME_PATH
 c++ --version
 \end{lstlisting}
 \end{enumerate}
+
+\section{安装统一的案例 Python
+环境}\label{ux5b89ux88c5ux7edfux4e00ux7684ux6848ux4f8b-python-ux73afux5883}
+
+案例 1 至案例 9 共用用户拥有的 \passthrough{\lstinline!ascend!} Conda
+环境，Python 固定为 3.9.25，ABI 为
+\passthrough{\lstinline!cpython-39-aarch64-linux-gnu!}。CANN、NPU
+驱动与固件由开发板系统安装提供。首次配置前确认 CANN
+和驱动兼容，三块实测板均使用 CANN 8.0.0、driver
+25.2.0；310B4（8T）的物理内存可以是 8 GB 或 16
+GB，310B1（20T）的本次验证板为 24
+GB。内存容量影响模型执行边界，依赖导入成功不能证明大型模型能够加载。
+
+在开发板终端执行下列命令。已克隆仓库时直接进入已有目录。
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+cd ~/Ascend310B
+bash dependencies/setup_ascend.sh --check
+\end{lstlisting}
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+安装入口
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+用途
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\passthrough{\lstinline!--check!} &
+逐案例核对分发包版本、真实导入、系统包和
+\passthrough{\lstinline!pip check!} \\
+\passthrough{\lstinline!--repair!} & 在现有
+\passthrough{\lstinline!ascend!} 环境只安装尚未存在的 Python
+分发包，报告版本差异和依赖冲突 \\
+\passthrough{\lstinline!--create!} & 在没有
+\passthrough{\lstinline!ascend!} 环境的新板上创建 Python 3.9.25
+环境，按统一清单安装并检查 \\
+\passthrough{\lstinline!--system-plan!} /
+\passthrough{\lstinline!--system-install!} &
+模拟查看系统依赖变更，再由管理员交互确认安装 \\
+\end{longtable}
+}
+
+\begin{lstlisting}[language=bash]
+# 尚未创建 ascend 时
+bash dependencies/setup_ascend.sh --create
+# 已有 ascend、存在缺失 Python 包时
+bash dependencies/setup_ascend.sh --repair
+\end{lstlisting}
+
+清单 \passthrough{\lstinline!dependencies/requirements-ascend.txt!}
+固定了 45 个直接依赖版本，明确指定了
+MindSpore、\passthrough{\lstinline!aclruntime!} 和
+\passthrough{\lstinline!ais-bench!} 的官方 wheel 及 SHA-256。其中
+\passthrough{\lstinline!aclruntime!} 保留供案例 3 的 AIS Bench
+对照工具使用，案例 5 的正式推理使用 CANN 自带的 PyACL。约束文件
+\passthrough{\lstinline!dependencies/ascend-py39-cann80-20261220.constraints.txt!}
+固定了 16 GB 板新建环境实际解析出的 94
+个传递依赖版本。已有环境的版本差异应结合案例运行验证处理，已有任务运行时避免批量升级。旧兼容组的历史锁文件保存在
+\passthrough{\lstinline!dependencies/!}，新环境以统一清单为入口。
+
+\subsection{系统依赖与外设}\label{ux7cfbux7edfux4f9dux8d56ux4e0eux5916ux8bbe}
+
+摄像头枚举、音频播放、示波器和 SDR 采集需要 Ubuntu 系统库。统一脚本提供
+\passthrough{\lstinline!--system-plan!} 和
+\passthrough{\lstinline!--system-install!}，也可使用下列等价命令。先模拟安装并检查是否会升级或删除已有组件，再在有管理员权限的开发板终端执行安装。
+
+\begin{lstlisting}[language=bash]
+apt-get -s install --no-install-recommends \
+  v4l-utils alsa-utils pulseaudio-utils libportaudio2 \
+  gcc pkg-config libsigrok-dev sigrok-cli libfftw3-single3 rtl-sdr espeak-ng
+sudo apt-get install -y --no-install-recommends \
+  v4l-utils alsa-utils pulseaudio-utils libportaudio2 \
+  gcc pkg-config libsigrok-dev sigrok-cli libfftw3-single3 rtl-sdr espeak-ng
+\end{lstlisting}
+
+ROS 2、Docker 和机器人外设的可选依赖按案例 6
+的说明准备；真实摄像头、音频、仪器的功能验收需要接入对应设备。系统包安装不替代
+CANN 安装。
+
+\subsection{激活并验证运行环境}\label{ux6fc0ux6d3bux5e76ux9a8cux8bc1ux8fd0ux884cux73afux5883}
+
+每次开展案例实验，先在同一个终端激活环境及 CANN。
+
+\begin{lstlisting}[language=bash]
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python -V
+python -c "import acl, aclruntime; print(acl.__file__, aclruntime.__file__)"
+python -m pip check
+\end{lstlisting}
+
+使用统一环境检查脚本复核九个案例的依赖，之后按案例的 README
+下载与所用算力档位匹配的模型。具体
+NPU、Web、音频与外设的运行验证在各案例中完成。
+
+\section{五块开发板的分档实测对照}\label{ux4e94ux5757ux5f00ux53d1ux677fux7684ux5206ux6863ux5b9eux6d4bux5bf9ux7167}
+
+2026-12-20 汇总实验室五块板卡。此前 测试板 A、测试板 D、测试板 C
+的统一环境实测来自 GitHub 提交
+\passthrough{\lstinline!80d52ec0b72ef92f22ec47283732fe1ba2ed7967!}
+及后续案例 5 的 PyACL 公开版本复测。新增 测试板 B和 测试板 C使用公开提交
+\passthrough{\lstinline!93f6ac160ad69cbdf0be38a9d188fec2e71c4b80!} 完成
+8T、20T 各自的九案例复测。表格使用匿名板卡编号区分同容量的实际设备。
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+项目
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 A）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 B）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 E）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+16 GB（测试板 D）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+24 GB（测试板 C）
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+芯片 & Ascend310B4 & Ascend310B4 & Ascend310B4 & Ascend310B4 &
+Ascend310B1 \\
+NPU 算力 & 8T & 8T & 8T & 8T & 20T \\
+Linux \passthrough{\lstinline!MemTotal!} & 7,727,148 kB & 7,727,148 kB &
+7,727,144 kB & 15,984,680 kB & 24,241,372 kB \\
+NPU 记账总量 & 7,546 MB & 7,546 MB & 7,546 MB & 15,610 MB & 23,673 MB \\
+环境核对 & 45 项直接依赖通过 & 45 项直接依赖通过 &
+已同步源码；旧环境保留，候选环境未验收 & 45 项直接依赖通过 & 45
+项直接依赖通过 \\
+\end{longtable}
+}
+
+已完成验收的四块板均采用 CANN 8.0.0、NPU 驱动 25.2.0、Python
+3.9.25，使用 \passthrough{\lstinline!ascend!} 环境并关闭用户站点包，11
+项必需系统依赖均已经核对。在 测试板
+E上，旧版案例文件已经留存，用户随后要求暂停该板的环境切换和案例运行，其测试状态保持未测试。
+
+\subsection{九个案例的运行实测}\label{ux4e5dux4e2aux6848ux4f8bux7684ux8fd0ux884cux5b9eux6d4b}
+
+下表给出各板最近一次已完成验收的 Python 测试通过数量及代表性 NPU
+推理内容。测试板 B（8T）与 测试板
+C（20T）在同一公开提交上重新执行全部九个案例，案例 1 至案例 8
+的运行入口和实际 NPU 推理均通过。案例 9
+分别按照内存容量采用已验证的推理路径。测试板 A、测试板 D
+的数据来自已归档的历史测试与后续 Case5 正式复测。
+
+同步公开提交
+\passthrough{\lstinline!6a48209655018a76b89de24d0cfb4577a1878465!}
+后，测试板 A 的统一环境再次通过 45 项 Python 依赖和 11
+项系统依赖审计，案例 1 至案例 8
+的软件测试、实际入口、模型和数据校验及代表性 NPU 推理均通过。案例 9
+复查时发生文件系统 I/O 错误，完整聊天服务未测试；下表 测试板 A 的案例 9
+及合计仍为历史已完成验收记录。随后以同规格的 测试板 B进行独立复测，案例
+9 的目录契约、21 个模型文件、数据校验、CLI 和 206 项软件测试均通过。
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+案例
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 A）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 B）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+8 GB（测试板 E）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+16 GB（测试板 D）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+24 GB（测试板 C）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实际 NPU 验证
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+案例 1 智能考勤机 & 14 通过 & 14 通过 & 未测试 & 14 通过 & 14 通过 &
+人脸检测与特征提取 \\
+案例 2 目标跟踪检测 & 8 通过 & 8 通过 & 未测试 & 8 通过 & 8 通过 & SSD
+检测、跟踪 \\
+案例 3 智能电子琴 & 262 通过 & 262 通过 & 未测试 & 262 通过 & 262 通过 &
+DDSP 模型推理 \\
+案例 4 掌纹识别 & 272 通过 & 272 通过 & 未测试 & 272 通过 & 272 通过 &
+CompNet 特征模型 \\
+案例 5 智能数据采集分析仪 & 257 通过、1 跳过 & 257 通过、1 跳过 & 未测试
+& 257 通过、1 跳过 & 257 通过、1 跳过 & PyACL DFT 数值计算 \\
+案例 6 智能小车 & 93 通过 & 93 通过 & 未测试 & 93 通过 & 93 通过 &
+ResNet18 场景分类 \\
+案例 7 智能相册 & 254 通过 & 254 通过 & 未测试 & 254 通过 & 254 通过 &
+ResNet50 图像特征 \\
+案例 8 实时手势识别 & 18 通过 & 18 通过 & 未测试 & 18 通过 & 18 通过 &
+YOLOv10n 手势检测 \\
+案例 9 智能聊天机器人 & 历史 206 通过；本轮存储故障中断 & 206
+通过（本轮） & 未测试 & 206 通过 & 206 通过 & 8 GB 静态 KV；16 GB、24 GB
+MindSpore 默认模型短生成 \\
+合计 & 1,384 通过、1 跳过 & 1,384 通过、1 跳过 & 暂停验收 & 1,384
+通过、1 跳过 & 1,384 通过、1 跳过 & 8T 与 20T 均完成九案例实际 NPU
+验证 \\
+\end{longtable}
+}
+
+案例 5
+的跳过项是尚未接入真实仪器的集成测试。本轮采用有限的合成输入和模型冒烟验证，真实摄像头、音频监听、运动控制、真人生物识别与完整精度等按各案例另行验收。
+
+案例 5 改用 CANN 自带的 PyACL
+后，新增两项缓冲区、输出及资源清理测试。表中使用新版的 257 项通过、1
+项跳过记录，测试板 A 与 测试板 D 的合计属于跨轮次汇总。测试板 B 与
+测试板 C 的 1,384
+项通过来自同一公开提交的完整复测。\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md}{案例
+5 PyACL 复测记录}记录了数值一致性和性能对照。
+
+\subsection{实测失败与修复记录}\label{ux5b9eux6d4bux5931ux8d25ux4e0eux4feeux590dux8bb0ux5f55}
+
+{ % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+板卡与案例
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实测失败或异常原因
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+修复与复测情况
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+8 GB，案例 4 & 缺少 5 个 CompNet checkpoint 和 5 个 ONNX 离线资产 &
+补齐并通过 SHA-256 校验，272 项测试通过 \\
+8 GB，案例 5 & 缺少 \passthrough{\lstinline!aclruntime!}，正式 NPU
+入口无法导入 & 安装 0.0.2，DFT 数值验证及分析线程通过 \\
+8 GB、24 GB，案例 5 & 缺少 \passthrough{\lstinline!libsigrok-dev!}；8 GB
+首次安装遇到 apt 索引失效 & 刷新索引并补齐系统包，采集桥编译成功 \\
+24 GB，案例 6 & 独立模型转换作业期间板端重启，作业中断 &
+保留中断记录，代表性 NPU 推理复测通过 \\
+8 GB，案例 8 & HaGRID 联网下载中断，数据清单不完整 & 离线缓存补齐 340
+张图像及标注，哈希校验通过 \\
+24 GB，案例 8 & aioice 事件循环关闭后出现异步异常 & 18
+项测试通过，保留警告与异常记录 \\
+16 GB、24 GB，案例 9 & 已有 \passthrough{\lstinline!.env!}
+与测试默认回环绑定地址冲突 & 隔离测试配置，206 项全部通过 \\
+8 GB，案例 9 & MindSpore 启动前 HBM 记账空闲不足 & B4 专用 PyACL 静态 KV
+实际生成通过 \\
+16 GB，案例 9 & 两次 MindSpore 启动预检内存不足 &
+已完成案例文件缓存释放后复测通过 \\
+24 GB，案例 9 & 首次完整服务启动超过 90 秒测试时限 &
+延长等待后启动成功，随后实际生成通过 \\
+8 GB（测试板 B），环境配置 & 旧 apt 索引过期导致
+404；旧环境存在版本差异与缺项 &
+刷新索引、补齐系统包，在独立候选环境安装统一依赖，切换后 45 项直接依赖和
+11 项系统依赖检查通过 \\
+8 GB（测试板 B），案例 1、3 & 新检出缺少生成的 Web 前端
+\passthrough{\lstinline!dist!}，根页面返回 HTTP 503 &
+控制端按同一公开提交构建前端、同步并校验静态文件，最终健康接口和网页均返回
+HTTP 200 \\
+8 GB（测试板 B），案例 9 & 默认 MindSpore 启动前记账空闲 2,585 MB，低于
+6,144 MB 门槛 & B4 专用 PyACL 静态 KV
+完整服务实际生成「北京」，最高采样内存 6,969 MB \\
+8 GB（测试板 A），正式版本复查 & 案例 9 校验期间发生 I/O
+错误，文件系统变为只读，软件测试、CLI 和 NPU 查询退出 -7（SIGBUS），随后
+SSH 连接重置 & 案例 1 至案例 8 已通过；目录检查结果暂无法回读，案例 9
+完整服务未测试，等待存储恢复；故障根因待查 \\
+8 GB（测试板 B），正式版本案例 9 复测 & 默认 MindSpore 启动前记账空闲
+2,419 MB，低于 6,144 MB 门槛，退出 1 & PyACL 静态 KV 完整服务 67.64
+秒就绪，HTTP 200、实际生成「北京」，记账内存峰值 6,966 / 7,546 MB \\
+24 GB（测试板 C），案例 9 最新复测 & MindSpore 短生成实际通过；停止
+worker 后日志出现 multiprocessing 连接拒绝与 EOF 异常 &
+保留退出异常记录，实际 HTTP 200、生成 2 token，最高采样内存 18,839 MB \\
+8 GB（测试板 E），环境配置 & 先前运行过智能小车 ROS2
+服务，用户要求暂停本轮后续验收 & 已同步正式源码及留存旧文件；旧
+\passthrough{\lstinline!ascend!}
+保留，候选环境未验收，九案例均保持未测试 \\
+\end{longtable}
+}
+
+对于案例 1 至案例 8，两块已验收的 8 GB
+板均已完成代表性推理验证；对于聊天模型，两块 8 GB 板都有静态 KV
+实际生成证据，16 GB 和 24 GB 板已验证 MindSpore
+默认模型。较大的模型仍受生成时可用内存、上下文和输出长度限制。进一步选择模型时，参阅\hyperref[case9-model-memory]{案例
+9 的内存容量与模型对照}。本轮发现的另一块 24 GB/20T 测试板
+F正在执行独立评估任务，暂停期间保持未测试状态。\href{https://github.com/zhouxzh/Ascend310B/blob/main/docs/audits/20261220-8t-20t-board-revalidation.md}{8T
+与 20T
+扩展验收记录}及\href{https://github.com/zhouxzh/Ascend310B/blob/main/docs/audits/20261220-unified-ascend-environment.md}{历史三板环境审计}记录测试条件、修复历史与证据路径。
 
 \section{结语}\label{src-appendix-appendix1-h24}
 

@@ -1,0 +1,29 @@
+digraph Case1UserWorkflow {
+    // 坐标以 pt 为单位，通过 neato -n2 保留直角连线。
+    graph [layout=neato, size="6.65,4.9", dpi=180, pad=0.08, bgcolor=white];
+    node [fontname="Microsoft YaHei", fontsize=13, fixedsize=true, margin=0,
+          shape=box, style=filled, fillcolor="#E5EFFA", color="#35516A",
+          fontcolor="#172B3D", penwidth=0.85];
+    edge [color="#41536A", penwidth=0.85, arrowsize=0.66];
+
+    register [pos="55,108!", width=1.5278, height=0.5000,
+              label="用户管理\n提交姓名和样本"];
+    checkin [pos="180,108!", width=1.5000, height=0.5000,
+             label="手动打卡\n上传或拍摄图像"];
+    match [pos="299,108!", width=1.3056, height=0.5833, shape=diamond,
+           fillcolor="#FFF0CC", label="匹配成功？"];
+    records [pos="419,108!", width=1.5000, height=0.5000,
+              fillcolor="#DFF3EA", label="考勤记录\n核对最近记录"];
+    retry [pos="299,43!", width=1.5556, height=0.5000,
+           fillcolor="#FBE7E4", label="核对用户登记\n重选或拍摄图像"];
+    yes [pos="353,121!", shape=plaintext, style="", fixedsize=false,
+         width=0, height=0, fontsize=13, label="是"];
+    no [pos="310,78!", shape=plaintext, style="", fixedsize=false,
+        width=0, height=0, fontsize=13, label="否"];
+
+    register -> checkin [pos="e,126,108 110,108 110,108 119.4,108 119.4,108"];
+    checkin -> match [pos="e,252,108 234,108 234,108 245.4,108 245.4,108"];
+    match -> records [pos="e,365,108 346,108 346,108 358.4,108 358.4,108"];
+    match -> retry [pos="e,299,61 299,87 299,87 299,67.6 299,67.6"];
+    retry -> checkin [pos="e,180,90 243,43 243,43 180,43 180,43 180,43 180,83.4 180,83.4"];
+}

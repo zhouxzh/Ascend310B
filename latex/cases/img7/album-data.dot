@@ -1,0 +1,31 @@
+digraph album_data {
+  graph [rankdir=TB, nodesep=0.12, ranksep=0.22, splines=polyline, fontsize=18]; node [fontsize=18, margin="0.08,0.04"]; edge [fontsize=18];
+    // neato -n2 -Tpng album-data.dot -o album-data.png
+    graph [ size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", ];
+    node [shape=box, style=filled,   fontname="Microsoft YaHei", fontsize=18, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    upload [ label="上传或扫描\n照片",   fillcolor="#EEF2F6", color="#54697C"];
+    check [ label="校验路径、解码\n大小和 SHA-256",   fillcolor="#FFF0CC", color="#92713A"];
+    upload -> check [];
+    meta [ label="写入 EXIF、时间、尺寸\n保留兼容元数据",   fillcolor="#E5EFFA", color="#35516A"];
+    check -> meta [];
+    encode [ label="三模型 NPU\n图像编码",   fillcolor="#EAE5F8", color="#665A8C"];
+    meta -> encode [];
+    db [ label="SQLite 存向量\nFAISS 建索引",   fillcolor="#FFF0CC", color="#92713A"];
+    encode -> db [];
+    query [ label="文本、图片\n或轮播时隙",   fillcolor="#EEF2F6", color="#54697C"];
+    route [ label="选择模型\n或轮播策略",   fillcolor="#E5EFFA", color="#35516A"];
+    query -> route [];
+    search [ label="归一化向量\n内积检索",   fillcolor="#EAE5F8", color="#665A8C"];
+    db -> search [];
+    score [ label="按日期、天气、历史\n和兼容元数据评分",   fillcolor="#EAE5F8", color="#665A8C"];
+    route -> search [];
+    route -> score [];
+    rev [ label="当前照片\nrevision",   fillcolor="#DFF3EA", color="#40745F"];
+    score -> rev [];
+    search -> rev [];
+    render [ label="调整尺寸、处理 EXIF 和叠加层\n渲染 JPEG 或 E6 帧",   fillcolor="#E5EFFA", color="#35516A"];
+    rev -> render [];
+    out [ label="触摸屏、手机、ESP32 或 E6",   fillcolor="#DFF3EA", color="#40745F"];
+    render -> out [];
+}

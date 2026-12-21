@@ -13,6 +13,17 @@
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{MindSpore推理所涉及组件及职责}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+组件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+职责
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+不能和谁混为一谈
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 组件
@@ -83,6 +94,17 @@ CANN / 驱动 / 固件 & 算子编译、运行时、设备访问 &
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{MindSpore学习顺序与相关章节}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+顺序
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+章节
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+与本章的关系
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 顺序
@@ -115,9 +137,9 @@ ATC、算子、运行时如何支撑框架 \\
 
 一次 MindSpore 推理或训练，自上而下经过这些层次：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.55\linewidth,height=\textheight,keepaspectratio,alt={MindSpore 与 Ascend 310B 软件栈关系图}]{chapters/img5/mindspore_ascend_stack.png}
+\includegraphics[width=85.2mm,height=\textheight,keepaspectratio,alt={MindSpore 与 Ascend 310B 软件栈关系图}]{chapters/img5/mindspore_ascend_stack.png}
 \caption{MindSpore 与 Ascend 310B
 软件栈关系图}\label{fig:mindspore_ascend_stack}
 \end{figure}
@@ -146,6 +168,19 @@ ATC、算子、运行时如何支撑框架 \\
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{MindSpore、PyTorch与PyACL的分工}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+维度
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MindSpore
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+PyTorch + torch\_npu
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+PyACL
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 维度
@@ -218,6 +253,15 @@ python check_mindspore_env.py
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{MindSpore板端环境核验结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+项目
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实测值
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 项目
@@ -259,6 +303,17 @@ site 中的
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{环境和导入问题排查}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+现象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+真实原因
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+正确处理
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 现象
@@ -327,6 +382,17 @@ EZ1001: ... Self dtype DT_FLOAT or mat2 dtype DT_FLOAT not support under keep ty
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{张量与设备上下文探测结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+探测
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+结果
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+证据等级
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 探测
@@ -432,6 +498,17 @@ print(output.shape, output.asnumpy())
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{MindSpore最小网络的运行结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+写法
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+结果
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+证据等级
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 写法
@@ -479,6 +556,11 @@ dtype 写进参数和输入本身。
 与 PyTorch 的三处差异值得写在代码旁：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{MindSpore与PyTorch网络定义对照}\tabularnewline
+\toprule\noalign{}
+项目 & MindSpore & PyTorch \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 项目 & MindSpore & PyTorch \\
 \midrule\noalign{}
@@ -607,6 +689,19 @@ dataset = (
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{MindSpore两种执行模式}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+设置方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+特点
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+适用场景
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模式
@@ -792,6 +887,11 @@ fp16}，不要先写完标准 fp32 训练脚本再指望它跑通。
 \subsection{两种文件解决两个问题}\label{src-book-chapter5-h23}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{模型文件格式与用途}\tabularnewline
+\toprule\noalign{}
+格式 & 内容 & 用途 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 格式 & 内容 & 用途 \\
 \midrule\noalign{}
@@ -825,6 +925,11 @@ ms.export(
 在本板上的实测结果：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{模型导出工件实测}\tabularnewline
+\toprule\noalign{}
+工件 & 实测值 & 证据等级 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 工件 & 实测值 & 证据等级 \\
 \midrule\noalign{}
@@ -899,6 +1004,17 @@ CPU 后端确认工件本身是否被当前 Lite 接受，再用 Ascend
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{310B4运行检查与证据}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+检查项
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+结果
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+证据等级
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 检查项
@@ -1001,6 +1117,17 @@ MindNLP 在 MindSpore 之上提供 Transformer
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{20T候选模型试验结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+机器门结果
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+当前判定
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模型
@@ -1092,6 +1219,15 @@ worker，避免多个大模型同时占用设备内存。
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{实验记录应保留的内容}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+项目
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+具体内容
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 项目
@@ -1120,6 +1256,15 @@ worker，避免多个大模型同时占用设备内存。
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{样例原始记录的位置}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+记录
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+路径
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 记录
@@ -1150,6 +1295,17 @@ worker，避免多个大模型同时占用设备内存。
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{MindSpore常见错误排查}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+症状
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+可能原因
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+处理方式
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 症状

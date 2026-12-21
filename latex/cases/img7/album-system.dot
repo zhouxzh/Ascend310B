@@ -1,0 +1,33 @@
+digraph album_system {
+    // neato -n2 -Tpng album-system.dot -o album-system.png
+    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    phone [pos="80,230!", label="手机浏览器\n上传、搜索、配置", width=2.1111, height=0.5278, fillcolor="#EEF2F6", color="#54697C"];
+    touch [pos="80,165!", label="10 寸触摸屏\n图库、控制、设置", width=2.1111, height=0.5278, fillcolor="#EEF2F6", color="#54697C"];
+    remote [pos="80,92!", label="PhotoPainter / E1002\n握手、manifest、ETag", width=2.1111, height=0.8611, fillcolor="#EEF2F6", color="#54697C"];
+    direct [pos="80,24!", label="微雪 E6（规划）\nSPI/GPIO 直连", width=2.1111, height=0.5278, fillcolor="#EEF2F6", color="#54697C"];
+    api [pos="250,230!", label="Orange Pi AIpro\nFastAPI 服务", width=1.8056, height=0.5278, fillcolor="#E5EFFA", color="#35516A"];
+    pick [pos="420,230!", label="智能选图器", width=2.0278, height=0.5278, fillcolor="#E5EFFA", color="#35516A"];
+    weather [pos="420,284!", label="定时刷新 Open-Meteo", width=2.0278, height=0.3611, fillcolor="#EEF2F6", color="#54697C"];
+    db [pos="335,165!", label="SQLite 元数据", width=1.5278, height=0.4722, fillcolor="#FFF0CC", color="#92713A"];
+    runtime [pos="460,106!", label="Ascend 310B\nPyACL 推理", width=1.3056, height=0.5556, fillcolor="#EAE5F8", color="#665A8C"];
+    models [pos="411,24!", label="MobileCLIP /\nChinese-CLIP /\nResNet50 OM", width=2.2778, height=0.75, fillcolor="#EAE5F8", color="#665A8C"];
+    indexdb [pos="335,106!", label="逐模型 FAISS\n向量索引", width=1.5278, height=0.5000, fillcolor="#FFF0CC", color="#92713A"];
+    render [pos="227,92!", label="按需渲染\nJPEG / E6", width=1.1667, height=0.5833, fillcolor="#DFF3EA", color="#40745F"];
+    phone -> api [pos="e,185,230 156,230 156,230 178.5,230 178.5,230"];
+    api -> pick [pos="e,347,230 315,230 315,230 340.5,230 340.5,230"];
+    pick -> weather [pos="e,420,271 420,249 420,249 420,264.5 420,264.5"];
+    runtime -> indexdb [pos="e,390,106 413,106 413,106 396.5,106 396.5,106"];
+    render -> remote [pos="e,156,92 185,92 185,92 162.5,92 162.5,92"];
+    touch -> api [pos="e,198,211 156,165 156,165 198,165 198,165 198,165 198,204.5 198,204.5"];
+    remote -> api [pos="e,188,211 156,104 156,104 174,104 174,104 174,104 174,198 174,198 174,198 188,198 188,198 188,198 188,204.5 188,204.5"];
+    api -> direct [pos="e,156,24 208,211 208,211 208,148 208,148 208,148 163,148 163,148 163,148 163,24 163,24 163,24 162.5,24 162.5,24"];
+    api -> render [pos="e,227,113 227,211 227,211 227,119.5 227,119.5"];
+    render -> touch [pos="e,80,146 200,113 200,113 200,134 200,134 200,134 80,134 80,134 80,134 80,139.5 80,139.5"];
+    api -> db [pos="e,280,165 250,211 250,211 250,165 250,165 250,165 273.5,165 273.5,165"];
+    api -> indexdb [pos="e,280,106 274,211 274,211 274,106 274,106 274,106 273.5,106 273.5,106"];
+    pick -> db [pos="e,390,165 409,211 409,211 409,165 409,165 409,165 396.5,165 396.5,165"];
+    pick -> runtime [pos="e,460,126 460,211 460,211 460,132.5 460,132.5"];
+    runtime -> models [pos="e,460,51 460,86 460,86 460,57.5 460,57.5"];
+}

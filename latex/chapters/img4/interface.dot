@@ -1,0 +1,14 @@
+digraph pyacl_interface {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.18, ranksep=0.22, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.07"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  init [label="pyACL 初始化\n申请运行管理资源"];
+  choose [label="选择功能模式", fillcolor="#FFF0D9", color="#A47D46"];
+  model [label="模型推理\n加载模型\n预处理（可选）\n执行模型推理\n后处理（可选）\n多图 / 多帧循环\n卸载模型"];
+  operator [label="单算子调用\n加载单算子\n执行单算子"];
+  media [label="媒体数据处理\n初始化处理系统\n编解码、裁剪等\n去初始化处理系统"];
+  done [label="释放运行管理资源\npyACL 去初始化", fillcolor="#E7F3E9", color="#518267"];
+  init -> choose;
+  choose -> model; choose -> operator; choose -> media;
+  model -> done; operator -> done; media -> done;
+}

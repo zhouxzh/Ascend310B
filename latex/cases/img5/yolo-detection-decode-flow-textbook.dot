@@ -1,0 +1,12 @@
+digraph yolo_decode {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.12, ranksep=0.14, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  manifest [label="核对 accepted manifest 的哈希与输入规格\n预检失败：入口拒绝，NPU unavailable"];
+  pre [label="CPU：FFTW 时频预处理\nRGB [1,3,1024,1024]"];
+  infer [label="NPU：YOLO11s OM，输入名 images\noutput0：float32 [1,55,21504]\n推理或输出异常：记录错误并终止", fillcolor="#E7F3E9", color="#518267"];
+  decode [label="去批次维并转置为 [21504,55]\n提取 xywh 与 51 个评分\n最大评分作为候选分数"];
+  filter [label="筛选候选框，不合格则丢弃\n统一 NMS：IoU 0.70，最多 300 个", fillcolor="#FFF0D9", color="#A47D46"];
+  output [label="输出信号候选区域\n框坐标与评分"];
+  manifest -> pre -> infer -> decode -> filter -> output;
+}

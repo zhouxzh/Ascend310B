@@ -21,6 +21,11 @@ ResNet18，但内存生命周期、数据搬运、预处理下沉和流水线分
 本章统一记录以下指标：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{性能指标及其含义}\tabularnewline
+\toprule\noalign{}
+指标 & 含义 & 适合回答的问题 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 指标 & 含义 & 适合回答的问题 \\
 \midrule\noalign{}
@@ -56,6 +61,15 @@ FPS & 单位时间处理帧数 & 吞吐量是否达标 \\
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{性能分析样例文件与用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+文件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+作用
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 文件
@@ -112,7 +126,7 @@ python3 05_pipeline_queue_demo.py --simulate --frames 30
 
 \begin{lstlisting}[language=bash]
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter8
+cd ~/Ascend310B/samples/chapter8
 python3 tools/download_model.py
 python3 01_baseline_resnet_sync.py --runs 100
 \end{lstlisting}
@@ -157,6 +171,17 @@ bash tools/profile_with_msprof.sh --name baseline -- \
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{msprof视图与观测重点}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+视图
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+观察点
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+常见结论
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 视图
@@ -265,6 +290,11 @@ acl.rt.memcpy(host_out, output_size, output_ptr, output_size, ACL_MEMCPY_DEVICE_
 基线需要记录以下阶段：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{同步推理基线的计时阶段}\tabularnewline
+\toprule\noalign{}
+阶段 & 含义 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 阶段 & 含义 \\
 \midrule\noalign{}
@@ -340,6 +370,11 @@ python3 03_cpu_preprocess_benchmark.py --runs 100 --resolution 1920x1080
 脚本比较两种方式：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{CPU预处理方式比较}\tabularnewline
+\toprule\noalign{}
+方式 & 特点 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 方式 & 特点 \\
 \midrule\noalign{}
@@ -514,6 +549,15 @@ p95 latency 可能上升；如果业务目标是交互式低延迟，需要谨�
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{板端性能实验条件}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+项目
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+内容
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 项目
@@ -524,14 +568,14 @@ p95 latency 可能上升；如果业务目标是交互式低延迟，需要谨�
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-测试主机 & \passthrough{\lstinline!313!}，作者内部测试主机编号 \\
-设备名 & \passthrough{\lstinline!orangepiaipro!} \\
-远端仓库 &
-\passthrough{\lstinline!/home/HwHiAiUser/Documents/Ascend310!} \\
+测试主机 & 匿名测试板 A \\
+设备 & Orange Pi AI Pro \\
+远端仓库（历史位置） &
+\passthrough{\lstinline!\~/Documents/Ascend310!} \\
 CANN 路径 &
 \passthrough{\lstinline!/usr/local/Ascend/ascend-toolkit/latest!} \\
 Python（历史运行） &
-\passthrough{\lstinline!/home/HwHiAiUser/.conda/envs/npu/bin/python!}；仅保留为历史证据，当前复现使用
+\passthrough{\lstinline!\~/.conda/envs/npu/bin/python!}；仅保留为历史证据，当前复现使用
 \passthrough{\lstinline!ascend!} \\
 测试日期 & \passthrough{\lstinline!2026-06-08!} \\
 设备状态 & \passthrough{\lstinline!npu-smi!} 显示 310B4，Health 为
@@ -550,6 +594,21 @@ Python（历史运行） &
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{各推理变体的耗时与帧率}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+案例
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+变体
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+平均耗时(ms)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+p95(ms)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+FPS
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 案例
@@ -602,6 +661,19 @@ Queue Pipeline & \passthrough{\lstinline!simulate\_queue\_pipeline!} &
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{各案例的实测加速比}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+案例
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+样本数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+加速比
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 案例
@@ -683,7 +755,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Documents/Ascend310/samples/chapter8
+cd ~/Ascend310B/samples/chapter8
 PY="$(command -v python)"
 $PY -m py_compile *.py tools/*.py
 $PY tools/download_model.py
@@ -721,6 +793,17 @@ bash tools/profile_with_msprof.sh --name baseline-remote-latest -- \
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{性能问题与调优措施}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+现象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+优先检查
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+常见优化
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 现象
@@ -752,32 +835,25 @@ Pipeline FPS 不升反降 & 队列太深或阶段不均衡 &
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  把 \passthrough{\lstinline!01\_baseline\_resnet\_sync.py!} 的
-  \passthrough{\lstinline!--runs!} 从 100 增加到 1000，对比 p95
-  是否稳定。
+  将 \passthrough{\lstinline!01\_baseline\_resnet\_sync.py!} 的
+  \passthrough{\lstinline!--runs!} 从 100 增至 1000，比较 p95。
 \item
-  用 \passthrough{\lstinline!msprof!} 分别采集基线和 Buffer
-  复用脚本，找出 Timeline 中 Host 空白是否减少。
+  用 \passthrough{\lstinline!msprof!} 采集基线和 Buffer 复用结果，比较
+  Timeline 的 Host 空白。
 \item
   修改 \passthrough{\lstinline!05\_pipeline\_queue\_demo.py --simulate!}
-  中的
-  \passthrough{\lstinline!--pre-ms!}、\passthrough{\lstinline!--infer-ms!}、\passthrough{\lstinline!--post-ms!}，验证吞吐是否接近最慢阶段。
+  的
+  \passthrough{\lstinline!--pre-ms!}、\passthrough{\lstinline!--infer-ms!}、\passthrough{\lstinline!--post-ms!}，验证吞吐与最慢阶段的关系。
 \item
-  将自己的模型接入 \passthrough{\lstinline!ReuseResNetRunner!}
-  的思路，记录优化前后的 JSON 指标。
+  参考 \passthrough{\lstinline!ReuseResNetRunner!}
+  接入自己的模型，记录优化前后的 JSON 指标。
 \item
-  运行 \passthrough{\lstinline!tools/download\_model.py --all!} 获取
-  AIPP OM，或使用
-  \passthrough{\lstinline!tools/convert\_aipp\_resnet18.sh!} 重新生成
-  AIPP OM，再运行
-  \passthrough{\lstinline!06\_aipp\_preprocess\_compare.py!} 比较 CPU
-  归一化下沉前后的端到端耗时和输出差异。
+  用 \passthrough{\lstinline!tools/download\_model.py --all!} 获取 AIPP
+  OM，或用 \passthrough{\lstinline!tools/convert\_aipp\_resnet18.sh!}
+  生成；运行
+  \passthrough{\lstinline!06\_aipp\_preprocess\_compare.py!}，比较 CPU
+  归一化下沉前后的端到端耗时与输出。
 \end{enumerate}
 
-\section{小结}\label{src-book-chapter8-h18}
-
-Ascend 310B
-性能优化的核心是先定位瓶颈，再把瓶颈映射到合适的硬件或软件策略。小模型场景中，内存申请、同步和
-Host 预处理往往比模型执行更值得关注；视频场景中，DVPP、AIPP
-和流水线调度决定了端到端吞吐。调优的最终依据不是经验判断，而是可复现的指标、Timeline
-和对比报告。
+\textbf{小结：} 性能调优先定位瓶颈，再用可复现的指标、Timeline
+和对比报告验证。

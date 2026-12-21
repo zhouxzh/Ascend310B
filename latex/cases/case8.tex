@@ -1,298 +1,838 @@
 \chapter{案例
 8：实时手势识别}\label{ux6848ux4f8b-8ux5b9eux65f6ux624bux52bfux8bc6ux522b}
 
-\section{项目简介}\label{ux9879ux76eeux7b80ux4ecb}
+\section{用手势控制一次翻页}\label{ux9879ux76eeux7b80ux4ecb}
 
-本案例在昇腾 310B 上实现实时手势识别。系统从 USB 摄像头读取视频，使用
-HaGRID YOLOv10 模型在 NPU 上完成目标检测，把检测框和标签绘制到原始画面，
-再使用 H.264/WebRTC 将结果发送到浏览器。
+站在讲台前，举起手掌让课件暂停，握拳后翻到下一页。怎样让程序分清讲课时随意挥手和有意发出的指令？第一步是找出画面中每只手的位置，判断它做了什么手势。第二步才是决定是否执行动作。本例完成第一步，在电脑浏览器里显示手势框、类别和分数。把连续几帧的结果变成一次翻页指令，留作章末练习。
 
-案例代码位于 \passthrough{\lstinline!samples/case8!}。其中
-\passthrough{\lstinline!hagrid\_yolo!} 保存模型预处理、推理后端
-和后处理，\passthrough{\lstinline!webrtc\_app!} 保存摄像头、DVPP 和 CANN
-VENC 适配，\passthrough{\lstinline!scripts!} 保存 模型转换、OM 推理和
-WebRTC 服务入口，\passthrough{\lstinline!web!} 保存浏览器页面。
+图1中，整图分类只给整张照片一个判断。如果两个人同时做出不同手势，分类结果无法说明谁举了哪只手。手部定位可以给出两个框，手势检测还要为每个框分别判断类别。本例逐帧处理静态手势，挥动方向需要在多帧之间继续跟踪。
 
-完整的工程说明位于 \passthrough{\lstinline!samples/case8/docs/!}：
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=109.4mm,height=\textheight,keepaspectratio,alt={整图分类、手部定位与手势检测的输出}]{cases/img8/gesture-task.png}
+\caption{同一帧图像对应的三种视觉任务}\label{fig:case8-task}
+\end{figure}
 
-\begin{itemize}
-\tightlist
-\item
-  \passthrough{\lstinline!docs/README.md!}：工程文档入口；
-\item
-  \passthrough{\lstinline!docs/01-project-design.md!}：项目设计；
-\item
-  \passthrough{\lstinline!docs/02-program-analysis.md!}：程序解析；
-\item
-  \passthrough{\lstinline!docs/03-model-dataset-and-conversion.md!}：模型、数据集与转换；
-\item
-  \passthrough{\lstinline!docs/04-deployment-and-testing.md!}：部署与测试；
-\item
-  \passthrough{\lstinline!docs/05-known-issues-and-version-compatibility.md!}：问题与版本兼容性。
-\end{itemize}
+摄像头每秒采集30帧，两帧相隔约33毫秒。若推理一次需要更长时间，把每一帧都排队处理会让画面越来越滞后。昇腾310B在本地用神经网络处理器（NPU）运行检测模型，程序把带框画面编码成H.264视频，经WebRTC送到浏览器。稍后会看到，视频流畅和识别结果更新快需要分别观察。
 
-\section{学习目标}\label{ux5b66ux4e60ux76eeux6807}
-
-完成本案例后，你应能够：
+\subsection{实验器材}\label{ux5b9eux9a8cux5668ux6750}
 
 \begin{itemize}
 \tightlist
 \item
-  说明 HaGRID 手势检测任务和 YOLOv10 输出含义；
+  \textbf{一块开发板和配套电源}。8T（Ascend310B4）或20T（Ascend310B1）任选其一。比较两块板时再准备第二套。
 \item
-  将 PyTorch 权重导出为 ONNX，并使用 ATC 转换为 Ascend OM；
+  \textbf{一只USB摄像头}。接到开发板上，建议支持MJPG格式的640×480、30帧/秒。做高清实验前再确认是否支持1280×720。两块板可以轮流使用同一只摄像头。
 \item
-  使用 PyACL 加载 OM，完成摄像头帧的预处理、推理和后处理；
+  \textbf{一台电脑和局域网连接}。电脑上准备SSH客户端和支持WebRTC、H.264的浏览器。电脑和开发板接入能互相通信的网络，使用有线网络时准备网线。
 \item
-  解释 NV12、CANN VENC、CPU \passthrough{\lstinline!libx264!} 和 WebRTC
-  的关系；
-\item
-  在开发板上完成 OM 冒烟、摄像头测试和远程 WebRTC 验收。
+  \textbf{可选的支架和素色背景板}。固定拍摄距离，背景板挡住无关区域。课堂演示时只让手进入画面，不拍摄旁人。没有摄像头也能先做模型计时和单图检测。
 \end{itemize}
 
-\section{摄像头权限}\label{ux6444ux50cfux5934ux6743ux9650}
+\subsection{学习目标}\label{ux5b66ux4e60ux76eeux6807}
 
-官方昇腾 310B 系统通常将摄像头设备设置为
-\passthrough{\lstinline!root:video!}、\passthrough{\lstinline!0660!}。如果使用
-\passthrough{\lstinline!HwHiAiUser!} 启动 case8，该用户必须属于
-\passthrough{\lstinline!video!} 组，否则 WebRTC 会报告
-\passthrough{\lstinline!Cannot open video source: /dev/video0!}，即使设备列表中能看到
-\passthrough{\lstinline!/dev/video0!}。
-
-使用 root 或具有用户管理权限的账户执行：
-
-\begin{lstlisting}[language=bash]
-sudo usermod -aG video HwHiAiUser
-\end{lstlisting}
-
-执行后退出当前 SSH 会话并重新登录。官方 Atlas 开发板的实际验证还要求随后
-拔下并重新插入 USB 摄像头，使 UVC
-设备重新初始化；否则即使用户组已经更新，
-旧设备会话也可能导致首帧等待超时。重新插拔后再检查：
-
-\begin{lstlisting}[language=bash]
-id HwHiAiUser
-ls -l /dev/video0 /dev/video1
-\end{lstlisting}
-
-\passthrough{\lstinline!id!} 输出中应包含
-\passthrough{\lstinline!video!}。\passthrough{\lstinline!/dev/video0!}
-通常是真实的视频采集节点， \passthrough{\lstinline!/dev/video1!} 可能是
-UVC metadata 节点，case8 应使用
-\passthrough{\lstinline!/dev/video0!}。不要 使用
-\passthrough{\lstinline!chmod 666!} 代替用户组配置。
-
-\section{官方 Atlas
-开发板验证}\label{ux5b98ux65b9-atlas-ux5f00ux53d1ux677fux9a8cux8bc1}
-
-目前的 case8 已在官方 Huawei Atlas
-开发板上完成端到端验证。此次验证的板端
-软件栈为：\passthrough{\lstinline!npu-smi!} 产品标识
-\passthrough{\lstinline!Atlas 200I A2!}、芯片 Ascend 310B4；Ubuntu
-22.04.5 LTS；内核
-\passthrough{\lstinline!6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64!}；固件
-\passthrough{\lstinline!7.8.0.5.216!}；驱动包
-\passthrough{\lstinline!25.5.0!}（内部版本
-\passthrough{\lstinline!V100R001C23SPC005B219!}）；CANN
-\passthrough{\lstinline!9.2.0-beta.2!}；\passthrough{\lstinline!npu-smi!}
-\passthrough{\lstinline!25.5.0!}。 板端没有单独暴露可核对的
-\passthrough{\lstinline!HDK!} 版本字段，因此这里记录实际可查询的固件、
-驱动和 CANN 版本，不把其中任何一个版本冒充 HDK 版本。
-
-完成 \passthrough{\lstinline!HwHiAiUser!} 加入
-\passthrough{\lstinline!video!}
-组、重新登录并重新插拔摄像头后，程序可以从
-\passthrough{\lstinline!/dev/video0!} 采集 MJPG，使用 NPU 执行 OM
-推理，使用 CANN VENC 进行 H.264 硬件编码，并通过 WebRTC
-连续推流到浏览器。这是当前官方 Atlas 平台上的
-\passthrough{\lstinline!observed-pass!} 结果；CANN VENC
-失败时仍保持明确报错并停止，不自动回退到 CPU 编码。
-
-\section{系统流程}\label{ux7cfbux7edfux6d41ux7a0b}
-
-\begin{lstlisting}
-flowchart LR
-    accTitle: 实时手势识别流程
-    accDescr: 摄像头图像经过预处理和 OM 推理，检测结果绘制回原图后编码为 H.264，通过 WebRTC 发送到浏览器。
-    cam[USB 摄像头] --> pre[预处理]
-    pre --> om[ACL 加载 OM]
-    om --> post[后处理与绘制]
-    post --> enc[CANN VENC 或显式选择的 CPU 编码]
-    enc --> rtc[WebRTC]
-    rtc --> browser[浏览器]
-\end{lstlisting}
-
-原始画面可以是 1280x720 等采集尺寸，但模型输入固定为静态
-\passthrough{\lstinline!1x3x640x640!}。程序使用 letterbox
-保持宽高比，再转成 RGB、NCHW 和
-归一化张量。推理输出经过置信度过滤、坐标恢复和 NMS 后绘制回原图。
+学完本章，你应能画出三尺度特征的流向，解释一个检测框怎样回到原图，读懂模型耗时和视频帧率，独立完成一次浏览器手势检测，并定位画面不出现或有画面却没有检测框的原因。进阶实验下载并校验ONNX，在目标板上转换为昇腾离线模型（OM），再用Python接口PyACL验证模型输入和输出。
 
 \section{模型与数据集}\label{ux6a21ux578bux4e0eux6570ux636eux96c6}
 
-本案例使用 HaGRID 提供的 YOLOv10 手势检测权重，不在开发板上训练模型。
-导出脚本同时生成 ONNX、标签文件和元数据；ATC 在目标 Ascend 310B 上生成
-OM。模型输入尺寸、输入名称和类别顺序以元数据及 OM 描述为准，不能在网页
-中动态修改模型输入尺寸。
+\href{https://github.com/hukenovs/hagrid}{HaGRID}为手势图像提供边框和类别标注。训练时，模型通过大量标注学习手形和位置。实际运行时只提供图像，无须在开发板上训练。观察同一只手从握拳到竖起拇指的过程，框可能仍在原处，标签却应从
+\passthrough{\lstinline!fist!} 变为
+\passthrough{\lstinline!like!}。手指被遮挡时，类别也可能改变。
 
-模型导出示例：
+\subsection{四份权重怎样选择}\label{ux56dbux4efdux6743ux91cdux600eux6837ux9009ux62e9}
+
+文件名中的 \passthrough{\lstinline!n!} 和 \passthrough{\lstinline!x!}
+表示不同规模的网络。先用 \passthrough{\lstinline!YOLOv10n\_gestures.om!}
+做课堂实验，再换成较大的模型观察变化。对照本次四份ONNX的分类层和配套标签文件，有一个容易忽略的差别。
+
+\begin{itemize}
+\tightlist
+\item
+  \passthrough{\lstinline!YOLOv10n\_gestures!} 和
+  \passthrough{\lstinline!YOLOv10x\_gestures!} 都有34个类别，包含
+  \passthrough{\lstinline!no\_gesture!}。同一幅图可用来检查两种规模的模型是否给出相同标签。
+\item
+  \passthrough{\lstinline!YOLOv10n\_hands!}
+  的分类层也有34个输出，标签顺序与前两份相同，模型权重不同。
+\item
+  \passthrough{\lstinline!YOLOv10x\_hands!} 有48个类别，包含
+  \passthrough{\lstinline!left\_hand\_heart!} 和
+  \passthrough{\lstinline!right\_hand\_heart!}
+  等细分类别。索引3在34类表中是
+  \passthrough{\lstinline!point!}，在48类表中却是
+  \passthrough{\lstinline!right\_holy!}。若框的位置合理、名称却系统性地错位，先核对同名标签文件。
+\end{itemize}
+
+\href{https://github.com/hukenovs/hagrid\#models}{HaGRID的模型列表}把手势检测和手部定位分开列出。想知道``手在哪里''，用
+\passthrough{\lstinline!hands!}
+观察框的位置和数量。想知道``做了什么动作''，选
+\passthrough{\lstinline!gestures!}。导出文件保留了多少项标签，不能说明模型学会了多少种手势。
+
+\subsection{YOLOv10n的三尺度检测结构}\label{case8-yolov10n-architecture}
+
+沿图2从上往下读。主干网络逐级缩小特征图。中间的特征融合网络让不同尺度交换信息。检测头在每个位置预测框和类别。图中按通道数、高度、宽度标记特征张量，省略了批次维度。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=110.2mm,height=\textheight,keepaspectratio,alt={YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头}]{cases/img8/yolov10n-gestures-textbook.png}
+\caption{HaGRID
+YOLOv10n手势模型的推理结构}\label{fig:case8-yolov10n-gestures}
+\end{figure}
+
+\subsection{主干网络怎样保留手指细节}\label{ux4e3bux5e72ux7f51ux7edcux600eux6837ux4fddux7559ux624bux6307ux7ec6ux8282}
+
+浅层卷积对边缘、指缝和轮廓敏感。越往深处，一个特征点能汇集越大范围的信息，有助于判断整只手的形状。图3中，输入边长640，P3、P4、P5相对输入的步幅依次为8、16、32。若远处一只手在输入图中宽40像素，映射到三个尺度上分别约占5格、2.5格、1.25格。只用最后一层，很难保留指尖之间的间隙。
+
+\Needspace{.47\textheight}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=105.5mm,height=\textheight,keepaspectratio,alt={主干网络的三个特征尺度}]{cases/img8/gesture-backbone.png}
+\caption{YOLOv10n主干网络各阶段的空间尺寸}\label{fig:case8-backbone}
+\end{figure}
+
+C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分直接保留，另一部分经过连续的瓶颈块。图4用两个瓶颈块示范，拼接时保留两个初始分支和各块的输出，最后用1×1卷积混合这些信息。这样，短路径的局部细节和较深层的组合特征可以同时传给下一层。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=133.1mm,height=\textheight,keepaspectratio,alt={C2f的通道拆分、瓶颈块与拼接}]{cases/img8/gesture-c2f.png}
+\caption{含两个瓶颈块的C2f模块}\label{fig:case8-c2f}
+\end{figure}
+
+图5中的SCDown将通道变换和空间下采样分开。第一步在每个像素位置混合通道，第二步对每个通道单独做步幅为2的卷积。空间尺寸减半时，通道数可以增加。到主干末端，快速空间金字塔池化（SPPF）串联池化操作，汇集不同范围的特征。部分自注意力模块（PSA）只让部分通道计算不同位置之间的联系，再与其余通道融合。
+
+\Needspace{.38\textheight}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=105.5mm,height=\textheight,keepaspectratio,alt={SCDown的逐点卷积与逐通道下采样}]{cases/img8/gesture-scdown.png}
+\caption{从P3到P4的下采样}\label{fig:case8-scdown}
+\end{figure}
+
+\subsection{特征融合怎样兼顾远近两只手}\label{ux7279ux5f81ux878dux5408ux600eux6837ux517cux987eux8fdcux8fd1ux4e24ux53eaux624b}
+
+图6上半部分是特征金字塔网络（FPN）的自上而下路径。先把20×20的深层特征上采样到40×40，与主干相同尺寸的特征按通道拼接，再融合到80×80。细网格由此获得整只手的上下文。路径聚合网络（PAN）再从80×80逐级下采样，让较粗的网格也能利用边缘定位信息。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=110.1mm,height=\textheight,keepaspectratio,alt={主干特征与双向特征融合}]{cases/img8/gesture-neck.png}
+\caption{FPN与PAN的双向融合，绿色节点送入检测头}\label{fig:case8-neck}
+\end{figure}
+
+本例n模型送入检测头的三张特征图分别为
+\passthrough{\lstinline!64×80×80!}、\passthrough{\lstinline!128×40×40!}
+和
+\passthrough{\lstinline!256×20×20!}。x模型相应的通道数变成320、640和640，空间尺寸不变。x模型加深了部分模块，还在更多阶段使用带紧凑倒置块的C2fCIB。块内用逐通道卷积提取空间信息，用逐点卷积调整通道。可以对照\href{https://github.com/THU-MIG/yolov10/blob/main/ultralytics/cfg/models/v10/yolov10n.yaml}{网络配置n}和\href{https://github.com/THU-MIG/yolov10/blob/main/ultralytics/cfg/models/v10/yolov10x.yaml}{网络配置x}查看各层连接。
+
+\subsection{为什么训练时有两个检测分支}\label{ux4e3aux4ec0ux4e48ux8badux7ec3ux65f6ux6709ux4e24ux4e2aux68c0ux6d4bux5206ux652f}
+
+一只手附近的多个位置都可能提出合理的框。训练时，一对多分支让多个位置获得监督信号。一对一分支为每个目标选择一个匹配位置，学习减少重复预测。\href{https://arxiv.org/abs/2405.14458}{YOLOv10论文}中的一致双重分配让两条分支采用一致的匹配偏好。图7中只有一对一分支进入本例导出的推理图。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=124.4mm,height=\textheight,keepaspectratio,alt={一对多与一对一分支的训练和导出}]{cases/img8/gesture-dual.png}
+\caption{训练分支与导出的推理分支}\label{fig:case8-dual}
+\end{figure}
+
+\subsection{一个检测框怎样生成}\label{ux4e00ux4e2aux68c0ux6d4bux6846ux600eux6837ux751fux6210}
+
+三个尺度一共有6400＋1600＋400＝8400个位置。对每个位置，回归分支分别预测到左、上、右、下四条边的距离分布。对每一边的16个离散值做归一化并求加权平均，结合网格中心和步幅换算成框的两个角。分类分支计算各类别的分数。图8中的Top-K按分数筛选候选结果。
+
+\Needspace{.44\textheight}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=108mm,height=\textheight,keepaspectratio,alt={三个尺度的分类和边框回归}]{cases/img8/gesture-head.png}
+\caption{三尺度检测头的解码与候选筛选}\label{fig:case8-head}
+\end{figure}
+
+\passthrough{\lstinline!output0!} 的形状为
+\passthrough{\lstinline![1,300,6]!}。一张图保留300行候选，每行依次为左上角坐标、右下角坐标、分数和类别索引。300是输出容量，实际目标数还取决于分数阈值。一行的最后两项若为0.86和14，查34类标签表，从0开始数，索引14是
+\passthrough{\lstinline!fist!}。分数0.86只描述当前预测，不能据此说模型准确率为86\%。
+
+\subsection{把检测框画回原图}\label{ux628aux68c0ux6d4bux6846ux753bux56deux539fux56fe}
+
+图9左列从上往下演示等比缩放与补边（Letterbox），右列从上往下还原同一个角点。1280×720的画面等比缩到640×360后，上下各补140行。模型中的点(160,
+230)去掉上边填充得到(160, 90)，再除以0.5回到(320,
+180)。对两个角都做同样的逆变换，并把越界坐标限制在原图内。实际程序使用每帧记录的缩放系数和补边量。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=109.4mm,height=\textheight,keepaspectratio,alt={原图到模型输入和坐标逆变换}]{cases/img8/gesture-letterbox.png}
+\caption{宽屏图像的补边与坐标恢复}\label{fig:case8-box}
+\end{figure}
+
+\textbf{试算一下。}
+若直接把模型坐标乘2，框会沿哪个方向偏移？在这个例子中，漏掉的140行补边会使框向下偏280像素。
+
+\section{神经网络的实测结果}\label{ux795eux7ecfux7f51ux7edcux7684ux5b9eux6d4bux7ed3ux679c}
+
+先用六张公开图片检查模型转换，再用\href{https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8}{HaGRIDv2
+的固定测试子集}评估精度，最后换成石头剪刀布图片。三次实验分别回答三个问题：转换后结果变了吗？模型能认出多少手势？换个拍摄场景还能认出来吗？需要复现实测时，按\hyperref[case8-data]{测试数据下载步骤}选择对应子集。
+
+\subsection{重叠的两个框为何少了一个}\label{ux91cdux53e0ux7684ux4e24ux4e2aux6846ux4e3aux4f55ux5c11ux4e86ux4e00ux4e2a}
+
+模型的一对一分支已经能直接给出候选框。当前样例还会在CPU上调用一次OpenCV的非极大值抑制（NMS）。这个步骤先留下分数高的框，再按交并比（IoU）去掉与它过度重叠的框。交并比等于两框相交的面积除以合并后的面积。分数阈值Conf决定哪个候选能参加比较，IoU阈值决定何时抑制。
+
+图10给出两个100×100的框，第二个相对第一个向右、向下各移动10像素。两者交集为8100，并集为11900，IoU约0.68。分数为0.90和0.80，都超过0.25。现在把IoU阈值设为0.45，预测会剩几个框？
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=107.6mm,height=\textheight,keepaspectratio,alt={两个不同类别重叠框的抑制结果}]{cases/img8/gesture-nms.png}
+\caption{统一抑制和按类别抑制的保留规则}\label{fig:case8-nms}
+\end{figure}
+
+在8T和20T上向原有后处理函数送入这对构造框，结果相同。两个框同类时，两种方法都留下1个。只改第二个框的类别，当前程序仍留下1个，按类别分别处理则留下2个。如果画面中确有两只不同手势的手，统一抑制可能漏掉一只。若同一只手同时得到两个不同的类别，按类处理又可能多留一个框。要决定怎样改程序，还需要核对有标注的遮挡样本。
+
+\subsection{同一张图转换前后会得到什么结果}\label{ux540cux4e00ux5f20ux56feux8f6cux6362ux524dux540eux4f1aux5f97ux5230ux4ec0ux4e48ux7ed3ux679c}
+
+选用\href{https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/testdata/vision/BUILD}{MediaPipe公开测试样本}中的握拳、点赞、食指向上、胜利手势和两张手掌图。每张图只预处理一次，分别交给ONNX
+Runtime参考模型和本板原生OM。先比较最高分候选的类别，再看分数变化。以8T的轻量手势模型为例，握拳图的最高分标签都是
+\passthrough{\lstinline!fist!}，分数从0.9441变为0.9434。两者都高于默认阈值，微小差异没有改变这次判断。
+
+图11中每根柱表示六张图上最高分变化的平均幅度。先对每张图的两个分数相减，取绝对值，再对六个差值求平均。例如从0.94变成0.93，相差1个百分点。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={两种芯片上四个模型与ONNX的最高分偏差}]{cases/img8/gesture-delta.png}
+\caption{相同输入下原生OM与ONNX的最高分差异}\label{fig:case8-delta}
+\end{figure}
+
+两块板上，每个模型的六张图最高分标签都与各自的ONNX一致。两款
+\passthrough{\lstinline!gestures!} 依次给出
+\passthrough{\lstinline!fist!}、\passthrough{\lstinline!like!}、\passthrough{\lstinline!one!}、\passthrough{\lstinline!peace!}、\passthrough{\lstinline!palm!}、\passthrough{\lstinline!palm!}。两款
+\passthrough{\lstinline!hands!} 的最高分索引始终是0，网页按标签表显示
+\passthrough{\lstinline!grabbing!}。即使对着镜头点赞也看到这个词，先检查选的是哪一类模型。这里的6次一致只能说明转换前后这几次预测相符。要评估检测精度，还需逐框比对人工标注。
+
+再看六张图通过0.25分数阈值后的框数。两块板上的
+\passthrough{\lstinline!x\_hands!}
+各有7个框，另外三个模型各有6个。统一抑制和按类别抑制都没有改变这组数量。图10中的构造框能稳定展示两种规则的区别，单靠这六张图看不出来。
+
+\Needspace{6\baselineskip}
+
+\subsection{同一只手为什么会留下两个标签}\label{case8-hagrid}
+
+从\href{https://github.com/hukenovs/hagrid/tree/1f2ff7b2a6e648ad50328e565428bb1130cced01}{HaGRIDv2官方测试集}按图片编号的哈希顺序每类取10张，共34类。8T和20T各跑四个原生OM，结果只代表这340张图。
+
+8T轻量手势模型遇到一张标为 \passthrough{\lstinline!ok!}
+的图，同一位置有两个预测，\passthrough{\lstinline!grabbing!}
+得分0.303，\passthrough{\lstinline!ok!}
+得分0.287。两个框与标注框的IoU都约为0.76，分数也都超过0.25。怎样决定保留哪个？
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{免NMS} 直接保留通过分数筛选的结果。这只手留下两个标签。
+\item
+  \textbf{统一NMS} 将所有类别放在一起比较，保留得分更高的
+  \passthrough{\lstinline!grabbing!}，正确的
+  \passthrough{\lstinline!ok!} 被抑制。网页默认采用这种方式。
+  网页只能调节阈值，三种处理方式的对照在离线评测中完成。
+\item
+  \textbf{按类别NMS}
+  只在同类内部比较。两个标签都能留下，但同一只手要触发哪个动作，还需程序进一步判断。
+\end{itemize}
+
+图12中，n和x分别代表轻量和大型模型。三种方法共用一次推理输出，NMS阈值为0.45。计分要求同类、IoU至少0.50，每个标注只匹配一次。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={双板手势模型在三种后处理下的精度对照}]{cases/img8/gesture-hagrid-gestures.png}
+\caption{HaGRIDv2测试子集上的手势检测精度（340张）}\label{fig:case8-hg-gestures}
+\end{figure}
+
+两板独立计分，结果一致。轻量模型用统一NMS时，精确率（Precision）为406÷413，约98.31\%，召回率（Recall）为406÷408，约99.51\%。按类别NMS多找回1个，误检也从7个增到8个。
+
+\Needspace{6\baselineskip}
+
+\subsection{双手比心应该算几个框}\label{case8-hagrid-hands}
+
+如果要识别``双手比心''这个动作，标注用一个大框圈住两只手。如果要找到每只手的位置，标注会给左右手各一个框。按照\href{https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/converters/hagrid_to_yolo.py}{官方标注转换规则}，同一批图片共有408个手势标注框、478个单手标注框。手势标注还包括画面中未做指定动作的手，因此
+\passthrough{\lstinline!no\_gesture!} 有78个框。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={双板手部定位模型在三种后处理下的精度对照}]{cases/img8/gesture-hagrid-hands.png}
+\caption{HaGRIDv2测试子集上的手部定位精度（340张）}\label{fig:case8-hg-hands}
+\end{figure}
+
+图13中，手部定位只分一个类别，统一NMS和按类别NMS的结果自然相同。以
+\passthrough{\lstinline!x\_hands!}
+为例，三种方式都找到了478只手。加上NMS，误检从13个降到7个。在这组图片上，NMS减少了误检，同时保留了已找到的手。
+
+再看两图的后两列。计算平均精度（AP）时，先把候选分数下限降到0.001，再按置信度从高到低纳入预测，在101个召回点上取插值精确率的平均值。对各类别的AP求平均得到mAP。mAP50要求IoU至少为0.50，mAP50--95将匹配标准从0.50逐次提高到0.95，步长0.05，再对十组结果求平均。定位框稍有偏移，就可能通过较宽松的标准，却通不过严格的标准。
+
+轻量手势模型只漏掉一两个框，单个样本就能影响排序。选型还应结合推理耗时，并在实际场景中复测。
+
+\Needspace{.78\textheight}
+
+\subsection{跨数据集泛化实验中的检测框和置信度}\label{case8-predictions}
+
+把相同的模型用到石头、剪刀、布游戏中，保持网页默认的统一NMS和分数阈值。图14中有五只手。先看蓝色实线框上的手势名称和置信度，再与橙色虚线标注框比较。只要模型画出了框，就算认对了吗？
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=5.57292in,height=\textheight,keepaspectratio,alt={张掌、剪刀和握拳的人工标注与模型预测}]{cases/img8/gesture-predictions.jpg}
+\caption{8T上YOLOv10n\_gestures的预测框与人工标注框}\label{fig:case8-predictions}
+\end{figure}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{左图}的 \passthrough{\lstinline!palm!}
+  表示张掌，置信度为0.536。标注框包含一段前臂，预测框主要圈住手掌和手指。两框的IoU约为0.459，按0.50的标准，这次预测没有匹配成功。
+\item
+  \textbf{右上图}中左边的手被识别为
+  \passthrough{\lstinline!peace!}，置信度为0.867。右边的手虽然也有框，标签却是
+  \passthrough{\lstinline!no\_gesture!}，没有认出``布''。
+\item
+  \textbf{右下图}中两只手都握拳。模型只把左边的手判为
+  \passthrough{\lstinline!fist!}，置信度为0.902。按手势计分，这张图认对一个，漏掉一个。
+\end{itemize}
+
+图片和标注来自rock-paper-scissors-2的\href{https://universe.roboflow.com/rock-paper-scissors-2/rock-paper-scissors-bwev7}{Rock
+Paper
+Scissors}，按\href{https://creativecommons.org/licenses/by/4.0/}{CC BY
+4.0}授权。图14使用\href{https://huggingface.co/datasets/Xuban/rock-paper-scissors-roboflow/tree/425d28ee29ed2f13b0427b12bd70f49debb7fc45/images/val}{Xuban整理版}的第46、84、90张验证图，叠加标注框、板端预测和分数后组合排版。
+
+\Needspace{.77\textheight}
+
+\subsection{为什么换成石头剪刀布后召回率只有7.50\%}\label{case8-accuracy}
+
+两块板各用四个原生OM跑完同一组100张验证图，共有160个标注框，其中石头58个、布56个、剪刀46个。图15上半部分考查手势，位置和类别都要正确。下半部分只考查手的位置，把三种手势都算作``手''。比较模型时应在同一任务内看。
+
+本次把 \passthrough{\lstinline!fist!} 归为石头，把
+\passthrough{\lstinline!palm!}、\passthrough{\lstinline!stop!} 和
+\passthrough{\lstinline!stop\_inverted!} 归为布，把
+\passthrough{\lstinline!peace!} 和
+\passthrough{\lstinline!peace\_inverted!}
+归为剪刀。先用网页默认的置信度阈值0.25和NMS阈值0.45筛选，再按IoU不低于0.50逐一匹配。每个标注框只能匹配一次。以轻量手势模型为例，99个预测框中有40个标为
+\passthrough{\lstinline!no\_gesture!}，另有45个属于三种手势之外的类别。这85个框不参加三类预测的计数，未匹配的标注仍算漏检。
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{精确率（Precision）}回答``报出来的石头、布、剪刀有多少是对的''。14个三类预测中有12个匹配成功，精确率为12÷14，约85.71\%。
+\item
+  \textbf{召回率（Recall）}回答``应该认出的手势找回了多少''。160个标注中只匹配了12个，召回率为12÷160，即7.50\%。
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={四个模型在两块开发板上的精确率、召回率与平均精度均值}]{cases/img8/gesture-accuracy.png}
+\caption{石头、布、剪刀验证集上的检测指标。手势精确率只统计映射到这三类的预测框。}\label{fig:case8-accuracy}
+\end{figure}
+
+两块板独立计分，汇总值相同。换用
+\passthrough{\lstinline!x\_gestures!}，匹配数从12个增加到13个。\passthrough{\lstinline!x\_hands!}
+定位到113只手，却不能据此判断手势。轻量手势模型在HaGRIDv2子集上能找回99.51\%的标注，换到游戏图片后只找回7.50\%。两次实验的动作定义、方向和标注范围都变了。
+
+用8T轻量手势模型做两次对照。只改成按类别NMS，匹配数从12个变为13个。只把100张图顺时针旋转90°，推理后还原框坐标，匹配数增至33个。排查这组游戏图片的漏检时，值得先检查手势方向和标签含义。
+
+\subsection{一次推理需要多久}\label{case8-latency}
+
+两块板在各自芯片上用CANN
+8.0.0的ATC编译，使用相同的四份ONNX。给PyACL传入形状为
+\passthrough{\lstinline![1,3,640,640]!}
+的全零FP32张量，每个模型预热5次，连续测3组，每组20次。只计从调用
+\passthrough{\lstinline!infer!}
+到拿到输出的时间，包含调用内的数据搬运，不包括相机、预处理、画框、编码与网络。
+
+图16的P50是60次耗时的中位数。图17的P95反映较慢的调用，约95\%的调用在这个时间内完成。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={四个模型在两块板上的推理耗时中位数}]{cases/img8/gesture-p50.png}
+\caption{原生OM单次推理耗时的中位数}\label{fig:case8-p50}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={四个模型在两块板上的推理耗时第95百分位数}]{cases/img8/gesture-p95.png}
+\caption{原生OM单次推理耗时的第95百分位数}\label{fig:case8-p95}
+\end{figure}
+
+图16中，8T上轻量手势模型的P50为28.38毫秒，换成大型手势模型后为220.97毫秒。在20T上，这两个数分别为24.05和166.86毫秒。
+
+把轻量手势模型的P95和30帧/秒对应的33.3毫秒间隔比较，还剩多少时间可以用来处理图像？若推理本身就超过一帧的间隔，可以让显示线程继续播放新画面，推理线程只处理最近的一帧。
+
+这组计时适合选出要在相机上试用的模型。视频每秒能更新多少次检测结果，还要在运行页面上观察「推理」。
+
+\Needspace{.60\textheight}
+
+\section{系统流程}\label{ux7cfbux7edfux6d41ux7a0b}
+
+图18从上往下展示一帧图像的处理过程。绘图后按网页所选的编码器走其中一条路径。从USB摄像头读到的原图保留给绘图线程。供模型使用的副本先等比缩放、补边，再将蓝绿红通道（BGR）调换为红绿蓝（RGB），像素值除以255，最后按批次、通道、高、宽（NCHW）排列成
+\passthrough{\lstinline!1×3×640×640!}
+的张量。摄像头分辨率可以改变，网页无法改变已编译模型的输入尺寸。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=108.4mm,height=\textheight,keepaspectratio,alt={从USB摄像头、OM推理和结果绘制到H.264编码与WebRTC播放}]{cases/img8/webrtc-flow-textbook.png}
+\caption{实时手势识别与WebRTC推流。两种H.264编码方式共用同一条NPU推理路径。}\label{fig:case8-webrtc-flow}
+\end{figure}
+
+在 \passthrough{\lstinline!samples/case8!}
+中，\passthrough{\lstinline!hagrid\_yolo!}
+负责预处理、调用PyACL、恢复坐标和绘制检测框，\passthrough{\lstinline!scripts!}
+提供模型转换、OM推理和WebRTC服务入口。网页来自
+\passthrough{\lstinline!web!}，相机、数字视觉预处理（DVPP）和硬件视频编码（VENC）的适配代码在
+\passthrough{\lstinline!webrtc\_app!} 中。打开网页后，浏览器从
+\passthrough{\lstinline!/health!} 读取默认设置，从
+\passthrough{\lstinline!/models!} 获取模型列表。点击「开始」才经
+\passthrough{\lstinline!/offer!}
+交换会话描述（SDP），协商视频连接。运行时可从
+\passthrough{\lstinline!/stats!} 查看采集、推理和编码状态。
+
+\subsection{采集、推理和编码为什么可以不同步}\label{ux91c7ux96c6ux63a8ux7406ux548cux7f16ux7801ux4e3aux4ec0ux4e48ux53efux4ee5ux4e0dux540cux6b65}
+
+采集线程不断读帧，推理线程选取新帧送入NPU，绘图线程用最近的检测结果标注画面。手移动得快时，框可能短暂留在原位置。此时即使画面每秒更新30次，检测框也可能只更新十几次。比较网页上的「采集」和「推理」，可以判断瓶颈在哪一步。
+
+MJPG将每一帧独立压缩为JPEG，YUYV传输未压缩的像素数据。OpenCV负责常用的采集和解码。选择「DVPP
+JPEGD」时，应先确认相机能提供MJPG。视频硬件编码器需要NV12格式，亮度单独存放，色度交错存放。程序把绘制后的画面转换成编码器需要的像素格式，再压缩成H.264送给浏览器。
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{CANN VENC}
+  使用硬件编码。创建通道或编码失败时，程序报告错误并停止推流。
+\item
+  \textbf{CPU libx264}
+  由使用者主动选择，用CPU完成视频编码。手势检测依旧运行在NPU上。程序不会在VENC出错后自行切换。
+\end{itemize}
+
+\section{用ChatGPT或DSH准备实验}\label{ux7528chatgptux6216dshux51c6ux5907ux5b9eux9a8c}
+
+已经配好开发板的同学，先向老师确认板型和案例目录。若服务也已经启动，直接从``WebRTC推流''一节开始，不要重复启动服务。空白开发板先看\hyperref[case8-convert]{独立部署与模型转换}，再回到这里。
+
+\subsection{两种工具共用一个任务}\label{ux4e24ux79cdux5de5ux5177ux5171ux7528ux4e00ux4e2aux4efbux52a1}
+
+\begin{quote}
+请帮我在选定的昇腾310B上运行实时手势识别。先只读核对芯片、ascend环境、CANN、模型与标签、USB采集节点和已有服务。先选YOLOv10n\_gestures，给出实际目录、可用视频格式和浏览器地址。经我确认后再做20次模型计时和60帧无窗口采集。只返回数值和错误，不保存或上传相机图像，不修改系统权限，不停止其他进程，不自动更换编码器。遇到异常时指出最先失败的一步。
+\end{quote}
+
+\textbf{使用ChatGPT。}
+将上面的任务和板型一起发给助手。普通对话中，在自己的SSH终端执行核对后的命令，只粘贴去掉地址和个人信息的文本结果。使用昇腾调试插件时先核对目标板和只读检查范围，运行前检查预览，执行后核对实际输出。
+
+\textbf{使用DSH。}
+在项目工作区选择对应的8T或20T目标，核对SSH用户和执行权限。让DSH先列出选中的芯片、模型目录和设备节点，再确认本次允许的短时测试。没有板端执行权限时，按下面的步骤在SSH终端操作。两种方式都要从实际输出读出模型形状、处理帧数和推理次数。
+
+\Needspace{.32\textheight}
+
+\subsection{确认模型和环境}\label{case8-env}
+
+在开发板打开终端。如果尚未下载模型，先完成\hyperref[case8-download]{模型下载}。
 
 \begin{lstlisting}[language=bash]
-cd samples/case8
-python weights/export_yolo_to_onnx.py \
-  --weights weights/YOLOv10n_gestures.pt \
-  --output-dir models --imgsz 640 --batch 1 --opset 13 --device cpu
-\end{lstlisting}
-
-开发板转换示例：
-
-\begin{lstlisting}[language=bash]
-cd /home/HwHiAiUser/Documents/case8
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
+cd ~/Ascend310B/samples/case8 || exit 1
+python -c "import sys,acl,cv2,aiortc,av; print(sys.executable,sys.version,acl.__file__); print(aiortc.__version__,av.__version__)"
+npu-smi info
+ls -lh "models/om/$(cat models/.active-tier)/YOLOv10n_gestures.om" models/{labels,metadata}/YOLOv10n_gestures*
 \end{lstlisting}
 
-\section{OM 推理}\label{om-ux63a8ux7406}
+Python应来自 \passthrough{\lstinline!ascend!} 环境，课程使用Python
+3.9.25。8T对应310B4，20T对应310B1。确认同一文件名前缀下有
+\passthrough{\lstinline!.om!}、\passthrough{\lstinline!\_labels.txt!} 和
+\passthrough{\lstinline!\_metadata.json!}。只有ONNX时还需要转换。若无法导入
+\passthrough{\lstinline!acl!}，先确认在\textbf{同一个终端}激活了环境并加载了CANN。
 
-模型转换成功后，先执行不接摄像头的 benchmark：
+\section{OM推理}\label{om-ux63a8ux7406}
+
+先不打开摄像头。下面这项测试用全零输入预热5次，再计时20次。
 
 \begin{lstlisting}[language=bash]
 python scripts/infer_om_camera.py \
   --benchmark-runs 20 --warmup-runs 5 --print-model-info
 \end{lstlisting}
 
-再执行摄像头推理：
+找到
+\passthrough{\lstinline!input[0]!}、\passthrough{\lstinline!output[0]!}
+和 \passthrough{\lstinline!benchmark runs=20!}。输入应为
+\passthrough{\lstinline!(1, 3, 640, 640)!}，输出应为
+\passthrough{\lstinline!(1, 300, 6)!}，随后能读到平均、最短和最长耗时。若加载失败，先查OM的目标芯片和CANN版本，此时与摄像头无关。
+
+再用一张公开的\href{https://storage.googleapis.com/mediapipe-assets/fist.jpg}{握拳测试图}检查检测框。以下命令在案例目录执行，已有图片会直接校验。看到
+\passthrough{\lstinline!inputs/fist.jpg: OK!}
+后再运行推理。若校验失败，先移走有问题的文件再重新下载。
+
+\begin{lstlisting}[language=bash]
+mkdir -p inputs
+if [ ! -e inputs/fist.jpg ]; then
+  curl -fsSL --max-time 60 https://storage.googleapis.com/mediapipe-assets/fist.jpg -o inputs/fist.jpg.part &&
+  echo '43fa1cabf3f90d574accc9a56986e2ee48638ce59fc65af1846487f73bb2ef24  inputs/fist.jpg.part' | sha256sum -c - &&
+  mv -n inputs/fist.jpg.part inputs/fist.jpg
+fi
+echo '43fa1cabf3f90d574accc9a56986e2ee48638ce59fc65af1846487f73bb2ef24  inputs/fist.jpg' | sha256sum -c - &&
+python scripts/infer_om_camera.py --source inputs/fist.jpg --once --no-window
+\end{lstlisting}
+
+在本章两块板上，默认手势模型的结果中可读到
+\passthrough{\lstinline!class\_id!}
+为14，置信度约为94.34\%，按标签表查到
+\passthrough{\lstinline!fist!}。换用自己的图片时，先检查框是否落在手上，再核对类别。没有摄像头时可跳过USB采集，直接做下面的\hyperref[case8-bars]{彩条回放}。
+
+\Needspace{.25\textheight}
+
+\subsection{摄像头权限}\label{ux6444ux50cfux5934ux6743ux9650}
+
+将摄像头接到开发板，确认没有其他程序占用。先检查节点的名称和采集能力。下面以
+\passthrough{\lstinline!/dev/video0!} 为例。
+
+\begin{lstlisting}[language=bash]
+v4l2-ctl --list-devices
+id
+ls -l /dev/video*
+v4l2-ctl -d /dev/video0 --list-formats-ext
+fuser /dev/video0
+\end{lstlisting}
+
+找到USB摄像头名称，选择能列出视频格式和尺寸的采集节点。相邻的节点可能只提供元数据，\passthrough{\lstinline!vin-media!}
+也可能属于板载图像处理器。8T曾使用
+\passthrough{\lstinline!/dev/video2!}，换插口或重新开机后编号可能改变。若
+\passthrough{\lstinline!fuser!} 列出进程，先请使用者释放设备。
+
+设备常见的属主和权限为
+\passthrough{\lstinline!root:video!}、\passthrough{\lstinline!0660!}。若出现
+\passthrough{\lstinline!Cannot open video source!}，先核对节点和实际访问权限。只有确认用户缺少权限时，才请管理员执行以下命令。
+
+\begin{lstlisting}[language=bash]
+sudo usermod -aG video "$(id -un)"
+\end{lstlisting}
+
+退出SSH再重新登录，用 \passthrough{\lstinline!id HwHiAiUser!}
+核对用户组，用 \passthrough{\lstinline!id!}
+核对当前会话，再重新激活环境。官方Atlas开发板的一次实验中，重新登录后仍需拔插USB摄像头才能读到首帧。拔插后重新检查节点，避免使用
+\passthrough{\lstinline!chmod 666!} 放开设备权限。
+
+\subsection{让摄像头处理60帧}\label{ux8ba9ux6444ux50cfux5934ux5904ux740660ux5e27}
+
+先选相机支持的尺寸。若节点不同，替换下方的
+\passthrough{\lstinline!/dev/video0!}。首次测试可用640×480，确认相机支持高清后再试1280×720。
 
 \begin{lstlisting}[language=bash]
 python scripts/infer_om_camera.py \
-  --source /dev/video0 --camera-width 1280 --camera-height 720 \
+  --source /dev/video0 --camera-width 640 --camera-height 480 \
   --camera-fps 30 --max-frames 60 --no-window
 \end{lstlisting}
 
-benchmark 只验证 ACL 能够加载和执行 OM；摄像头测试还会验证采集、预处理、
-后处理和资源释放。两者都通过后再进入 WebRTC 测试。
+把手放在画面中间，等待程序自行退出。检查
+\passthrough{\lstinline!Processed 60 frames!}、大于零的推理次数和平均耗时。默认异步模式可能跳过部分帧。加上
+\passthrough{\lstinline!--sync-infer!}
+可让每一帧等待推理完成。这个命令不显示也不保存画面。需要检查类别时，再看网页的检测框。若首帧超时，先降低分辨率，检查MJPG和YUYV是否可用，确认相机已经释放后再试。
 
-\section{WebRTC 推流}\label{webrtc-ux63a8ux6d41}
+\Needspace{.36\textheight}
 
-启动服务：
+\section{WebRTC推流}\label{webrtc-ux63a8ux6d41}
+
+\subsection{从开发板打开页面}\label{ux4eceux5f00ux53d1ux677fux6253ux5f00ux9875ux9762}
+
+已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一案例目录运行
+\passthrough{\lstinline!python scripts/webrtc\_om\_app.py --source /dev/video0!}，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。例如
+\passthrough{\lstinline!http://192.0.2.10:8080!}
+是文档示例地址，实际访问时必须替换为开发板的 IP
+和程序打印的端口。不要在电脑上用 \passthrough{\lstinline!localhost!}
+代替开发板地址。
+
+\subsection{用彩条检查浏览器播放}\label{case8-bars}
+
+没有摄像头或暂时不方便拍摄时，先用彩条观察视频能否连续播放。在案例目录另开一个终端，使用带有
+\passthrough{\lstinline!drawtext!} 滤镜的FFmpeg生成80秒的测试视频。已有
+\passthrough{\lstinline!pattern.avi!} 时直接使用，命令中的
+\passthrough{\lstinline!-n!} 会阻止覆盖。
 
 \begin{lstlisting}[language=bash]
-python scripts/webrtc_om_app.py
+ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
+  -vf "drawtext=text='%{n}':x=20:y=420:fontsize=32:fontcolor=white" \
+  -frames:v 2400 -c:v mpeg4 -q:v 4 pattern.avi
 \end{lstlisting}
-
-浏览器访问开发板打印的局域网地址，默认是
-\passthrough{\lstinline!http://192.168.1.100:8080!}。 服务通过
-\passthrough{\lstinline!/models!} 列出 OM，通过
-\passthrough{\lstinline!/offer!} 完成 SDP 协商，通过
-\passthrough{\lstinline!/stats!} 提供 采集、推理和编码状态。
-
-网页的编码器选项有两个：
-
-\begin{itemize}
-\tightlist
-\item
-  \passthrough{\lstinline!CANN VENC!}：推理仍在 NPU，H.264 使用 Ascend
-  VENC；通道创建或编码失败 时明确报错并停止，不自动切换 CPU。
-\item
-  \passthrough{\lstinline!CPU libx264!}：仅在用户明确选择时使用 CPU
-  编码，OM 推理仍在 NPU。
-\end{itemize}
-
-因此 CPU 编码可以作为明确的对照路径，但不能作为 CANN VENC 失败后的隐藏
-回退。
-
-\section{板端实测记录}\label{src-experiment-case8-board-evidence}
-
-本节记录 8T 与 20T
-两块开发板上的服务、摄像头与页面结果。原始日志、接口结果与截图保存在
-\href{https://github.com/zhouxzh/Ascend310/blob/main/docs/case-board-runs-20261017/case8/README.md}{\passthrough{\lstinline!docs/case-board-runs-20261017/case8/!}}。
-
-\begin{longtable}[]{@{}lll@{}}
-\toprule\noalign{}
-项目 & 8T & 20T \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-SoC & \passthrough{\lstinline!Ascend310B4!} &
-\passthrough{\lstinline!Ascend310B1!} \\
-CANN & 8.0.0 & 8.0.0 \\
-驱动 & 25.2.0 & 25.2.0 \\
-Python & 3.9.2 & 3.9.2 \\
-Health & Alarm（已知状态，不作为失败判据） & Alarm（同上） \\
-\end{longtable}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-项目
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-8T
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-20T
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-HTTP 服务 & 启动成功 & 启动成功 \\
-\passthrough{\lstinline!/health!} &
-200，\passthrough{\lstinline!status=ok!} &
-200，\passthrough{\lstinline!status=ok!} \\
-\passthrough{\lstinline!/models!} & 4 个 OM 可见 & 4 个 OM 可见 \\
-摄像头节点 &
-\passthrough{\lstinline!/dev/video2!}、\passthrough{\lstinline!/dev/video3!}
-&
-\passthrough{\lstinline!/dev/video0!}、\passthrough{\lstinline!/dev/video1!} \\
-配置的 source & \passthrough{\lstinline!/dev/video2!} &
-\passthrough{\lstinline!/dev/video0!} \\
-USB 帧读取 & 3 帧，480×640×3 & 3 帧，480×640×3 \\
-H.264 编码 &
-\passthrough{\lstinline!cpu-libx264!}（本次显式关闭硬件编码） &
-\passthrough{\lstinline!cpu-libx264!} \\
-WebRTC Peer & 未建立 & 未建立 \\
-\end{longtable}
-
-8T 的 USB 摄像头不是 \passthrough{\lstinline!/dev/video0!}，服务以
-\passthrough{\lstinline!--source /dev/video2!} 启动。
-
-\textbf{证据等级}：HTTP 服务、模型清单、摄像头设备与帧读取、页面渲染为
-\passthrough{\lstinline!observed-pass!}。 \textbf{本轮未验证}：WebRTC
-Peer 建立、手势推理、硬件 VENC，不能写成完整视频链路通过。
-
-\begin{figure}
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={8T 版实时手势识别页面}]{cases/img8/case8-board-8t-ui.png}}
-\caption{8T 版实时手势识别页面}
-\end{figure}
-
-\begin{figure}
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={20T 版实时手势识别页面}]{cases/img8/case8-board-20t-ui.png}}
-\caption{20T 版实时手势识别页面}
-\end{figure}
-
-\section{验收顺序}\label{ux9a8cux6536ux987aux5e8f}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  检查 CANN 环境和 \passthrough{\lstinline!import acl!}。
+  在网页选择
+  \passthrough{\lstinline!YOLOv10n\_gestures.om!}。把「摄像头」文本框里的设备名\textbf{替换为}
+  \passthrough{\lstinline!pattern.avi!}，选择
+  \passthrough{\lstinline!OpenCV!}、\passthrough{\lstinline!640 x 480!}、\passthrough{\lstinline!30 fps!}
+  和 \passthrough{\lstinline!CPU libx264!}。
 \item
-  运行 OM benchmark。
+  点击「开始」。当「Peer」显示 \passthrough{\lstinline!connected!}
+  时，检查左下角帧号是否递增、NPU耗时是否更新。彩条中没有手，「检测目标」应为0。文件可能比实时播放更快读完，点击「停止」后可以重新开始。
 \item
-  运行有限帧摄像头推理。
-\item
-  检查摄像头实际 MJPG/FourCC 和帧率。
-\item
-  启动 WebRTC，选择 CANN VENC，确认浏览器持续收到 H.264。
-\item
-  若 VENC 失败，保存错误码和设备日志，不用 CPU 结果替代硬件验收。
+  继续做实拍实验前，先点击「停止」，把「摄像头」改回实际设备名。只做回放的同学到这里即可结束推流。
 \end{enumerate}
 
-香橙派 8T 的系统版本差异会影响 VENC。当前已验证的旧系统、新系统和
-\passthrough{\lstinline!iommu\_map failed -34!} 证据集中记录在
-\passthrough{\lstinline!samples/case8/docs/05-known-issues-and-version-compatibility.md!}。
+\subsection{从握拳到点赞}\label{ux4eceux63e1ux62f3ux5230ux70b9ux8d5e}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  查看顶端的「HTTP」，确认页面已连上服务。在「\passthrough{\lstinline!OM 模型!}」中选
+  \passthrough{\lstinline!YOLOv10n\_gestures.om!}。如果看不到模型，先打开同一地址的
+  \passthrough{\lstinline!/models!} 检查列表。
+\item
+  在「摄像头」\textbf{文本框}中填写刚核实的设备路径。将「采集分辨率」设为
+  \passthrough{\lstinline!640 x 480!}，「采集帧率」选
+  \passthrough{\lstinline!30 fps!}，「采集后端」选
+  \passthrough{\lstinline!OpenCV!}，「\passthrough{\lstinline!摄像头 FourCC!}」选相机支持的
+  \passthrough{\lstinline!MJPG!}。
+\item
+  「\passthrough{\lstinline!H.264 码率!}」先选
+  \passthrough{\lstinline!4000 kbps!}。在本次两块教学板上，先选
+  \passthrough{\lstinline!CPU libx264!}
+  观察画面。在已确认支持硬件编码的环境中再选
+  \passthrough{\lstinline!CANN VENC!}。先保持
+  \passthrough{\lstinline!Conf!} 为0.25、\passthrough{\lstinline!IoU!}
+  为0.45、「推理间隔」为1。
+\item
+  确认画面范围内没有旁人，再点击「开始」。观察「Peer」是否变为
+  \passthrough{\lstinline!connected!}，再看「画面尺寸」、FPS和NPU耗时是否更新。只有HTTP正常时，仍不能断定视频已接通。
+\item
+  先把手移出画面，再依次握拳、竖起拇指和做出OK手势，每个动作保持两秒。观察框是否跟随手移动，标签是否依次接近
+  \passthrough{\lstinline!fist!}、\passthrough{\lstinline!like!}、\passthrough{\lstinline!ok!}，再看「检测目标」是否变化。误识别时先让手部完整入镜，减少遮挡和逆光。
+\item
+  点击「停止」，确认视频停止、控件可以重新选择，再更换模型。需要保留错误信息时先记下首条错误。「清空」只清除网页日志。若服务由自己启动，实验结束后回到终端按
+  \passthrough{\lstinline!Ctrl+C!} 退出。
+\end{enumerate}
+
+\Needspace{.45\textheight}
+
+\subsection{怎样读懂运行界面}\label{ux600eux6837ux8bfbux61c2ux8fd0ux884cux754cux9762}
+
+图19和图20分别来自两块开发板。先看顶部连接状态，再看左侧输入和编码选项。画面下方列出采集、推理、检测目标和画面尺寸。为保护隐私，这里用板端生成的彩条文件
+\passthrough{\lstinline!pattern.avi!} 代替真实画面，明确选择CPU
+libx264。彩条下方的数字随帧变化，可以检查浏览器收到的是连续视频还是静止图。课堂实拍时请把「摄像头」填为实际设备节点。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=4.89583in,height=\textheight,keepaspectratio,alt={8T通过H.264传送合成视频时的运行页面}]{cases/img8/gesture-8t.jpg}
+\caption{8T浏览器界面与彩条回放}\label{fig:case8-video-b4}
+\end{figure}
+
+彩条中没有手，检测目标为0符合预期。文件解码可以快于摄像头采集，截图中的瞬时FPS也会随浏览器接收情况变化。读图时先分清左侧的请求值和画面下方的实际值，例如选项显示MJPG，而回放文件的实际编码可以是FMP4。
+
+\Needspace{.40\textheight}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=4.89583in,height=\textheight,keepaspectratio,alt={20T上使用彩条回放核对采集和推理状态}]{cases/img8/gesture-20t.jpg}
+\caption{20T浏览器界面与彩条回放}\label{fig:case8-video-b1}
+\end{figure}
+
+\section{程序在两块开发板上怎样运行}\label{src-experiment-case8-board-evidence}
+
+\subsection{验收顺序}\label{ux9a8cux6536ux987aux5e8f}
+
+把问题拆成四个可以分别回答的小问题。
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{模型能运行吗？} 确认CANN环境和
+  \passthrough{\lstinline!import acl!}，再看无相机计时能否返回预期形状。
+\item
+  \textbf{能读到图像吗？}
+  先检查相机实际FourCC和帧率，再跑有限帧推理。读到0帧时，即使程序正常退出，也要先解决采集问题。
+\item
+  \textbf{能识别手势吗？}
+  用同一张测试图核对标签，再用不同手势观察框和分数。若单图正常、视频漏检，比较画面清晰度、手的大小和推理间隔。
+\item
+  \textbf{浏览器能连续收帧吗？}
+  观察Peer、视频和状态栏，确认实际使用的H.264编码器。只有HTTP返回200或模型列表可见，还没有验证视频连接。
+\end{enumerate}
+
+20T上，按前面的异步命令采集60帧，程序执行了59次推理。改用同步模式，60帧都执行了推理。8T这次能列出USB摄像头，但等不到第一帧，降低分辨率后仍为0帧。同一块板能正确识别握拳测试图，因此应先检查USB连接和相机采集，再调检测阈值。两块板的相机实验都只在板端统计帧数和耗时。
+
+两块板都在合成视频上建立了WebRTC连接，使用CPU
+libx264时浏览器收到640×480画面。换用CANN VENC，两块板在本次CANN
+8.0.0、驱动25.2.0环境中均在创建编码通道时返回
+\passthrough{\lstinline!507018!}。图21中，即使日志先出现
+\passthrough{\lstinline!connected!}，编码器仍可能在随后初始化时报告错误，连接随之停止。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=5.46875in,height=\textheight,keepaspectratio,alt={硬件视频编码通道初始化失败时的网页日志}]{cases/img8/gesture-venc.jpg}
+\caption{WebRTC连接建立后出现的VENC通道错误}\label{fig:case8-venc}
+\end{figure}
+
+遇到这种情况，记下首条错误码、板型、驱动和CANN版本，保留设备日志。若要定位问题，点击「停止」后手动选择「CPU
+libx264」，其他条件保持不变再试。能看到画面，说明可进一步检查硬件编码通道。软件编码成功不能证明硬件编码正常。
+
+\subsection{官方Atlas开发板验证}\label{ux5b98ux65b9-atlas-ux5f00ux53d1ux677fux9a8cux8bc1}
+
+官方Atlas 200I
+A2（310B4）已有完整运行记录。将用户加入video组，重新登录并拔插摄像头后，程序从
+\passthrough{\lstinline!/dev/video0!} 读取MJPG，NPU执行OM，CANN
+VENC完成H.264编码，浏览器通过WebRTC持续收到视频。该机使用Ubuntu 22.04.5
+LTS、内核
+\passthrough{\lstinline!6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64!}、固件
+\passthrough{\lstinline!7.8.0.5.216!}、驱动及npu-smi
+\passthrough{\lstinline!25.5.0!}（驱动内部版本
+\passthrough{\lstinline!V100R001C23SPC005B219!}）、CANN
+\passthrough{\lstinline!9.2.0-beta.2!}。系统未单列HDK版本。
+
+香橙派8T的一次实验用 \passthrough{\lstinline!YOLOv10n\_gestures.om!}
+采集5帧、推理4次，平均耗时90.31毫秒。显式改用CPU
+libx264后，1280×720视频显示14.3
+FPS，NPU耗时87.5毫秒。前者来自短时采集，后者来自运行中的页面，不能与前面固定输入的模型计时混在一起。旧系统上另有CANN
+7.0独立编码成功的记录。新系统出现过
+\passthrough{\lstinline!iommu\_map failed -34!}，涉及编码通道缓冲区的内存映射，详细记录见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/05-known-issues-and-version-compatibility.md}{编码与系统版本对照}。
+
+\subsection{为什么能打开网页却没有视频}\label{ux4e3aux4ec0ux4e48ux80fdux6253ux5f00ux7f51ux9875ux5374ux6ca1ux6709ux89c6ux9891}
+
+图22和图23保留了较早的双板页面。比较图19和图20，找出能证明视频已送达的两个变化。请观察Peer和画面尺寸。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=5.57292in,height=\textheight,keepaspectratio,alt={8T版实时手势识别页面}]{cases/img8/board-8t-ui.png}
+\caption{8T服务启动后的页面}\label{fig:case8-idle-8t}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=5.57292in,height=\textheight,keepaspectratio,alt={20T版实时手势识别页面}]{cases/img8/board-20t-ui.png}
+\caption{20T服务启动后的页面}\label{fig:case8-idle-20t}
+\end{figure}
+
+当时两板均使用CANN 8.0.0、驱动25.2.0和Python
+3.9.2，健康状态显示Alarm。两端HTTP服务均能启动，\passthrough{\lstinline!/health!}
+返回200和
+\passthrough{\lstinline!status=ok!}，\passthrough{\lstinline!/models!}
+均列出4个OM。8T有 \passthrough{\lstinline!/dev/video2!} 和
+\passthrough{\lstinline!/dev/video3!}，启动时指定
+\passthrough{\lstinline!--source /dev/video2!}。20T有
+\passthrough{\lstinline!/dev/video0!} 和
+\passthrough{\lstinline!/dev/video1!}，选择前者。两端都曾读出3帧形状为
+\passthrough{\lstinline!480×640×3!} 的图像。页面配置为CPU
+libx264，截图时还未建立Peer连接。这组记录说明设备编号会变化，也说明待机页面和播放中的页面要分开看。
+
+\Needspace{.60\textheight}
+
+\section{独立部署与模型转换}\label{case8-convert}
+
+已有服务时可跳过本节。新板先下载原生 OM。想了解转换过程时，再单独下载
+ONNX 并编译到实验目录。
+
+\subsection{在新板上准备同一份程序}\label{ux5728ux65b0ux677fux4e0aux51c6ux5907ux540cux4e00ux4efdux7a0bux5e8f}
+
+本案例使用\href{https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/README.md\#models}{HaGRID
+团队在 HaGRIDv2 上训练的 YOLOv10
+模型}。课程使用从原作者权重导出的ONNX。两块板可以下载同一份ONNX，各自在板端运行ATC，生成适合本机芯片的OM。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=103.3mm,height=\textheight,keepaspectratio,alt={同一份ONNX分别编译为两种芯片的原生OM}]{cases/img8/gesture-deploy.png}
+\caption{下载并校验ONNX，在目标芯片上转换和验证OM}\label{fig:case8-deploy}
+\end{figure}
+
+运行 \passthrough{\lstinline!npu-smi info!}，确认 8T 显示 310B4，20T
+显示 310B1。
+
+\subsection{直接下载双板模型}\label{case8-download}
+
+在开发板上使用完整的教材仓库。首次安装执行
+\passthrough{\lstinline!git clone https://github.com/zhouxzh/Ascend310B.git \~/Ascend310B!}。已有仓库请核对课程指定的提交，保留本地改动。
+
+\begin{lstlisting}[language=bash]
+cd ~/Ascend310B/samples/case8 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
+\end{lstlisting}
+
+脚本从 \passthrough{\lstinline!models/manifest.json!}
+读取文件清单，再从\href{https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case8}{教材模型仓库}
+下载对应芯片的文件。OM 分别保存在
+\passthrough{\lstinline!models/om/8T/!} 和
+\passthrough{\lstinline!models/om/20T/!}。看到本案例的算力和已校验文件数后再继续。\passthrough{\lstinline!--check!}
+只在本地核对字节数和 SHA-256。镜像未同步时，执行
+\passthrough{\lstinline!export HF\_ENDPOINT=https://huggingface.co!}
+后重试。
+
+本板应校验 12 个文件，四款模型各有 OM、标签和元数据。
+
+\subsection{下载并校验ONNX（选做）}\label{ux4e0bux8f7dux5e76ux6821ux9a8connxux9009ux505a}
+
+在同一案例目录执行。标签决定如何解释类别编号，元数据记录输入名称和尺寸。
+
+\begin{lstlisting}[language=bash]
+python scripts/download_models.py --onnx &&
+python scripts/download_models.py --onnx --check
+\end{lstlisting}
+
+\subsection{在目标板上转换（选做）}\label{ux5728ux76eeux6807ux677fux4e0aux8f6cux6362ux9009ux505a}
+
+ATC将ONNX计算图编译成适合目标芯片的OM。继续在工作目录执行。8T使用下面的设置，20T将第一行改为
+\passthrough{\lstinline!soc=Ascend310B1!}。先按前文的方法准备好
+\passthrough{\lstinline!inputs/fist.jpg!}。
+
+\begin{lstlisting}[language=bash]
+soc=Ascend310B4
+(
+set -e
+export MAX_COMPILE_CORE_NUMBER=1 MULTI_THREAD_COMPILE=0 TBE_PARALLEL_COMPILER=1
+out="models/om/$(cat models/.active-tier)/atc-test"
+mkdir -p "$out"
+SOC_VERSION="$soc" bash scripts/atc_convert.sh models/onnx/YOLOv10n_gestures.onnx "$out/YOLOv10n_gestures"
+python scripts/infer_om_camera.py --model "$out/YOLOv10n_gestures.om" \
+  --source inputs/fist.jpg --once --no-window
+)
+\end{lstlisting}
+
+检查ATC输出的芯片名和输入形状
+\passthrough{\lstinline!images:1,3,640,640!}，确认生成同名OM。两块板用本章的握拳图运行轻量手势模型，均得到类别14（\passthrough{\lstinline!fist!}），置信度约94.34\%。若同名OM已存在，请换用新的工作目录，保留原模型。
+
+核对握拳图的类别和检测框，保留实验输出供对比。网页仍使用原先校验过的模型。
+
+\subsection{下载并校验测试数据（选做）}\label{case8-data}
+
+只看握拳图或彩条视频时无需下载数据集。复现图12至图15时，在
+\passthrough{\lstinline!\~/Ascend310B/samples/case8!}
+运行下面的命令，脚本将数据写入 \passthrough{\lstinline!data/!}。
+
+按需选择一组命令。HaGRIDv2 只从 HF
+下载索引和标注，再从原作者服务器分段读取 340 张图，约 468
+MB。石头剪刀布包直接包含 100 张验证图和 160
+个框。两组数据都支持离线复核。
+
+\begin{lstlisting}[language=bash]
+# HaGRIDv2 官方 test 子集
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
+
+# 石头、剪刀、布
+python scripts/download_datasets.py --subset rps100
+python scripts/download_datasets.py --subset rps100 --check
+\end{lstlisting}
+
+HaGRID 的图片由原站分段提供。若连接中断，保留
+\passthrough{\lstinline!data/!} 目录，重新执行不带
+\passthrough{\lstinline!--check!}
+的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行
+\passthrough{\lstinline!--check!}。更换 HF 镜像只能改变索引的下载来源。
+
+\section{实验练习}\label{ux5b9eux9a8cux7ec3ux4e60}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{改变距离。}
+  固定光照和动作，分别在近、中、远三个位置各做5次握拳。记录每个位置出现正确标签的次数，解释结果和P3特征图的关系。
+\item
+  \textbf{区分两个阈值。}
+  固定同一输入，将Conf从0.25调至0.50，记录被过滤的候选。恢复原值后再单独改变IoU阈值，观察重叠框。若没有重叠候选，说明这次输入为什么难以观察到NMS的效果。
+\item
+  \textbf{让动作只触发一次。}
+  用ChatGPT或DSH设计一条规则，连续三次识别为握拳才触发翻页，松开后才能再次触发。用一串模拟标签验证连续握拳只触发一次，再插入一次误识别，解释「推理间隔」如何影响响应时间。
+\end{itemize}
+
+回到开头的问题，一张图只能说明某一瞬间的手势。可靠的控制动作还要结合连续检测结果、响应时间和误触发代价。需要继续研究实现时，可从\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/README.md}{工程文档入口}查阅\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/01-project-design.md}{项目设计}、\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/02-program-analysis.md}{程序解析}、\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/03-model-dataset-and-conversion.md}{模型与数据集}及\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md}{部署与测试}。

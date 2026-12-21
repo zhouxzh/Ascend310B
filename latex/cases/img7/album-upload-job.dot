@@ -1,0 +1,17 @@
+digraph album_upload_job {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo album-upload-job.dot -o album-upload-job.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    t0 [pos="54,80!", width=1.4028, height=0.5972, label="保存上传文件\n返回任务编号", fillcolor="#F1F5F8", color="#617587"];
+    t1 [pos="183,80!", width=1.5000, height=0.5972, label="queued\n等待处理", fillcolor="#E5EFFA", color="#355E89"];
+    t2 [pos="320,80!", width=1.5556, height=0.5972, label="running\n解码、建索引", fillcolor="#E5EFFA", color="#355E89"];
+    t3 [pos="453,80!", width=1.3611, height=0.5972, label="completed\n读取统计", fillcolor="#DFF3EA", color="#40745F"];
+    t0 -> t1 -> t2 -> t3;
+    failed [pos="453,23!", width=1.3611, height=0.5417, label="failed\n查看错误", fillcolor="#FFF0CC", color="#92713A"];
+    t2 -> failed;
+    poll [pos="118,23!", width=3.1667, height=0.4028, label="浏览器按任务编号轮询处理进度", fillcolor="#EAE5F8", color="#665A8C"];
+    poll -> t1 [style=dashed];
+    poll -> t2 [style=dashed];
+}

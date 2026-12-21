@@ -1,0 +1,10 @@
+digraph cann_execution {
+  graph [rankdir=LR, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.15, ranksep=0.18, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536c7c", arrowsize=0.65];
+  app [label="AscendCL 应用\n加载 OM\n准备输入", fillcolor="#e8eefb"];
+  exec [label="计算执行层\n图执行 → Runtime\n设备、流与任务\n媒体处理：DVPP / AIPP"];
+  base [label="计算基础层\n设备资源\n与通信", fillcolor="#ecedf6"];
+  device [label="昇腾处理器\n执行计算\n与处理任务"];
+  app -> exec -> base -> device;
+}

@@ -79,6 +79,23 @@ DVPP 硬件通过内部总线读取 -\textgreater{} (3) 处理后将结果写入
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2143}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2143}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1429}}@{}}
+\caption{DVPP子模块与输入输出格式}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模块
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+全称
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+功能
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+输入格式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+输出格式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+本教程章节
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模块
@@ -152,6 +169,21 @@ AVC）是目前全球使用最广泛的视频编码标准。核心思想是去�
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1875}}@{}}
+\caption{视频帧类型及其依赖关系}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+帧类型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+全称
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+大小
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+依赖
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 帧类型
@@ -197,6 +229,11 @@ H.265（也叫 HEVC）是 H.264
 的下一代标准，核心目标：\textbf{相同画质下码率减半}。
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{H.264与H.265的编码特性}\tabularnewline
+\toprule\noalign{}
+特性 & H.264 & H.265 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 特性 & H.264 & H.265 \\
 \midrule\noalign{}
@@ -257,6 +294,16 @@ VENC 和 VDEC 都采用\textbf{通道（Channel）}模型。通道是 DVPP
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{DVPP两类通道对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC / VDEC 专用通道
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VPC / JPEG 通用通道
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -318,6 +365,16 @@ DVPP
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{VENC与VDEC的回调对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC 回调
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VDEC 回调
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -364,6 +421,21 @@ DVPP 有两套内存系统，必须正确区分：
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2571}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1714}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1714}}@{}}
+\caption{DVPP内存分配与释放}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+操作
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+分配位置
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+访问方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+用途
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+释放
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 操作
@@ -399,6 +471,17 @@ DVPP）；\passthrough{\lstinline!memcpy(主机内存, 设备数据, 大小)!} -
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{DVPP内存管理错误排查}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+错误
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+现象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+原因
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 错误
@@ -441,6 +524,19 @@ DVPP 使用两种描述符来描述输入/输出数据：
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3000}}@{}}
+\caption{DVPP输入输出描述符与回调参数}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+子模块
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+输入描述符
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+输出描述符
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+回调参数顺序
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 子模块
@@ -484,6 +580,19 @@ NV12（也叫 YUV420SP）是 DVPP 所有图像相关模块的首选像素格式�
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1935}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2903}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3226}}@{}}
+\caption{DVPP常用像素格式}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+格式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+全称
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+内存布局
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+DVPP 支持
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 格式
@@ -517,6 +626,12 @@ YUYV & YUV422 & YUYV 交错（每 2 像素共享 UV） & --- (需 VPC 转换) \\
 CANN 为 Ascend 310B 提供了两套不同的媒体处理 API：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{DVPP V1与himpi V2接口对照}\tabularnewline
+\toprule\noalign{}
+& DVPP V1 (\passthrough{\lstinline!acl.media!}) & himpi V2
+(\passthrough{\lstinline!acl.himpi!}) \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 & DVPP V1 (\passthrough{\lstinline!acl.media!}) & himpi V2
 (\passthrough{\lstinline!acl.himpi!}) \\
@@ -603,7 +718,7 @@ VENC（Video Encoder）将 NV12 原始帧编码为 H.264/H.265
 码流。前置基础：\hyperref[dvpp-basics]{DVPP 基础概念}。
 
 文中所有完整可运行的代码在
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/}{samples/chapter6/}
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/}{samples/chapter6/}
 目录下。
 \end{quote}
 
@@ -635,9 +750,9 @@ H.264/H.265 编码。硬件编码器具有：
 CANN（Compute Architecture for Neural
 Networks）是华为昇腾芯片的全栈软件栈，其层级结构如下：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={CANN/ACL 与 DVPP 的调用层次}]{chapters/img6/cann_acl_dvpp_stack.png}
+\includegraphics[width=61.5mm,height=\textheight,keepaspectratio,alt={CANN/ACL 与 DVPP 的调用层次}]{chapters/img6/cann_acl_dvpp_stack.png}
 \caption{CANN/ACL 与 DVPP 的调用层次}\label{fig:cann_acl_dvpp_stack}
 \end{figure}
 
@@ -678,9 +793,9 @@ VENC 的输入格式必须是 \textbf{NV12}（YUV420SP）。详见
 
 \subsubsection{编码流程（端到端）}\label{src-book-chapter6-h14}
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={VENC 编码端到端流程}]{chapters/img6/venc_encode_flow.png}
+\includegraphics[width=63.6mm,height=\textheight,keepaspectratio,alt={VENC 编码端到端流程}]{chapters/img6/venc_encode_flow.png}
 \caption{VENC 编码端到端流程}\label{fig:venc_encode_flow}
 \end{figure}
 
@@ -744,6 +859,19 @@ VENC 的输入格式必须是 \textbf{NV12}（YUV420SP）。详见
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Orange Pi AI Pro系统、固件与VENC验证结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+系统/固件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CANN 升级路径
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+WebRTC H.264 VENC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+性能结论
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 系统/固件
@@ -822,13 +950,18 @@ assert ret == 0
 通道模型详见 \hyperref[channel-model]{通道模型}，这里只列出 VENC 特有的
 API：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.75\linewidth,height=\textheight,keepaspectratio,alt={VENC 通道输入输出模型}]{chapters/img6/venc_channel_model.png}
+\includegraphics[width=124.3mm,height=\textheight,keepaspectratio,alt={VENC 通道输入输出模型}]{chapters/img6/venc_channel_model.png}
 \caption{VENC 通道输入输出模型}\label{fig:venc_channel_model}
 \end{figure}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{VENC通道相关函数}\tabularnewline
+\toprule\noalign{}
+函数 & 用途 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 函数 & 用途 \\
 \midrule\noalign{}
@@ -1087,7 +1220,7 @@ VENC（参数正确就能创建成功）。\passthrough{\lstinline!Alarm!}
 \subsection{练习脚本}\label{src-book-chapter6-h33}
 
 三个可独立运行的脚本位于
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/}{\passthrough{\lstinline!samples/chapter6/!}}，建议按顺序阅读理解。
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/}{\passthrough{\lstinline!samples/chapter6/!}}，建议按顺序阅读理解。
 
 \subsubsection{概览}\label{src-book-chapter6-h34}
 
@@ -1095,6 +1228,17 @@ VENC（参数正确就能创建成功）。\passthrough{\lstinline!Alarm!}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2308}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3846}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3846}}@{}}
+\caption{VENC样例文件和学习内容}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+文件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+学习内容
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+运行时间
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 文件
@@ -1386,6 +1530,12 @@ for w, h in RESOLUTIONS:
 \textbf{(6) 本文件与 \passthrough{\lstinline!venc\_minimal.py!} 的关系}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{最小VENC样例与基准程序对照}\tabularnewline
+\toprule\noalign{}
+& \passthrough{\lstinline!venc\_minimal.py!} &
+\passthrough{\lstinline!bench\_venc.py!} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 & \passthrough{\lstinline!venc\_minimal.py!} &
 \passthrough{\lstinline!bench\_venc.py!} \\
@@ -1473,7 +1623,7 @@ class CannH264Encoder(H264Encoder):
 编码}\label{src-book-chapter6-h43}
 
 以下数据在 Orange Pi AI Pro（Ascend 310B4）上实测获得，使用
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/venc/bench_venc.py}{\passthrough{\lstinline!bench\_venc.py!}}
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/venc/bench_venc.py}{\passthrough{\lstinline!bench\_venc.py!}}
 脚本；复现实验必须满足上一节规定的
 \textbf{\passthrough{\lstinline!20241128!} 旧系统/旧固件 + CANN 8.0+}
 前置条件。WebRTC 已分别验证 CANN 7.0 升级到 8.0 和升级到 8.3
@@ -1518,9 +1668,12 @@ GOP），确定性测试帧，固定种子 42。 码率按分辨率自动缩放�
 
 \subsubsection{结果解读}\label{src-book-chapter6-h44}
 
-\textbf{H.264 Baseline}
-
 \begin{longtable}[]{@{}llllll@{}}
+\caption{H.264 Baseline编码实测}\tabularnewline
+\toprule\noalign{}
+分辨率 & VENC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 分辨率 & VENC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
 \midrule\noalign{}
@@ -1534,9 +1687,12 @@ GOP），确定性测试帧，固定种子 42。 码率按分辨率自动缩放�
 3840×2160 & 16 & 4 & 7 & \textbf{4.27x} & \textbf{2.23x} \\
 \end{longtable}
 
-\textbf{H.265 Main}
-
 \begin{longtable}[]{@{}llllll@{}}
+\caption{H.265 Main编码实测}\tabularnewline
+\toprule\noalign{}
+分辨率 & VENC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 分辨率 & VENC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
 \midrule\noalign{}
@@ -1573,6 +1729,17 @@ VENC 和 VDEC 在 Ascend 310B4 上的表现模式不同：
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}@{}}
+\caption{VENC与VDEC的处理差异}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+对比维度
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC（编码）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VDEC（解码）
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 对比维度
@@ -1632,12 +1799,21 @@ CPU。VDEC 的解码计算量小得多，Python
   2×\textasciitilde7×，尤其 H.265 收益更大
 \end{itemize}
 
-\textbf{典型场景推荐}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2857}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4286}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2857}}@{}}
+\caption{VENC典型场景推荐}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+场景
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+推荐方案
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+理由
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 场景
@@ -1669,6 +1845,11 @@ host 侧资源 \\
 以 1080p@30fps 为目标帧率：
 
 \begin{longtable}[]{@{}llll@{}}
+\caption{不同编码器的帧率与并发估算}\tabularnewline
+\toprule\noalign{}
+编码器 & 单路 fps & 最多支持路数 & CPU 剩余 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 编码器 & 单路 fps & 最多支持路数 & CPU 剩余 \\
 \midrule\noalign{}
@@ -1755,6 +1936,11 @@ python samples/chapter6/venc/bench_venc.py
 \subsubsection{VENC 通道参数}\label{venc-params}
 
 \begin{longtable}[]{@{}llll@{}}
+\caption{VENC通道参数及推荐值}\tabularnewline
+\toprule\noalign{}
+参数 & 函数 & 默认 & 推荐值 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 参数 & 函数 & 默认 & 推荐值 \\
 \midrule\noalign{}
@@ -1812,9 +1998,9 @@ VDEC（Video Decoder）将 H.264/H.265 码流解码为 NV12
 \textbf{VDEC}（Video Decoder）是 DVPP 中的硬件视频解码模块。它将
 H.264/H.265 压缩码流解码为 NV12 原始帧。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={VDEC 通道输入输出模型}]{chapters/img6/vdec_channel_model.png}
+\includegraphics[width=134.8mm,height=\textheight,keepaspectratio,alt={VDEC 通道输入输出模型}]{chapters/img6/vdec_channel_model.png}
 \caption{VDEC 通道输入输出模型}\label{fig:vdec_channel_model}
 \end{figure}
 
@@ -1835,6 +2021,15 @@ VDEC 对输入码流只有一个硬性要求：必须是 \textbf{Annex-B 格式}
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4286}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5714}}@{}}
+\caption{VDEC典型应用的数据流}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+场景
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+数据流
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 场景
@@ -1865,14 +2060,17 @@ VENC: NV12 -> [硬件编码] -> H.264/H.265 码流
 VDEC: H.264/H.265 码流 -> [硬件解码] -> NV12
 \end{lstlisting}
 
-\subsubsection{硬件能力规格（Ascend
+\subsubsection{VDEC 硬件能力规格（Ascend
 310B4）}\label{src-book-chapter6-h54}
 
 以下基于 CANN 8.3.RC1 + Ascend 310B4 实测和驱动常量定义。
 
-\textbf{支持的编码类型}
-
 \begin{longtable}[]{@{}llll@{}}
+\caption{VDEC支持的编码类型}\tabularnewline
+\toprule\noalign{}
+编码格式 & Profile & \passthrough{\lstinline!entype!} 值 & 实测 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 编码格式 & Profile & \passthrough{\lstinline!entype!} 值 & 实测 \\
 \midrule\noalign{}
@@ -1895,9 +2093,12 @@ H.264 / AVC & High & \passthrough{\lstinline!3!} & 支持 \\
 但解码结果会是花屏或黑帧（编码标准不匹配）。
 \end{quote}
 
-\textbf{支持的输出像素格式}
-
 \begin{longtable}[]{@{}llll@{}}
+\caption{VDEC支持的输出像素格式}\tabularnewline
+\toprule\noalign{}
+格式 & \passthrough{\lstinline!out\_pic\_format!} 值 & 位深 & 说明 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 格式 & \passthrough{\lstinline!out\_pic\_format!} 值 & 位深 & 说明 \\
 \midrule\noalign{}
@@ -1921,9 +2122,12 @@ BGR888 & 13 & 8 & \\
 但 310B4 驱动在 10-bit 下的实际表现未经充分验证。
 \end{quote}
 
-\textbf{分辨率和帧率约束}
-
 \begin{longtable}[]{@{}lll@{}}
+\caption{VDEC分辨率和帧率约束}\tabularnewline
+\toprule\noalign{}
+约束项 & 值 & 说明 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 约束项 & 值 & 说明 \\
 \midrule\noalign{}
@@ -1944,11 +2148,18 @@ BGR888 & 13 & 8 & \\
 4K@30fps 解码无压力。
 \end{quote}
 
-\textbf{输入码流约束}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5714}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4286}}@{}}
+\caption{VDEC输入码流约束}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+约束项
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 约束项
@@ -1969,9 +2180,12 @@ PPS + IDR \\
 应发送完整的一帧（含所有 NAL 单元） \\
 \end{longtable}
 
-\textbf{H.264 Level 与典型应用}
-
 \begin{longtable}[]{@{}llll@{}}
+\caption{H.264 Level与典型应用}\tabularnewline
+\toprule\noalign{}
+Level & 最大宏块数 & 典型分辨率@帧率 & 最大码率 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 Level & 最大宏块数 & 典型分辨率@帧率 & 最大码率 \\
 \midrule\noalign{}
@@ -2003,6 +2217,17 @@ VDEC 与 VENC 的关键区别如下表所示（同时参考
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{VDEC与VENC的接口和执行差异}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+特性
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VDEC
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 特性
@@ -2082,6 +2307,11 @@ def vdec_callback(input_stream_desc, output_pic_desc, user_data):
 \subsubsection{ret\_code 错误码}\label{src-book-chapter6-h59}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{VDEC回调返回码}\tabularnewline
+\toprule\noalign{}
+ret\_code & 含义 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 ret\_code & 含义 \\
 \midrule\noalign{}
@@ -2095,7 +2325,7 @@ ret\_code & 含义 \\
 \subsection{练习脚本走读}\label{src-book-chapter6-h61}
 
 完整代码见
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/vdec_minimal.py}{\passthrough{\lstinline!samples/chapter6/vdec/vdec\_minimal.py!}}。程序使用原始
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/vdec_minimal.py}{\passthrough{\lstinline!samples/chapter6/vdec/vdec\_minimal.py!}}。程序使用原始
 \passthrough{\lstinline!acl.media!} API 分为 5 个阶段：
 
 \subsubsection{(1) 生成测试码流}\label{src-book-chapter6-h62}
@@ -2181,7 +2411,7 @@ ret = media.vdec_send_frame(desc, stream_desc, pic_desc, frame_cfg, None)
 \subsubsection{\texorpdfstring{附：\texttt{encode\_frames}
 参数详解}{附：encode\_frames 参数详解}}\label{src-book-chapter6-h67}
 
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/bench_vdec.py}{\passthrough{\lstinline!bench\_vdec.py!}}
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/bench_vdec.py}{\passthrough{\lstinline!bench\_vdec.py!}}
 中用于生成测试码流的函数，接收原始帧 + 编码器名 + GOP -\textgreater{}
 码流 + 统计。
 
@@ -2370,8 +2600,6 @@ options 设置），所以加了 \passthrough{\lstinline!if!} 判断。
   帧测试的不是真实场景，测试结果不可用于工程决策。}
 \end{enumerate}
 
-\textbf{I 帧比例如何影响性能}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1818}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1818}}
@@ -2379,6 +2607,23 @@ options 设置），所以加了 \passthrough{\lstinline!if!} 判断。
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1636}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1091}}@{}}
+\caption{I帧比例对解码速度的影响}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+测试模式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+480p VDEC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+480p CPU
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+1080p VDEC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+1080p CPU
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+拐点
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 测试模式
@@ -2418,14 +2663,27 @@ GOP=1（全 I 帧） & 240 fps & 410 fps & 97 fps & 68 fps &
   Python 回调调度的固定瓶颈
 \end{itemize}
 
-\textbf{帧类型与性能特性}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1569}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2941}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1765}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1961}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1765}}@{}}
+\caption{视频帧类型与解码开销}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+帧类型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+每帧大小 (480p)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+解码方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VDEC 表现
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU 表现
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 帧类型
@@ -2484,9 +2742,9 @@ TEST_GOP = 1
 vdec_create_channel failed: 507018
 \end{lstlisting}
 
-\textbf{根因}：VDEC 与 VENC 不同，\textbf{不会}自动分配
-\passthrough{\lstinline!channel\_id!}。必须显式调用
-\passthrough{\lstinline!vdec\_set\_channel\_desc\_channel\_id(desc, N)!}。
+\textbf{根因}：VDEC 不会像 VENC 一样自动分配
+\passthrough{\lstinline!channel\_id!}，必须显式设置。下面的修复命令将其设为
+0。
 
 \textbf{修复}：
 
@@ -2503,10 +2761,10 @@ media.vdec_set_channel_desc_channel_id(desc, 0)
 \passthrough{\lstinline!dvpp\_get\_pic\_desc\_ret\_code!}
 时进程异常终止或返回无效数据。
 
-\textbf{根因}：VENC 回调是
-\passthrough{\lstinline!(input\_pic\_desc, output\_stream\_desc)!}，VDEC
-回调是
-\passthrough{\lstinline!(input\_stream\_desc, output\_pic\_desc)!}。如果按
+\textbf{根因}：VENC 回调依次接收
+\passthrough{\lstinline!input\_pic\_desc!}、\passthrough{\lstinline!output\_stream\_desc!}；VDEC
+回调依次接收
+\passthrough{\lstinline!input\_stream\_desc!}、\passthrough{\lstinline!output\_pic\_desc!}。如果按
 VENC 习惯写 VDEC 回调，会把 stream\_desc 当成 pic\_desc 来读。
 
 \textbf{记忆方法}：\textbf{第一个参数总是''输入''，第二个参数总是''输出''}。VENC
@@ -2643,7 +2901,7 @@ flush；如果复用路径不稳定，再退回每帧独立通道作为兜底方
 \subsection{性能实测}\label{src-book-chapter6-h76}
 
 在 Orange Pi AI Pro（Ascend 310B4）上，使用
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vdec/bench_vdec.py}{\passthrough{\lstinline!bench\_vdec.py!}}
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vdec/bench_vdec.py}{\passthrough{\lstinline!bench\_vdec.py!}}
 进行 H.264/H.265 分辨率扫描。 测试参数：GOP=30（I/P
 混合，模拟真实视频流），90 帧（3 个完整 GOP），固定种子可复现。 CPU
 解码对比单线程（\passthrough{\lstinline!thread\_count=1!}）和多线程（\passthrough{\lstinline!thread\_count=0!}，自动使用所有核心）两种模式。
@@ -2683,6 +2941,11 @@ CPU HEVC 解码路径把空 packet 当作 EOF。
 反推，H.264 低分辨率路径仍能看到明显的固定开销：
 
 \begin{longtable}[]{@{}llllll@{}}
+\caption{按帧率反推的VDEC单帧耗时}\tabularnewline
+\toprule\noalign{}
+编码 & 640×480 & 1280×720 & 1920×1080 & 2560×1440 & 3840×2160 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 编码 & 640×480 & 1280×720 & 1920×1080 & 2560×1440 & 3840×2160 \\
 \midrule\noalign{}
@@ -2705,9 +2968,12 @@ DVPP 内存分配、回调线程、Queue
 
 \subsubsection{拐点分析}\label{src-book-chapter6-h78}
 
-\textbf{H.264 Baseline}
-
 \begin{longtable}[]{@{}llllll@{}}
+\caption{H.264 Baseline解码实测}\tabularnewline
+\toprule\noalign{}
+分辨率 & VDEC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 分辨率 & VDEC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
 \midrule\noalign{}
@@ -2721,9 +2987,12 @@ DVPP 内存分配、回调线程、Queue
 3840×2160 & 71 & 35 & 89 & \textbf{2.03x} & 0.80x \\
 \end{longtable}
 
-\textbf{H.265 Main}
-
 \begin{longtable}[]{@{}llllll@{}}
+\caption{H.265 Main解码实测}\tabularnewline
+\toprule\noalign{}
+分辨率 & VDEC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 分辨率 & VDEC fps & CPU 单线程 & CPU 多线程 & vs 单线程 & vs 多线程 \\
 \midrule\noalign{}
@@ -2780,6 +3049,19 @@ VDEC 的收益比 H.264 更早出现。
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2093}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3953}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2093}}@{}}
+\caption{按分辨率与并发量选择解码方式}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+分辨率
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+单路实时
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+多路并发（\textgreater=4 路）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+转码管道
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 分辨率
@@ -2806,7 +3088,7 @@ H.265 \textgreater= 720p & \textbf{VDEC 推荐} & \textbf{VDEC 推荐} &
 
 \subsection{VDEC 调试与参数速查}\label{src-book-chapter6-h81}
 
-\subsubsection{常用调试命令}\label{src-book-chapter6-h82}
+\subsubsection{VDEC 调试命令}\label{src-book-chapter6-h82}
 
 \begin{lstlisting}[language=bash]
 # VDEC 驱动状态
@@ -2819,11 +3101,16 @@ dmesg | grep -i vdec | tail -10
 python samples/chapter6/vdec/vdec_minimal.py
 \end{lstlisting}
 
-\subsubsection{参数速查表}\label{src-book-chapter6-h83}
+\subsubsection{VDEC 通道参数速查}\label{src-book-chapter6-h83}
 
 \subsubsection{VDEC 通道参数}\label{vdec-params}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{VDEC通道参数示例}\tabularnewline
+\toprule\noalign{}
+参数 & 函数 & 示例 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 参数 & 函数 & 示例 \\
 \midrule\noalign{}
@@ -2871,6 +3158,11 @@ Core）提供硬件加速的缩放、裁剪、色彩空间转换。前置基础�
 中的硬件图像处理模块。它提供三大功能：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{VPC常用功能及应用}\tabularnewline
+\toprule\noalign{}
+功能 & 说明 & 典型场景 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 功能 & 说明 & 典型场景 \\
 \midrule\noalign{}
@@ -2905,6 +3197,11 @@ USB Camera YUYV -> [VPC CSC] -> NV12 -> [VENC] -> H.264 -> WebRTC
 310B4）}\label{src-book-chapter6-h86}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{310B4的VPC规格}\tabularnewline
+\toprule\noalign{}
+约束项 & 值 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 约束项 & 值 \\
 \midrule\noalign{}
@@ -2921,6 +3218,8 @@ USB Camera YUYV -> [VPC CSC] -> NV12 -> [VENC] -> H.264 -> WebRTC
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
+\Needspace{8\baselineskip}
+
 \subsection{VPC 与 VENC/VDEC 的关键区别}\label{src-book-chapter6-h87}
 
 VPC 使用的是 \textbf{通用 DVPP 通道模型}，与 VENC/VDEC
@@ -2930,6 +3229,17 @@ VPC 使用的是 \textbf{通用 DVPP 通道模型}，与 VENC/VDEC
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2609}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5217}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2174}}@{}}
+\caption{VPC与VENC及VDEC的区别}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+维度
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC / VDEC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VPC
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 维度
@@ -3102,10 +3412,10 @@ USB Camera YUYV -> CPU bgr_to_nv12() -> NV12 -> VPC resize -> NV12(720p) -> VENC
 \passthrough{\lstinline!dvpp\_vpc\_convert\_color\_async!} 使用与 resize
 完全相同的通道+Stream 模式调用。
 
-\subsection{练习脚本走读}\label{src-book-chapter6-h95}
+\subsection{VPC 练习脚本走读}\label{src-book-chapter6-h95}
 
 完整代码见
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vpc/vpc_minimal.py}{\passthrough{\lstinline!samples/chapter6/vpc/vpc\_minimal.py!}}。程序使用原始
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vpc/vpc_minimal.py}{\passthrough{\lstinline!samples/chapter6/vpc/vpc\_minimal.py!}}。程序使用原始
 \passthrough{\lstinline!acl.media!} API 演示两个核心操作：
 
 \subsubsection{(1) Resize --- 硬件缩放}\label{src-book-chapter6-h96}
@@ -3179,9 +3489,14 @@ acl.media.dvpp_destroy_channel_desc(ch_desc)
 acl.rt.destroy_stream(stream)
 \end{lstlisting}
 
-\subsubsection{与项目的对应关系}\label{src-book-chapter6-h100}
+\subsubsection{VPC 样例文件对应关系}\label{src-book-chapter6-h100}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{VPC样例文件与角色}\tabularnewline
+\toprule\noalign{}
+文件 & 角色 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 文件 & 角色 \\
 \midrule\noalign{}
@@ -3199,7 +3514,7 @@ CPU cv2.resize 性能对比 \\
 \subsection{性能基准}\label{src-book-chapter6-h101}
 
 以下数据使用
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/vpc/bench_vpc.py}{\passthrough{\lstinline!bench\_vpc.py!}}
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/vpc/bench_vpc.py}{\passthrough{\lstinline!bench\_vpc.py!}}
 在 Orange Pi AI Pro（Ascend 310B4, CANN 8.3.RC1）上实测。
 
 \textbf{测试条件}：NV12 -\textgreater{} ½ 缩放（各分辨率缩小一半），60
@@ -3207,13 +3522,18 @@ CPU cv2.resize 性能对比 \\
 
 \textbf{VPC Resize: NV12 to 1/2 Scale}（数据见下方结果解读表格）
 
-\subsubsection{结果解读}\label{src-book-chapter6-h102}
+\subsubsection{VPC 性能结果解读}\label{src-book-chapter6-h102}
 
 VPC Resize 与 VENC 不同------\textbf{不是所有分辨率都远超 CPU}。VPC 与
 CPU 在低分辨率下互有胜负（720p VPC 赢，1080p CPU 赢），这是 Stream
 同步的固定开销与硬件加速之间的拉锯：
 
 \begin{longtable}[]{@{}llllll@{}}
+\caption{VPC与CPU的处理帧率}\tabularnewline
+\toprule\noalign{}
+分辨率 & 像素数 & VPC fps & CPU fps & 加速比 & 推荐 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 分辨率 & 像素数 & VPC fps & CPU fps & 加速比 & 推荐 \\
 \midrule\noalign{}
@@ -3235,13 +3555,24 @@ CPU 在低分辨率下互有胜负（720p VPC 赢，1080p CPU 赢），这是 St
 同步）在小帧上无法稳定被硬件加速摊薄，720p 虽 VPC
 略快但优势微弱（1.19×），1080p 反而 CPU 略快（0.94×）。
 
-\textbf{VPC vs VENC vs VDEC 性能模式对比}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1277}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4043}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3404}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1277}}@{}}
+\caption{VPC、VENC与VDEC性能对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模块
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+低分辨率（\textless=1080p）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+高分辨率（\textgreater=2K）
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+瓶颈
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模块
@@ -3280,7 +3611,7 @@ CPU：\passthrough{\lstinline!cv2.cvtColor(YUYV->BGR) + bgr\_to\_nv12()!}。VPC
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\subsection{常见问题与调试}\label{src-book-chapter6-h104}
+\subsection{VPC 常见问题与调试}\label{src-book-chapter6-h104}
 
 \subsubsection{问题 \#1：CSC 接口不可用}\label{src-book-chapter6-h105}
 
@@ -3399,6 +3730,17 @@ acl.media.dvpp_set_roi_config(crop_area, left, right, top, bottom)
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2857}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4286}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2857}}@{}}
+\caption{VPC场景与实现建议}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+场景
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+推荐方案
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+理由
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 场景
@@ -3425,7 +3767,7 @@ AI 推理前处理 & VPC resize + AIPP CSC & Resize-\textgreater AI Core
 
 \subsection{VPC 调试与参数速查}\label{src-book-chapter6-h112}
 
-\subsubsection{常用调试命令}\label{src-book-chapter6-h113}
+\subsubsection{VPC 调试命令}\label{src-book-chapter6-h113}
 
 \begin{lstlisting}[language=bash]
 # VPC 驱动状态
@@ -3441,11 +3783,14 @@ python samples/chapter6/vpc/vpc_minimal.py
 python samples/chapter6/vpc/bench_vpc.py
 \end{lstlisting}
 
-\subsubsection{参数速查表}\label{src-book-chapter6-h114}
-
-\textbf{VPC 通道创建}
+\subsubsection{VPC 参数速查}\label{src-book-chapter6-h114}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{VPC通道创建}\tabularnewline
+\toprule\noalign{}
+参数 & API & 值 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 参数 & API & 值 \\
 \midrule\noalign{}
@@ -3460,9 +3805,12 @@ ret=0 \\
 ret=0 \\
 \end{longtable}
 
-\textbf{VPC 操作 API}
-
 \begin{longtable}[]{@{}lll@{}}
+\caption{VPC操作接口及310B支持情况}\tabularnewline
+\toprule\noalign{}
+操作 & API & 310B 支持 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 操作 & API & 310B 支持 \\
 \midrule\noalign{}
@@ -3510,6 +3858,16 @@ VENC 输出 H.264 码流，但 JPEGE 输出的是\textbf{独立的 JPEG
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{JPEGE与VENC的编码任务对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+JPEGE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
@@ -3529,10 +3887,15 @@ VENC
 用途 & 截图、快照、缩略图 & 实时视频传输 \\
 \end{longtable}
 
-\subsubsection{硬件能力规格（Ascend
+\subsubsection{JPEG 编解码硬件规格（Ascend
 310B4）}\label{src-book-chapter6-h117}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{310B4的JPEG编解码规格}\tabularnewline
+\toprule\noalign{}
+& JPEGE & JPEGD \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 & JPEGE & JPEGD \\
 \midrule\noalign{}
@@ -3557,6 +3920,17 @@ JPEGE/JPEGD 使用与 VPC 相同的\textbf{通用 dvpp 通道 + Stream 同步}�
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2069}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3793}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4138}}@{}}
+\caption{JPEG处理与视频编解码及VPC对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+维度
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+VENC/VDEC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+JPEGE/JPEGD
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 维度
@@ -3744,10 +4118,10 @@ acl.rt.memcpy(nv12_host.ctypes.data, out_size, out_buf, out_size,
               ACL_MEMCPY_DEVICE_TO_HOST)
 \end{lstlisting}
 
-\subsection{练习脚本走读}\label{src-book-chapter6-h132}
+\subsection{JPEG 练习脚本走读}\label{src-book-chapter6-h132}
 
 完整代码见
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/jpeg/jpeg_minimal.py}{\passthrough{\lstinline!samples/chapter6/jpeg/jpeg\_minimal.py!}}。程序使用原始
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/jpeg/jpeg_minimal.py}{\passthrough{\lstinline!samples/chapter6/jpeg/jpeg\_minimal.py!}}。程序使用原始
 \passthrough{\lstinline!acl.media!} API 演示 \textbf{JPEGE
 -\textgreater{} JPEGD 闭环}。
 
@@ -3808,9 +4182,14 @@ JPEG 码流 2MB
 quality=85 下通常只有几十 KB。
 \end{quote}
 
-\subsubsection{与项目的对应关系}\label{src-book-chapter6-h136}
+\subsubsection{JPEG 样例文件对应关系}\label{src-book-chapter6-h136}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{JPEG样例文件与角色}\tabularnewline
+\toprule\noalign{}
+文件 & 角色 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 文件 & 角色 \\
 \midrule\noalign{}
@@ -3823,9 +4202,14 @@ quality=85 下通常只有几十 KB。
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\subsection{场景推荐}\label{src-book-chapter6-h137}
+\subsection{JPEG 应用场景推荐}\label{src-book-chapter6-h137}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{JPEG应用场景推荐}\tabularnewline
+\toprule\noalign{}
+场景 & 推荐方案 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 场景 & 推荐方案 \\
 \midrule\noalign{}
@@ -3849,7 +4233,7 @@ WebRTC NV12 帧 -> VPC resize(320×240) -> JPEGE(quality=80) -> JPEG 文件
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\subsection{常见问题与调试}\label{src-book-chapter6-h139}
+\subsection{JPEG 常见问题与调试}\label{src-book-chapter6-h139}
 
 \subsubsection{问题 \#1：JPEGE 输出不是
 stream\_desc}\label{src-book-chapter6-h140}
@@ -3897,14 +4281,23 @@ actual\_size。
 
 \subsection{JPEG 编解码参数速查}\label{src-book-chapter6-h143}
 
-\subsubsection{参数速查表}\label{src-book-chapter6-h144}
-
-\textbf{JPEGE 编码流程}
+\subsubsection{WebRTC 推流参数速查}\label{src-book-chapter6-h144}
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}@{}}
+\caption{JPEGE编码步骤与接口}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+步骤
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+API
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 步骤
@@ -3932,12 +4325,21 @@ API
 & --- \\
 \end{longtable}
 
-\textbf{JPEGD 解码流程}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}@{}}
+\caption{JPEGD解码步骤与接口}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+步骤
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+API
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 步骤
@@ -3969,9 +4371,9 @@ NV12 \\
 
 \begin{quote}
 完整可运行的代码位于
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter6/WebRTC/}{\passthrough{\lstinline!samples/chapter6/WebRTC/!}}。本节聚焦教材层面的架构、H.264/H.265
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/WebRTC/}{\passthrough{\lstinline!samples/chapter6/WebRTC/!}}。本节聚焦教材层面的架构、H.264/H.265
 编码链路和实测结论；具体运行命令、页面使用方式、复现实验步骤见该目录下的
-\href{https://github.com/zhouxzh/Ascend310/blob/master/samples/chapter6/WebRTC/README.md}{README.md}。
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/WebRTC/README.md}{README.md}。
 \end{quote}
 
 \subsection{项目定位}\label{src-book-chapter6-h146}
@@ -4008,6 +4410,21 @@ Ascend 310B frame source -> AscendVideoTrack -> aiortc encoder -> RTP/WebRTC -> 
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1860}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1860}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1395}}@{}}
+\caption{WebRTC样例的运行模式与编码路径}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+运行方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MJPEG 解码
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+帧格式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+编码器
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+用途
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 运行方式
@@ -4323,11 +4740,10 @@ JPEG-\textgreater NV12 解码 -\textgreater{} 输出缓冲区管理。关键设�
 \begin{itemize}
 \tightlist
 \item
-  \textbf{按需分配}：首次解码时通过
-  \passthrough{\lstinline!dvpp\_jpeg\_get\_image\_info!}
-  获取宽高，\passthrough{\lstinline!dvpp\_jpeg\_predict\_dec\_size!}
-  预测输出大小后分配设备缓冲区。后续帧复用已分配的缓冲区，避免每帧
-  malloc。
+  \textbf{按需分配}：用
+  \passthrough{\lstinline!dvpp\_jpeg\_get\_image\_info!} 获取宽高，再用
+  \passthrough{\lstinline!dvpp\_jpeg\_predict\_dec\_size!}
+  预测输出大小并分配设备缓冲区。后续帧复用缓冲区，避免每帧 malloc。
 \item
   \textbf{stride 对齐的 NV12 输出}：JPEGD 输出的 NV12 已按 16
   宽度对齐，此 stride 布局与 VENC 的
@@ -4359,9 +4775,7 @@ aarch64 Linux 的硬编码值。在 x86-64
 
 \subsection{性能实测（1920×1080）}\label{src-book-chapter6-h155}
 
-下面的数据来自
-\passthrough{\lstinline!311!}（\passthrough{\lstinline!orangepiaipro!}）上
-2026-05-26 的日志。测试请求为
+下面的数据来自匿名测试板上 2026-05-26 的日志。测试请求为
 \passthrough{\lstinline!1920×1080@60!}，浏览器接收端通过 WebRTC
 接收视频流；这些性能数据对应同一 \passthrough{\lstinline!20241128!}
 旧系统/旧固件，CANN 7.0 分别升级到 8.0 和 8.3
@@ -4382,6 +4796,19 @@ H.264 VENC，不是 CPU 编码；但测试分辨率为 640×480、持续 5 秒�
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1875}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3438}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2812}}@{}}
+\caption{WebRTC样例1080p实际帧率}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+路径
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Track FPS
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+瓶颈分析
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模式
@@ -4412,7 +4839,7 @@ Track FPS
 H.264 \\
 \end{longtable}
 
-\textbf{关键结论}：
+\textbf{性能判读}：
 
 \begin{itemize}
 \tightlist
@@ -4427,9 +4854,9 @@ H.264 \\
   VENC} 连用：JPEGD 输出 stride 对齐的 NV12，VENC 直接消费，中间不需要
   RGB 转换。
 \item
-  两组已验证的 CANN 软件组合在这台 \passthrough{\lstinline!311!}
-  上性能结果一致，均优先选 H.264；H.265 码流更小，但 WebRTC HEVC
-  接收能力、SDP 协商和端到端稳定性更敏感。
+  两组已验证的 CANN 软件组合在同一测试板上性能结果一致，均优先选
+  H.264；H.265 码流更小，但 WebRTC HEVC 接收能力、SDP
+  协商和端到端稳定性更敏感。
 \end{itemize}
 
 浏览器有时会显示 \passthrough{\lstinline!1920×1088!}，这是 VENC
@@ -4443,6 +4870,15 @@ H.264 \\
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{WebRTC样例依赖及用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+依赖
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+用途
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 依赖

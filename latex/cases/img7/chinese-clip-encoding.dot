@@ -1,0 +1,24 @@
+digraph chinese_clip_encoding {
+  graph [fontsize=13]; node [fontsize=13]; edge [fontsize=13];
+    // neato -n2 -Tpng chinese-clip-encoding.dot -o chinese-clip-encoding.png
+    graph [fontsize=13,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13,fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    input0 [pos="46,92!", label="RGB 图像\n224 × 224", width=1.2222, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    encoder0 [pos="155,92!", label="ResNet50\n图像编码器", width=1.3056, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    input0 -> encoder0 [pos="e,108,92 90,92 90,92 101.5,92 101.5,92"];
+    project0 [pos="251,92!", label="图像投影层", width=0.9167, height=0.5000, fillcolor="#EAE5F8", color="#665A8C"];
+    encoder0 -> project0 [pos="e,218,92 202,92 202,92 211.5,92 211.5,92"];
+    vector0 [pos="341,92!", label="1024 维\nL2 归一化", width=1.1111, height=0.5000, fillcolor="#FFF0CC", color="#92713A"];
+    project0 -> vector0 [pos="e,301,92 284,92 284,92 294.5,92 294.5,92"];
+    input1 [pos="46,22!", label="中文文本\n52 tokens", width=1.2222, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    encoder1 [pos="155,22!", label="BERT 风格\n文本编码器", width=1.3056, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    input1 -> encoder1 [pos="e,108,22 90,22 90,22 101.5,22 101.5,22"];
+    project1 [pos="251,22!", label="文本投影层", width=0.9167, height=0.5000, fillcolor="#EAE5F8", color="#665A8C"];
+    encoder1 -> project1 [pos="e,218,22 202,22 202,22 211.5,22 211.5,22"];
+    vector1 [pos="341,22!", label="1024 维\nL2 归一化", width=1.1111, height=0.5000, fillcolor="#FFF0CC", color="#92713A"];
+    project1 -> vector1 [pos="e,301,22 284,22 284,22 294.5,22 294.5,22"];
+    match [pos="446,57!", label="Chinese-CLIP\nFAISS 内积", width=1.2500, height=0.5833, fillcolor="#DFF3EA", color="#40745F"];
+    vector0 -> match [pos="e,446,78 381,92 381,92 446,92 446,92 446,92 446,84.5 446,84.5"];
+    vector1 -> match [pos="e,446,36 381,22 381,22 446,22 446,22 446,22 446,29.5 446,29.5"];
+}

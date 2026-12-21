@@ -1,0 +1,15 @@
+// dot -Tpng service-check.dot -o service-check.png -Tsvg -o service-check.svg
+digraph ServiceCheck {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+ graph [fontsize=16,rankdir=TB, splines=ortho, dpi=168, bgcolor="white", pad=0.14, nodesep=0.35, ranksep=0.49];
+ node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16, color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5, margin="0.12,0.09", height=0.52];
+ edge [fontsize=16,color="#406075", penwidth=1.6, arrowsize=0.72];
+ a [label="本次能登录目标板吗？"]; b [label="服务在预期端口监听吗？"]; c [label="健康检查能返回结果吗？"]; d [label="用固定输入验证实际推理",fillcolor="#D7F4EA",color="#087F73"];
+ node [fontsize=16,fillcolor="#FFF3D9",color="#B27629"];
+ x [label="否　查地址与登录记录"]; y [label="否　查进程与启动日志"]; z [label="否　查请求地址与服务日志"];
+ {rank=same;a;x} {rank=same;b;y} {rank=same;c;z}
+ edge [fontname="Microsoft YaHei",fontsize=16,fontcolor="#153449"];
+ a -> b -> c -> d [xlabel="是  ",weight=10];
+ a -> x; b -> y; c -> z;
+ x -> y -> z [style=invis];
+}

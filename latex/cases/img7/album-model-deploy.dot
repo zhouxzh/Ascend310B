@@ -1,0 +1,20 @@
+digraph album_model_deploy {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo album-model-deploy.dot -o album-model-deploy.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    pc [pos="47,119!", width=1.2500, height=0.6111, label="开发电脑", fillcolor="#F1F5F8", color="#617587", shape=plaintext, style="", fontname="Microsoft YaHei Bold"];
+    board [pos="47,29!", width=1.2500, height=0.6111, label="昇腾 310B\n开发板", fillcolor="#F1F5F8", color="#617587", shape=plaintext, style="", fontname="Microsoft YaHei Bold"];
+    host0 [pos="156,119!", width=1.3611, height=0.6111, label="核对权重\n与分词器", fillcolor="#E5EFFA", color="#355E89"];
+    host1 [pos="298,119!", width=1.6667, height=0.6111, label="离线导出编码器\n固定 batch = 1", fillcolor="#E5EFFA", color="#355E89"];
+    host2 [pos="446,119!", width=1.6250, height=0.6111, label="FP32 ONNX\n记录 SHA-256", fillcolor="#E5EFFA", color="#355E89"];
+    host0 -> host1 -> host2;
+    dev0 [pos="446,29!", width=1.6250, height=0.6111, label="ATC 编译\n310B4 或 310B1", fillcolor="#EAE5F8", color="#665A8C"];
+    dev1 [pos="321,29!", width=1.3472, height=0.6111, label="混合精度\nOM 模型", fillcolor="#EAE5F8", color="#665A8C"];
+    dev2 [pos="207,29!", width=1.3056, height=0.6111, label="PyACL 调用\nNPU 编码", fillcolor="#FFF0CC", color="#92713A"];
+    dev3 [pos="125,29!", width=0.6806, height=0.6111, label="FAISS\n检索", fillcolor="#DFF3EA", color="#40745F"];
+    dev0 -> dev1 -> dev2 -> dev3;
+    host2 -> dev0;
+    transfer [pos="363,74!", width=1.8472, height=0.3333, label="传至对应开发板", fillcolor="#FFFFFF", color="#FFFFFF"];
+}

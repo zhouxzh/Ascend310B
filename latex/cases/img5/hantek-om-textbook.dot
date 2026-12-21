@@ -1,0 +1,16 @@
+digraph hantek_om {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.14, ranksep=0.15, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  convert [label="导出固定 Hann DFT 的 ONNX\n板端 ATC 按目标 SoC 转换"];
+  verify [label="OM 已生成，且同一窗口\n两端输出验证通过？", fillcolor="#FFF0D9", color="#A47D46"];
+  conversion_fail [label="分别报告转换失败\n或数值验证失败", fillcolor="#FCE5E3", color="#A55A50"];
+  load [label="加载已验证 OM 会话\nNPU 就绪？"];
+  unavailable [label="NPU unavailable\n停止更新", fillcolor="#FCE5E3", color="#A55A50"];
+  infer [label="执行固定 DFT [1,2,10000]\n输出有效？"];
+  error [label="报告运行错误\n停止更新", fillcolor="#FCE5E3", color="#A55A50"];
+  publish [label="发布线性功率\n更新频谱与瀑布", fillcolor="#E7F3E9", color="#518267"];
+  convert -> verify; verify -> load [label="是"]; verify -> conversion_fail [label="否"];
+  load -> infer [label="是"]; load -> unavailable [label="否"];
+  infer -> publish [label="是"]; infer -> error [label="否"];
+}

@@ -1,0 +1,23 @@
+digraph RGBDTransport {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, dpi=180,
+         pad="0.08", nodesep="0.37", ranksep="0.22", splines=polyline, bgcolor=white];
+  node [fontname="Microsoft YaHei", fontsize=16, shape=box, style="rounded,filled",
+        margin="0.13,0.07", fillcolor="#E5EFFA", color="#456B94", fontcolor="#172B3D"];
+  edge [fontsize=16,color="#435B70", arrowsize=0.68];
+
+  camera [label="Astra S 相机", fillcolor="#EEF2F6"];
+  driver [label="ROS 2 相机驱动"];
+  compress [label="image_transport\n压缩 RGB 与深度图"];
+  downsample [label="image_proc\n深度图降采样"];
+  pointcloud [label="depth_image_proc\n生成预览点云"];
+  dds [label="DDS 单播", fillcolor="#DFF3EA", color="#40745F"];
+  rviz [label="电脑 Docker RViz2", fillcolor="#EAE5F8", color="#665A8C"];
+
+  camera -> driver;
+  driver -> compress;
+  driver -> downsample -> pointcloud;
+  compress -> dds;
+  pointcloud -> dds -> rviz;
+  {rank=same; compress; downsample}
+}

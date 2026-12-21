@@ -1,0 +1,15 @@
+// dot -Tpng debug-design.dot -o debug-design.png -Tsvg -o debug-design.svg
+digraph DebugDesign {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+ graph [fontsize=16,rankdir=TB, splines=ortho, dpi=168, bgcolor="white", pad=0.14, nodesep=0.36, ranksep=0.29];
+ node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16, color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5, margin="0.15,0.10", height=0.52];
+ edge [fontsize=16,color="#406075", penwidth=1.6, arrowsize=0.72];
+ q [label="提出问题，说明已有记录和操作范围"];
+ d [label="DSH 面板与对话\n15 个技能，17 个工具"];
+ g [label="ChatGPT 本机对话\n15 个技能，17 个工具"];
+ a [label="确认后执行任务\n采集、运行、保存",fillcolor="#FFF3D9",color="#B27629"];
+ r [label="先做只读诊断\n解析记录、查环境、找样例"];
+ e [label="对照输入、日志和实际输出，判断还缺什么",fillcolor="#D7F4EA",color="#087F73"];
+ t [label="按任务选择工具，核对目标与权限"];
+ q -> {d g}; {d g} -> t; t -> {a r}; {a r} -> e;
+}

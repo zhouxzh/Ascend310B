@@ -1,0 +1,16 @@
+digraph album_e6_frame {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo album-e6-frame.dot -o album-e6-frame.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    s0 [pos="70,87!", width=1.8611, height=0.5556, label="校正 EXIF 方向", fillcolor="#F1F5F8", color="#617587"];
+    s1 [pos="250,87!", width=2.0139, height=0.5556, label="居中裁剪\n800×480 像素", fillcolor="#E5EFFA", color="#355E89"];
+    s2 [pos="430,87!", width=1.8611, height=0.5556, label="六色量化\n匹配调色板", fillcolor="#E5EFFA", color="#355E89"];
+    s0 -> s1 -> s2;
+    p0 [pos="430,24!", width=1.8611, height=0.5556, label="映射面板颜色编号\n每像素 4 位", fillcolor="#EAE5F8", color="#665A8C"];
+    p1 [pos="250,24!", width=2.0139, height=0.5556, label="高半字节在前\n每字节装两个像素", fillcolor="#EAE5F8", color="#665A8C"];
+    p2 [pos="70,24!", width=1.8611, height=0.5556, label="E6 帧缓冲区\n192000 字节", fillcolor="#DFF3EA", color="#40745F"];
+    p0 -> p1 -> p2;
+    s2 -> p0;
+}

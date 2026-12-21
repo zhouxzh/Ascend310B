@@ -1,0 +1,17 @@
+// dot -Tpng mean-colors.dot -o mean-colors.png -Tsvg -o mean-colors.svg
+digraph MeanColors {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [fontsize=16,rankdir=TB, splines=ortho, dpi=168, bgcolor="white", pad=0.14, nodesep=0.52, ranksep=0.27];
+  node [shape=box, style="filled,rounded", fontname="Microsoft YaHei", fontsize=16,
+        color="#37749A", fontcolor="#153449", fillcolor="#E5F2FC", penwidth=1.5,
+        margin="0.19,0.09", height=0.52];
+  edge [fontsize=16,color="#406075", penwidth=1.6, arrowsize=0.74];
+  avg [label="先求出所有天数的平均学习时长"];
+  check [shape=diamond, style=filled, label="逐天判断\n当天时长超过平均值吗？", fillcolor="#FFF3D9",color="#B27629", margin=0.05];
+  high [label="是　选用深绿色", fillcolor="#087f73",fontcolor="white",color="#087f73"];
+  low [label="否　选用灰蓝色",fillcolor="#97aec3",color="#708AA2"];
+  plot [label="选完所有颜色，按日期顺序绘图"];
+  avg -> check;
+  check -> {high low};
+  {high low} -> plot;
+}

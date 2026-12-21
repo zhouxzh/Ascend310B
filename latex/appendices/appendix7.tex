@@ -1,957 +1,1318 @@
-\chapter{CANN 升级}\label{ux9644ux5f55-7cann-ux5347ux7ea7}
+\providecommand{\printcode}[1]{{\small\ttfamily #1}}
 
-\section{本附录解决的问题}\label{ux672cux9644ux5f55ux89e3ux51b3ux7684ux95eeux9898}
+\chapter{ROS2 基础}\label{ux9644ux5f55-7ros2-ux57faux7840}
 
-本附录按教程顺序组织两条独立升级路线：
+机器人中的设备驱动、算法和人机交互程序需要交换数据、协调任务。ROS
+2（Robot Operating System
+2）提供组织这些程序的通信接口、开发工具和功能包。本附录以Ubuntu
+22.04上的ROS 2
+Humble为例，学习软件分层、通信与执行机制，并通过同一个模拟距离传感器逐步掌握发布订阅、服务、动作客户端、参数、launch与TF2编程。所有基础实验均可在电脑上的ROS
+2环境中完成。
 
-\begin{itemize}
-\tightlist
-\item
-  \textbf{路线 A：香橙派 AI Pro
-  8T}：\passthrough{\lstinline!20241128!}、Ascend 310B4 / 8T、驱动
-  \passthrough{\lstinline!23.0.0!}、B309，CANN 7.0 升级到 CANN
-  8.0；驱动和固件保持不变。
-\item
-  \textbf{路线 B：华为官方 Atlas 310B}：原始 CANN 7.0、驱动/HDK
-  23.0，升级到固件 \passthrough{\lstinline!7.8.0.5.216!}、驱动/HDK
-  25.5.0 和 CANN \passthrough{\lstinline!9.2.0-beta.2!}；升级后必须恢复
-  HDMI/DRM。
-\end{itemize}
+\section{ROS 2的软件架构}\label{src-appendix-appendix7-scope}
 
-两条路线共用版本采集、安装包校验、回滚材料和验收原则，但硬件、内核、驱动、固件、CANN
-包及测试结果不可混用。Atlas 的 HDMI/DRM 未恢复时，升级不算完成。
+\subsection{节点、客户端库与中间件}\label{ux8282ux70b9ux5ba2ux6237ux7aefux5e93ux4e0eux4e2dux95f4ux4ef6}
 
-昇腾软件环境经常被简单地称为``CANN
-版本''。这种说法对于初次安装可以帮助理解，但不足以支撑一次可复现的升级。一个能够运行的
-310B 环境至少包含操作系统与内核、NPU 驱动、NPU 固件、CANN
-用户态软件、Python
-运行时以及可能存在的框架适配层。它们由不同安装包提供，也有不同的生命周期。只替换其中一个组件，可能使
-\passthrough{\lstinline!npu-smi!} 仍能显示设备，却让 ATC、PyACL 或已有
-OM 模型在运行时失败。
+ROS
+2是运行在Linux等操作系统上的机器人软件框架。一个节点（Node）是具有名称及通信接口的计算单元，一个进程可以运行一个或多个节点。假设距离测量节点用C++
+编写，数据监测节点用Python编写，两个进程仍然能够按照统一的消息定义交换数据。
 
-本附录以昇腾官方版本配套查询助手的 310B
-系列查询结果为当前版本配套参考，并以 CANN 8.0、CANN 9.0.X 和 CANN 9.2
-发布线的配套说明补充升级信息，建立一套面向昇腾 310B
-的版本审查和升级方法。文中沿用本书的证据状态：\passthrough{\lstinline!documented!}
-表示厂商版本说明或安装指南已明确给出；\passthrough{\lstinline!inferred!}
-表示由配套关系推得、尚未在目标板验证；\passthrough{\lstinline!observed-pass!}
-和 \passthrough{\lstinline!observed-fail!}
-分别表示在记录的硬件、版本和输入条件下实测通过或失败；\passthrough{\lstinline!untested!}
-表示尚未执行。命令示例属于项目操作建议，不等于厂商对所有设备的兼容性承诺。
-
-本附录不是``看到新版本就升级''的建议。若现有案例已经通过了模型转换、ACL
-烟测和长稳测试，升级应被视为一次新的变更实验；只有在回归证据完整后，才可以把新环境写入案例的默认配置。
-
-\section{教程路线与已验证组合}\label{ux6559ux7a0bux8defux7ebfux4e0eux5df2ux9a8cux8bc1ux7ec4ux5408}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-路线
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-已验证基线
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-目标组合
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-必须通过的结果
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-A：香橙派 AI Pro 8T & Ubuntu
-22.04.3，\passthrough{\lstinline!20241128!}，310B4，驱动
-23.0，B309，CANN 7.0 & CANN 8.0，驱动和固件不变 & ACL、最小
-VENC、OM、CANN VENC、case8 WebRTC、回归 \\
-B：华为官方 Atlas 310B & Ubuntu 22.04.5，310B4，CANN 7.0，驱动/HDK 23.0
-& 固件 \passthrough{\lstinline!7.8.0.5.216!}、驱动/HDK 25.5.0、CANN
-9.2.0-beta.2 & HDMI/DRM、ACL、OM、摄像头、CANN VENC、WebRTC、回归 \\
-\end{longtable}
-
-先选择路线，再执行后文的共用准备、专项步骤和统一验收。不要把香橙派的
-B309/5.10.0+ 条件与 Atlas 的 7.8.0.5.216/6.6 内核条件拼接。
-
-\section{软件栈中的版本层次}\label{ux8f6fux4ef6ux6808ux4e2dux7684ux7248ux672cux5c42ux6b21}
-
-\subsection{驱动、固件、CANN
-和框架适配层}\label{ux9a71ux52a8ux56faux4ef6cann-ux548cux6846ux67b6ux9002ux914dux5c42}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-层次
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-主要职责
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-常见查询或目录
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-升级时的判断
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-操作系统与内核 & 提供用户态、内核模块、设备节点和系统调用 &
-系统信息与发行版文件 & 内核、发行版、架构必须在硬件和驱动支持范围内 \\
-NPU 驱动 & 让操作系统和用户进程访问 NPU，管理设备、内存和运行时接口 &
-\passthrough{\lstinline!npu-smi!} 与驱动目录 & 驱动包必须匹配目标
-SoC、内核和固件；它不是 CANN Toolkit \\
-NPU 固件 & 运行在设备侧的底层固件，负责设备启动及硬件协同 &
-固件目录与厂商升级工具 &
-覆盖升级时通常先固件后驱动；升级过程中不能断电或复位 \\
-CANN & 用户态编译器、Runtime、AscendCL、PyACL、算子和工具链 &
-\passthrough{\lstinline!set\_env.sh!}、\passthrough{\lstinline!atc!} 与
-Toolkit 目录 & 必须满足 CANN 与 Ascend HDK 的配套关系 \\
-框架适配层 & 例如 \passthrough{\lstinline!torch\_npu!}、MindSpore
-插件和第三方库 & Python 导入检查 & 需单独核对框架、Python、CANN
-和驱动的兼容矩阵 \\
-\end{longtable}
-
-这里的``固件版本''和``驱动版本''不是同义词。固件主要在设备侧运行，驱动主要在主机操作系统中运行；二者常由同一套
-Ascend HDK 下载页面提供，但安装包、升级命令和生效方式不同。版本说明中的
-\textbf{Ascend HDK}
-是厂商用于表达硬件开发套件配套关系的版本标识，不能把它直接当作板上某一个可执行文件的版本号。实际安装时仍应以目标硬件页面列出的驱动包和固件包全名为准。
-
-CANN 也不是一个单一二进制。CANN 9.0.X 的版本说明把组合包分为
-Toolkit、算子包（ops）和加速库（NNAL）；Toolkit 中还包含
-Runtime、AscendCL 扩展、编译器和 PyACL 等子包。因而``升级
-CANN''可能指升级完整
-Toolkit，也可能只升级一个允许独立升级的子包。两种操作的风险和验收范围不同。后续命令块给出默认目录的检查方式；表中使用目录类别，是为了避免把默认路径误读为唯一安装路径。
-
-\subsection{310B 的产品边界}\label{b-ux7684ux4ea7ux54c1ux8fb9ux754c}
-
-本仓库的主要目标板是 Ascend 310B4 / 8T。CANN 9.0.X 版本说明中出现的
-Ascend 950PR、Atlas A2 或 Atlas A3
-特性，首先证明这些特性在相应产品族上被发布；它们不自动证明 310B 支持。对
-310B 的结论必须同时满足：
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  目标硬件的配套页面列出该驱动、固件和 CANN 组合；
-\item
-  当前操作系统、架构和 Python 环境满足安装要求；
-\item
-  代表性模型或 API 在板端通过了运行时和任务级验证。
-\end{enumerate}
-
-如果只满足前两项，结论应写成``配套关系已记录，板端功能未验证''，而不是``已支持''。
-
-\section{官方配套查询的使用方法}\label{ux5b98ux65b9ux914dux5957ux67e5ux8be2ux7684ux4f7fux7528ux65b9ux6cd5}
-
-版本配套查询助手用于升级前按目标板卡、操作系统、CPU
-架构和产品筛选实际安装包。查询结果是版本选择依据，不是板端验收结果；最终记录仍需保存实际驱动、固件、Toolkit、ops/NNAL
-包名、摘要和对应测试结果。PyTorch 等查询项也不能直接等同于本地
-\passthrough{\lstinline!torch!} 或 \passthrough{\lstinline!torch\_npu!}
-已安装。
-
-\section{历史版本线与 Ascend HDK
-配套关系}\label{ux5386ux53f2ux7248ux672cux7ebfux4e0e-ascend-hdk-ux914dux5957ux5173ux7cfb}
-
-\subsection{CANN 与 Ascend HDK}\label{cann-ux4e0e-ascend-hdk}
-
-下面的关系用于理解 CANN 8.0、CANN 8.5.X、CANN 9.0.X 和 CANN 9.2.X
-发布线与 Ascend HDK
-的配套边界。它们是版本选择和升级前核对的参考，不替代下载页面针对具体
-310B 产品、操作系统和架构的筛选结果。
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-CANN
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-版本说明中列出的 Ascend HDK
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-CANN 8.0 & 以对应 8.0 发布包和目标产品下载页列出的 HDK
-为准；本项目香橙派路线固定使用原有驱动/固件组合，不在该路线中升级 HDK \\
-CANN 8.5.X & 26.0.RC1、25.5.X、25.3.X、25.2.X、25.0.X
-等版本线，具体以对应小版本说明为准 \\
-CANN 9.0.X & 25.7.RC1、26.0.RC1/RC3、25.5.X、25.3.X、25.2.X、25.0.X
-等版本线，具体以对应小版本说明为准 \\
-CANN 9.2.X & 本项目 Atlas 路线实测使用 HDK 25.5.0、固件
-\passthrough{\lstinline!7.8.0.5.216!} 和驱动
-\passthrough{\lstinline!25.5.0!}；其他 9.2.X
-发布包仍需按目标产品下载页重新核对 \\
-\end{longtable}
-
-表中的 HDK
-是版本说明使用的配套标识，不是可以替代驱动包或固件包名称的独立版本号。CANN
-8.0 的具体配套必须以实际 8.0 发布包和目标产品下载页为准；CANN 8.5.X 和
-CANN 9.0.X 的小版本差异不能被忽略；CANN 9.2.X 在本项目中已经以 HDK
-25.5.0/固件 \passthrough{\lstinline!7.8.0.5.216!}/驱动
-\passthrough{\lstinline!25.5.0!} 的 Atlas
-组合完成实测。正式记录仍需保存包名、实际版本、摘要和板端验收结果。
-
-\subsection{组合包与独立子包}\label{ux7ec4ux5408ux5305ux4e0eux72ecux7acbux5b50ux5305}
-
-CANN 9.0.X 的组合包可按下表理解；CANN 8.0 和 CANN 9.2 也应遵循相同的
-Toolkit、ops、NNAL 分层原则：
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-组合包
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-代表内容
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-独立升级边界
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-Toolkit & Runtime、AscendCL 扩展、编译器、工具、PyACL 等 & 先确认基础
-Toolkit 已安装；子包路径必须与组合包一致 \\
-ops & DVPP、通用算子、数学算子、Transformer 算子等 & 版本说明列出的若干
-ops 子包支持独立升级 \\
-NNAL & \passthrough{\lstinline!atb!}、\passthrough{\lstinline!sip!}
-等加速库 & 仅在业务确实使用时纳入变更范围 \\
-\end{longtable}
-
-同一发布线内的 ops 与 Toolkit
-通常具有更明确的配套关系；跨发布线组合必须以对应版本说明和下载页为准。该表不能替代完整兼容性检查：框架插件、模型算子、驱动固件和操作系统仍需单独验证。对于本仓库的案例，优先采用同一发布线的
-Toolkit 与 ops，只有在有明确需求和回归报告时才使用跨版本组合。
-
-\subsection{版本特性与 310B
-结论的关系}\label{ux7248ux672cux7279ux6027ux4e0e-310b-ux7ed3ux8bbaux7684ux5173ux7cfb}
-
-CANN 9.0.X 说明包含低比特量化、确定性计算、通信合并、SIMD/SIMT、Runtime
-查询接口等变化，也列出了若干废弃接口和已知问题。这些条目适合用来制定迁移检查表，但不能直接写成``本项目已获得性能提升''。本仓库不把发布说明中的理论加速倍数、算子覆盖或修复列表当作案例测量结果。
-
-升级前至少搜索代码和配置中是否使用了下列废弃方向：
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=100mm,height=\textheight,keepaspectratio,alt={ROS 2 两个进程通过 rcl、RMW 和 DDS 通信的软件分层}]{appendices/img7/ros2-layered-architecture.png}
+\caption{ROS
+2客户端库、核心接口、中间件抽象及DDS通信层。}\label{fig:appendix7-ros2-architecture}
+\end{figure}
 
 \begin{itemize}
 \tightlist
 \item
-  \passthrough{\lstinline!aclnnGroupedMatmul!}
-  的旧版本接口，迁移目标为版本说明列出的
-  \passthrough{\lstinline!aclnnGroupedMatmulV5!}；
+  应用层使用 \printcode{rclpy}（Python）或
+  \printcode{rclcpp}（C++）创建节点、发布者、订阅者与回调。
 \item
-  \passthrough{\lstinline!aclnnPromptFlashAttention!}、\passthrough{\lstinline!aclnnIncreFlashAttention!}
-  等旧版本接口；
+  \printcode{rcl}
+  是共同的C语言核心接口，管理节点、通信对象及相关运行机制。
 \item
-  模型压缩工具中被标记为废弃的非均匀量化、自动混合精度、近似校准、INT4
-  量化感知训练和 \passthrough{\lstinline!amct\_mindspore!} 特性。
+  RMW（ROS
+  Middleware）是中间件抽象层，使上层通过统一接口访问不同的通信实现，例如Fast
+  DDS或Cyclone DDS。
+\item
+  DDS（Data Distribution
+  Service，数据分发服务）提供分布式发现、端点匹配和消息传输，并通过QoS配置传输质量。
 \end{itemize}
 
-这只是静态迁移筛查。每一项都还要在目标板上完成编译、加载、数值一致性和任务级回归。
+\subsection{一条消息怎样到达另一个节点}\label{ux4e00ux6761ux6d88ux606fux600eux6837ux5230ux8fbeux53e6ux4e00ux4e2aux8282ux70b9}
 
-\section{升级前的准备与门禁}\label{ux5347ux7ea7ux524dux7684ux51c6ux5907ux4e0eux95e8ux7981}
+发布者调用 \printcode{publish()} 后，ROS
+2将消息按接口定义交给中间件传输。订阅端在同一发现域内匹配话题名、类型与兼容的QoS，消息到达后由执行器安排订阅回调。通过这一机制，节点可以跨语言、跨进程或跨主机协作。节点不需要预先硬编码另一个节点的IP和端口，DDS的发现配置负责建立可达端点之间的通信关系。ROS
+2的命令行daemon用于加速部分图查询，应用节点的DDS通信可独立运行。
 
-\subsection{固定目标与维护窗口}\label{ux56faux5b9aux76eeux6807ux4e0eux7ef4ux62a4ux7a97ux53e3}
+本附录学习可迁移的ROS
+2原理与编程方法。真实硬件、导航方案、NPU模型部署及实车测试见\href{../experiment/case6.md}{案例
+6：智能小车}。
 
-升级前写下以下信息，并把它们与本次报告绑定：
+\section{环境与第一个通信实验}\label{ux73afux5883ux4e0eux7b2cux4e00ux4e2aux901aux4fe1ux5b9eux9a8c}
 
-\begin{longtable}[]{@{}ll@{}}
+\subsection{准备ROS 2 Humble}\label{ux51c6ux5907ros-2-humble}
+
+推荐在Ubuntu 22.04电脑、虚拟机或Docker容器中学习ROS
+2。桌面环境提供RViz2和rqt。若选择直接安装系统版本，按
+\href{https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html}{ROS
+2 Humble官方安装指南} 配置ROS软件源，再安装
+\printcode{ros-\allowbreak{}humble-\allowbreak{}desktop} 与
+\printcode{python3-\allowbreak{}colcon-\allowbreak{}common-\allowbreak{}extensions}。纳入程序开发的练习需要
+\printcode{colcon}、\printcode{rclpy} 和标准接口包。
+
+\subsection{使用Docker安装与运行ROS 2}\label{appendix7-docker}
+
+Docker镜像包含ROS
+2、Ubuntu用户空间和依赖，工作空间通过挂载保存在宿主机。以下以x86-64
+Linux或Windows WSL2 Ubuntu为例。Windows用户启用Docker Desktop的Ubuntu
+WSL集成，Linux用户使用Docker
+Engine。\href{appendix2.md}{Docker基础操作}见附录2。
+
+\Needspace{9\baselineskip}
+
+\textbf{获取镜像。}
+在宿主机Ubuntu或WSL终端中执行以下命令，使用与案例6一致的固定Humble桌面镜像。SHA-256摘要分两行拼接，以保留完整的版本标识。
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+docker info --format '{{.ServerVersion}}'
+ROS_SHA='fb07245b32187d74350be25323d8ad2f8'\
+'ca5c25c325759911a1eff2267a49c1e'
+ROS_IMAGE="osrf/ros:humble-desktop@sha256:$ROS_SHA"
+docker pull --platform linux/amd64 "$ROS_IMAGE"
+docker tag "$ROS_IMAGE" ros2-humble:classroom
+\end{lstlisting}
+
+\endgroup
+
+\printcode{docker pull} 下载镜像，\printcode{docker tag}
+为其设置本地名称。其他CPU架构应选择对应平台的镜像。已有
+\printcode{smart-\allowbreak{}car:humble} 镜像的读者可直接复用，也可执行
+\printcode{docker tag smart-\allowbreak{}car:humble ros2-\allowbreak{}humble:classroom}
+为课堂练习设置同一标签。
+
+\textbf{创建容器。} 在宿主机创建工作空间并挂载到容器内：
+
+\Needspace{4\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+mkdir -p "$HOME/ros2_ws"
+docker run --name ros2-classroom --network none -it \
+  -v "$HOME/ros2_ws:/root/ros2_ws" \
+  ros2-humble:classroom bash
+\end{lstlisting}
+
+\endgroup
+
+\textbf{检查ROS环境。} 进入容器后执行：
+
+\Needspace{4\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+source /opt/ros/humble/setup.bash
+echo "$ROS_DISTRO"
+command -v colcon
+ros2 pkg executables demo_nodes_cpp
+\end{lstlisting}
+
+\endgroup
+
+应显示 \printcode{humble}、\printcode{colcon}
+路径与示例节点列表。\printcode{-\allowbreak{}\/\allowbreak{}-\allowbreak{}network none}
+保留容器内部回环通信，\printcode{-\allowbreak{}v} 挂载使容器内的
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws}
+对应宿主工作空间。不同架构或系统环境的构建产物须分别生成。
+
+\textbf{多终端与重用。} 在另一个宿主终端执行
+\printcode{docker exec -\allowbreak{}it ros2-\allowbreak{}classroom bash}
+进入同一容器；主容器退出后，执行
+\printcode{docker start -\allowbreak{}ai ros2-\allowbreak{}classroom}
+重新进入。每个终端都按下一节加载ROS环境。
+
+\textbf{运行RViz2（Windows WSLg）。}
+使用以下命令创建支持图形显示的独立容器：
+
+\Needspace{6\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+test -S /mnt/wslg/.X11-unix/X0
+docker run --rm -it --name ros2-classroom-gui --network none \
+  -e DISPLAY=:0 -e QT_X11_NO_MITSHM=1 \
+  -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -v /mnt/wslg/.X11-unix:/tmp/.X11-unix:ro \
+  -v "$HOME/ros2_ws:/root/ros2_ws" \
+  ros2-humble:classroom bash
+\end{lstlisting}
+
+\endgroup
+
+加载ROS环境后执行 \printcode{rviz2}，需要发布数据时另开宿主终端运行
+\printcode{docker exec -\allowbreak{}it ros2-\allowbreak{}classroom-\allowbreak{}gui bash}。图形程序与发布节点须在同一图形容器内通信。退出图形容器后，挂载的工作空间继续保存。
+
+项目需要额外功能包时，可通过Dockerfile的 \printcode{FROM}
+选取基础镜像、\printcode{RUN} 安装依赖，再用 \printcode{docker build}
+生成项目镜像。参见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/17-smart-car-docker-image.md}{案例6的Docker镜像构建文档}。
+
+\subsection{加载环境与隔离实验域}\label{ux52a0ux8f7dux73afux5883ux4e0eux9694ux79bbux5b9eux9a8cux57df}
+
+无论直接安装还是通过容器运行，每个新终端都先加载ROS环境，再设置课堂实验的域号。此处使用域88和本机通信。
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=88
+export ROS_LOCALHOST_ONLY=1
+echo "$ROS_DISTRO"
+ros2 pkg executables demo_nodes_cpp
+\end{lstlisting}
+
+\endgroup
+
+预期发行版为 \printcode{humble}，内置示例功能包包含 \printcode{talker}
+和
+\printcode{listener}。如果示例功能包尚未安装，可在已配置ROS软件源的教学电脑安装
+\printcode{ros-\allowbreak{}humble-\allowbreak{}demo-\allowbreak{}nodes-\allowbreak{}cpp}。本节命令均不需要NPU和机器人硬件。
+
+\subsection{发布与订阅}\label{ux53d1ux5e03ux4e0eux8ba2ux9605}
+
+在终端A启动发布者：
+
+\Needspace{2\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 run demo_nodes_cpp talker
+\end{lstlisting}
+
+\endgroup
+
+在终端B加载相同的ROS环境和域号，启动订阅者：
+
+\Needspace{2\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 run demo_nodes_cpp listener
+\end{lstlisting}
+
+\endgroup
+
+观察两个终端。发布者持续发送递增编号的字符串，订阅者收到对应内容。另开终端C，在相同ROS环境下执行：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 node list
+ros2 node info /talker
+ros2 topic list -t
+ros2 topic info /chatter --verbose
+ros2 topic echo /chatter --once
+ros2 topic hz /chatter
+\end{lstlisting}
+
+\endgroup
+
+预期可看到 \printcode{/\allowbreak{}talker} 与
+\printcode{/\allowbreak{}listener} 节点，以及类型为
+\printcode{std\_\allowbreak{}msgs/\allowbreak{}msg/\allowbreak{}String}
+的 \printcode{/\allowbreak{}chatter}
+话题。\printcode{topic info -\allowbreak{}\/\allowbreak{}-\allowbreak{}verbose}
+显示通信端点与QoS，\printcode{topic echo}
+读取实际消息，\printcode{topic hz} 统计接收频率。实验结束后分别按
+\printcode{Ctrl+C} 停止程序。
+
+\section{节点、话题、服务与动作}\label{ux8282ux70b9ux8bddux9898ux670dux52a1ux4e0eux52a8ux4f5c}
+
+节点（Node）是ROS
+2的基本计算单元。一个节点具有名称、接口和参数，能够同时提供多个通信端点。节点和通信连接共同形成ROS计算图。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=93mm,height=\textheight,keepaspectratio,alt={话题、服务和动作的三种消息交互方式}]{appendices/img7/ros2-communication-models.png}
+\caption{话题、服务与动作的通信模型。}\label{fig:appendix7-communication}
+\end{figure}
+
+\Needspace{6\baselineskip}
+
+\AddToHookNext{env/longtable/begin}{%
+  \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \setlength{\tabcolsep}{8pt}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4000}}@{}}
+\caption{ROS 2常用接口及机器人用途}\tabularnewline
 \toprule\noalign{}
-项目 & 需要记录的内容 \\
+\begin{minipage}[b]{\linewidth}\raggedright
+接口
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+适用方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+示例
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+接口
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+适用方式
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+示例
+\end{minipage} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-设备 & 产品型号、SoC、算力等级、序列号或经脱敏的设备标识 \\
-系统 & 发行版、版本、内核、\passthrough{\lstinline!aarch64!} 或
-\passthrough{\lstinline!x86\_64!} \\
-软件 & 驱动、固件、CANN Toolkit、ops/NNAL、Python、框架插件 \\
-业务 & 正在运行的服务、端口、模型和数据目录 \\
-证据 & 当前健康检查、代表性 ACL 烟测、性能基线和回滚包位置 \\
+话题 & 发布与订阅连续数据 & 激光扫描、图像 \\
+服务 & 请求与响应 & 查询状态、修改配置 \\
+动作 & 目标、反馈、结果、取消 & 导航到指定位置 \\
+参数 & 读取或修改节点配置 & 速度上限、分辨率 \\
 \end{longtable}
 
-升级会造成业务中断。应先停止案例服务和自动启动单元，通知使用者，确保串口或本地控制台可用，并确认设备有稳定供电。安装或升级过程中不要对主机或设备执行断电、复位、热插拔或并行维护操作。
+\subsection{话题与消息类型}\label{ux8bddux9898ux4e0eux6d88ux606fux7c7bux578b}
 
-\subsection{采集当前版本}\label{ux91c7ux96c6ux5f53ux524dux7248ux672c}
+话题名是通信双方约定的逻辑通道，DDS在匹配的通信端点间传输数据。消息类型规定数据字段。例如
+\printcode{/\allowbreak{}scan} 使用
+\printcode{sensor\_\allowbreak{}msgs/\allowbreak{}msg/\allowbreak{}LaserScan}，包含时间戳、角度范围和距离数组。ROS
+2接口定义文件使用 \printcode{.\allowbreak{}msg}
+描述消息字段、\printcode{.\allowbreak{}srv}
+描述请求和响应、\printcode{.\allowbreak{}action}
+描述目标、结果、反馈，构建时生成相应语言的类型支持。使用以下命令查看类型定义：
 
-以下命令只读，不会修改系统；应在板端目标环境中执行：
-
-\begin{lstlisting}[language=bash]
-uname -a
-uname -m
-cat /etc/os-release
-hostname
-date --iso-8601=seconds
-npu-smi info
-command -v atc || true
-python --version
-python -c 'import sys; print(sys.executable)'
-python -c 'import acl; print("PyACL import: ok")'
-readlink -f /usr/local/Ascend/ascend-toolkit/latest 2>/dev/null || true
-readlink -f /usr/local/Ascend/driver 2>/dev/null || true
-readlink -f /usr/local/Ascend/firmware 2>/dev/null || true
-df -h /usr/local/Ascend
-\end{lstlisting}
-
-\passthrough{\lstinline!npu-smi info!} 能显示设备并不等于 CANN、PyACL
-和已有模型全部可用；它只构成设备层检查。\passthrough{\lstinline!import acl!}、\passthrough{\lstinline!atc --version!}、模型加载和任务输出应分别记录。若
-\passthrough{\lstinline!import acl!} 来自用户目录或另一个 Conda
-环境，必须把解释器路径和 \passthrough{\lstinline!sys.path!}
-一并保存，避免把环境混用误判为版本问题。
-
-\subsection{保存可回退的材料}\label{ux4fddux5b58ux53efux56deux9000ux7684ux6750ux6599}
-
-至少保存：当前版本输出、安装包文件名和摘要、CANN
-安装配置、服务启动参数、模型清单、环境变量、测试输入、原始日志和回滚顺序。模型、用户数据和个人信息不要复制到公开报告。
+\Needspace{4\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-report_root="$HOME/upgrade-reports/$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$report_root"
-npu-smi info > "$report_root/npu-smi-before.txt"
-uname -a > "$report_root/uname-before.txt"
-python -m pip list > "$report_root/pip-before.txt"
-env | sort | sed -E 's/(TOKEN|KEY|PASSWORD|SECRET)=.*/\1=[redacted]/I' \
-  > "$report_root/env-before.txt"
+ros2 interface show sensor_msgs/msg/LaserScan
+ros2 interface show geometry_msgs/msg/Twist
+ros2 interface show std_srvs/srv/SetBool
+ros2 interface show action_tutorials_interfaces/action/Fibonacci
 \end{lstlisting}
 
-如果需要保存 \passthrough{\lstinline!/usr/local/Ascend!}
-下的配置，只复制经审查的文本配置，不要把整个安装目录打包进
-Git。报告目录应位于隔离位置，并明确其保留期限。
+\endgroup
 
-\subsection{检查安装权限、空间和架构}\label{ux68c0ux67e5ux5b89ux88c5ux6743ux9650ux7a7aux95f4ux548cux67b6ux6784}
+\printcode{Twist} 包含线速度 \printcode{linear} 与角速度
+\printcode{angular}，差速底盘常使用
+\printcode{linear.\allowbreak{}x}（m/s）和
+\printcode{angular.\allowbreak{}z}（rad/s）。练习中使用独立话题
+\printcode{/\allowbreak{}classroom/\allowbreak{}text}，在一个终端发布一次字符串，在另一终端提前运行
+\printcode{ros2 topic echo /\allowbreak{}classroom/\allowbreak{}text std\_\allowbreak{}msgs/\allowbreak{}msg/\allowbreak{}String}：
 
-驱动和固件通常需要 root 权限；CANN \passthrough{\lstinline!.run!}
-包可以按安装指南由安装用户执行。安装用户、运行用户和驱动固件用户组的关系必须符合目标版本指南。升级前检查：
+\Needspace{3\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-id
-groups
-df -h /usr/local/Ascend /tmp
-du -sh /usr/local/Ascend/ascend-toolkit \
-       /usr/local/Ascend/driver \
-       /usr/local/Ascend/firmware 2>/dev/null || true
-mount | sort
+ros2 topic pub --once /classroom/text \
+  std_msgs/msg/String '{data: "hello ROS 2"}'
 \end{lstlisting}
 
-空间要求以当前下载页面和安装指南为准，并为解包、日志和回滚包预留余量。
+\endgroup
 
-\subsection{核对安装包而不是文件名}\label{ux6838ux5bf9ux5b89ux88c5ux5305ux800cux4e0dux662fux6587ux4ef6ux540d}
+这样可以直接验证消息的内容、类型和连接关系。话题允许多个发布者和多个订阅者，发布端定期发送数据时不必等待接收方完成处理。消息也可以包含数组、时间戳及坐标系等结构化信息。
 
-下载页同时提供不同产品和架构的包；文件名相似不代表可以互换。先记录所选安装包的本地摘要，再以厂商发布的对应摘要清单和签名材料完成验证：
+\subsection{服务与动作}\label{ux670dux52a1ux4e0eux52a8ux4f5c}
+
+服务适合短时请求。使用ROS 2自带的加法服务演示：
+
+\Needspace{7\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-package_dir="$HOME/packages/cann-upgrade"; cd "$package_dir" || exit 1
-sha256sum ./selected-*.run > package-sha256.txt || exit 1
+# 终端 A
+ros2 run demo_nodes_cpp add_two_ints_server
+
+# 终端 B
+ros2 service list -t
+ros2 service type /add_two_ints
+ros2 service call /add_two_ints \
+  example_interfaces/srv/AddTwoInts '{a: 3, b: 5}'
 \end{lstlisting}
 
-将 \passthrough{\lstinline!selected-*.run!}
-替换为实际选择的文件名；\passthrough{\lstinline!.deb!} 或
-\passthrough{\lstinline!.rpm!}
-包应按其包管理器和版本指南核验。若厂商提供的
-\passthrough{\lstinline!SHA256SUMS!}
-包含这些精确文件，应提取对应条目形成专用校验清单，再执行
-\passthrough{\lstinline!sha256sum -c hashlist!}；摘要不匹配或文件缺失即停止。签名校验必须使用该版本发布说明指定的材料和工具，不能把``下载页提供签名''写成``签名已验证''。必要时再用
-\passthrough{\lstinline!file -- *.run!}
-核对安装包类型。不要使用未核验的镜像链接、旧板卡包或其他 SoC
-的包。若下载页没有明确列出目标 310B 的配套关系，状态应记为
-\passthrough{\lstinline!unknown!}，先做小范围兼容性核对，不得直接覆盖生产环境。
+\endgroup
 
-\section{共用安装与升级操作}\label{ux5171ux7528ux5b89ux88c5ux4e0eux5347ux7ea7ux64cdux4f5c}
+预期返回
+\printcode{sum=8}。在终端A停止服务后，再尝试调用，观察客户端等待服务出现的行为。
 
-\subsection{首次安装：驱动后固件}\label{ux9996ux6b21ux5b89ux88c5ux9a71ux52a8ux540eux56faux4ef6}
+动作适合需要持续执行的工作。使用示例Fibonacci动作服务器（需要
+\printcode{ros-\allowbreak{}humble-\allowbreak{}action-\allowbreak{}tutorials-\allowbreak{}py}）：
 
-首次安装是指设备尚未安装驱动和固件，或两者都已卸载。官方安装指南的顺序是先驱动、后固件；安装完成后按提示重启，再安装
-CANN。先将下载页筛选出的真实文件名写入变量，示例不预设 310B 的固定包名：
+\Needspace{7\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-cd "$package_dir" || exit 1
-driver_package="./selected-driver.run"; firmware_package="./selected-firmware.run"
-chmod +x "$driver_package" "$firmware_package" || exit 1
-sudo "$driver_package" --full --install-for-all || exit 1
-sudo "$firmware_package" --full || exit 1
-sudo reboot
+# 终端 A
+ros2 run action_tutorials_py fibonacci_action_server
+
+# 终端 B
+ros2 action list -t
+ros2 action info /fibonacci
+ros2 action send_goal /fibonacci \
+  action_tutorials_interfaces/action/Fibonacci \
+  '{order: 5}' --feedback
 \end{lstlisting}
 
-安装方式、\passthrough{\lstinline!--full!} 参数和
-\passthrough{\lstinline!--install-for-all!}
-是否适用取决于包类型和版本指南；不要把上面的示例当作任意设备的固定命令。每一步均在失败时退出；只有驱动和固件安装都成功后才重启。重启后先执行
-\passthrough{\lstinline!npu-smi info!}，确认设备层正常，再安装或加载
-CANN。
+\endgroup
 
-\subsection{覆盖升级：固件、驱动、CANN}\label{ux8986ux76d6ux5347ux7ea7ux56faux4ef6ux9a71ux52a8cann}
+程序接收目标，执行期间返回部分序列作为反馈，结束后返回结果。动作服务器还可以拒绝目标，执行期间客户端能够提出取消请求。服务的通信过程为一次请求和响应，动作在此基础上提供目标状态、反馈和结果，适用于需要较长时间的任务。
 
-覆盖升级是指现有驱动和固件仍在系统中，准备换到新的配套版本。官方升级指南要求同时升级时遵循：
+\subsection{QoS与通信质量}\label{qosux4e0eux901aux4fe1ux8d28ux91cf}
 
-\textbf{先升级固件，再升级驱动，最后升级 CANN 软件。}
+QoS（Quality of
+Service，服务质量）规定消息如何传输及保存。常用策略如下。
 
-命令结构如下：
-
-\begin{lstlisting}[language=bash]
-cd "$package_dir" || exit 1
-driver_package="./selected-driver.run"; firmware_package="./selected-firmware.run"
-chmod +x "$firmware_package" "$driver_package" || exit 1
-"$firmware_package" --check || exit 1
-"$driver_package" --check || exit 1
-sudo "$firmware_package" --upgrade || exit 1
-sudo "$driver_package" --upgrade || exit 1
-sudo reboot
-\end{lstlisting}
-
-如果安装路径不是默认路径，必须把路径参数替换为当前安装路径。升级过程中不要同时启动服务、运行
-ATC
-或访问摄像头。升级成功消息只是安装器层面的结果，重启后还要完成设备、运行时和任务级验收。
-
-\subsection{升级 CANN Toolkit}\label{ux5347ux7ea7-cann-toolkit}
-
-驱动和固件已经在配套状态时，可以单独升级 CANN。对
-\passthrough{\lstinline!.run!}
-包，常见的检查顺序是``增加执行权限---校验安装包---升级''：
-
-\begin{lstlisting}[language=bash]
-cd "$package_dir" || exit 1
-toolkit_package="./selected-toolkit.run"
-chmod +x "$toolkit_package" || exit 1
-"$toolkit_package" --check || exit 1
-"$toolkit_package" --upgrade || exit 1
-\end{lstlisting}
-
-升级命令通常从安装配置中读取原有路径；如果使用了自定义安装路径，应按安装指南显式指定。升级后检查
-\passthrough{\lstinline!latest!} 软链接指向的版本，并在同一 shell
-加载环境：
-
-\begin{lstlisting}[language=bash]
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-readlink -f /usr/local/Ascend/ascend-toolkit/latest
-command -v atc
-atc --version
-python -c 'import acl; print("PyACL import: ok")'
-\end{lstlisting}
-
-\subsection{子包独立升级}\label{ux5b50ux5305ux72ecux7acbux5347ux7ea7}
-
-CANN 9.0.X 说明允许若干子包独立升级。独立升级不是``随便替换一个
-\passthrough{\lstinline!.so!}''：
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
+\begin{itemize}
 \tightlist
 \item
-  组合包 \passthrough{\lstinline!Ascend-cann-toolkit!} 和
-  \passthrough{\lstinline!Ascend-cann-ops!} 必须已经安装；
+  Reliability（可靠性）选择 \printcode{reliable} 或
+  \printcode{best\_\allowbreak{}effort}。高频雷达等传感器常采用尽力传送，地图及关键低频信息可以采用可靠传送。
 \item
-  子包版本必须在当前 CANN 版本说明的配套表中；
+  Durability（持久性）采用 \printcode{transient\_\allowbreak{}local}
+  时，发布者可为后来加入的订阅者保留历史样本。占用地图常用这一策略。
 \item
-  子包的安装路径必须与组合包一致；
-\item
-  升级后要重新运行使用该子包的案例和模型回归。
-\end{enumerate}
+  History（历史）与Depth（深度）决定队列保留方式及样本数量。
+\end{itemize}
 
-以 \passthrough{\lstinline!cann-hixl!}
-为例，变量中应填写下载页提供的实际文件名，例如带有版本号和架构标识的
-\passthrough{\lstinline!.run!} 包。默认路径时省略
-\passthrough{\lstinline!--install-path!}；自定义路径时使用下例：
+同名同类型的话题只有在通信策略兼容时才能建立连接。例如，仅提供
+\printcode{best\_\allowbreak{}effort} 的发布者无法满足要求
+\printcode{reliable}
+的订阅者。使用课堂话题可以直接验证。终端A持续发布距离值，终端B查询发布策略和接收数据：
+
+\Needspace{6\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-hixl_package="./selected-cann-hixl.run"
-chmod +x "$hixl_package" || exit 1
-"$hixl_package" --upgrade --install-path="/home/custom_path" || exit 1
+# 终端 A
+ros2 topic pub -r 2 /classroom/qos_test std_msgs/msg/Float32 \
+  '{data: 1.0}' --qos-reliability best_effort
+
+# 终端 B
+ros2 topic info /classroom/qos_test --verbose
+ros2 topic echo /classroom/qos_test --qos-reliability best_effort --once
 \end{lstlisting}
 
-上例中的包名和版本号只是命令形状。执行前必须先查看该包的
-\passthrough{\lstinline!--help!}
-或对应安装指南；如果安装器提供独立的校验选项，应先完成校验，失败时停止，不要用
-\passthrough{\lstinline!--upgrade!} 强行覆盖。
+\endgroup
 
-\section{板卡专项教程}\label{ux677fux5361ux4e13ux9879ux6559ux7a0b}
+把终端B的 \printcode{best\_\allowbreak{}effort} 改成
+\printcode{reliable}
+后应无法接收此发布者的消息，并可能出现QoS不兼容提示，按
+\printcode{Ctrl+C} 退出即可。将订阅端重新设置为
+\printcode{best\_\allowbreak{}effort} 后恢复接收。ROS 2官方文档的
+\href{https://github.com/ros2/ros2_documentation/blob/humble/source/Concepts/Intermediate/About-Quality-of-Service-Settings.rst}{QoS策略及兼容关系}
+可用于进一步理解通信匹配。
 
-\subsection{路线 A：香橙派 AI Pro
-8T}\label{ux8defux7ebf-aux9999ux6a59ux6d3e-ai-pro-8t}
+\section{工作空间与节点编程}\label{ux5de5ux4f5cux7a7aux95f4ux4e0eux8282ux70b9ux7f16ux7a0b}
 
-本路线使用前文固定的 \passthrough{\lstinline!20241128!}、驱动
-23.0、B309、CANN 7.0 基线。先完成``升级前的准备与门禁''，然后只升级 CANN
-用户态软件：
+\subsection{建立工作空间}\label{ux5efaux7acbux5de5ux4f5cux7a7aux95f4}
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  使用下载中心取得的同一发布号 Toolkit 和
-  \passthrough{\lstinline!kernels-310b!} 包，完成 SHA-256 与
-  \passthrough{\lstinline!--check!}。
-\item
-  对已安装的 CANN 7.0 Toolkit 使用 \passthrough{\lstinline!--upgrade!}。
-\item
-  加载
-  \passthrough{\lstinline!/usr/local/Ascend/ascend-toolkit/set\_env.sh!}
-  后安装目标 Kernels；若板端登记方式不同，以该发布包安装指南为准。
-\item
-  不刷写驱动或固件，不修改内核、IOMMU 和启动参数，不覆盖旧 OM。
-\item
-  执行统一验收中的门 2 至门 5，并额外完成 case8 的最小
-  ACL/VENC、OM、摄像头、CANN VENC 和 WebRTC 流程。
-\end{enumerate}
+ROS 2工作空间包含源码与构建产物。\printcode{colcon}
+根据功能包的构建类型和依赖进行编译与安装。
 
-本项目已实际验证
-\passthrough{\lstinline!20241128 + CANN 7.0 -> CANN 8.0!} 的 ACL、CANN
-VENC 和 case8 WebRTC 结果。该结论不外推到
-\passthrough{\lstinline!20250925!} 系统或 Atlas 板。
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
-\subsection{路线 B：华为官方 Atlas
-310B}\label{ux8defux7ebf-bux534eux4e3aux5b98ux65b9-atlas-310b}
+\begin{lstlisting}
+ros2_ws/
+├── src/           # 自己维护的功能包源码
+├── build/         # 编译中间文件
+├── install/       # 安装后的程序及环境入口
+└── log/           # 构建日志
+\end{lstlisting}
 
-本路线的升级前基线是 CANN 7.0、驱动/HDK 23.0；目标是固件
-\passthrough{\lstinline!7.8.0.5.216!}、驱动/HDK 25.5.0、CANN
-\passthrough{\lstinline!9.2.0-beta.2!}。执行顺序固定为：
+\endgroup
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  按共用准备保存 CANN 7.0、驱动/HDK 23.0 的版本、配置、模型和日志。
-\item
-  按``覆盖升级''先升级固件，再升级驱动，重启后执行设备门检查。
-\item
-  按``升级 CANN Toolkit''配置 CANN 9.2.0-beta.2，执行 PyACL/ATC 检查。
-\item
-  完成本节后面的 HDMI/DRM 恢复；HDMI 未恢复时不得进入最终业务验收。
-\item
-  HDMI 通过后执行统一验收门 2 至门 5，以及 Atlas 摄像头、OM、CANN VENC
-  和 WebRTC 回归。
-\end{enumerate}
+功能包使用 \printcode{package.\allowbreak{}xml}
+声明名称、版本和依赖。C++ 包通常采用
+\printcode{ament\_\allowbreak{}cmake}，编译配置位于
+\printcode{CMakeLists.\allowbreak{}txt}；Python包通常采用
+\printcode{ament\_\allowbreak{}python}，由
+\printcode{setup.\allowbreak{}py} 和 \printcode{setup.\allowbreak{}cfg}
+指定安装及可执行入口。
 
-本路线的升级结果必须记录为完整组合，不得只写``CANN 9.2.0 环境''。
+以下在已安装ROS 2 Humble和 \printcode{colcon}
+的课堂电脑上创建独立练习目录。
 
-\subsubsection{Atlas HDMI/DRM
-必做恢复}\label{atlas-hdmidrm-ux5fc5ux505aux6062ux590d}
-
-本节针对 Atlas 200I A2 / Ascend 310B4、Ubuntu 22.04.5、内核
-\passthrough{\lstinline!6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64!}、驱动
-25.5.0。先固定启动介质、DTB 和当前显示状态：
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-uname -a
-findmnt -no SOURCE /
-cat /proc/cmdline
-npu-smi info
-ls -l /dev/dri 2>&1 || true
-lsmod | grep -E 'ascend_vdp_drm|drm|drv_osal|ascend_qos' || true
-dmesg -T | grep -Ei 'drm|hdmi|vdp|hifb' | tail -n 200
+source /opt/ros/humble/setup.bash
+mkdir -p ~/ros2_ws/src
+cd ~/ros2_ws/src
+ros2 pkg create --build-type ament_python \
+  --dependencies rclpy std_msgs std_srvs \
+  --node-name sensor_demo classroom_ros
 \end{lstlisting}
 
-本次板标识为 \passthrough{\lstinline!M100-B51!}，根分区为
-\passthrough{\lstinline!/dev/mmcblk1p2!}。将 DTB 显示包含从
-\passthrough{\lstinline!hi1910B-vdp.dtsi!} 切换到
-\passthrough{\lstinline!hi1910B-drm.dtsi!}，并保留：
+\endgroup
 
-\begin{lstlisting}
-console=tty1 cma=256M rootfstype=ext4 root=/dev/mmcblk1p2
+\printcode{-\allowbreak{}\/\allowbreak{}-\allowbreak{}node-\allowbreak{}name sensor\_\allowbreak{}demo}
+创建节点文件和 \printcode{console\_\allowbreak{}scripts} 入口。运行
+\printcode{ros2 run classroom\_\allowbreak{}ros sensor\_\allowbreak{}demo}
+会调用Python模块的 \printcode{main()}。增加节点后，须在
+\printcode{setup.\allowbreak{}py} 中登记入口并重新构建。在
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}src/\allowbreak{}classroom\_\allowbreak{}ros/\allowbreak{}}
+下，将
+\printcode{classroom\_\allowbreak{}ros/\allowbreak{}sensor\_\allowbreak{}demo.\allowbreak{}py}
+替换为以下程序。
+
+\subsection{编写模拟传感器节点}\label{ux7f16ux5199ux6a21ux62dfux4f20ux611fux5668ux8282ux70b9}
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Float32
+
+
+class SensorDemo(Node):
+    def __init__(self):
+        super().__init__('sensor_demo')
+        self.declare_parameter('offset', 0.0)
+        self.publisher = self.create_publisher(
+            Float32, 'classroom/range', 10)
+        self.timer = self.create_timer(0.5, self.publish_range)
+
+    def publish_range(self):
+        offset = self.get_parameter('offset').value
+        message = Float32()
+        message.data = 1.0 + offset
+        self.publisher.publish(message)
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = SensorDemo()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
 \end{lstlisting}
 
-DTB 写入 SD 卡实际启动位置并重启。使用驱动 25.5 SDK 的精确
-\passthrough{\lstinline!KERNEL\_OBJ!}、内核配置和
-\passthrough{\lstinline!Module.symvers!} 构建
-\passthrough{\lstinline!drm\_dma\_helper.ko!}；构建源文件为
-\passthrough{\lstinline!drm\_gem\_dma\_helper.c!}、\passthrough{\lstinline!drm\_fbdev\_dma.c!}、\passthrough{\lstinline!drm\_fb\_dma\_helper.c!}。通用
-Linux 6.6 构建会因厂商 ABI 不匹配失败，不能替代 SDK 构建。目标 ABI 为：
+\endgroup
 
-\begin{lstlisting}
-6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64 SMP mod_unload modversions aarch64
+程序每隔0.5秒发布一个模拟距离值。\printcode{create\_\allowbreak{}publisher}
+创建发布接口，其中参数 \printcode{10}
+为保持最近消息的队列深度。\printcode{create\_\allowbreak{}timer}
+注册定时回调，\printcode{offset}
+是可修改的浮点参数。\printcode{rclpy.\allowbreak{}init}
+初始化ROS通信上下文，\printcode{rclpy.\allowbreak{}spin}
+将节点加入执行器，处理回调直至程序结束。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=84mm,height=\textheight,keepaspectratio,alt={ROS 2 执行器等待通信及定时事件并调用相应回调}]{appendices/img7/ros2-executor.png}
+\caption{ROS
+2执行器与订阅、定时器、服务回调。}\label{fig:appendix7-executor}
+\end{figure}
+
+执行器（Executor）等待通信和定时事件就绪，再调用相应函数。默认的单线程执行器串行处理回调。如果一次回调执行时间很长，其他已就绪的订阅、定时器和服务处理也会延迟。因此不宜在订阅回调中使用长时间阻塞等待。对于确实需要并行处理的任务，可以选择多线程执行器并配合回调组控制并发范围，同时同步共享数据。服务与动作客户端使用异步请求，可在等待结果期间继续处理其他回调。
+
+在工作空间根目录构建功能包，并加载生成的环境：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+cd ~/ros2_ws
+colcon build --symlink-install --packages-select classroom_ros
+source install/setup.bash
+ros2 pkg executables classroom_ros
+ros2 run classroom_ros sensor_demo
 \end{lstlisting}
 
-\passthrough{\lstinline!drv\_osal.ko!} 和
-\passthrough{\lstinline!ascend\_qos.ko!} 由
-\passthrough{\lstinline!start-davinci.service!}
-加载，显示模块必须排在该服务之后。建立
-\passthrough{\lstinline!/etc/systemd/system/ascend-hdmi-drm.service!}，保留
-\passthrough{\lstinline!drm!}、\passthrough{\lstinline!drm\_kms\_helper!}、\passthrough{\lstinline!drm\_dma\_helper!}、\passthrough{\lstinline!ascend\_vdp\_drm!}
-和元数据补丁的加载顺序。其关键单元内容为：
+\endgroup
 
-\begin{lstlisting}
-[Unit]
-Description=Load Ascend HDMI DRM stack
-Wants=systemd-modules-load.service
-Requires=start-davinci.service
-After=systemd-modules-load.service local-fs.target start-davinci.service
-Before=display-manager.service
-ConditionPathExists=/var/davinci/driver/ascend_vdp_drm.ko
+在另一终端加载相同的ROS环境和工作空间，设置与此前一致的课堂域号，并执行：
 
-[Service]
-Type=oneshot
-ExecStart=/usr/sbin/modprobe drm
-ExecStart=/usr/sbin/modprobe drm_kms_helper
-ExecStart=/usr/sbin/modprobe drm_dma_helper
-ExecStart=/bin/sh -ec 'grep -qw ascend_vdp_drm /proc/modules || /usr/sbin/insmod /var/davinci/driver/ascend_vdp_drm.ko'
-ExecStart=/bin/sh -ec 'grep -qw ascend_drm_metadata_fix /proc/modules || /usr/sbin/insmod /lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko target_data=$(cat /sys/module/ascend_vdp_drm/sections/.data)'
-RemainAfterExit=yes
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
-[Install]
-WantedBy=multi-user.target
+\begin{lstlisting}[language=bash]
+source ~/ros2_ws/install/setup.bash
+ros2 topic echo /classroom/range --once
+ros2 param list /sensor_demo
+ros2 param get /sensor_demo offset
+ros2 param set /sensor_demo offset 0.25
+ros2 topic echo /classroom/range --once
 \end{lstlisting}
 
-本次 \passthrough{\lstinline!DRM\_IOCTL\_VERSION!} 的
-name/date/description 为空，导致 \passthrough{\lstinline!libdrm!} 的
-\passthrough{\lstinline!drmGetVersion()!} 在 Xorg
-初始化期间中止。必须使用同一 SDK 构建
-\passthrough{\lstinline!ascend\_drm\_metadata\_fix.ko!}。完整源码如下：
+\endgroup
 
-\begin{lstlisting}[language=C]
-// SPDX-License-Identifier: GPL-2.0-only
-#include <linux/errno.h>
-#include <linux/init.h>
-#include <linux/kernel.h>
-#include <linux/module.h>
-#include <linux/moduleparam.h>
-#include <linux/types.h>
-#include <drm/drm_drv.h>
+参数修改前距离为1.0，修改后为1.25。节点在运行中读取参数，因而无需重启。也可在启动时通过
+\printcode{ros2 run classroom\_\allowbreak{}ros sensor\_\allowbreak{}demo -\allowbreak{}\/\allowbreak{}-\allowbreak{}ros-\allowbreak{}args -\allowbreak{}p offset:=0.\allowbreak{}5}
+设置初始值。
 
-#define ASCEND_VDP_DRM_DRIVER_OFFSET 0xd0UL
+\subsection{编写订阅者与服务节点}\label{ux7f16ux5199ux8ba2ux9605ux8005ux4e0eux670dux52a1ux8282ux70b9}
 
-static unsigned long target_data;
-module_param(target_data, ulong, 0400);
+接下来编写一个距离监测节点。当收到距离消息时，比较阈值并输出监测结果。另提供
+\printcode{/\allowbreak{}classroom/\allowbreak{}monitor\_\allowbreak{}enabled}
+服务，用于开启或暂停监测。创建
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}src/\allowbreak{}classroom\_\allowbreak{}ros/\allowbreak{}classroom\_\allowbreak{}ros/\allowbreak{}range\_\allowbreak{}monitor.\allowbreak{}py}：
 
-static char driver_name[] = "ascend_vdp_drm";
-static char driver_desc[] = "atlas-200a2 DRM driver";
-static char driver_date[] = "20261007";
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
-static int __init ascend_drm_metadata_fix_init(void)
-{
-    struct drm_driver *driver;
+\begin{lstlisting}[language=Python]
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import Float32
+from std_srvs.srv import SetBool
 
-    if (!target_data)
-        return -EINVAL;
 
-    driver = (struct drm_driver *)(target_data + ASCEND_VDP_DRM_DRIVER_OFFSET);
-    if (!driver->fops || driver->name || driver->desc || driver->date)
-        return -EINVAL;
+class RangeMonitor(Node):
+    def __init__(self):
+        super().__init__('range_monitor')
+        self.enabled = True
+        self.declare_parameter('threshold', 0.8)
+        self.subscription = self.create_subscription(
+            Float32, 'classroom/range', self.on_range, 10)
+        self.service = self.create_service(
+            SetBool, 'classroom/monitor_enabled', self.on_enable)
 
-    driver->major = 1;
-    driver->minor = 0;
-    driver->patchlevel = 0;
-    driver->name = driver_name;
-    driver->desc = driver_desc;
-    driver->date = driver_date;
-    pr_info("ascend_drm_metadata_fix: populated ascend_vdp_drm DRM metadata\\n");
+    def on_range(self, message):
+        if not self.enabled:
+            return
+        threshold = self.get_parameter('threshold').value
+        state = 'near' if message.data < threshold else 'clear'
+        self.get_logger().info(f'{state}: {message.data:.2f} m')
+
+    def on_enable(self, request, response):
+        self.enabled = request.data
+        response.success = True
+        response.message = 'enabled' if self.enabled else 'disabled'
+        return response
+
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = RangeMonitor()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
+\end{lstlisting}
+
+\endgroup
+
+\printcode{create\_\allowbreak{}subscription()}
+指定消息类型、话题、订阅回调与队列深度。收到消息后，\printcode{on\_\allowbreak{}range()}
+读取消息的 \printcode{data} 字段。本例服务使用
+\printcode{std\_\allowbreak{}srvs/\allowbreak{}srv/\allowbreak{}SetBool}，请求携带布尔值，\printcode{on\_\allowbreak{}enable()}
+修改监测状态并返回 \printcode{success} 和
+\printcode{message}。由于默认执行器串行处理两个回调，这个布尔状态不需要额外的并发保护。
+
+在
+\printcode{classroom\_\allowbreak{}ros/\allowbreak{}setup.\allowbreak{}py}
+的 \printcode{entry\_\allowbreak{}points}
+中保留原有入口，并增加监测节点入口：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+entry_points={
+    'console_scripts': [
+        'sensor_demo = classroom_ros.sensor_demo:main',
+        'range_monitor = classroom_ros.range_monitor:main',
+    ],
+},
+\end{lstlisting}
+
+\endgroup
+
+重新编译并加载环境。各终端沿用课堂域设置，分别执行对应命令。
+
+\Needspace{7\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+cd ~/ros2_ws
+colcon build --symlink-install --packages-select classroom_ros
+source install/setup.bash
+# 终端A：模拟传感器
+ros2 run classroom_ros sensor_demo
+# 终端B：加载工作空间后运行监测节点
+source ~/ros2_ws/install/setup.bash
+ros2 run classroom_ros range_monitor
+\end{lstlisting}
+
+\endgroup
+
+第三个终端查询并修改监测状态：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 service call /classroom/monitor_enabled \
+  std_srvs/srv/SetBool '{data: false}'
+ros2 service call /classroom/monitor_enabled \
+  std_srvs/srv/SetBool '{data: true}'
+ros2 param set /sensor_demo offset -0.5
+\end{lstlisting}
+
+\endgroup
+
+预计监测节点暂停后不再输出测量信息，恢复后继续输出；距离为0.50 m时输出
+\printcode{near}。这里已经形成一个完整的应用链路：模拟传感器发布数据、监测节点处理数据、服务接口改变工作状态，参数调整判断条件。
+
+\Needspace{11\baselineskip}
+
+\section{服务与动作客户端编程}\label{ux670dux52a1ux4e0eux52a8ux4f5cux5ba2ux6237ux7aefux7f16ux7a0b}
+
+\subsection{服务客户端：异步请求与Future}\label{ux670dux52a1ux5ba2ux6237ux7aefux5f02ux6b65ux8bf7ux6c42ux4e0efuture}
+
+上述CLI服务调用也可以由程序发起。保存以下示例为
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}enable\_\allowbreak{}monitor.\allowbreak{}py}，在监测节点运行时使用
+\printcode{python3 enable\_\allowbreak{}monitor.\allowbreak{}py} 执行。
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+import rclpy
+from std_srvs.srv import SetBool
+
+
+def main():
+    rclpy.init()
+    node = rclpy.create_node('monitor_client')
+    try:
+        client = node.create_client(SetBool, 'classroom/monitor_enabled')
+        if not client.wait_for_service(timeout_sec=5.0):
+            raise RuntimeError('monitor service unavailable')
+        request = SetBool.Request()
+        request.data = True
+        future = client.call_async(request)
+        rclpy.spin_until_future_complete(node, future, timeout_sec=5.0)
+        if not future.done():
+            raise TimeoutError('monitor service timeout')
+        response = future.result()
+        print(response.success, response.message)
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
+\end{lstlisting}
+
+\endgroup
+
+\printcode{call\_\allowbreak{}async()}
+返回Future对象，代表尚未完成的请求。执行器在等待期间继续处理通信事件，收到服务响应后Future完成。这里在主函数中调用
+\printcode{spin\_\allowbreak{}until\_\allowbreak{}future\_\allowbreak{}complete}，可以清楚展示一次请求的生命周期；在节点已有的回调中，通常为Future注册完成回调，避免阻塞执行器。
+
+\subsection{动作客户端：发送目标、接收反馈与结果}\label{ux52a8ux4f5cux5ba2ux6237ux7aefux53d1ux9001ux76eeux6807ux63a5ux6536ux53cdux9988ux4e0eux7ed3ux679c}
+
+使用前面的Fibonacci动作服务器，保存如下程序为
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}fibonacci\_\allowbreak{}client.\allowbreak{}py}。确认
+\printcode{action\_\allowbreak{}tutorials\_\allowbreak{}interfaces}
+功能包已安装，另一个终端启动
+\printcode{ros2 run action\_\allowbreak{}tutorials\_\allowbreak{}py fibonacci\_\allowbreak{}action\_\allowbreak{}server}
+后执行
+\printcode{python3 fibonacci\_\allowbreak{}client.\allowbreak{}py}。
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+import rclpy
+from rclpy.action import ActionClient
+from action_tutorials_interfaces.action import Fibonacci
+
+
+def main():
+    rclpy.init()
+    node = rclpy.create_node('fibonacci_client')
+    try:
+        client = ActionClient(node, Fibonacci, 'fibonacci')
+        if not client.wait_for_server(timeout_sec=5.0):
+            raise RuntimeError('action server unavailable')
+        goal = Fibonacci.Goal()
+        goal.order = 5
+        accepted = client.send_goal_async(
+            goal,
+            feedback_callback=lambda msg: print(
+                msg.feedback.partial_sequence))
+        rclpy.spin_until_future_complete(node, accepted, timeout_sec=5.0)
+        if not accepted.done() or not accepted.result().accepted:
+            raise RuntimeError('goal not accepted')
+        result = accepted.result().get_result_async()
+        rclpy.spin_until_future_complete(node, result, timeout_sec=15.0)
+        if not result.done():
+            raise TimeoutError('action result timeout')
+        response = result.result()
+        print(response.status, list(response.result.sequence))
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
+\end{lstlisting}
+
+\endgroup
+
+动作包含三个不同阶段：等待目标应答、执行过程中接收反馈、等待最终结果。目标被接收后返回目标句柄，客户端通过它获取结果或调用
+\printcode{cancel\_\allowbreak{}goal\_\allowbreak{}async()}
+请求取消。服务端使用 \printcode{ActionServer}
+接收目标，在执行回调中发布反馈，并在结束时报告成功、失败或取消状态。完整动作服务器编程可参考
+\href{https://github.com/ros2/ros2_documentation/blob/humble/source/Tutorials/Intermediate/Writing-an-Action-Server-Client/Py.rst}{ROS
+2 Humble动作示例}。
+
+\Needspace{10\baselineskip}
+
+\section{节点编排与跨语言通信}\label{ux8282ux70b9ux7f16ux6392ux4e0eux8de8ux8bedux8a00ux901aux4fe1}
+
+\subsection{用launch启动多个节点}\label{ux7528launchux542fux52a8ux591aux4e2aux8282ux70b9}
+
+复杂系统需要按一组配置启动多个进程。ROS
+2的launch文件描述功能包、可执行程序、节点名称、参数及话题重映射。将以下内容保存为
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}dual\_\allowbreak{}sensor.\allowbreak{}launch.\allowbreak{}py}：
+
+\Needspace{10\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+from launch import LaunchDescription
+from launch_ros.actions import Node
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        Node(package='classroom_ros', executable='sensor_demo',
+             name='front_sensor', parameters=[{'offset': 0.0}],
+             remappings=[('classroom/range', 'classroom/front_range')]),
+        Node(package='classroom_ros', executable='sensor_demo',
+             name='rear_sensor', parameters=[{'offset': 0.5}],
+             remappings=[('classroom/range', 'classroom/rear_range')]),
+    ])
+\end{lstlisting}
+
+\endgroup
+
+停止前一轮的独立示例节点，在工作空间环境下运行：
+
+\Needspace{3\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+cd ~/ros2_ws
+ros2 launch ./dual_sensor.launch.py
+\end{lstlisting}
+
+\endgroup
+
+在另一终端查询 \printcode{ros2 node list}
+与两个输出话题。预计前置和后置模拟传感器分别发布1.0与1.5。重映射可以在启动时修改通信名称，通用节点就能够在多个位置复用同一份实现。
+
+\subsection{C++
+节点与Python节点互相通信}\label{c-ux8282ux70b9ux4e0epythonux8282ux70b9ux4e92ux76f8ux901aux4fe1}
+
+ROS 2的消息接口与语言无关。为了验证跨语言通信，再使用
+\printcode{ament\_\allowbreak{}cmake} 创建一个C++ 订阅节点：
+
+\Needspace{3\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+cd ~/ros2_ws/src
+ros2 pkg create --build-type ament_cmake \
+  --dependencies rclcpp std_msgs --node-name range_listener cpp_classroom
+\end{lstlisting}
+
+\endgroup
+
+将
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}src/\allowbreak{}cpp\_\allowbreak{}classroom/\allowbreak{}src/\allowbreak{}range\_\allowbreak{}listener.\allowbreak{}cpp}
+替换为：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language={C++}]
+#include <memory>
+#include "rclcpp/rclcpp.hpp"
+#include "std_msgs/msg/float32.hpp"
+
+class RangeListener : public rclcpp::Node {
+public:
+    RangeListener() : Node("cpp_range_listener") {
+        subscription_ = create_subscription<std_msgs::msg::Float32>(
+            "classroom/range", 10,
+            [this](const std_msgs::msg::Float32 & msg) {
+                RCLCPP_INFO(get_logger(), "range %.2f m", msg.data);
+            });
+    }
+
+private:
+    rclcpp::Subscription<std_msgs::msg::Float32>::SharedPtr subscription_;
+};
+int main(int argc, char **argv) {
+    rclcpp::init(argc, argv);
+    rclcpp::spin(std::make_shared<RangeListener>());
+    rclcpp::shutdown();
     return 0;
 }
-
-module_init(ascend_drm_metadata_fix_init);
-
-MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("Populate omitted Ascend VDP DRM driver metadata");
 \end{lstlisting}
 
-\passthrough{\lstinline!ASCEND\_VDP\_DRM\_DRIVER\_OFFSET=0xd0!} 是本次
-\passthrough{\lstinline!ascend\_vdp\_drm.ko!} 中本地
-\passthrough{\lstinline!ext\_drm\_driver!} 符号相对于模块
-\passthrough{\lstinline!.data!}
-段的偏移量。驱动、内核、编译器或结构布局改变后必须重新分析，不能复制到其他版本。模块中的
-\passthrough{\lstinline!driver->fops!}
-和空字段检查只用于阻止明显错误的重复补丁，不构成跨版本兼容性保证。
+\endgroup
 
-本次构建产物及验证输出为：
+\printcode{-\allowbreak{}\/\allowbreak{}-\allowbreak{}node-\allowbreak{}name}
+已生成CMake编译目标及安装规则。在工作空间根目录执行：
 
-\begin{lstlisting}
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/drm_dma_helper.ko
-SHA-256: e0847ac4c53b471a8d28bee372fef44547217e8a94ce2c89471e7f349359fa0b
-
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko
-SHA-256: ce8f96929d7ad5d198d1019d2c7fc0da4b47ea40e83186f130ca9c3e833106ed
-
-DRM_IOCTL_VERSION: 1.0.0 name=ascend_vdp_drm date=20261007 desc=atlas-200a2 DRM driver
-\end{lstlisting}
-
-恢复原系统的 \passthrough{\lstinline!SDDM + LXQt + xfwm4!}
-图形方案。HDMI/DRM 修复不需要额外安装其他桌面环境；显示管理器只需要在
-DRM 设备初始化之后启动：
+\Needspace{4\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-# 停用当前显示管理器；原系统保留的 SDDM/LXQt 不需要重新安装。
-current_dm="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null || true)")"
-if [ -n "$current_dm" ]; then sudo systemctl disable --now "$current_dm" || true; fi
-sudo systemctl disable --now lightdm.service || true
-sudo systemctl enable sddm.service
-# SDDM 的启动前检查要求这个文件指向 /usr/bin/sddm。
-printf '%s\n' /usr/bin/sddm | sudo tee /etc/X11/default-display-manager
-sudo systemctl set-default graphical.target
-sudo systemctl daemon-reload
-sudo systemctl enable ascend-hdmi-drm.service
-sudo systemctl restart sddm.service
+cd ~/ros2_ws
+colcon build --packages-select cpp_classroom
+source install/setup.bash
+ros2 run cpp_classroom range_listener
 \end{lstlisting}
 
-如果 \passthrough{\lstinline!sddm.service!} 因
-\passthrough{\lstinline!ExecStartPre!} 失败，先检查
-\passthrough{\lstinline!/etc/X11/default-display-manager!}
-是否仍指向旧的显示管理器路径，修正后执行：
+\endgroup
+
+在另一个终端启动之前编写的Python模拟传感器
+\printcode{ros2 run classroom\_\allowbreak{}ros sensor\_\allowbreak{}demo}，观察C++
+订阅端收到的距离值。两者使用相同话题、消息类型和兼容QoS，客户端库的编程语言不同仍然可以通信。
+
+\section{坐标变换TF2与机器人模型URDF}\label{ux5750ux6807ux53d8ux6362tf2ux4e0eux673aux5668ux4ebaux6a21ux578burdf}
+
+\subsection{坐标系与时间戳}\label{ux5750ux6807ux7cfbux4e0eux65f6ux95f4ux6233}
+
+机器人上的传感器通常在各自坐标系中输出数据。一台激光雷达测得前方1
+m有障碍，这个位置随机器人运动而改变。ROS
+2的TF2保存坐标系之间随时间变化的刚体变换，使应用能够把不同来源的数据变换到同一坐标系。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=104mm,height=\textheight,keepaspectratio,alt={参考坐标、机器人坐标与传感器的 TF 树}]{appendices/img7/ros2-transform-tree.png}
+\caption{动态位姿与固定传感器安装变换组成坐标树。}\label{fig:appendix7-transform-tree}
+\end{figure}
+
+设子坐标系中的点为 \(\mathbf p_s\)。若子坐标系相对于父坐标系的旋转矩阵为
+\(R\)，平移向量为 \(\mathbf t\)，则父坐标系中的点为
+
+\[
+\mathbf p_b=R\mathbf p_s+\mathbf t.
+\]
+
+例如 \printcode{demo\_\allowbreak{}laser} 相对于
+\printcode{demo\_\allowbreak{}base} 平移 \((0.12,0,0.22)\)
+m，旋转为零，雷达测到局部点 \((1,0,0)\) m，则在机器人坐标系中为
+\((1.12,0,0.22)\) m。如果机器人在 \printcode{world}
+中有新的位置与方向，还可以继续通过上一级变换求得世界坐标。
+
+在ROS 2中，\printcode{/\allowbreak{}tf}
+传播随时间变化的变换，\printcode{/\allowbreak{}tf\_\allowbreak{}static}
+传播固定变换。\printcode{geometry\_\allowbreak{}msgs/\allowbreak{}msg/\allowbreak{}TransformStamped}
+包含参考坐标系、子坐标系、时间戳、平移和四元数旋转。TF2的Buffer缓存收到的变换，并可沿坐标树组合多级关系。传感器点的变换应与采集时间匹配，尤其在机器人运动时，使用较晚的位姿可能造成环境模型错位。
+
+\subsection{实验：发布与查询静态变换}\label{ux5b9eux9a8cux53d1ux5e03ux4e0eux67e5ux8be2ux9759ux6001ux53d8ux6362}
+
+在独立课堂域88的终端A发布两坐标系间的静态变换，平移分别为0.12 m、0
+m、0.22 m：
+
+\Needspace{4\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-sudo systemctl reset-failed sddm.service
-sudo systemctl start sddm.service
+ros2 run tf2_ros static_transform_publisher \
+  --x 0.12 --y 0 --z 0.22 \
+  --roll 0 --pitch 0 --yaw 0 \
+  --frame-id demo_base --child-frame-id demo_laser
 \end{lstlisting}
 
-\passthrough{\lstinline!/var/lib/sddm/state.conf!} 应保留
-\passthrough{\lstinline!Session=/usr/share/xsessions/lxqt.desktop!}，登录
-\passthrough{\lstinline!HwHiAiUser!} 后进入
-LXQt。若换系统时使用了不含原桌面包的最小镜像，只恢复原镜像对应的
-SDDM/LXQt 包即可，不要为了验证 HDMI 额外引入新的桌面环境。
+\endgroup
 
-验收必须同时包括
-\passthrough{\lstinline!/dev/dri/card0!}、三个显示模块、\passthrough{\lstinline!HDMI-A-1!}
-的 \passthrough{\lstinline!connected/enabled/DPMS!}、EDID、KMS active
-CRTC、SDDM 登录界面和
-\passthrough{\lstinline!npu-smi!}。登录后再确认会话为
-LXQt；最后在显示器前确认实际画面。HDMI 通过后才能继续 Atlas 的
-PyACL、OM、摄像头、CANN VENC、WebRTC、回归和性能测试。
+终端B查询变换：
 
-\section{升级后的统一验收顺序}\label{ux5347ux7ea7ux540eux7684ux7edfux4e00ux9a8cux6536ux987aux5e8f}
-
-升级验收分成五个门，不应把一个门的通过写成全链路通过。
-
-\subsection{门
-1：设备和驱动}\label{ux95e8-1ux8bbeux5907ux548cux9a71ux52a8}
+\Needspace{2\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-npu-smi info
-lsmod | grep -E 'drv|ascend|hisi' || true
-ls -l /dev/davinci* /dev/devmm* 2>/dev/null || true
-dmesg -T | tail -n 120
+ros2 run tf2_ros tf2_echo demo_base demo_laser
 \end{lstlisting}
 
-记录设备数量、型号、驱动显示的版本和异常日志。\passthrough{\lstinline!Health: Alarm!}
-只能作为诊断背景；是否阻断升级要由设备缺失、驱动加载失败、复位循环或可复现的任务错误决定。
+\endgroup
 
-对于支持该工具的 310B
-驱动包，可进一步读取设备侧系统版本。命令的实际路径和参数应以当前驱动版本的升级指南为准：
+预期平移接近
+\printcode{{[}0.\allowbreak{}12, 0.\allowbreak{}0, 0.\allowbreak{}22{]}}，转动为单位旋转。这个示例对应雷达相对车身的安装位置。静态变换持续有效，动态变换由运动估计节点不断更新。可以使用
+\printcode{ros2 run tf2\_\allowbreak{}tools view\_\allowbreak{}frames}
+生成当前TF树图，检查缺失或重复关系。
+
+\subsection{在Python节点中查询TF}\label{ux5728pythonux8282ux70b9ux4e2dux67e5ux8be2tf}
+
+命令行工具便于检查数据，实际算法通常需要在节点中获取变换。保留上一实验的静态变换发布者，将下面的程序保存为
+\printcode{\textasciitilde/\allowbreak{}ros2\_\allowbreak{}ws/\allowbreak{}read\_\allowbreak{}tf.\allowbreak{}py}
+并运行 \printcode{python3 read\_\allowbreak{}tf.\allowbreak{}py}。
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=Python]
+import rclpy
+from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformException, TransformListener
+
+
+class TFReader(Node):
+    def __init__(self):
+        super().__init__('tf_reader')
+        self.buffer = Buffer()
+        self.listener = TransformListener(self.buffer, self)
+        self.timer = self.create_timer(1.0, self.read_transform)
+
+    def read_transform(self):
+        try:
+            transform = self.buffer.lookup_transform(
+                'demo_base', 'demo_laser', Time())
+            t = transform.transform.translation
+            self.get_logger().info(f'{t.x:.2f}, {t.y:.2f}, {t.z:.2f}')
+        except TransformException as exc:
+            self.get_logger().warning(str(exc))
+
+
+def main():
+    rclpy.init()
+    node = TFReader()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
+\end{lstlisting}
+
+\endgroup
+
+\printcode{TransformListener}
+订阅变换消息并更新Buffer，\printcode{lookup\_\allowbreak{}transform(target\_\allowbreak{}frame, source\_\allowbreak{}frame, time)}
+查询将源坐标变换到目标坐标的关系。\printcode{Time()}
+在该接口中表示最新可获得的变换。处理带时间戳的传感器消息时，应将查询时间改成该消息的采集时间。本例捕获暂时缺少变换的异常，等待下一次定时查询。
+
+\subsection{URDF：机器人的结构描述}\label{urdfux673aux5668ux4ebaux7684ux7ed3ux6784ux63cfux8ff0}
+
+URDF（Unified Robot Description
+Format）使用XML描述机器人。\printcode{link} 表示刚体，\printcode{joint}
+关联两个刚体并定义运动方式及相对位姿。例如，将雷达固定在机器人底座上：
+
+\Needspace{7\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=XML]
+<robot name="example_robot">
+  <link name="base_link"/>
+  <link name="laser"/>
+  <joint name="laser_mount" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser"/>
+    <origin xyz="0.12 0 0.22" rpy="0 0 0"/>
+  </joint>
+</robot>
+\end{lstlisting}
+
+\endgroup
+
+完整机器人模型的 \printcode{link}
+包含几何外观、碰撞几何与惯性参数。\printcode{robot\_\allowbreak{}state\_\allowbreak{}publisher}
+读取URDF及关节状态并发布TF。RViz2的RobotModel据此绘制机器人姿态。固定关节描述安装关系，可转动关节则根据
+\printcode{/\allowbreak{}joint\_\allowbreak{}states} 更新实际位置。
+
+\section{可视化与数据记录}\label{ux53efux89c6ux5316ux4e0eux6570ux636eux8bb0ux5f55}
+
+\subsection{RViz2与rqt}\label{rviz2ux4e0erqt}
+
+RViz2用于显示ROS 2发布的空间数据。启动后先设置Global Options中的Fixed
+Frame，再增加所需显示项。
+
+\Needspace{2\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
 
 \begin{lstlisting}[language=bash]
-upgrade_tool="/usr/local/Ascend/driver/tools/upgrade-tool"
-if [ -x "$upgrade_tool" ]; then
-  "$upgrade_tool" --device_index -1 --system_version
-else
-  echo "upgrade-tool is not available; record the version from the board's release files"
-fi
+rviz2
 \end{lstlisting}
 
-\passthrough{\lstinline!npu-smi!} 和
-\passthrough{\lstinline!upgrade-tool!}
-的输出分别属于设备状态查询和版本查询；二者都不能替代
-CANN、框架插件和代表性模型的验证。
+\endgroup
 
-\subsection{门 2：CANN 和 PyACL}\label{ux95e8-2cann-ux548c-pyacl}
+\Needspace{7\baselineskip}
 
-\begin{lstlisting}[language=bash]
-source /usr/local/Ascend/ascend-toolkit/set_env.sh
-command -v atc
-atc --version
-python -c 'import acl, sys; print(sys.executable); print("acl: ok")'
-python -c 'import numpy; print(numpy.__version__)'
-\end{lstlisting}
-
-如果只在当前交互 shell 中成功，不能说明 systemd、Conda
-或案例启动脚本也能成功。应使用与服务完全相同的启动入口再次执行。
-
-\subsection{门
-3：代表性模型}\label{ux95e8-3ux4ee3ux8868ux6027ux6a21ux578b}
-
-选择每个业务最小但有代表性的模型，记录输入合同、模型摘要、SoC、精度模式和输出。对
-ONNX 到 OM 的案例，至少执行一次模型检查和一次 ACL 加载；对已经固定的
-OM，不要因为 \passthrough{\lstinline!npu-smi!} 正常就跳过加载。
-
-\begin{lstlisting}[language=bash]
-model_path="models/accepted-model.om"
-test -r "$model_path"
-stat -c '%s %n' "$model_path"
-sha256sum "$model_path"
-\end{lstlisting}
-
-模型加载通过仍然只是数值烟测。图像识别、音频合成、时频分析和 RAG
-生成必须分别使用各自的输入协议与验收脚本。
-
-\subsection{门
-4：服务和前端}\label{ux95e8-4ux670dux52a1ux548cux524dux7aef}
-
-\begin{lstlisting}[language=bash]
-ss -ltnp
-systemctl --type=service --state=running
-service_port=7860  # 按案例实际服务端口修改
-curl --fail "http://127.0.0.1:${service_port}/health"
-\end{lstlisting}
-
-把 \passthrough{\lstinline!service\_port!} 替换为实际服务端口；对没有
-\passthrough{\lstinline!/health!} 的案例，应使用其 README
-中规定的根页面或 API 路由。服务返回 HTTP 200 不能代替 NPU
-推理和任务级结果。
-
-\subsection{门
-5：回归与性能}\label{ux95e8-5ux56deux5f52ux4e0eux6027ux80fd}
-
-升级后重新运行与旧版本相同的输入、预热次数、循环次数、线程数和输出检查。只有当结果与旧版本在预先定义的容差内一致，且没有新的资源泄漏、崩溃、超时、溢出或延迟回归，才可以更新案例报告。未经重新测量的旧数字不得标为新版本结果。
-
-\section{已知变化与迁移检查}\label{ux5df2ux77e5ux53d8ux5316ux4e0eux8fc1ux79fbux68c0ux67e5}
-
-\subsection{废弃接口}\label{ux5e9fux5f03ux63a5ux53e3}
-
-CANN 9.0.X 说明把若干 Transformer
-相关接口标记为废弃，并给出替代接口；说明中还指出部分特性将在后续版本移除。升级项目应先用静态搜索找出旧接口，再按实际调用路径迁移。不要因为编译仍然通过就认为废弃接口可以长期保留。
-
-\begin{lstlisting}[language=bash]
-rg -n "aclnn(GroupedMat[Mm]ul|PromptFlashAttention|IncreFlashAttention|FusedInferAttentionScore)" \
-  src samples
-\end{lstlisting}
-
-搜索结果需要由熟悉该模型和算子合同的人审阅。若接口来自第三方二进制或生成代码，必须在运行时日志和版本清单中标记为待验证。
-
-\subsection{版本说明中的已知问题}\label{ux7248ux672cux8bf4ux660eux4e2dux7684ux5df2ux77e5ux95eeux9898}
-
-CANN 9.0.X 版本说明记录了通信域中 \passthrough{\lstinline!int64!}
-集合通信算子可能影响断链后的快速恢复，也记录了跨超场景
-\passthrough{\lstinline!sendrecv!}
-偶发卡住的问题。它们属于版本说明中的风险提示，不是本仓库 310B
-已观察到的故障。若案例使用相关通信路径，应在目标设备和实际拓扑上设计单独的故障恢复测试；不使用该路径时，在报告中写明``不适用''。
-
-\subsection{CANN 9.0.X
-小版本补丁的使用方式}\label{cann-9.0.x-ux5c0fux7248ux672cux8865ux4e01ux7684ux4f7fux7528ux65b9ux5f0f}
-
-同一 9.0.X
-发布线的小版本补丁可能更新配套关系和修复，但不能替代目标产品下载页对
-310B 的筛选。采用任一 9.0.X 小版本时应保留：
-
-\begin{itemize}
-\tightlist
-\item
-  目标 9.0.X 小版本的包名、架构和摘要；
-\item
-  驱动、固件、Toolkit、ops/NNAL 的完整组合；
-\item
-  旧版本基线报告和新版本回归报告；
-\item
-  任何因接口废弃、模型算子或框架插件变化产生的适配提交。
-\end{itemize}
-
-不要只升级 Toolkit 而把驱动、固件和 \passthrough{\lstinline!torch\_npu!}
-的旧版本写成``9.0.X 环境''。准确写法应列出每个组件的实际版本和证据。
-
-\section{回退与故障处理}\label{ux56deux9000ux4e0eux6545ux969cux5904ux7406}
-
-\subsection{回退原则}\label{ux56deux9000ux539fux5219}
-
-官方升级说明指出，从高版本回退到低版本通常需要卸载高版本后重新安装目标低版本，不能假设
-\passthrough{\lstinline!--upgrade!}
-会自动完成降级。因此升级前要保存旧安装包和配置，并准备与当前业务隔离的回退窗口。回退命令必须按目标版本安装指南执行，不能凭经验组合卸载脚本。
-
-\subsection{失败时的最小记录}\label{ux5931ux8d25ux65f6ux7684ux6700ux5c0fux8bb0ux5f55}
-
-\begin{lstlisting}[language=bash]
-failure_root="$HOME/upgrade-reports/failed-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$failure_root"
-npu-smi info > "$failure_root/npu-smi.txt" 2>&1 || true
-dmesg -T | tail -n 200 > "$failure_root/dmesg-tail.txt" 2>&1 || true
-journalctl -b --no-pager -n 200 > "$failure_root/journal-tail.txt" 2>&1 || true
-ps auxww > "$failure_root/processes.txt"
-ss -ltnp > "$failure_root/listeners.txt" 2>&1 || true
-\end{lstlisting}
-
-保存日志后，先停止受影响的服务，确认设备状态和安装目录，再决定回退或提交支持工单。不要在失败后连续尝试不同版本包，也不要删除原始日志。任何
-\passthrough{\lstinline!rm -rf!}、卸载脚本或覆盖安装都必须先解析绝对路径并获得维护授权。
-
-\section{面向本仓库案例的升级清单}\label{ux9762ux5411ux672cux4ed3ux5e93ux6848ux4f8bux7684ux5347ux7ea7ux6e05ux5355}
+\AddToHookNext{env/longtable/begin}{%
+  \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \setlength{\tabcolsep}{8pt}}
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.3049}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.6951}}@{}}
+\caption{常用RViz2显示项}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-阶段
+显示项
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-必做事项
+数据与用途
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+显示项
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-对应案例影响
+数据与用途
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-变更前 & 固定板卡、SoC、CANN/HDK 组合和 Python 环境 & 所有案例 \\
-资产前 & 保存 ONNX/OM 清单、输入合同和旧报告 & 案例 2、3、4、5、7、8、9
-尤其重要 \\
-设备层 & 固件、驱动升级并重启，确认 \passthrough{\lstinline!npu-smi!} &
-所有使用 NPU 的案例 \\
-软件层 & 加载 CANN，确认 ATC、PyACL 和框架插件 & 案例
-1、3、4、5、7、9 \\
-模型层 & 重新检查或转换模型，执行 ACL 数值烟测 & 所有模型案例 \\
-外设层 & 重新枚举摄像头、USB、ALSA、MIDI 和网络端口 & 案例
-2、3、5、8、9 \\
-任务层 & 使用固定输入重跑功能、性能和长稳测试 & 对应案例的验收报告 \\
-文档层 & 更新版本清单和证据路径，不覆盖旧报告 &
-教材、README、工程文档 \\
+TF & 坐标变换；检查坐标系位置与方向 \\
+RobotModel & URDF与TF；显示机器人外形与姿态 \\
+LaserScan & \printcode{LaserScan}；查看二维激光扫描 \\
+PointCloud2 & \printcode{PointCloud2}；查看三维点云 \\
+Map & \printcode{OccupancyGrid}；查看占用栅格与代价地图 \\
+MarkerArray & \printcode{MarkerArray}；显示目标标记及轨迹 \\
 \end{longtable}
 
-升级完成前，案例文档中的``已验证''不应自动继承。最小可接受结论是：设备层、运行时层、模型层和任务层分别有可定位的输出；缺少其中任一层时，结论写为
-\passthrough{\lstinline!untested!} 或
-\passthrough{\lstinline!unknown!}。
+其中 \printcode{LaserScan}、\printcode{PointCloud2} 消息属于
+\printcode{sensor\_\allowbreak{}msgs}，\printcode{OccupancyGrid} 属于
+\printcode{nav\_\allowbreak{}msgs}，\printcode{MarkerArray} 属于
+\printcode{visualization\_\allowbreak{}msgs}。
 
-\section{版本记录模板}\label{ux7248ux672cux8bb0ux5f55ux6a21ux677f}
+可在前面的静态TF实验运行期间把Fixed Frame设置为
+\printcode{demo\_\allowbreak{}base}，添加TF显示并观察
+\printcode{demo\_\allowbreak{}laser}
+是否位于预期位置。若显示状态出现变换错误，应核对消息的
+\printcode{frame\_\allowbreak{}id}、Fixed Frame以及TF树。
 
-\begin{lstlisting}
-路线：A 香橙派 AI Pro 8T / B 华为官方 Atlas 310B
-设备：
-SoC/算力等级：
-操作系统/内核/架构：
-升级前驱动：
-升级前固件：
-升级前 CANN Toolkit/ops/NNAL：
-升级前 HDK：
-升级前 Python/框架插件：
-目标驱动：
-目标固件：
-目标 CANN Toolkit/ops/NNAL：
-目标 HDK：
-安装包摘要与签名位置：
-升级顺序：首次安装 / 覆盖升级 / 仅 CANN / 子包独立升级
-维护窗口：
-回滚包与配置位置：
-设备门结果：
-Atlas HDMI/DRM 门结果：
-运行时门结果：
-模型门结果：
-服务门结果：
-任务和性能门结果：
-结论：observed-pass / observed-fail / untested / unknown
-原始报告目录：
+\printcode{rqt\_\allowbreak{}graph}
+可显示节点和话题连接，学习发布与订阅时用于辅助理解计算图。\printcode{rqt\_\allowbreak{}plot}
+可以随时间绘制数值类型的话题。在模拟传感器节点运行时，可用
+\printcode{rqt\_\allowbreak{}plot /\allowbreak{}classroom/\allowbreak{}range/\allowbreak{}data}
+观察修改参数前后的数值变化。
+
+\subsection{rosbag2数据记录与回放}\label{rosbag2ux6570ux636eux8bb0ux5f55ux4e0eux56deux653e}
+
+使用rosbag2可以记录指定话题，在同一输入下重复分析算法。在模拟传感器节点运行期间录制约十秒：
+
+\Needspace{3\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+cd ~/ros2_ws
+ros2 bag record -o range_demo /classroom/range
 \end{lstlisting}
 
-\section{资料来源与使用边界}\label{ux8d44ux6599ux6765ux6e90ux4e0eux4f7fux7528ux8fb9ux754c}
+\endgroup
+
+按 \printcode{Ctrl+C} 结束录制。\printcode{range\_\allowbreak{}demo}
+是新生成的录制目录，包含元数据及消息存储文件。停止模拟传感器原进程，再检查与回放：
+
+\Needspace{3\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 bag info range_demo
+ros2 bag play range_demo
+\end{lstlisting}
+
+\endgroup
+
+在另一终端订阅
+\printcode{/\allowbreak{}classroom/\allowbreak{}range}，核对回放消息。重复录制时应使用新的输出目录。机器人数据回放宜使用独立域及无驱动环境，以便重现传感器和定位输入，同时避免历史控制消息进入真实底盘。
+
+\section{多机通信与现场调试}\label{ux591aux673aux901aux4fe1ux4e0eux73b0ux573aux8c03ux8bd5}
+
+\subsection{发现范围及环境变量}\label{ux53d1ux73b0ux8303ux56f4ux53caux73afux5883ux53d8ux91cf}
+
+ROS
+2节点的发现依赖中间件、网络可达性和环境配置。连接两台普通教学电脑时，可分别加载Humble，设置相同的
+\printcode{ROS\_\allowbreak{}DOMAIN\_\allowbreak{}ID=88} 和
+\printcode{ROS\_\allowbreak{}LOCALHOST\_\allowbreak{}ONLY=0}，然后在一台运行talker、另一台运行listener。再改变其中一台的域号，观察发现和通信关系变化。
+
+\printcode{ROS\_\allowbreak{}LOCALHOST\_\allowbreak{}ONLY=1}
+将通信限制在本机，\printcode{ROS\_\allowbreak{}DOMAIN\_\allowbreak{}ID}
+将不同实验的发现域分开。真实网络还可能受多网卡、组播限制、防火墙或Docker网络影响，排查时要共同考虑这些因素。可以通过
+\printcode{ros2 doctor -\allowbreak{}\/\allowbreak{}-\allowbreak{}report}
+查看当前发行版与通信环境，通过
+\printcode{ros2 topic info -\allowbreak{}\/\allowbreak{}-\allowbreak{}verbose}
+核实端点和QoS。
+
+\subsection{从通信现象定位问题}\label{ux4eceux901aux4fe1ux73b0ux8c61ux5b9aux4f4dux95eeux9898}
+
+如果模拟距离监测节点没有收到数据，可以按软件的分层关系逐项检查：
+
+\Needspace{5\baselineskip}
+\begingroup
+\lstset{basicstyle=\ttfamily\footnotesize\setstretch{1.05},
+  aboveskip=0.4\baselineskip,belowskip=0.4\baselineskip}
+
+\begin{lstlisting}[language=bash]
+ros2 node list
+ros2 topic list -t
+ros2 topic info /classroom/range --verbose
+ros2 topic echo /classroom/range --once
+ros2 topic hz /classroom/range
+ros2 param get /range_monitor threshold
+\end{lstlisting}
+
+\endgroup
 
 \begin{itemize}
 \tightlist
 \item
-  \href{https://www.hiascend.com/developer/download/compatibility}{昇腾版本配套查询助手}：310B
-  系列产品的当前软件版本配套查询。本文表格于 2026-10-03 查询，官网将
-  2026/06/30 标为推荐。
+  节点不可见时，先确认进程已启动，域号与本机通信选项一致。
 \item
-  \href{https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900/releasenote/release-notes.md}{CANN
-  9.0.X 版本说明}：版本配套、组合包、特性变化、废弃项和已知问题。
+  话题可见而没有数据时，检查发布者数量、话题类型及QoS兼容性。
 \item
-  \href{https://www.hiascend.com/developer/download/ascend-driver}{昇腾资源下载中心}：按产品、操作系统、架构筛选驱动、固件和
-  CANN 包。
+  消息接收正常而监测节点没有输出时，检查服务控制的 \printcode{enabled}
+  状态、参数及回调是否阻塞。
 \item
-  \href{https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/softwareinst/instg/instg_0028.html}{升级前必读}：升级影响、回退限制和固件---驱动---CANN
-  的升级顺序。具体版本应以对应版本的安装指南为准。
-\item
-  \href{https://www.hiascend.com/document/detail/en/CANNCommunityEdition/900/softwareinst/instg/instg_0005.html?InstallType=local&Mode=PmIns&OS=Debian}{安装
-  NPU 驱动和固件}：安装包形式、权限、默认路径和用户组注意事项。
-\item
-  \href{https://www.hiascend.com/cann/download}{CANN
-  下载中心}：按具体产品筛选驱动、固件、Toolkit 和配套版本。
-\item
-  \href{https://www.hiascend.com/document/detail/zh/Atlas\%20200I\%20A2/24.1.RC1/EP/upgradeguide/upgrad_006.html}{Ascend
-  310B 驱动升级指南}：使用 \passthrough{\lstinline!upgrade-tool!}
-  查询设备侧系统版本的示例。
+  空间数据无法在RViz2中显示时，结合
+  \printcode{frame\_\allowbreak{}id}、消息时间戳和
+  \printcode{tf2\_\allowbreak{}echo} 检查坐标关系。
 \end{itemize}
 
-本附录中的配套关系来自上述官方查询页和各发布线版本说明。正式升级前，应在昇腾下载中心重新确认页面、包名、签名、适用产品和当前版本的安装指南；本附录不替代厂商发布的安装手册，也不构成对未测试硬件组合的兼容性承诺。
+这些基本调试方法可迁移到传感器、导航与神经网络应用。将所学方法用于昇腾智能小车时，按\href{../experiment/case6.md}{案例6实际导航与语义感知实验}进入系统，而无需另写一套设备专用接口。
+
+\section{课堂练习}\label{ux8bfeux5802ux7ec3ux4e60}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  启动talker和listener，使用
+  \printcode{ros2 topic info -\allowbreak{}\/\allowbreak{}-\allowbreak{}verbose}
+  画出发布订阅图，并解释改变域号后的现象。
+\item
+  编译模拟传感器与监测节点，修改 \printcode{offset} 或
+  \printcode{threshold}
+  参数，记录输出变化。用Python服务客户端控制监测状态。
+\item
+  编写并运行Fibonacci动作客户端，比较目标接受、持续反馈与最终结果。
+\item
+  使用launch启动两个独立传感器实例，编译C++
+  订阅者并接收Python节点发布的消息。
+\item
+  发布静态TF，预测局部点变换后的坐标，使用Python查询与RViz2验证，并录制、回放模拟距离数据。
+\end{enumerate}
+
+发布订阅、QoS匹配、Python与C++
+功能包构建、服务与动作客户端、参数、launch、TF2查询以及rosbag2记录回放均已在本地Humble
+Docker环境复核。进一步学习时可查阅
+\href{https://github.com/ros2/ros2_documentation/tree/humble/source/Tutorials}{ROS
+2
+Humble文档源码}，其中包含命令行工具、功能包、客户端库、launch和TF2的公开教程。

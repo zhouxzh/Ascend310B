@@ -1,0 +1,23 @@
+digraph cnclip_branches {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo cnclip-branches.dot -o cnclip-branches.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    i0 [pos="50,147!", width=1.3333, height=0.5556, label="RGB 图像\n224×224×3", fillcolor="#F1F5F8", color="#617587"];
+    i1 [pos="174,147!", width=1.5278, height=0.5556, label="3×3 卷积 ×3\n平均池化", fillcolor="#E5EFFA", color="#355E89"];
+    i2 [pos="307,147!", width=1.5278, height=0.5556, label="四组残差块\n3、4、6、3", fillcolor="#E5EFFA", color="#355E89"];
+    i3 [pos="443,147!", width=1.5694, height=0.5556, label="特征图\n7×7×2048", fillcolor="#E5EFFA", color="#355E89"];
+    i0 -> i1 -> i2 -> i3;
+    p0 [pos="443,86!", width=1.5694, height=0.5556, label="49 个位置\n加 1 个均值", fillcolor="#E5EFFA", color="#355E89"];
+    p1 [pos="307,86!", width=1.5278, height=0.5556, label="加入位置嵌入\n50×2048", fillcolor="#E5EFFA", color="#355E89"];
+    p2 [pos="174,86!", width=1.5278, height=0.5556, label="注意力池化\n取首位置", fillcolor="#FFF0CC", color="#92713A"];
+    p3 [pos="50,86!", width=1.3333, height=0.5556, label="图像向量\n1024 维", fillcolor="#DFF3EA", color="#40745F"];
+    p0 -> p1 -> p2 -> p3;
+    i3 -> p0;
+    t0 [pos="50,24!", width=1.3333, height=0.5556, label="中文分词\n52 个位置", fillcolor="#F1F5F8", color="#617587"];
+    t1 [pos="174,24!", width=1.5278, height=0.5556, label="RBT3 嵌入\n52×768", fillcolor="#EAE5F8", color="#665A8C"];
+    t2 [pos="307,24!", width=1.5278, height=0.5556, label="编码层 ×3\n取 [CLS]", fillcolor="#EAE5F8", color="#665A8C"];
+    t3 [pos="443,24!", width=1.5694, height=0.5556, label="文本投影\n1024 维", fillcolor="#DFF3EA", color="#40745F"];
+    t0 -> t1 -> t2 -> t3;
+}

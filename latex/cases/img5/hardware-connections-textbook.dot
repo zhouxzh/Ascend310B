@@ -1,0 +1,13 @@
+digraph hardware_connections {
+  graph [rankdir=LR, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.06, nodesep=0.16, ranksep=0.15, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.07"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  cal [label="6022BE CAL 方波\nCH1 探头尖端与地夹\n检查 CH1 连通"];
+  circuit [label="确认隔离的教学回路\n单根绝缘载流导线\nLittle Bee B1\nSMA-BNC 接 CH2"];
+  scope [label="Hantek 6022BE\nCH1 / CH2 BNC 共地\n输入非隔离", fillcolor="#FFF0D9", color="#A47D46"];
+  board1 [label="Ascend 310B\nUSB / sigrok", fillcolor="#E7F3E9", color="#518267"];
+  rf [label="天线或受控线缆\n二选一的 RF 输入"];
+  dongle [label="RTL-SDR\n输出 CU8 复数 IQ"];
+  board2 [label="Ascend 310B\nUSB / RTL-SDR 服务\nJSONL：中心频率\n增益、PPM", fillcolor="#E7F3E9", color="#518267"];
+  cal -> scope; circuit -> scope; scope -> board1 [dir=both]; rf -> dongle -> board2;
+}

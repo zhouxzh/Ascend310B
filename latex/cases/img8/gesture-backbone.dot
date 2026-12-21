@@ -1,0 +1,32 @@
+digraph Backbone {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [fontsize=16,rankdir=TB, size="7.2,4.2", dpi=180, pad=0.08, bgcolor="white",
+         splines=ortho, nodesep=0.58, ranksep=0.30, fontname="Microsoft YaHei"];
+  node [shape=box, style=filled, fontname="Microsoft YaHei", fontsize=16,
+        color="#52779B", fontcolor="#143753", fillcolor="#EEF5FC",
+        penwidth=1.3, margin="0.12,0.07", width=3.05, height=0.76];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#365D80",
+        penwidth=1.5, arrowsize=0.76];
+
+  input [label="输入 640 × 640\n两次步幅为 2 的卷积", fillcolor="#F3F5F8", color="#8192A3"];
+  stage3 [label="C2f → 卷积 → C2f"];
+  stage4 [label="SCDown → C2f"];
+  stage5 [label="SCDown → C2f\nSPPF → PSA"];
+  input -> stage3 -> stage4 -> stage5;
+
+  node [fontsize=16,width=2.55, color="#28786F", fillcolor="#E6F6F2", fontcolor="#124E48"];
+  heading [label="送入融合网络的特征图", shape=plaintext, style="", fontsize=16, margin=0];
+  { rank=same; input; heading; }
+  heading -> p3 [style=invis];
+  p3 [label=<<B>P3　80 × 80</B><BR/>步幅 8>];
+  p4 [label=<<B>P4　40 × 40</B><BR/>步幅 16>];
+  p5 [label=<<B>P5　20 × 20</B><BR/>步幅 32>];
+
+  { rank=same; stage3; p3; }
+  { rank=same; stage4; p4; }
+  { rank=same; stage5; p5; }
+  edge [fontsize=16,color="#28786F"];
+  stage3 -> p3;
+  stage4 -> p4;
+  stage5 -> p5;
+}

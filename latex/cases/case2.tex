@@ -1,64 +1,38 @@
 \chapter{案例
 2：目标跟踪检测}\label{ux6848ux4f8b-2ux76eeux6807ux8ddfux8e2aux68c0ux6d4b}
 
-\section{教程定位}\label{src-experiment-case2-h1}
+\section{从视频中的检测框到目标轨迹}\label{src-experiment-case2-h1}
 
-本案例面向昇腾 310B
-平台的开发入门，目标不只是把程序跑起来，而是建立一条完整、清晰、可扩展的目标跟踪知识主线：
+看一段路口视频时，目标检测可以在每帧中标出行人和车辆。要知道某个行人从哪里走到哪里，还得把连续几帧中属于同一人的检测框连起来，并给它们保留同一个编号。这就是多目标跟踪要做的事。
+
+样例用MobileNet-SSD逐帧检测目标，再用一个简化的跟踪器预测目标位置、匹配检测框并维护轨迹编号。检测代码在\passthrough{\lstinline!ssdlite/!}，跟踪代码在\passthrough{\lstinline!tracking/!}。检测部分提供CPU和昇腾NPU两种运行方式，入口脚本通过同一接口调用它们。
+
+图1（a）画的是启动时只做一次的准备工作。模型加载、视频打开后，进入图1（b）的逐帧处理。每帧先做SSD检测，跟踪模式还会更新轨迹。两个圆形A表示同一个接点，处理完一帧就回到这里读下一帧。读不到帧，或在显示窗口按下\passthrough{\lstinline!q!}，程序都会释放资源。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={视频检测与跟踪程序流程}]{cases/img2/流程图.png}
+\caption{视频检测与跟踪程序流程}\label{fig:ssd_flow}
+\end{figure}
+
+完成实验后，可以用同一段视频对照检测和跟踪的输出：
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  为什么边缘设备上要优先选择轻量级检测网络。
+  指出检测框的类别、位置和分数，以及跟踪结果新增的轨迹编号。
 \item
-  MobileNet 的结构为什么适合做骨干网络。
+  解释MobileNet怎样减少卷积运算量，SSD怎样在多种尺度的特征图上预测检测框。
 \item
-  SSD 的检测思想为什么适合实时场景。
+  结合一段目标交叉或被遮挡的画面，说明漏检、定位误差或匹配失败怎样影响轨迹编号。
 \item
-  MobileNet-SSD 作为检测前端，在目标跟踪任务中有哪些优点和局限。
-\item
-  为什么在检测结果之上叠加 DeepSORT，是一个很好的多目标跟踪入门方案。
-\item
-  本案例中的 ssdlite 与 tracking 代码，分别承担了什么角色。
+  在代码中找到CPU和NPU共用的检测接口，以及检测结果交给跟踪器的位置。
 \end{enumerate}
-
-从整体结构看，本案例对应一条标准的视频目标分析流水线：
-
-\begin{figure}
-\centering
-\includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={程序流程图}]{cases/img2/流程图.png}
-\caption{程序流程图}\label{fig:ssd_flow}
-\end{figure}
-
-本案例选择的实现路线是：
-
-\begin{itemize}
-\tightlist
-\item
-  使用 MobileNet-SSD 完成实时目标检测。
-\item
-  使用一个简化版 DeepSORT 风格跟踪器完成多目标跟踪。
-\item
-  使用 CPU 与 Ascend NPU 统一接口，方便读者同时理解算法与部署。
-\end{itemize}
-
-这条路线适合作为昇腾 310B 开发教程中的案例章节，因为它兼顾了三点：
-
-\begin{itemize}
-\tightlist
-\item
-  算法结构足够完整。
-\item
-  推理链路足够直观。
-\item
-  工程复杂度可控，适合实验训练和工程实践。
-\end{itemize}
 
 \section{实验硬件与运行条件}\label{src-experiment-case2-h2}
 
-本案例既可以在普通 CPU 环境下运行，也可以在昇腾 NPU
-环境下运行。为了完成实时检测与实时跟踪实验，建议准备如下硬件条件：
+可以在普通Linux主机上运行CPU模式，也可以在昇腾开发板上运行NPU模式。下列设备按所选模式和视频来源准备。
 
 \begin{itemize}
 \tightlist
@@ -83,33 +57,45 @@
   \passthrough{\lstinline!--source demo.mp4!}
 \end{itemize}
 
-如果只运行 \passthrough{\lstinline!cpu!} 模式，可以没有昇腾
-NPU；如果运行 \passthrough{\lstinline!npu!} 模式，则还需要本机正确安装
-Ascend ACL Python 运行时，并准备对应的 \passthrough{\lstinline!.om!}
-模型文件。当前模型下载脚本默认使用
-\passthrough{\lstinline!zhouxzh/SSDLite320!}，该仓库发布的是
-\passthrough{\lstinline!.onnx!} 模型；在 Ascend 310B 上运行 NPU
-模式前，需要使用
-\passthrough{\lstinline!scripts/convert\_onnx\_to\_om.py!} 将 ONNX 转成
-OM。
+CPU 推理使用 ONNX，NPU 推理使用对应算力的 OM，并需要板端 ACL
+环境。默认模型为
+\passthrough{\lstinline!ssd320\_mobilenetv3\_large\_100!}。
 
-常用准备流程如下：
+在开发板上使用完整的教材仓库。首次安装执行
+\passthrough{\lstinline!git clone https://github.com/zhouxzh/Ascend310B.git \~/Ascend310B!}。已有仓库请核对课程指定的提交，保留本地改动。
 
 \begin{lstlisting}[language=bash]
-python scripts/download_models.py --onnx
+cd ~/Ascend310B/samples/case2 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
+python scripts/download_models.py &&
+python scripts/download_models.py --check
 \end{lstlisting}
 
-转换脚本默认读取 \passthrough{\lstinline!models/*.onnx!}，并把同名
-\passthrough{\lstinline!.om!} 文件写回
-\passthrough{\lstinline!models/!}。如果板端 SoC 版本不是
-\passthrough{\lstinline!Ascend310B4!}，需要按实际环境修改
-\passthrough{\lstinline!--soc-version!}。
+脚本从 \passthrough{\lstinline!models/manifest.json!}
+读取文件清单，再从\href{https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case2}{教材模型仓库}
+下载对应芯片的文件。OM 分别保存在
+\passthrough{\lstinline!models/om/8T/!} 和
+\passthrough{\lstinline!models/om/20T/!}。看到本案例的算力和已校验文件数后再继续。\passthrough{\lstinline!--check!}
+只在本地核对字节数和 SHA-256。镜像未同步时，执行
+\passthrough{\lstinline!export HF\_ENDPOINT=https://huggingface.co!}
+后重试。
 
-\section{本案例支持的骨干网络}\label{src-experiment-case2-h3}
+需要课堂测试数据时，在同一目录运行
+\passthrough{\lstinline!python scripts/download\_datasets.py!}，再运行
+\passthrough{\lstinline!python scripts/download\_datasets.py --check!}
+复核 \passthrough{\lstinline!data/!}。
 
-当前仓库里的 SSD 模型已经覆盖了两类主干网络：
+如需自行转换，先执行
+\passthrough{\lstinline!python scripts/download\_models.py --onnx!}，再用
+\passthrough{\lstinline!python scripts/download\_models.py --onnx --check!}
+复核。转换时按本板选择 8T 对应的 Ascend310B4 或 20T 对应的 Ascend310B1。
+
+\section{SSD模型及其输入尺寸}\label{src-experiment-case2-h3}
+
+样例列出了使用两类骨干网络的SSD模型：
 
 \begin{itemize}
 \tightlist
@@ -118,7 +104,7 @@ python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
   系列：\passthrough{\lstinline!mobilenetv1!}、\passthrough{\lstinline!mobilenetv2!}、\passthrough{\lstinline!mobilenetv3!}、\passthrough{\lstinline!mobilenetv3\_large\_100!}、\passthrough{\lstinline!mobilenetv4!}
 \item
   ResNet
-  系列：\passthrough{\lstinline!resnet18!}、\passthrough{\lstinline!resnet34!}、\passthrough{\lstinline!resnet50!}、\passthrough{\lstinline!resnet101!}、\passthrough{\lstinline!resnet151!}
+  系列：\passthrough{\lstinline!resnet18!}、\passthrough{\lstinline!resnet34!}、\passthrough{\lstinline!resnet50!}、\passthrough{\lstinline!resnet101!}、\passthrough{\lstinline!resnet152!}
 \end{itemize}
 
 其中：
@@ -133,10 +119,9 @@ python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
   系列，输入尺寸通常为 \passthrough{\lstinline!300 x 300!}
 \end{itemize}
 
-从工程角度看，MobileNet 系列更强调轻量化和实时性，ResNet
-系列更强调特征表达能力和检测稳定性。两类骨干网络共同构成了本案例中``轻量实时''和``更强表达''两种不同取向的实验基础。
+MobileNet系列可用于观察轻量骨干的计算开销，ResNet系列可用于比较不同网络深度。比较时用同一段视频，并记录模型、输入尺寸和运行设备。
 
-\section{目标跟踪对时序关联的要求}\label{src-experiment-case2-h4}
+\section{相邻帧中的检测框怎样对应}\label{src-experiment-case2-h4}
 
 目标检测解决的是单帧图像中的两个问题：
 
@@ -148,7 +133,7 @@ python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
   目标属于什么类别。
 \end{itemize}
 
-例如，在一帧图像里，检测器可能输出三个框，其中两个是行人，一个是汽车。但仅靠检测器，我们无法回答下面这些时间维度上的问题：
+例如，检测器在一帧中输出两个行人框和一个汽车框。到了下一帧，跟踪器要判断：
 
 \begin{itemize}
 \tightlist
@@ -160,38 +145,19 @@ python scripts/convert_onnx_to_om.py --soc-version Ascend310B4
   两个目标交叉通过时，系统该如何保持它们的身份不交换。
 \end{itemize}
 
-上述问题正是目标跟踪所要解决的核心任务。多目标跟踪系统不仅需要检测目标的存在，还需要为同一目标在连续帧中维持稳定的身份编号，即稳定的
-ID。
+如果当前检测框与上一帧的3号行人轨迹匹配，跟踪器就用这个框更新3号轨迹。两个行人交叉时，如果检测框配错了轨迹，就会看到两个人的编号互换，这叫作身份切换（ID
+switch）。
 
-因此，目标跟踪可以理解为``目标检测在时间维度上的延伸''。检测负责看见目标，跟踪负责维持目标身份。
+\section{用MobileNet-SSD逐帧检测目标}\label{src-experiment-case2-h5}
 
-\section{MobileNet-SSD
-作为检测前端的依据}\label{src-experiment-case2-h5}
+\subsection{开发板每帧要完成哪些计算}\label{src-experiment-case2-h6}
 
-\subsection{边缘侧场景的基本要求}\label{src-experiment-case2-h6}
-
-昇腾 310B
-面向边缘智能计算场景。在这类场景中，算法设计通常要同时考虑以下问题：
-
-\begin{itemize}
-\tightlist
-\item
-  实时性是否足够。
-\item
-  模型规模是否可控。
-\item
-  推理链路是否简单稳定。
-\item
-  是否便于部署到 NPU 或 CPU 回退环境。
-\end{itemize}
-
-如果直接选择参数量庞大、结构复杂、后处理繁重的检测器，理解成本与工程调试成本都会显著上升，系统主线反而不易把握。因此，本案例采用轻量、经典且工程路径清晰的
-MobileNet-SSD 组合作为检测前端。
+程序处理一帧视频，要读帧、预处理、运行模型、解码检测框，再更新轨迹并绘制结果。选模型时，要同时看模型大小、实际推理耗时和解码耗时。样例用MobileNet提取特征，用SSD根据这些特征预测检测框。同一段视频可以分别在CPU和NPU模式下运行，观察各步骤的耗时。
 
 \subsection{MobileNet 的网络结构}\label{src-experiment-case2-h7}
 
 MobileNet
-的核心设计思想，是用深度可分离卷积替代标准卷积，从而显著降低参数量与计算量。
+v1用深度可分离卷积替换主干网络中的多处标准卷积，以减少参数和运算。
 
 标准卷积把空间卷积和通道融合同时完成，而 MobileNet 将其拆分成两步：
 
@@ -218,8 +184,8 @@ D^2 \cdot K^2 \cdot M \cdot N
 D^2 \cdot K^2 \cdot M + D^2 \cdot M \cdot N
 \]
 
-当 \(K=3\)
-时，这种拆分能够显著降低计算成本。这一特性对于边缘设备尤为重要。
+当 \(K=3\) 时，把两个式子相除，深度可分离卷积的运算量约为标准卷积的
+\(1/N+1/9\)。实际耗时还要在所用的设备上测量。
 
 从结构上看，MobileNet 可以理解为由以下几类模块反复堆叠而成：
 
@@ -235,66 +201,32 @@ D^2 \cdot K^2 \cdot M + D^2 \cdot M \cdot N
   下采样层，用于逐步扩大感受野，获得更强的语义信息。
 \end{itemize}
 
-MobileNet 的主要价值体现在以下几个方面：
-
-\begin{itemize}
-\tightlist
-\item
-  它很好地体现了轻量化网络的设计思想。
-\item
-  它适合作为边缘侧模型部署的入门例子。
-\item
-  它与 SSD 结合后，能够形成一条结构清晰、速度较快的检测链路。
-\end{itemize}
+用于SSD时，MobileNet输出的多层特征图会交给检测头。检测头在这些特征图上预测候选框的位置和类别分数。
 
 \subsection{MobileNet v1 至 v4
 的版本演进}\label{src-experiment-case2-h8}
 
-MobileNet 并非单一网络，而是一个持续演进的轻量级网络家族。v1 至 v4
-的演进，本质上体现为在移动端与边缘侧约束下，对精度、速度与结构表达能力的持续平衡与优化。
+图2至图5各选取一个步幅为1的模块，张量尺寸按「通道数×高度×宽度」标注。图中的通道数和卷积核大小对应所选模块，同一版本的其他模块可采用不同配置。
 
 \subsubsection{MobileNet v1}\label{src-experiment-case2-h9}
 
-MobileNet v1
-是这个家族的起点。它最核心的贡献，就是把深度可分离卷积系统化地应用到整个网络主干中。
+MobileNet
+v1的基本单元先对每个通道分别做\passthrough{\lstinline!3×3!}卷积，再用\passthrough{\lstinline!1×1!}逐点卷积混合各通道的信息。这两步之间没有先扩张通道的投影层。反复堆叠这种单元，可以减少相同输入、输出尺寸下的卷积参数和运算量。\href{https://arxiv.org/abs/1704.04861}{MobileNet
+v1论文}
 
-结构特点：
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=82mm,height=\textheight,keepaspectratio,alt={MobileNet v1的逐通道卷积、逐点卷积与权重数}]{cases/img2/mobilenet-v1-block.png}
+\caption{MobileNet
+v1的逐通道卷积、逐点卷积与权重数}\label{fig:case2-mobilenet-v1}
+\end{figure}
 
-\begin{itemize}
-\tightlist
-\item
-  以 depthwise convolution 加 pointwise convolution 为基本单元
-\item
-  网络结构规整，堆叠方式简单直接
-\item
-  参数量和计算量相比标准卷积网络大幅下降
-\end{itemize}
-
-优点：
-
-\begin{itemize}
-\tightlist
-\item
-  结构最直观，最容易理解
-\item
-  轻量化效果明显
-\item
-  在边缘设备上容易部署
-\end{itemize}
-
-局限：
-
-\begin{itemize}
-\tightlist
-\item
-  特征表达能力相对有限
-\item
-  在相同算力下，精度通常不如后续版本
-\end{itemize}
+以图2为例，输入和输出均为128个通道。一个标准\passthrough{\lstinline!3×3!}卷积有\passthrough{\lstinline!9×128×128=147456!}个权重，拆成逐通道卷积和逐点卷积后有\passthrough{\lstinline!9×128+128×128=17536!}个权重。这一计算只统计卷积权重。比较整网在开发板上的速度时，还要测量实际推理时间。
 
 \subsubsection{MobileNet v2}\label{src-experiment-case2-h10}
 
-MobileNet v2 的核心改进是引入了 inverted residual 和 linear bottleneck。
+MobileNet v2引入倒残差结构（inverted residual）和线性瓶颈（linear
+bottleneck）。
 
 结构特点：
 
@@ -310,144 +242,125 @@ MobileNet v2 的核心改进是引入了 inverted residual 和 linear bottleneck
   在满足条件时使用残差连接
 \end{itemize}
 
-它与传统残差块的设计思路存在明显差异。传统残差块通常采用``宽输入到宽输出''的结构，而
-MobileNet v2 更强调``窄输入、宽中间层、窄输出''，因此被称为 inverted
-residual。
+倒残差块在较宽的中间层处理特征。步幅为1且输入、输出通道数相同时，块的输入可以直接加到输出上。最后的投影层省去激活函数，以减少在低维特征上的信息损失，这就是线性瓶颈。\href{https://arxiv.org/abs/1801.04381}{MobileNet
+v2论文}
 
-这一版本的优势在于：
+图3中，通道数从24扩张到144，再投影回24。虚线表示输入沿恒等旁路直接到达加法节点。
 
-\begin{itemize}
-\tightlist
-\item
-  在轻量化前提下提升了表达能力
-\item
-  残差连接帮助梯度传播更稳定
-\item
-  在线性 bottleneck 中减少非线性带来的信息损失
-\end{itemize}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=82mm,height=\textheight,keepaspectratio,alt={MobileNet v2的通道扩张、线性投影和恒等旁路}]{cases/img2/mobilenet-v2-block.png}
+\caption{MobileNet
+v2的通道扩张、线性投影和恒等旁路}\label{fig:case2-mobilenet-v2}
+\end{figure}
 
 \subsubsection{MobileNet v3}\label{src-experiment-case2-h11}
 
-MobileNet v3 在 v2
-基础上继续优化，它融合了神经网络结构搜索和轻量注意力机制的思想。
+MobileNet
+v3沿用倒残差块，在部分块的逐通道卷积与线性投影之间加入SE。SE先对每个通道做全局平均池化，再计算通道权重，最后用权重重新缩放特征。不同块可采用\passthrough{\lstinline!3×3!}或\passthrough{\lstinline!5×5!}核，以及ReLU或h-swish激活。Large和Small各自配置通道数、卷积核和SE的位置。结构搜索同时考虑精度和设备上的执行延迟。\href{https://arxiv.org/abs/1905.02244}{MobileNet
+v3论文}
 
-结构特点：
+图4选用v3-Large中一个采用\passthrough{\lstinline!5×5!}逐通道卷积的模块。SE生成的120个权重在「×」处乘回对应通道，随后把特征投影回40个通道，再与输入相加。
 
-\begin{itemize}
-\tightlist
-\item
-  延续 inverted residual 主体框架
-\item
-  引入 SE 模块增强通道注意力
-\item
-  使用 h-swish 等更适合移动端的激活函数
-\item
-  网络结构由精度与延迟共同驱动优化
-\end{itemize}
-
-与 v2 相比，v3
-的一个重要特征在于更加关注真实硬件上的执行效率，而不仅仅是理论 FLOPs
-的下降。换言之，v3
-的优化目标并非单纯减少计算量，而是在移动端与边缘端设备上取得更优的实际速度与精度平衡。
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=82mm,height=\textheight,keepaspectratio,alt={MobileNet v3-Large的SE分支、通道重标定与残差相加}]{cases/img2/mobilenet-v3-block.png}
+\caption{MobileNet
+v3-Large的SE分支、通道重标定与残差相加}\label{fig:case2-mobilenet-v3}
+\end{figure}
 
 \subsubsection{MobileNet v4}\label{src-experiment-case2-h12}
 
-MobileNet v4
-是更后续的轻量骨干版本，它进一步强化了硬件感知设计，更强调不同算子组合在实际设备上的性能收益。
+MobileNet
+v4把倒残差块扩展为通用倒瓶颈（UIB）。扩张层之前和之后都可以放逐通道卷积，具体用哪一处由块的配置决定。两处都启用时是额外逐通道卷积（ExtraDW）变体。Conv型号使用卷积模块，Hybrid型号还在部分位置加入Mobile
+MQA，即面向移动设备的多查询注意力。\href{https://arxiv.org/abs/2404.10518}{MobileNet
+v4论文}
 
-结构特点：
+图5取自Hybrid-M的ExtraDW配置。第一次\passthrough{\lstinline!3×3!}逐通道卷积处理80个通道，第二次处理扩张后的160个通道。
 
-\begin{itemize}
-\tightlist
-\item
-  延续轻量主干的整体方向
-\item
-  更强调不同卷积模块和块结构的组合效率
-\item
-  进一步面向硬件友好的延迟优化
-\item
-  在不同配置下兼顾速度、参数量和表达能力
-\end{itemize}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=82mm,height=\textheight,keepaspectratio,alt={MobileNet v4-Hybrid-M的ExtraDW块与两处逐通道卷积}]{cases/img2/mobilenet-v4-block.png}
+\caption{MobileNet
+v4-Hybrid-M的ExtraDW块与两处逐通道卷积}\label{fig:case2-mobilenet-v4}
+\end{figure}
 
-从本仓库的模型组织可以看出，模型目录中既包含
-\passthrough{\lstinline!mobilenetv4!}，也包含
-\passthrough{\lstinline!mobilenetv4\_conv\_large.onnx!}、\passthrough{\lstinline!mobilenetv4\_hybrid\_medium.onnx!}
-这样的变体文件。这表明 v4
-系列本身已经具备不同配置路径，用于在更强表达能力与更低计算开销之间进行权衡。
+\subsection{MobileNet各版本的结构对照}\label{src-experiment-case2-h13}
 
-\subsection{MobileNet v1-v4
-的结构对比总结}\label{src-experiment-case2-h13}
+表1对照图2至图5中的四个模块。「---」表示所选模块省去了这一步。卷积核大小和是否使用SE取决于具体模块。
 
-如果按结构演进主线来总结，四个版本的差异可以概括为：
-
-\begin{itemize}
-\tightlist
-\item
-  v1：用深度可分离卷积解决``怎么把网络做轻''
-\item
-  v2：用 inverted residual 和 linear bottleneck
-  解决``轻量化下如何保留表达能力''
-\item
-  v3：用 SE、h-swish
-  和结构搜索解决``如何进一步优化真实设备上的速度与精度平衡''
-\item
-  v4：进一步走向硬件感知和模块组合优化，强调在实际部署环境中的综合收益
-\end{itemize}
-
-如果按本案例的应用视角看，这些版本的差异意味着：
-
-\begin{itemize}
-\tightlist
-\item
-  v1 更适合讲轻量化网络的最基础结构
-\item
-  v2 更适合讲轻量网络中的残差和瓶颈设计
-\item
-  v3 更适合讲轻量网络与注意力机制、激活函数优化的结合
-\item
-  v4 更适合讲面向部署性能的后续演化方向
-\end{itemize}
-
-\subsection{MobileNet 与 ResNet
-骨干在本案例中的取向差异}\label{src-experiment-case2-h14}
-
-本案例同时提供 MobileNet 和 ResNet
-两条骨干路线，这样可以更直观地对比不同网络家族的使用取向。
-
-MobileNet 系列的特点是：
-
-\begin{itemize}
-\tightlist
-\item
-  参数量更小
-\item
-  推理速度更快
-\item
-  更适合实时演示和边缘部署
-\end{itemize}
-
-ResNet 系列的特点是：
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\caption{MobileNet v1至v4典型模块的结构对比}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+所选模块
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+前置逐通道卷积
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+通道扩张
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+扩张后逐通道卷积
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+通道注意力
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+末端处理
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+所选模块
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+前置逐通道卷积
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+通道扩张
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+扩张后逐通道卷积
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+通道注意力
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+末端处理
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+v1 & \passthrough{\lstinline!3×3!} & --- & --- & --- &
+\passthrough{\lstinline!1×1!}逐点卷积 \\
+v2 & --- & \passthrough{\lstinline!1×1!} & \passthrough{\lstinline!3×3!}
+& --- & 线性投影＋残差 \\
+v3-Large & --- & \passthrough{\lstinline!1×1!} &
+\passthrough{\lstinline!5×5!} & SE & 线性投影＋残差 \\
+v4 ExtraDW & \passthrough{\lstinline!3×3!} &
+\passthrough{\lstinline!1×1!} & \passthrough{\lstinline!3×3!} & --- &
+线性投影＋残差 \\
+\end{longtable}
 
 \begin{itemize}
 \tightlist
 \item
-  特征提取能力更强
+  \textbf{v1把空间卷积和通道混合拆成两步。}
+  \passthrough{\lstinline!3×3!}逐通道卷积分别处理各通道，随后的\passthrough{\lstinline!1×1!}卷积才把各通道的信息混合起来。图2中的权重数因此从147456降到17536。
 \item
-  网络层次更深，残差结构更成熟
+  \textbf{v2先扩张通道，再做空间卷积。}
+  图3将24个通道扩张到144，在宽通道上做\passthrough{\lstinline!3×3!}卷积，再线性投影回24个通道。输入和输出尺寸相同，才能直接做残差相加。
 \item
-  在一些场景下更容易得到稳定的检测效果
+  \textbf{v3在倒残差块中加入可选的SE。}
+  图4中，SE根据当前特征生成120个权重，再逐通道缩放特征。表里的\passthrough{\lstinline!5×5!}和SE对应这个v3-Large模块，其他模块也可使用\passthrough{\lstinline!3×3!}卷积或省略SE。
+\item
+  \textbf{v4允许在扩张前后分别配置逐通道卷积。}
+  图5的ExtraDW在两处都放了\passthrough{\lstinline!3×3!}卷积。两张特征图的空间尺寸同为\passthrough{\lstinline!32×32!}，扩张后的卷积处理160个通道，运算量是扩张前80通道时的两倍。
 \end{itemize}
 
-因此，在本案例中：
+\subsection{怎样比较MobileNet和ResNet骨干}\label{src-experiment-case2-h14}
 
-\begin{itemize}
-\tightlist
-\item
-  如果更关注实时性和轻量部署，可以优先尝试 MobileNet v1-v4
-\item
-  如果更关注骨干网络深度和表达能力，可以尝试 ResNet18 到 ResNet151
-  的多个版本
-\end{itemize}
+观察实时画面时，可以先从MobileNet模型开始，记录每帧的推理时间。要研究网络深度对检测结果的影响，可以用同一段视频试跑几个ResNet版本，观察哪些目标漏检、哪些检测框明显抖动。MobileNet和ResNet对应的模型输入尺寸可能不同，比较时要一并记录输入尺寸和检测阈值。
 
 \subsection{SSD 的检测特点}\label{src-experiment-case2-h15}
 
@@ -468,67 +381,153 @@ SSD 的关键思想包括：
   经过解码和 NMS 后，输出最终的检测框。
 \end{itemize}
 
-SSD 的优点主要有：
+SSD在一次前向计算中得到类别分数和位置偏移。读检测头代码时，可以分别追踪分类和位置回归的输出，再看解码和NMS怎样把它们变成最后的检测框。先验框的尺寸和模型的输入分辨率会影响小目标的检测。目标密集或被遮挡时，可逐帧检查是否漏检，以及检测框的位置是否稳定。
 
-\begin{itemize}
-\tightlist
-\item
-  推理速度快，适合实时场景。
-\item
-  结构相对直接，便于理解和部署。
-\item
-  检测头设计清晰，容易解释``分类''和``回归''两个分支的作用。
-\end{itemize}
+\subsection{样例默认的MobileNetV3-Large与SSDLite320}\label{case2-ssdlite320-architecture}
 
-SSD 的局限也需要明确说明：
+两个入口脚本默认选择\passthrough{\lstinline!mobilenetv3\_large\_100!}。图6依据样例的\passthrough{\lstinline!ssd320\_mobilenetv3\_large\_100.onnx!}绘制，尺寸写作「通道数×高度×宽度」。主干提供\passthrough{\lstinline!112×20×20!}和\passthrough{\lstinline!960×10×10!}两张特征图，后者继续经过四个下采样块，得到边长分别为5、3、2、1的特征图。每一级都有位置回归和类别预测两个检测头，每个头先做\passthrough{\lstinline!3×3!}逐通道卷积，再用\passthrough{\lstinline!1×1!}逐点卷积生成预测值。\href{https://github.com/pytorch/vision/blob/main/torchvision/models/detection/ssdlite.py}{SSDLite检测头参考实现}
 
-\begin{itemize}
-\tightlist
-\item
-  对小目标和密集目标场景通常不如更新的检测器稳定。
-\item
-  检测效果较依赖先验框设计与输入尺寸。
-\item
-  在复杂遮挡场景下，单帧检测质量会波动，从而影响后续跟踪。
-\end{itemize}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={默认SSDLite320模型的主干、六级特征图与双检测头}]{cases/img2/ssdlite320-architecture.png}
+\caption{默认SSDLite320模型的主干、六级特征图与双检测头}\label{fig:case2-ssdlite320}
+\end{figure}
+
+每个特征图位置对应6个先验框，六个尺度共有\passthrough{\lstinline!6×(20²+10²+5²+3²+2²+1²)=3234!}个候选。每个候选输出4个位置偏移量和81个分类值，其中含1个背景类别。样例在模型输出之后应用先验框解码，并在后处理阶段筛选分数、执行非极大值抑制（NMS）。
+
+\subsection{比较模型文件大小}\label{ux6bd4ux8f83ux6a21ux578bux6587ux4ef6ux5927ux5c0f}
+
+先看部署时需要多少存储空间。图7至图12中，ResNet 系列使用 SSD300，V1 至
+V4 分别代表采用相应版本 MobileNet 的 SSDLite320。
+
+图7按 OM
+文件大小从大到小排列。左右两图的横轴刻度相同，沿同一行就能比较转换前的
+ONNX 和转换后的 OM 文件大小。8T 和 20T 各有自己的 OM
+文件，同款模型的两个版本保留一位小数后大小相同，右图只列一次。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20 款检测模型转换前后的文件大小}]{cases/img2/ssd-sizes.png}
+\caption{20 款检测模型的 ONNX 和 OM 文件大小}\label{fig:case2-ssd-sizes}
+\end{figure}
+
+ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB
+增至 6.4
+MB。估算存储空间时，应查看转换后的文件大小。运行时的内存占用还包括输入、输出和中间特征，不能直接从文件大小推算。
+
+\subsection{在相同图片上比较检测精度}\label{ux5728ux76f8ux540cux56feux7247ux4e0aux6bd4ux8f83ux68c0ux6d4bux7cbeux5ea6}
+
+复现图8时，从\href{https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case2}{目标跟踪检测数据}选择
+\passthrough{\lstinline!--subset coco500!}。默认的 32
+张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
+
+从 COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。8T 和 20T
+各测了 20 款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50 和
+AP75 分别要求预测框与标注框的 IoU 达到 0.50 和 0.75。mAP 则从 0.50 到
+0.95 每隔 0.05 取一次 AP 后求平均。
+
+图8中，蓝色表示 mAP，橙色表示 AP50，绿色表示
+AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的
+AP50 和 AP75 时，请直接看格内的百分数。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20 款检测模型在同一批 500 张图片上的 mAP、AP50 和 AP75}]{cases/img2/ssd-accuracy.png}
+\caption{COCO 2017 验证集固定 500
+张子集的检测精度}\label{fig:case2-ssd-accuracy}
+\end{figure}
+
+以 MobileNetV4 Hybrid Medium 为例，AP50 为
+39.56\%，提高框的位置要求后，AP75 降到
+24.11\%。跟踪时若目标框偏离物体，相邻帧的框就更难匹配。检测 AP
+只能说明单帧检测质量，跟踪 ID 能否连续保持还要用视频验证。
+
+本次只评测了固定子集，不能当作完整 COCO
+验证集成绩。\href{https://huggingface.co/zhouxzh/Ascend310B-Models/blob/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2/README.md}{查看
+20 款模型的精度及校验清单}。
+
+\subsection{用 msprof 测量设备端推理时间}\label{case2-ssd-latency}
+
+如果希望每秒处理 30 帧，每帧从读取到显示只有约 33.3
+ms。先看模型本身用掉多少时间。两块板分别加载本板的 20 个
+OM，每次输入同一张预处理好的图片。用 msprof 记录 50 次迭代，去掉前 20
+次预热，对后 30 次的设备端迭代时间求平均。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={两块板上 20 款模型的 msprof 平均迭代时间}]{cases/img2/ssd-latency.png}
+\caption{8T 和 20T 的设备端平均迭代时间}\label{fig:case2-ssd-latency}
+\end{figure}
+
+图9按 8T 的平均迭代时间从长到短排列。左图是 8T，右图是
+20T，两图横轴刻度相同，条形越短，推理越快。沿同一行看，MobileNetV4
+Hybrid Medium 在 8T 上用时 18.26 ms，在 20T 上用时 13.26 ms。换成
+MobileNetV2 140，两块板都要约 35.5 ms，单次推理已经超出 33.3 ms 的预算。
+
+\subsection{从同步推理吞吐率估算视频处理能力}\label{ux4eceux540cux6b65ux63a8ux7406ux541eux5410ux7387ux4f30ux7b97ux89c6ux9891ux5904ux7406ux80fdux529b}
+
+程序要把输入送到设备，还要将输出拷回主机。关闭 msprof 后，先预热 20
+次，再连续测 3 组，每组 100 次。用 1000 除以这 300
+次同步调用的平均毫秒数，得到图10的每秒推理帧数。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={计入输入输出拷贝后的同步推理吞吐率}]{cases/img2/ssd-fps.png}
+\caption{8T 和 20T 的单张同步推理吞吐率}\label{fig:case2-ssd-fps}
+\end{figure}
+
+图10沿用图9的模型顺序，左图为 8T，右图为
+20T。图9的条形越短，设备执行一次模型用时越少。图10的条形越长，每秒完成的同步推理次数越多。
+
+以 MobileNetV4 Hybrid Medium 为例，8T 每次同步调用平均耗时 19.87
+ms，约为 50.32 帧/秒。20T 平均耗时 17.06 ms，约为 58.63
+帧/秒。这个测量范围没有包括读帧、预处理、检测框解码、跟踪和绘制。要知道实际预览能达到多少帧，还要运行后面的跟踪程序。
+
+\subsection{按时间预算选择检测模型}\label{ux6309ux65f6ux95f4ux9884ux7b97ux9009ux62e9ux68c0ux6d4bux6a21ux578b}
+
+图11左图为 8T，右图为
+20T。每个点代表一款模型，横轴按对数刻度表示设备端平均迭代时间，纵轴表示图8中的
+mAP。以 20 ms
+为预算，先看竖虚线左侧的点，位置越高，检测精度越高。两枚菱形标出了下面要比较的两款模型。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={各检测模型的设备端平均迭代时间与 mAP}]{cases/img2/ssd-tradeoff.png}
+\caption{设备端迭代时间与 COCO 500 张子集 mAP
+的关系}\label{fig:case2-ssd-tradeoff}
+\end{figure}
+
+例如，给 8T 上的模型留出 20 ms，MobileNetV3 Large 100 和 MobileNetV4
+Hybrid Medium 都能满足平均耗时要求。前者用时 14.13 ms，后者用时 18.26
+ms，mAP 从 20.62\% 提高到
+23.49\%。如果还要给跟踪和绘制多留一些时间，可以先试前者，再用同一段视频比较漏检和轨迹中断的次数。
+
+\subsection{从算子耗时看推理时间花在哪里}\label{ux4eceux7b97ux5b50ux8017ux65f6ux770bux63a8ux7406ux65f6ux95f4ux82b1ux5728ux54eaux91cc}
+
+在 msprof 的 \passthrough{\lstinline!op\_summary!}
+中，把同类算子的任务时长相加，再除以全部算子的任务时长之和。图12按这个比例划分每根横条。算子可能并行执行，所以不能把各项时长直接相加当作一次推理时间。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比}]{cases/img2/ssd-operators.png}
+\caption{8T 和 20T 各模型的算子耗时分布}\label{fig:case2-ssd-operators}
+\end{figure}
+
+回到图9中超过 33.3 ms 的 MobileNetV2
+140。数据类型转换（\passthrough{\lstinline!Cast!}）在 8T 和 20T 上分别占
+46.86\% 和
+48.77\%，与卷积（\passthrough{\lstinline!Conv2D!}）接近。排查这款模型时，可以先看哪些层前后反复转换数据类型，再检查格式转换（\passthrough{\lstinline!TransData!}）和特征拼接（\passthrough{\lstinline!ConcatD!}）的开销。
+
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/11-msprof.md}{查看逐模型耗时、算子数据和板端复测命令}。
 
 \subsection{MobileNet-SSD
 用于目标跟踪的优缺点}\label{src-experiment-case2-h16}
 
-在目标跟踪任务中，检测器不是孤立存在的，它会直接影响轨迹质量。MobileNet-SSD
-作为跟踪前端，有以下优点：
+MobileNet提取特征的计算量较小，SSD解码后得到的边界框、类别和分数可以直接交给跟踪器。在实拍视频中，远处的小目标容易漏检，密集遮挡也可能使检测框位置不稳。如果跟踪器主要根据框的位置和重叠程度做匹配，这些变化就可能导致轨迹中断或编号互换。长时间遮挡后，仅凭检测框的位置也难以确认是不是原来的目标。
 
-\begin{itemize}
-\tightlist
-\item
-  轻量高效，适合边缘侧实时处理。
-\item
-  输出结构标准，便于接入后续跟踪器。
-\item
-  检测速度较快，可以为多目标跟踪提供稳定的帧级观测。
-\item
-  工程复杂度低，便于构建完整案例。
-\end{itemize}
+观察跟踪结果时，可以对照同一帧的检测框。例如，某个编号突然消失，先检查这一帧有没有检出目标，再检查检测框是否被分配给了另一条轨迹。
 
-但它也存在明显不足：
-
-\begin{itemize}
-\tightlist
-\item
-  对小目标和远距离目标的检测精度有限。
-\item
-  遇到密集遮挡时，漏检和框抖动会增多。
-\item
-  当检测框位置不稳定时，跟踪器更容易发生 ID switch。
-\item
-  仅靠检测框几何信息，难以应对长时间遮挡或重识别问题。
-\end{itemize}
-
-因此，MobileNet-SSD
-的价值不在于``它是最强的检测前端''，而在于``它能以较低复杂度，把检测到跟踪这条主线讲清楚''。
-
-\section{DeepSORT
-作为跟踪后端的选择依据}\label{src-experiment-case2-h17}
+\section{用检测框预测和更新轨迹}\label{src-experiment-case2-h17}
 
 \subsection{从检测到跟踪，还缺少什么}\label{src-experiment-case2-h18}
 
@@ -546,14 +545,11 @@ SSD 的局限也需要明确说明：
   轨迹的创建、保留和删除。
 \end{itemize}
 
-DeepSORT 恰好提供了这样一套结构完整的解决框架。
+下面用样例中的跟踪器说明这四个步骤。
 
-\subsection{DeepSORT
-为什么适合作为入门算法}\label{src-experiment-case2-h19}
+\subsection{样例跟踪器怎样匹配目标}\label{src-experiment-case2-h19}
 
-完整的 DeepSORT 在 SORT
-基础上增加了外观特征建模，因此在目标遮挡、交叉和重识别问题上通常具有更好的稳定性。尽管本案例并未实现完整的工业级
-DeepSORT，但保留了其最核心、最适合入门阶段把握的基本思路：
+DeepSORT在SORT的基础上加入外观特征，供遮挡、交叉或再次出现时比对目标。样例的\passthrough{\lstinline!tracking/deepsort.py!}使用运动预测和检测框的几何信息，省去了外观重识别模型。
 
 \begin{itemize}
 \tightlist
@@ -562,25 +558,12 @@ DeepSORT，但保留了其最核心、最适合入门阶段把握的基本思路
 \item
   用匈牙利算法做全局匹配。
 \item
-  用 IOU 作为主要几何相似度。
+  用交并比（IoU）衡量预测框与检测框的重叠程度，再用中心距离补充匹配。
 \item
-  用轨迹生命周期参数管理目标的出现与消失。
+  根据连续匹配和未匹配的帧数，决定何时确认或删除轨迹。
 \end{itemize}
 
-这种简化版方案有三个突出优点：
-
-\begin{itemize}
-\tightlist
-\item
-  思路完整，已经覆盖多目标跟踪中的核心环节。
-\item
-  数学和工程难度适中，不需要先掌握 ReID 网络训练。
-\item
-  便于直接观察检测质量、IOU 阈值、轨迹寿命等因素对最终效果的影响。
-\end{itemize}
-
-因此，将 MobileNet-SSD 与 DeepSORT
-组合使用，是一条结构清晰、实现成本适中且便于展开分析的入门路径。
+用一段包含短时遮挡的视频，可以观察IoU阈值和轨迹保留帧数怎样影响目标编号。每次只改一个参数，比较目标重新出现时是否沿用了原来的编号。
 
 \section{本案例的代码结构与总体流程}\label{src-experiment-case2-h20}
 
@@ -1443,6 +1426,14 @@ def update(self, z):
 
 \subsection{DeepSORT.update
 如何体现多目标跟踪主线}\label{src-experiment-case2-h48}
+
+图13从当前帧的检测框画到轨迹输出。IoU匹配后，如果轨迹和检测框两边都有剩余，程序会按中心距离再匹配一次。接着，程序更新匹配的轨迹、为剩余检测框新建轨迹，并删除超期轨迹。只有本帧更新过、且累计匹配次数达到\passthrough{\lstinline!min\_hits!}的轨迹才会绘制在画面上。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={单帧轨迹预测、数据关联与更新流程}]{cases/img2/主线图.png}
+\caption{单帧轨迹预测、数据关联与更新流程}\label{fig:ssd_main_line}
+\end{figure}
 
 tracking/deepsort.py 中的 DeepSORT.update
 是整条跟踪主线最核心的函数，其执行顺序如下：
@@ -2514,58 +2505,46 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
   再结合当前仓库代码，对照本节总结理解这些优化为什么能够改善实时效果。
 \end{enumerate}
 
+\section{在浏览器查看实时跟踪}\label{src-experiment-case2-web}
+
+开发板读取USB摄像头，在NPU上检测目标，由跟踪器分配ID，并将标注后的画面发给浏览器。让一个目标缓慢移动，观察检测框是否跟随，以及连续可见时ID是否保留。
+
+从指定GitHub提交下载样例，再从\passthrough{\lstinline!hf-mirror.com!}下载固定修订版ONNX，按板型用ATC生成OM。已有可用的\passthrough{\lstinline!opencv-python-headless!}时保留该包。\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md}{固定版本部署步骤}
+
+进入板端的\passthrough{\lstinline!samples/case2!}，激活\passthrough{\lstinline!ascend!}和CANN。用\passthrough{\lstinline!v4l2-ctl --list-devices!}选定USB摄像头索引，确认设备已释放，再启动网页服务。
+
+\begin{lstlisting}[language=bash]
+python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
+  --model "models/om/$(cat models/.active-tier)/ssd320_mobilenetv3_large_100.om" --source 0 --camera-mjpeg
+\end{lstlisting}
+
+在同一可信局域网内访问\passthrough{\lstinline!http://开发板IP:5002/!}。页面显示「NPU
+·
+实时」后，即可查看检测框和跟踪ID。「暂停预览」会暂停当前浏览器取帧。实验结束后，在启动服务的终端按\passthrough{\lstinline!Ctrl+C!}释放摄像头。
+
 \section{板端实测记录}\label{src-experiment-case2-board-evidence}
 
-本节记录 8T 与 20T 两块开发板上的实际运行结果。原始日志保存在
-\href{https://github.com/zhouxzh/Ascend310/blob/main/docs/case-board-runs-20261017/case2/README.md}{\passthrough{\lstinline!docs/case-board-runs-20261017/case2/!}}。本案例没有浏览器前端，因此没有
-UI 截图，不能把``日志中没有 OpenCV 窗口''解释为 UI 通过。
+三块开发板分别将同一份默认SSDLite320模型转换为OM，再用同一段24帧视频测试NPU检测与跟踪。两种输出视频在各板均成功解码24帧。
 
-\begin{longtable}[]{@{}lll@{}}
+\begin{longtable}[]{@{}lllll@{}}
+\caption{三套板端环境的目标检测与跟踪验收}\tabularnewline
 \toprule\noalign{}
-项目 & 8T & 20T \\
+NPU与算力 & CANN／驱动 & ATC & 检测输出 & 跟踪输出 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+NPU与算力 & CANN／驱动 & ATC & 检测输出 & 跟踪输出 \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-SoC & \passthrough{\lstinline!Ascend310B4!} &
-\passthrough{\lstinline!Ascend310B1!} \\
-CANN & 8.0.0 & 8.0.0 \\
-驱动 & 25.2.0 & 25.2.0 \\
-Python & 3.9.2 & 3.9.2 \\
-Health & Alarm（已知状态，不作为失败判据） & Alarm（同上） \\
+Ascend 310B4／8T & 7.0.0／23.0.0 & 通过 & 24帧 & 24帧 \\
+Ascend 310B4／8T & 8.0.0／25.2.0 & 通过 & 24帧 & 24帧 \\
+Ascend 310B1／20T & 8.0.0／25.2.0 & 通过 & 24帧 & 24帧 \\
 \end{longtable}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-项目
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-8T
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-20T
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!detection\_app!} & exit 0 & exit 0 \\
-\passthrough{\lstinline!tracking\_app!} & exit 0 & exit 0 \\
-NPU 模型 & 加载成功 & 加载成功 \\
-输入解析 & 768×576，10 fps & 768×576，10 fps \\
-输出形状 & \passthrough{\lstinline!(1,4,3234)!} +
-\passthrough{\lstinline!(1,81,3234)!} &
-\passthrough{\lstinline!(1,4,3234)!} +
-\passthrough{\lstinline!(1,81,3234)!} \\
-输出视频 & 已生成到板端 \passthrough{\lstinline!/tmp!} & 已生成到板端
-\passthrough{\lstinline!/tmp!} \\
-\end{longtable}
-
-\textbf{证据等级}：检测与跟踪链路、NPU 模型加载为
-\passthrough{\lstinline!observed-pass!}。
-\textbf{本轮未验证}：检测/跟踪精度评估、真实摄像头输入、浏览器界面（本案例无前端）。
+20T板另做了USB摄像头验收。实时跟踪检查中，ID
+1连续保持240帧，期间未观察到无效框或同帧重复ID。随后从局域网浏览器收到640×480画面，并验证了暂停与恢复预览。两块8T板本轮完成了文件输入验收。\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md\#三块开发板的验收结果}{三块开发板的验收结果}
 
 \section{章节总结}\label{src-experiment-case2-h92}
 
@@ -2583,15 +2562,7 @@ NPU 模型 & 加载成功 & 加载成功 \\
   用简化版 DeepSORT 完成轨迹预测、数据关联与轨迹维护。
 \end{itemize}
 
-从知识结构上看，本章真正要让读者掌握的，不只是某个脚本的使用方法，而是下面这条主线：
-
-\begin{figure}
-\centering
-\includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={主线图}]{cases/img2/主线图.png}
-\caption{主线图}\label{fig:ssd_main_line}
-\end{figure}
-
-理解这条主线之后，读者就能明白：目标跟踪不是一个独立黑盒，而是一套由检测、预测、匹配和管理共同组成的时序识别系统。
+对照图1和图13可以检查轨迹中断的原因。先看当前帧有没有检出目标，再看检测框能否与预测轨迹匹配，最后检查轨迹是否达到显示条件。
 
 对于昇腾 310B
 教程而言，这个案例的价值正在于此。它既保留了真实部署场景中需要考虑的实时性与工程组织问题，又把目标跟踪最核心的算法逻辑清楚地呈现出来，适合作为后续学习更复杂视觉任务的基础章节。

@@ -1,0 +1,18 @@
+digraph palmprintsystemoverview {
+  graph [fontsize=13.5]; node [fontsize=13.5]; edge [fontsize=13.5];
+    // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
+    graph [fontsize=13.5,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13.5, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13.5,color="#41536A", penwidth=0.9, arrowsize=0.65];
+
+    browser [pos="70,153!", label="浏览器\n提交图像、显示结果", width=1.72, height=0.61, shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    api [pos="252,153!", label="开发板服务\n收请求并组织推理", width=1.92, height=0.61, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    camera [pos="252,218!", label="摄像头采图", width=1.74, height=0.5, shape=box, fillcolor="#FFF0CC", color="#92713A"];
+    npu [pos="434,153!", label="NPU 推理\n检测、分类、编码", width=1.72, height=0.61, shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    storage [pos="252,88!", label="模板库\n保存和检索特征", width=1.92, height=0.61, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
+
+    browser -> api [pos="s,132,153 e,183,153 138.4,153 138.4,153 176.6,153 176.6,153", dir=both];
+    camera -> api [pos="e,252,175 252,200 252,200 252,181.4 252,181.4"];
+    api -> npu [pos="s,321,153 e,372,153 327.4,153 327.4,153 365.6,153 365.6,153", dir=both];
+    api -> storage [pos="s,252,131 e,252,110 252,124.6 252,124.6 252,116.4 252,116.4", dir=both];
+}

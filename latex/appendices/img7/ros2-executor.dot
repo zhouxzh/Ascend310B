@@ -1,0 +1,19 @@
+// Render: dot -Tpng ros2-executor.dot -o ros2-executor.png
+digraph ROS2Executor {
+  graph [rankdir=TB, size="7.2,4.2", dpi=180, fontname="Microsoft YaHei", fontsize=16,
+         pad=0.08, nodesep=0.22, ranksep=0.24, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=16,
+        margin="0.12,0.08", color="#42688A", fillcolor="#E5EFFA", fontcolor="#172B3D"];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.75];
+  sub [label="订阅消息就绪"];
+  timer [label="定时器到期"];
+  srv [label="服务请求就绪"];
+  exec [label="执行器 Executor\n等待并选择就绪回调", fillcolor="#FFF0CC", color="#92713A"];
+  c1 [label="订阅回调"];
+  c2 [label="定时回调"];
+  c3 [label="服务回调"];
+  {rank=same; sub; timer; srv}
+  {rank=same; c1; c2; c3}
+  sub -> exec; timer -> exec; srv -> exec;
+  exec -> c1; exec -> c2; exec -> c3;
+}

@@ -1,0 +1,16 @@
+digraph album_model_lock {
+    // neato -n2 -Tpng:cairo album-model-lock.dot -o album-model-lock.png
+    graph [layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [color="#50677B", penwidth=1.15, arrowsize=0.68];
+    s0 [pos="42,86!", width=1.0833, height=0.6667, label="取得锁\n核对模型", fillcolor="#F1F5F8", color="#617587"];
+    s1 [pos="169,86!", width=1.7500, height=0.6667, label="已加载？", fillcolor="#FFF0CC", color="#92713A", shape=diamond];
+    s2 [pos="308,86!", width=1.2639, height=0.6667, label="复用模型", fillcolor="#E5EFFA", color="#355E89"];
+    s3 [pos="448,86!", width=1.4028, height=0.6667, label="编码并归一化\n释放锁", fillcolor="#DFF3EA", color="#40745F"];
+    s0 -> s1 -> s2 -> s3;
+    drop [pos="169,21!", width=1.7500, height=0.5556, label="释放旧模型\n首次加载时跳过", fillcolor="#EAE5F8", color="#665A8C"];
+    load [pos="308,21!", width=1.2639, height=0.4861, label="加载模型", fillcolor="#EAE5F8", color="#665A8C"];
+    s1 -> drop -> load -> s3;
+    y [pos="247,102!", width=0.3056, height=0.2778, label="是", fillcolor="transparent", color="transparent"];
+    n [pos="187,51!", width=0.2917, height=0.2778, label="否", fillcolor="transparent", color="transparent"];
+}

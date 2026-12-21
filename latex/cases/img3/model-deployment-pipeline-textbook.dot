@@ -1,0 +1,33 @@
+digraph Case3modeldeploymentpipeline {
+    // 固定主线和失败分支的坐标，使用 neato -n2 渲染。
+    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.08, bgcolor=white, fontname="Microsoft YaHei"];
+    node [shape=box, style="rounded,filled", fixedsize=true, width=3.55, height=0.40, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", color="#35516A", fillcolor="#E5EFFA"];
+    edge [color="#41536A", arrowsize=0.65];
+
+    phase0 [pos="45,235!", label="开发电脑", shape=plaintext, style="", fixedsize=false, width=1.19, fontsize=13, fontcolor="#35516A"];
+    phase1 [pos="45,103!", label="Ascend 310B\n开发板", shape=plaintext, style="", fixedsize=false, width=1.19, fontsize=13, fontcolor="#35516A"];
+    divider [pos="252,169!", shape=box, style=filled, label="", width=6.85, height=0.01, penwidth=0, fillcolor="#DCE4EC"];
+
+    source [pos="230,278!", label="锁定模型 revision，下载并校验 SHA-256"];
+    validate [pos="230,235!", label="ONNX 结构与数值通过？", shape=diamond, style=filled, width=3.78, height=0.62, fillcolor="#FFF0CC", color="#92713A"];
+    staging [pos="230,193!", label="上传到 staging"];
+    atc [pos="230,145!", label="板端 ATC 转换，保留原始日志"];
+    verify [pos="230,103!", label="精度、状态与耗时通过？", shape=diamond, style=filled, width=3.78, height=0.62, fillcolor="#FFF0CC", color="#92713A"];
+    publish [pos="230,61!", label="生成清单和哈希，封存 OM bundle", fillcolor="#DFF3EA", color="#40745F"];
+    switch [pos="230,22!", label="原子切换 active，保留旧包供回滚", fillcolor="#DFF3EA", color="#40745F"];
+    validate_fail [pos="448,235!", label="报告校验失败\n停止发布", width=1.45, height=0.5, fillcolor="#FBE7E4", color="#9A514C"];
+    validate_yes [pos="243,210!", label="是", shape=plaintext, style="", fixedsize=false, width=0.2, height=0.15, fontsize=13];
+    validate_no [pos="376,245!", label="否", shape=plaintext, style="", fixedsize=false, width=0.2, height=0.15, fontsize=13];
+    verify_fail [pos="448,103!", label="转换或验证失败\n报告并保留旧包", width=1.45, height=0.5, fillcolor="#FBE7E4", color="#9A514C"];
+    verify_yes [pos="243,78!", label="是", shape=plaintext, style="", fixedsize=false, width=0.2, height=0.15, fontsize=13];
+    verify_no [pos="376,113!", label="否", shape=plaintext, style="", fixedsize=false, width=0.2, height=0.15, fontsize=13];
+
+    source -> validate [pos="e,230,257.32 230,263.6 230,263.6 230,263.71999999999997 230,263.71999999999997"];
+    validate -> staging [pos="e,230,207.4 230,212.68 230,212.68 230,213.8 230,213.8"];
+    staging -> atc [pos="e,230,159.4 230,178.6 230,178.6 230,165.8 230,165.8"];
+    atc -> verify [pos="e,230,125.32 230,130.6 230,130.6 230,131.72 230,131.72"];
+    verify -> publish [pos="e,230,75.4 230,80.68 230,80.68 230,81.80000000000001 230,81.80000000000001"];
+    publish -> switch [pos="e,230,36.4 230,46.6 230,46.6 230,42.8 230,42.8"];
+    validate -> validate_fail [pos="e,395.8,235 366.08,235 373,235 382,235 389.4,235"];
+    verify -> verify_fail [pos="e,395.8,103 366.08,103 373,103 382,103 389.4,103"];
+}

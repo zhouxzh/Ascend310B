@@ -1,0 +1,12 @@
+digraph dsl_architecture {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, ranksep=0.16, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  compute [label="TBE DSL 计算描述层\ndsl.vadd / dsl.vmul / dsl.broadcast\ndsl.conv / dsl.matmul / …"];
+  schedule [label="调度层\ndsl.auto_schedule / tvm.create_schedule"];
+  build [label="编译层\ndsl.build / cce_build_code"];
+  tvm [label="TVM 张量计算编译框架\nTensor Expression、Schedule Primitives\nCodeGen → CCE Backend", fillcolor="#FFF0D9", color="#A47D46"];
+  cce [label="CCE 昇腾硬件后端\nAI Core：Cube / Vector / Scalar", fillcolor="#FCE5E3", color="#A55A50"];
+  device [label="昇腾 310B 硬件（DaVinci-mini）", fillcolor="#E7F3E9", color="#518267"];
+  compute -> schedule -> build -> tvm -> cce -> device;
+}

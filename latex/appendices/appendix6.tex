@@ -1,261 +1,466 @@
-\chapter{工具箱与 FAQ}\label{ux9644ux5f55-6ux5de5ux5177ux7bb1ux4e0e-faq}
+\providecommand{\printcode}[1]{{\small\ttfamily #1}}
 
-\section{内容概览}\label{src-appendix-appendix6-h1}
+\chapter{昇腾310B调试插件}\label{ux9644ux5f55-6ux6607ux817e310bux8c03ux8bd5ux63d2ux4ef6}
 
-本附录聚焦``查得快、用得稳''：常见报错速查、转换参数模板、性能/质量
-Checklist、术语字典、推荐资源与社区贡献规范。可作为日常开发随手翻阅的工具章节。
+\section{开发板显示在线，为什么打不开掌纹识别页面}\label{ux5f00ux53d1ux677fux663eux793aux5728ux7ebfux4e3aux4ec0ux4e48ux6253ux4e0dux5f00ux638cux7eb9ux8bc6ux522bux9875ux9762}
 
-\section{常见报错速查}\label{src-appendix-appendix6-h2}
+上课前，掌纹识别页面还能打开。换了一间实验室，浏览器一直在等待，DSH里的开发板却亮着绿灯。旁边的同学又在设备报告里看到一个红色的Alarm。有人提议重装驱动，也有人说重启服务就好了。你会先做什么？
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1111}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2222}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2222}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2222}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2222}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-分类
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-报错/现象
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-可能原因
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-排查步骤
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-解决建议
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-ATC & \passthrough{\lstinline!E19001: Op Not Supported!} &
-新算子/版本落后 & 确认 CANN 版本 + onnxsim 简化 &
-升级/替换结构/自定义算子 \\
-ATC & Shape 推断失败 & 动态维度不明确 & 检查
-\passthrough{\lstinline!--input\_shape!}/动态参数 &
-固定关键维度或提供范围 \\
-ACL & \passthrough{\lstinline!aclmdlLoadFromFile failed!} &
-权限/路径/模型损坏 & 校验文件 hash/权限 & 修正权限/重新生成 OM \\
-Runtime & OOM / alloc 失败 & Batch 或分辨率过大 & 统计输入分布 & 降
-batch/分桶/复用内存 \\
-运行 & 推理输出 NAN & 数值溢出/量化尺度错误 & Dump 中间 Tensor &
-调整量化/保留 FP32 层 \\
-性能 & Timeline 大量 gap & Host 阻塞/小算子 & Profiling 分析 &
-合并算子/异步预取 \\
-性能 & H2D 高占比 \textgreater25\% & 多次小拷贝 & 合并缓冲 & AIPP
-下沉/批量化 \\
-精度 & Top1 下降 \textgreater1\% & 预处理不匹配 & 对比 ONNX 输出 & 统一
-Normalize \& Layout \\
-精度 & mAP 不稳定 & 阈值或 NMS 误差 & 调整阈值/比对中间框 & 校准 NMS
-公式/尺度 \\
-稳定 & 间歇 Crash & 悬空指针/并发访问 & 启用 ASAN/日志回溯 &
-修订生命周期/加锁 \\
-部署 & 模型加载慢 & 冷启动/IO 慢 & 预热/缓存 & 预加载 + 固态存储 \\
-安全 & 日志泄露敏感路径 & 直接 print & grep 审计 & 结构化日志脱敏 \\
-\end{longtable}
+先问一个容易回答的问题。\textbf{刚才亮起的绿灯，表示哪一次连接成功了？}
+在DSH的开发板列表中，``检查在线''显示绿色，只说明当时能连到SSH端口。能否通过身份认证，还要看登录结果。浏览器访问的地址可能已经变了，服务可能没有启动，也可能只在板内接受请求。即使页面能打开，第一次提交图片时仍有可能报错。
 
-\section{模型转换参数模板合集}\label{src-appendix-appendix6-h3}
+调试时，每做一次检查，都应当能排除一种可能，或者决定下一步往哪里查。昇腾310B调试插件把常见故障的排查经验整理成技能，把读取设备信息、查找程序入口、核对运行环境等动作做成工具。读者可以先用一行模拟记录练习，再到开发板上验证自己的判断。
 
-\subsection{分类模型 (ResNet)}\label{src-appendix-appendix6-h4}
+\section{调试插件是怎样设计的}\label{src-appendix-appendix6-design}
 
-\begin{lstlisting}
-atc --model=resnet50.onnx \
-    --framework=5 \
-    --output=resnet50_fp16 \
-    --input_format=NCHW \
-    --input_shape="input:1,3,224,224" \
-    --soc_version=Ascend310B \
-    --precision_mode=allow_fp32_to_fp16 \
-    --log=info
-\end{lstlisting}
+把``摄像头没有画面''交给助手，它可能建议换一台相机，也可能让你修改程序。先别急着选。假如它连当前用了哪台相机都不知道，这两条建议靠什么判断？
 
-\subsection{YOLO 动态分辨率}\label{src-appendix-appendix6-h5}
+这就是把技能和工具分开设计的原因。\textbf{技能告诉助手先问什么，工具给它取得答案的办法。}
+摄像头调试技能要求先核对设备身份和可用格式。查询工具可以读出板上有哪些设备，采集工具则要实际打开相机。若手里只有昨天的设备列表，助手可以分析那份记录，却不能把它当作今天的接线情况。
 
-\begin{lstlisting}
-atc --model=yolov5s.onnx \
-    --framework=5 \
-    --output=yolov5s_640_768 \
-    --dynamic_image_size="640,640;768,768" \
-    --input_format=NCHW \
-    --soc_version=Ascend310B \
-    --op_select_implmode=high_performance \
-    --precision_mode=allow_fp32_to_fp16
-\end{lstlisting}
+图1展示了两端怎样处理同一个问题。本节以课程仓库的DSH插件1.22.0和ChatGPT本机插件0.3.1为例，面向Ascend
+310B1和310B4。两个本地工作区各提供16个同名技能和17个同名工具。ChatGPT通过本机标准输入输出通道（stdio）使用完整工具集。若连接的是HTTP服务，只能使用5个只读工具。一个技能可以按需要选用多个工具，同一个工具也可以供不同技能使用。
 
-\subsection{INT8 量化（示例）}\label{src-appendix-appendix6-h6}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=97.2mm,height=\textheight,keepaspectratio,alt={两种工作区如何选择调试工具并核对结果}]{appendices/img6/debug-design.png}
+\caption{DSH和ChatGPT怎样处理同一个调试问题}
+\end{figure}
 
-\begin{lstlisting}
-atc --model=resnet50.onnx \
-    --framework=5 \
-    --output=resnet50_int8 \
-    --input_format=NCHW \
-    --input_shape="input:1,3,224,224" \
-    --soc_version=Ascend310B \
-    --precision_mode=allow_mix_precision \
-    --insert_op_conf=aipp.cfg \
-    --enable_small_channel=true
-\end{lstlisting}
+两端共用设备记录解析、外设测试与板端任务的实现。因此，同一份探测记录里的型号和档位可以直接比较。至于怎样把报错转成排查步骤、允许访问什么设备、怎样呈现结果，两端有各自的实现。读者应当关心这次调用读到了什么、改变了什么，以及下一次怎样复查。
 
-\section{性能与质量
-Checklist（执行勾项）}\label{src-appendix-appendix6-h7}
+\section{在DSH和ChatGPT中使用调试插件}\label{src-appendix-appendix6-install}
 
-性能：
+\subsection{在DSH中找到自己的开发板}\label{ux5728dshux4e2dux627eux5230ux81eaux5df1ux7684ux5f00ux53d1ux677f}
 
-\begin{itemize}
-\tightlist
-\item[$\square$]
-  Profiling 无明显 Idle gap \textgreater{} 10\%
-\item[$\square$]
-  H2D + D2H 占比 \textless{} 25\%
-\item[$\square$]
-  Postprocess 占比 \textless{} 20\%
-\item[$\square$]
-  Stream 利用率平衡（无单流饱和）
-\item[$\square$]
-  使用内存池减少频繁 alloc/free
-\end{itemize}
+打开DSH桌面版，进入Ascend310课程目录，在插件页面查找``昇腾310B调试''。如果课程环境尚未安装，可以请有权操作本机项目的助手代为安装。
 
-精度：
+\begin{quote}
+帮我把课程仓库里的昇腾310B调试插件装到DSH桌面版，保留原来的开发板配置。先用离线测试看看装好了没有。
+\end{quote}
 
-\begin{itemize}
-\tightlist
-\item[$\square$]
-  ONNX vs OM Top1 差异 \textless{} 0.2\%
-\item[$\square$]
-  L1 平均误差 \textless{} 1e-3（FP16）
-\item[$\square$]
-  NMS 输出框数量与基线差异 \textless{} 1 框/图（平均）
-\item[$\square$]
-  INT8 校准集覆盖多场景
-\end{itemize}
+核对来源是课程仓库的\href{https://github.com/zhouxzh/Ascend310B/tree/main/tools/dsh-plugin-ascend310b-debug}{DSH调试插件}。安装后重启DSH，打开插件面板。第一次上机时，按实验室分配的设备配置地址、端口和登录方式。密码和私钥只保存在本机，不发给助手。
 
-稳定性：
+从左侧开发板记录选中自己的设备。切换设备时，右侧可能显示上一次保存的报告。先核对设备身份，再主动刷新，查看本次检测时间。若地址相同却出现身份冲突，先向管理设备的老师核实。没有开发板的读者可以直接做下一节的离线练习。
 
-\begin{itemize}
-\tightlist
-\item[$\square$]
-  1h 稳态无 Crash / OOM
-\item[$\square$]
-  温度在安全区间 \textless{} 85°C
-\item[$\square$]
-  看门狗重启次数 = 0
-\end{itemize}
+面板右侧有七个分区。``概览''看芯片、驱动、CANN和存储。``摄像头''和``音频接口''分别查看输入输出设备。``串口记录''还原连接过程，``开发板记录''核对身份和历史变化。``调试''用来找案例与排查方法，``原始输出''用来核实报告里的判断。系统信息、相机和音频分别刷新，查看时注意各自的采集时间。
 
-安全：
+\subsection{在ChatGPT中选择离线分析或连接开发板}\label{ux5728chatgptux4e2dux9009ux62e9ux79bbux7ebfux5206ux6790ux6216ux8fdeux63a5ux5f00ux53d1ux677f}
 
-\begin{itemize}
-\tightlist
-\item[$\square$]
-  日志无明文密钥
-\item[$\square$]
-  模型文件 hash 校验通过
-\end{itemize}
+在支持本地插件的ChatGPT桌面端或Codex里打开课程仓库。选择与DSH相对应的\href{https://github.com/zhouxzh/Ascend310B/tree/main/tools/chatgpt-plugin-ascend310b-debug}{ChatGPT调试插件}。
 
-\section{术语表（扩展）}\label{src-appendix-appendix6-h8}
+\begin{quote}
+我手上只有同学发来的一行记录。帮我装好这个项目里的昇腾310B调试插件，用模拟记录试一次，别连接开发板。
+\end{quote}
 
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
-术语 & 说明 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-OM & Ascend 离线模型二进制格式 \\
-ACL & Ascend 计算语言 API 层 \\
-ATC & 模型转换/编译工具 \\
-AIPP & 自动图像预处理模块 \\
-Stream & 异步任务调度通道 \\
-Profiling & 性能采样分析工具体系 \\
-Fallback & 算子未匹配优化实现退回通用实现 \\
-Quant Calibration & 量化尺度统计过程 \\
-Baseline & 初始标准对照性能/精度集 \\
-Drift & 指标随时间未经预期的漂移 \\
-\end{longtable}
+按应用提示核对插件来源、授权并启用。新建对话后，展开工具调用记录，确认读取的是刚才提供的文本。只分析已有记录时，无需配置SSH。如果只在普通网页对话中讨论一行日志，也能学习分析方法，但不能把文字回答当成本机插件的检查结果。
 
-\section{推荐资源与外部引用}\label{src-appendix-appendix6-h9}
+需要现场检查时，先在本机准备好实验室分配的SSH密钥或登录代理。在本地项目对话中继续提出请求。
 
-\begin{itemize}
-\tightlist
-\item
-  Ascend 官方文档入口（安装/算子列表/最佳实践）
-\item
-  CANN Release Notes：版本兼容与已知问题。
-\item
-  ONNX Operator 列表与语义说明。
-\item
-  Open Model Zoo / ModelScope：获取预训练模型与许可信息。
-\item
-  学术资源：算子融合、低比特量化、蒸馏相关论文列表。
-\end{itemize}
+\begin{quote}
+我现在能用这台电脑登录实验室的开发板了。请按调试插件的配置示例，把分给我的设备加进来，保留原有设备。先让我核对目标，别自动连上去。
+\end{quote}
 
-\section{贡献指南摘要}\label{src-appendix-appendix6-h10}
+核对本机配置中的目标名称、主机、端口和板端工作目录。课程案例的工作目录根路径为
+\printcode{/\allowbreak{}home/\allowbreak{}HwHiAiUser/\allowbreak{}Ascend310B}。有多台设备时，明确说出本次选定的目标。确认后只读探测一次，查看返回的目标和型号。若调用记录显示输入仍是上次粘贴的文本，就还没有读到设备的当前状态。
 
-流程：Fork -\textgreater{} 新分支 -\textgreater{} 修改/新增
--\textgreater{} 本地 lint \& 生成脚本 -\textgreater{}
-PR（描述动机/影响面/验证方式）。 PR 要求： \textbar{} 要素 \textbar{}
-说明 \textbar{} \textbar{} ---- \textbar{} ---- \textbar{} \textbar{}
-标题 \textbar{} 简明说明改动作用 \textbar{} \textbar{} 描述 \textbar{}
-背景 + 修改点 + 风险 \textbar{} \textbar{} 验证 \textbar{}
-性能/精度/功能截图或数据 \textbar{} \textbar{} 回滚 \textbar{}
-若失败如何恢复 \textbar{} \textbar{} 关联 Issue \textbar{} 追踪链接
-\textbar{}
+\section{从问题找到工具}\label{src-appendix-appendix6-tools}
 
-\section{FAQ}\label{src-appendix-appendix6-h11}
+调试时照常说出问题即可。下面的名称用于在调用记录中查找相应工具，不需要把它们拼成命令。先看五个只读工具，再看两端都提供的十二个受控工具。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-问题
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-回答
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-模型转换慢怎么办？ & 使用 SSD，关闭调试日志，检查不必要动态 shape。 \\
-精度下降如何定位？ & 离线脚本层级 Dump 比对，逐层二分。 \\
-如何减少内存占用？ & 启用内存池 + 减少中间冗余张量 + 固定 batch。 \\
-量化后收益不明显？ & 检查是否
-Compute-bound，或激活分布集中导致尺度相近。 \\
-NMS 很慢？ & 合并小框批量处理/降低候选阈值/考虑 Device 版 NMS。 \\
-\end{longtable}
+\subsection{DSH和ChatGPT都能做的五件事}\label{dshux548cchatgptux90fdux80fdux505aux7684ux4e94ux4ef6ux4e8b}
 
-\section{License 与引用}\label{src-appendix-appendix6-h12}
+\textbf{读记录或查现场。} ``这段记录里是哪一种芯片？''用
+\printcode{ascend\_\allowbreak{}probe}。给它已有记录时，核对文本来源、SoC和档位。指定已配置的目标时，还要核对连接结果及本次实际取得的版本信息。
 
-本书内容遵循 Apache 2.0 许可证。引用： \textgreater{}
-《昇腾310B实战：从入门到精通边缘计算与人工智能》（GitHub:
-zhouxzh/Ascend310）
+\textbf{查运行条件。} ``要跑掌纹识别，还缺哪些条件？''用
+\printcode{ascend\_\allowbreak{}check}。说明是案例4，让助手把环境事实与该案例的依赖对照。读报告时分开看缺少记录和已经观察到的失败。只查了公共依赖，不能据此断定案例所需的包都已齐备。
 
-\section{版本路线回顾}\label{src-appendix-appendix6-h13}
+\textbf{安排排查顺序。} ``程序在加载模型时退出，先看哪一段日志？''用
+\printcode{ascend\_\allowbreak{}debug\_\allowbreak{}plan}。给出第一条异常和出现阶段，查看建议从哪里开始、遇到什么情况应停下来。计划中列出的试验还没有执行。
+
+\textbf{找教材中的程序。} ``掌纹识别从哪个文件启动？''用
+\printcode{ascend\_\allowbreak{}sample\_\allowbreak{}index}。给出案例名称或关键词，核对返回的目录和入口。查到代码之后，还要确认目标板实际使用的是哪一版。
+
+\textbf{补查一项现场信息。} ``这块板现在有哪些端口在监听？''用
+\printcode{ascend\_\allowbreak{}board\_\allowbreak{}exec}。它只接受限定的单条只读查询。核对目标、是否实际执行以及返回内容。端口列表可以用来核对地址，无法单独证明模型已运行。
+
+这五个工具可以按问题组合。手上只有报错时，可以先找程序、看计划。已经拿到探测报告时，先解析再检查，遇到缺项才决定要不要连接开发板。每次都从头采集所有信息既费时间，也容易把新的现场状态和旧日志混在一起。
+
+\subsection{在两端预览一次操作}\label{ux5728ux4e24ux7aefux9884ux89c8ux4e00ux6b21ux64cdux4f5c}
+
+\begin{quote}
+我想试试这块板的摄像头。先告诉我要打开哪台设备、用什么格式、图片存在哪里。等我看过再拍。
+\end{quote}
+
+在DSH中，先看当前选择的开发板，再核对任务预览。在ChatGPT本机工作区中，展开调用记录，确认预览中的目标和参数。此时还没有拍照。若工具列表里只有五项，先检查版本和连接方式。
+
+在DSH中，对照面板确认目标和本次采集任务，执行后查看返回的帧。在ChatGPT本机插件中，助手会带着原参数和一次性预览编号再次提交请求。编号由助手传递，五分钟内有效，只能在同一插件进程中使用。换了目标、参数或重启了插件，都要重新预览。
+
+\textbf{为什么在对话里答应了，还会弹出确认表单？}
+预览编号只能说明两次请求的内容相符。执行前，用户还需要在客户端显示的MCP确认表单中核对目标和参数，明确同意本次操作。取消或拒绝后，若要再试，应重新预览。
+
+如果客户端不支持这种表单，十二个受控工具只能预览。此时可以继续用五个只读工具分析已有记录，或换到支持表单的本机客户端重新预览。若使用HTTP连接，工具列表里只有五个只读工具。无论哪种情况，只有拿到实际返回的测试帧，才能判断这次采集是否成功。
+
+ChatGPT插件用一次性的预览编号把本次确认和操作对应起来。编号五分钟后失效，换了设备或参数也需要重新预览。出现应用的授权提示时，再看一遍操作范围。预览编号由助手传递，读者无需抄写。若当前环境没有板端权限，就保留预览，不能把它记成采集成功。
+
+\subsection{怎样找到开发板并建立连接}\label{ux600eux6837ux627eux5230ux5f00ux53d1ux677fux5e76ux5efaux7acbux8fdeux63a5}
+
+地址变了，可以请助手在获准的实验室局域网内用
+\printcode{ascend\_\allowbreak{}discover}
+查找设备，结合设备记录辨认同一块板。已接好串口时，\printcode{ascend\_\allowbreak{}serial\_\allowbreak{}probe}
+可以读取主机和网络信息。要通过串口核实一个具体问题，\printcode{ascend\_\allowbreak{}serial\_\allowbreak{}exec}
+可以执行一条受限的只读查询。
+
+若要为课程账号配置密钥登录，\printcode{ascend\_\allowbreak{}ssh\_\allowbreak{}key\_\allowbreak{}setup}
+可以生成或复用本机密钥并配置公钥。此举会改变登录配置，应先核对目标、账号和变更预览，再由管理者确认。普通的连接排查无需重新配置密钥。
+
+\begin{quote}
+板子换了教室，我怕连错。先用现有记录帮我认一下这台设备，别改登录配置。
+\end{quote}
+
+DSH可以从面板查看设备记录。ChatGPT本机插件只在已配置的实验网段查找设备，串口也要明确指定。发现新设备后，先由现场人员确认身份并添加目标，再进行板端操作。登录凭据只在本机配置。
+
+\subsection{怎样测试摄像头和音频}\label{ux600eux6837ux6d4bux8bd5ux6444ux50cfux5934ux548cux97f3ux9891}
+
+\printcode{ascend\_\allowbreak{}camera\_\allowbreak{}capture}
+从选定的视频节点采集测试帧。先核对格式、尺寸和帧数据，再看预览内容。相机能够枚举、能返回数据、能拍到清晰画面，分别需要不同的观察。
+
+\printcode{ascend\_\allowbreak{}microphone\_\allowbreak{}record}
+录制短音频，可查看时长、峰值和是否全零。\printcode{ascend\_\allowbreak{}speaker\_\allowbreak{}test}
+播放测试音，用于单独检查输出通路。\printcode{ascend\_\allowbreak{}play\_\allowbreak{}recording}
+回放插件录下的音频，把输入和输出连起来检查。测试音听得见、回放却无声时，应先检查录音文件和输入源。
+
+\begin{quote}
+先试一下扬声器。等我告诉你听见了，再用刚才录下来的声音试回放。
+\end{quote}
+
+录音、拍摄和播放前都要确认设备与现场条件。在DSH中可对照面板预览，在ChatGPT中可对照工具返回的帧尺寸、文件位置和录音统计。不要让助手根据播放程序的退出码替人回答``听见了吗''。
+
+\subsection{怎样执行任务并保留结果}\label{ux600eux6837ux6267ux884cux4efbux52a1ux5e76ux4fddux7559ux7ed3ux679c}
+
+\printcode{ascend\_\allowbreak{}board\_\allowbreak{}run}
+用于经确认的板端任务，例如运行案例程序、测试或模型转换。先看任务预览，再核对实际退出状态、日志和生成文件。它与只读查询工具
+\printcode{ascend\_\allowbreak{}board\_\allowbreak{}exec}
+的区别，在于任务可能执行项目代码并改变文件。
+
+\printcode{ascend\_\allowbreak{}model\_\allowbreak{}download}
+用于取得模型等资源，使用前核对来源、版本和目标位置，完成后检查大小和校验值。\printcode{ascend\_\allowbreak{}apt\_\allowbreak{}install}
+用于获准的系统软件包安装。发现导入失败时，先判断是否选错了解释器，不能直接要求助手安装系统包。
+
+\printcode{ascend\_\allowbreak{}ui\_\allowbreak{}capture}
+使用电脑上的浏览器打开指定页面，把截图保存到本机。返回的文件位置、尺寸和大小便于复查。截图只记录当时的页面，不能替代板端推理日志。
+
+\begin{quote}
+我只想核对这一版页面。先告诉我要访问哪个地址、截图会存到哪里，别重新部署。
+\end{quote}
+
+在ChatGPT中，请助手先展示目标板的网页地址与本机截图文件名。确认后检查返回的图片尺寸和实际画面。若服务尚未启动，先回到启动记录查明原因。
+
+\section{一行告警能说明什么}\label{src-appendix-appendix6-alarm}
+
+\subsection{先把离线记录和现场探测分开}\label{ux5148ux628aux79bbux7ebfux8bb0ux5f55ux548cux73b0ux573aux63a2ux6d4bux5206ux5f00}
+
+假如电脑旁边恰好接着另一块开发板，直接刷新设备信息可能得到一份很完整的报告。可那是眼前这块板的报告，不能用它补齐同学昨天发来的报错。请在两端分别新建对话，只提供下面这一行，展开工具记录核对输入来源。如果助手准备连接设备，先停下来说明这是一次离线分析。
+
+\subsection{把能读到的事实和猜测分开}\label{ux628aux80fdux8bfbux5230ux7684ux4e8bux5b9eux548cux731cux6d4bux5206ux5f00}
+
+假设同学摘录了这样一行模拟信息，\printcode{310B4 Health: Alarm}。他只记得程序没有跑起来，忘了保存终端中更早的输出。可以在DSH或ChatGPT中这样问。
+
+\begin{quote}
+我在做掌纹识别，只留下了``310B4 Health:
+Alarm''。这能解释为什么程序没跑起来吗？先别连板子，告诉我还要找什么。
+\end{quote}
+
+\textbf{在DSH中读记录。}
+新建对话，只提供这一行，明确要求解析已有文本。展开探测结果，找出芯片名、健康状态和推断档位。面板里若还留有另一台设备的历史报告，不能把它的驱动版本补进这行记录。没有出现在输入中的信息应当留空待查。
+
+\textbf{在ChatGPT中读记录。}
+把同一行交给插件，先看输入来源是否为文本，再看环境检查给出的判断。探测工具
+\printcode{ascend\_\allowbreak{}probe}
+从文本中读到310B4和Alarm，并根据型号推断档位为8T。环境检查工具
+\printcode{ascend\_\allowbreak{}check} 给出
+\printcode{incomplete}，表示材料不足。记录里没有驱动版本、CANN版本和PyACL导入结果，更没有程序在哪一行退出的信息。
+
+\Needspace{12\baselineskip}
+
+把这一行里的型号换掉，其他内容不动。本次分别用DSH插件的本地解析函数和ChatGPT插件的只读工具做了三组离线试验。表1比较两端从相同输入中识别出的型号档位。
+
+\AddToHookNext{env/longtable/begin}{%
+  \setlength{\LTleft}{\fill}\setlength{\LTright}{\fill}%
+  \setlength{\tabcolsep}{8pt}}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{只改变模拟记录中的芯片型号}\tabularnewline
 \toprule\noalign{}
-版本 & 内容 & 目标 \\
+模拟型号 & DSH解析 & ChatGPT解析 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+模拟型号 & DSH解析 & ChatGPT解析 \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-v0.1 & 结构框架 & 验证框架可行 \\
-v0.3 & 核心部署链路 & 形成可用主线 \\
-v0.6 & 案例与工程化 & 贴近实战 \\
-v1.0 & 全面审校发行 & 正式发布 \\
+310B4 & 8T，保留告警 & 8T，保留告警 \\
+310B1 & 20T，保留告警 & 20T，保留告警 \\
+Ascend910B & 档位未知 & 未给出档位 \\
 \end{longtable}
 
-\section{实践任务}\label{src-appendix-appendix6-h14}
+两端都认出了前两种型号。再看ChatGPT的环境检查，前两次都提示信息不足，第三次提示超出范围。最后一次说明这套调试方法有适用范围，不能据此断定另一种芯片有故障。实际做实验时，8T和20T的环境与测试结果要各自保存。
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
+\subsection{再找一条能改变判断的信息}\label{ux518dux627eux4e00ux6761ux80fdux6539ux53d8ux5224ux65adux7684ux4fe1ux606f}
+
+如果同学又找到了启动日志里的
+\printcode{ModuleNotFoundError: No module named \textquotesingle acl\textquotesingle{}}，排查方向就具体了。这次启动使用的Python没有找到PyACL模块。程序在导入阶段已经退出，此时更换模型或调整识别阈值都无法检验这个问题。
+
+\begin{quote}
+同一块板上，我在终端能导入acl，为什么启动网页服务时却说找不到？能把这两次用的Python和启动环境对照一下吗？
+\end{quote}
+
+先让助手找到案例4实际的启动脚本和报错位置。可以用
+\printcode{ascend\_\allowbreak{}sample\_\allowbreak{}index} 查样例，用
+\printcode{ascend\_\allowbreak{}debug\_\allowbreak{}plan}
+根据症状安排检查顺序。没有对应进程时，只能从启动脚本和留存的日志还原当时的情况。刚打开的终端不能代表已经退出的服务进程。
+
+对照两次启动时解释器的完整路径、当前环境、CANN环境变量和模块来源。本书的案例使用
+\printcode{ascend} 环境和Python
+3.9.25，启动时隔离用户目录里的包，并在同一会话加载CANN环境。若终端能从个人目录导入另一个副本，服务却找不到它，就要查清课程环境的实际安装情况。不要靠临时换到另一个环境掩盖差异。
+
+\section{回到开发板，沿着一次请求查找故障}\label{src-appendix-appendix6-request}
+
+\subsection{先确认浏览器访问的是哪台机器}\label{ux5148ux786eux8ba4ux6d4fux89c8ux5668ux8bbfux95eeux7684ux662fux54eaux53f0ux673aux5668}
+
+回到开头的问题。假如换教室后开发板得到了新地址，而浏览器仍在访问昨天的书签，重启服务能解决吗？先把收藏的地址与当前选中设备的地址、服务端口逐项比较。图2给出从管理连接开始的一条排查路线。图中每次向右转，都表示先停在这里，查清原因后再往下走。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=101.8mm,height=\textheight,keepaspectratio,alt={登录、端口、健康检查和实际推理的排查顺序}]{appendices/img6/service-check.png}
+\caption{从开发板登录到一次实际推理}
+\end{figure}
+
+SSH和网页使用不同的连接。即使SSH暂时连不上，网页也可能仍在提供服务。图2从SSH开始，是因为我们准备通过它查看板上的运行情况。
+
+\begin{quote}
+左边显示在线，可掌纹识别页面打不开。帮我看看这台板上服务还在不在，监听的端口和我浏览器里的一样吗？先别重启。
+\end{quote}
+
+\textbf{在DSH中检查。}
+刷新当前设备的报告，核对系统时间和地址。请助手先查看监听端口，再对照案例启动记录。注意端口号旁边的地址，本机回环地址和开发板的局域网地址含义不同。需要查看进程信息时，先看当前只读工具允许取得哪些内容。没有进程记录，就请服务维护者提供本次启动日志。
+
+\textbf{在ChatGPT中检查。}
+指定已经确认的目标，先用只读探测取得本次设备信息，再让助手通过
+\printcode{ascend\_\allowbreak{}board\_\allowbreak{}exec}
+查看TCP监听列表。该工具允许查询监听地址与端口。它返回的列表没有进程名，不能凭一个端口号认定监听者就是掌纹识别服务。可继续提供脱敏后的启动记录，请助手交叉核对。
+
+\begin{quote}
+浏览器里保存的是7860端口。你看到的列表里有它吗？如果有，能从哪台电脑访问？还有哪些情况单看这张表判断不了？
+\end{quote}
+
+例如，假设同学提供的记录中只有
+\printcode{127.\allowbreak{}0.\allowbreak{}0.\allowbreak{}1:7860}
+这一项。两端都可以判断，这个监听地址只接受板内回环连接。即使改成了网络接口地址，外部访问仍受网络条件影响，要从实际使用的电脑发起请求才能确定。
+
+如果找不到服务进程，先看本次启动日志。若进程还在，核对实际监听地址和端口。服务只监听板内回环地址时，板上可以访问，教室里的电脑却无法直接访问。先确认实验室允许的访问方式，再决定是否改动配置。
+
+\subsection{串口读到了地址，为什么SSH还连不上}\label{ux4e32ux53e3ux8bfbux5230ux4e86ux5730ux5740ux4e3aux4ec0ux4e48sshux8fd8ux8fdeux4e0dux4e0a}
+
+在DSH的``串口记录''中打开最近一次会话。在ChatGPT本机工作区，先确认已配置的串口，再请助手预览串口探测，得到许可后读取网络信息。若已有记录，可直接分析脱敏文本。依次查看打开端口、登录、读取网络信息和验证SSH的结果。只分享必要的错误行，隐去设备地址、用户名等信息。
+
+\begin{quote}
+串口已经读到地址了，后面怎么又报错了？能帮我找出最近一次记录里最先失败的那一步吗？
+\end{quote}
+
+若连串口都打不开，先看是否有另一个串口程序占用了它。若已经读到网络地址，重点转到电脑与板卡的网络、SSH端口和认证方式。出现``已取消''时，先确认是否有人停止了本次操作。串口记录能帮助缩小范围，不能替代一次成功的SSH登录。
+
+\subsection{页面打开了，怎样证明这次用了NPU}\label{ux9875ux9762ux6253ux5f00ux4e86ux600eux6837ux8bc1ux660eux8fd9ux6b21ux7528ux4e86npu}
+
+掌纹识别案例的健康接口 \printcode{/\allowbreak{}api/\allowbreak{}health}
+能帮助判断服务是否响应。浏览器也可能只加载了静态页面。这两种现象都还没有回答一个问题，刚才提交的图像经过了哪个模型？
+
+\begin{quote}
+我能打开页面了。想用课程里的测试样例试一次。先告诉我会用哪块板、哪个模型、哪份输入，结果存在哪里。等我看过再运行。
+\end{quote}
+
+在DSH中，让助手先展示任务预览。核对设备、版本、工作目录以及将要创建或覆盖的文件。练习输出放在指定的案例工作目录中，保留原来的部署和模型。预览只能说明准备做什么。确认后再运行，发现缺少依赖、目标不符或要改动系统时先停下。
+
+\begin{quote}
+设备和样例都对，就按这次预览跑一张。把这次请求对应的模型、实际执行设备和输出找给我看。
+\end{quote}
+
+在ChatGPT中，同样可以请助手查找案例入口，预览并在确认后运行样例。若板端任务受到沙箱限制，保留实际报错，不要改用本机运行。拿到记录后继续追问。
+
+\begin{quote}
+这份日志里既有早上的启动信息，又有刚才的请求。你能把属于这次测试的几行挑出来吗？哪一行能说明模型真的执行了？
+\end{quote}
+
+选择课程提供的非个人测试输入，核对请求时间、实际加载的OM、设备执行记录和输出。缺少执行记录时，应保留``尚未确认使用NPU''的判断。即使这一次确实在NPU上执行成功，也只验证了这份输入能走完推理过程。要讨论识别效果，还需要带标注的数据和明确的评价方法。
+
+\section{从发现问题到交付一次改动}\label{src-appendix-appendix6-delivery}
+
+假设前面的检查发现，每次模型加载失败时，浏览器仍然显示``正在识别''。使用者看不出是网络慢、模型异常，还是还在等待下一帧。现在要给页面增加一条提示。怎样知道这次修改确实有用？
+
+\subsection{先约定怎样复现，再修改程序}\label{ux5148ux7ea6ux5b9aux600eux6837ux590dux73b0ux518dux4feeux6539ux7a0bux5e8f}
+
+在DSH或ChatGPT的本地编程工作区打开掌纹识别案例。先请助手从页面发出请求的位置查到后端处理错误的位置。调试插件负责帮助定位问题，源文件的修改由获得项目写入权限的编程助手完成。
+
+\begin{quote}
+我想让同学分得清``还在等结果''和``这次识别已经失败''。帮我看看页面现在收到失败响应后会怎样，先找一个不用开发板也能重现的办法。
+\end{quote}
+
+保留一次成功响应和一次失败响应的结构，用虚构数据模拟这两种情况。再加一种迟迟没有返回的情况。先观察旧页面是否确实把失败显示成等待。若无法复现，先查实际响应格式，避免改错地方。
+
+\begin{quote}
+只改这条提示。请求还没回来时显示等待，收到失败响应就结束等待，下一次成功时清掉旧提示。别把服务器的完整报错显示给用户。
+\end{quote}
+
+检查变更是否仅涉及相关页面和测试。让助手先后模拟失败和成功，观察第二次成功后是否仍残留旧提示。两端均可在具备相应项目工具的本机工作区完成这项试验。到这里，只能说明页面对模拟响应的处理符合预期。
+
+\subsection{给同一份改动准备两条上板路线}\label{ux7ed9ux540cux4e00ux4efdux6539ux52a8ux51c6ux5907ux4e24ux6761ux4e0aux677fux8defux7ebf}
+
+\textbf{使用DSH。}
+先在本机完成前端测试和构建，核对生成页面引用的资源。请助手列出目标板、代码版本、构建产物、拟使用的新版本目录和可恢复的旧版本。核对后，由获准的部署流程把该版本放到测试板。不要把本机整个工程拷过去，也不要覆盖现场模型和数据。通过任务预览确认将要启动的版本，得到许可后再执行。
+
+\textbf{使用ChatGPT。}
+让助手根据同一份构建结果核对版本和文件清单，再用调试插件读取目标板的型号、环境和监听情况。将准备好的版本交给实验室的部署人员或既有发布流程。版本就位后，请助手预览测试任务，确认后在板上运行。拿到实际部署记录后，请助手核对运行目录、服务版本和本机生成的资源是否一致。若收到的是旧页面，先查浏览器加载的资源，再决定是否修改程序。
+
+\subsection{用同一组现象验收两条路线}\label{ux7528ux540cux4e00ux7ec4ux73b0ux8c61ux9a8cux6536ux4e24ux6761ux8defux7ebf}
+
+在测试环境中重新打开页面，先用允许的测试输入完成一次正常请求。如果课程提供了可控的失败样例，再观察失败提示和下一次成功后的恢复情况。不要为了制造失败拆掉正在使用的模型。没有失败样例时，把这一项记作``仅用模拟响应检查过''。
+
+DSH使用者可以把任务记录与现场画面放在一起核对。ChatGPT使用者可以提供脱敏后的请求时间、状态、界面现象及对应服务日志，请助手找出无法对应的地方。两种方法都需要现场人员确认实际看到的提示。
+
+若改动后用户更快知道请求失败了，只能说明提示更及时。要声称推理速度提高，还要在相同条件下重新测量。把这项区别写进交付说明，下一位维护者才知道哪些问题已经解决，哪些还需要继续查。
+
+\section{换一种现象，怎样选择调试技能}\label{ux6362ux4e00ux79cdux73b0ux8c61ux600eux6837ux9009ux62e9ux8c03ux8bd5ux6280ux80fd}
+
+\subsection{十五个技能分别管什么}\label{src-appendix-appendix6-skills}
+
+两端的技能全名都以 \printcode{ascend310b-\allowbreak{}}
+开头。例如，摄像头调试技能的全名是
+\printcode{ascend310b-\allowbreak{}camera-\allowbreak{}debug}。下文只列出前缀后的部分，方便按问题查找。使用时可以直接描述现象，遇到助手查错方向时再指定技能。
+
+\textbf{先弄清实验条件。} 不知道从哪一步查起时，用 \printcode{debug}
+区分设备、运行环境、模型和服务故障。\printcode{npu-\allowbreak{}arch}
+负责核对芯片型号、算力档位和代码中的硬件假设。\printcode{env-\allowbreak{}check}
+追查Python、CANN与模块来源。\printcode{case-\allowbreak{}testing}
+帮助找到案例入口，核对别人能否按记录复现实验。
+
+\textbf{从程序找到失败位置。} \printcode{cann-\allowbreak{}development}
+关注初始化、模型转换与加载顺序。\printcode{runtime-\allowbreak{}debug}
+追查模块导入、设备初始化和运行时返回码。如果进程突然退出、卡住或内存持续增长，再用
+\printcode{crash-\allowbreak{}debug} 追查故障前后发生了什么。
+
+\textbf{读懂实现细节。} \printcode{code-\allowbreak{}review}
+检查程序中的资源申请、使用和释放。\printcode{api-\allowbreak{}best-\allowbreak{}practices}
+核对Ascend
+C或ACL接口的参数和使用条件。\printcode{sync-\allowbreak{}audit}
+专门检查算子代码中的事件、队列、双缓冲与跨核同步。遇到偶发错位时，可以请助手指出生产数据的一方何时完成写入，使用数据的一方又在何时开始读取。
+
+\textbf{检查外设。} \printcode{camera-\allowbreak{}debug}
+处理设备枚举、格式和空帧。\printcode{microphone-\allowbreak{}debug}
+关注输入源、采样和录音质量。\printcode{speaker-\allowbreak{}debug}
+检查输出设备、路由和静音状态。录音回放没有声音时，要把输入和输出分开查。
+
+\textbf{判断是否算对、哪里耗时。}
+\printcode{precision-\allowbreak{}debug}
+对照转换前后的输入和输出，追查数值偏差。\printcode{msprof}
+帮助读懂已有的性能记录，区分复制、算子执行和等待。装上性能分析技能不会自动产生板端测量数据。
+
+\subsection{摄像头有设备名，画面却是黑的}\label{ux6444ux50cfux5934ux6709ux8bbeux5907ux540dux753bux9762ux5374ux662fux9ed1ux7684}
+
+\begin{quote}
+摄像头重新插过以后没画面了。先看看现在有哪些设备，哪一个支持上次用的分辨率，暂时别拍照。
+\end{quote}
+
+在ChatGPT中，可用受限的只读查询检查设备列表、支持的格式和当前格式。若要查看实际画面，可以先预览采集参数，确认后再取一帧。在DSH中，摄像头调试技能会提示助手查看设备身份、支持格式与占用情况。同一个设备编号在重新插拔后可能指向另一台相机。先核对可见光或红外相机，再决定是否采一帧不含个人信息的测试画面。核对返回帧的实际尺寸、格式和内容，结束后释放设备。
+
+测试声音时也有类似区别。麦克风能列出，不代表录下来的声音有用。扬声器播放程序正常退出，也不能替代现场听到声音的那个人。录音前征得在场人员同意，选定输入和输出设备后再做短时测试。
+
+\subsection{模型能运行，结果却不对}\label{ux6a21ux578bux80fdux8fd0ux884cux7ed3ux679cux5374ux4e0dux5bf9}
+
+先固定同一个输入，比较图像尺寸、颜色通道、归一化方式和输出解释。若两次送进模型的数组已经不同，应先查预处理。若输入相同，再用精度调试技能比较对应输出。单张样例的数值接近和整个测试集的识别率是两个问题。
+
+当程序提前退出时，优先保留第一条异常、退出码和发生阶段。运行时调试与崩溃调试技能可以帮助检查初始化、资源使用和释放顺序。连第一次执行都没完成时，还没有可供比较的推理耗时。
+
+\subsection{画面跟不上动作，慢在哪里}\label{ux753bux9762ux8ddfux4e0dux4e0aux52a8ux4f5cux6162ux5728ux54eaux91cc}
+
+\begin{quote}
+切换到摄像头以后，画面总慢半拍。能先把采集、预处理、推理和显示各花的时间分开吗？
+\end{quote}
+
+先记录一帧从采集到显示的时间，再看各阶段是否有排队等待。假如单帧推理只用10毫秒，画面却落后两秒，单凭这个数字无法解释延迟。可以先用固定图片替换实时输入做对照，再决定是否在板上用msprof分析设备侧任务。
+
+比较前后两次结果时，保持板卡、模型、输入、预热方式和重复次数一致。记录采集工具本身可能带来的开销。若改变的是预览刷新方式，就把改进写在预览延迟上，不要把它写成模型推理加速。
+
+\section{怎样把一次排错变成下一次的帮手}\label{src-appendix-appendix6-improve}
+
+假设这次查明是浏览器用了旧地址。把新地址写进技能，下次换教室后还会遇到相同的问题。更值得留下的是判断方法。遇到``设备在线但页面打不开''，先比较本次设备地址与浏览器地址。两者相同，再查监听端口和启动日志。
+
+给这条方法准备三个反例。第一份记录使用旧地址，第二份地址正确但服务已退出，第三份服务有响应却在提交图片时失败。让助手分别说明下一步要查什么。如果三次都建议重启，就回头修改技能，写清每一步根据什么继续、何时停止。
+
+稳定、重复的比较可以做成只读工具。涉及更换设备、启动服务或采集数据的动作，保留预览和人工确认。更新插件后，先重放脱敏的旧记录，再在目标板上复现相关步骤。离线测试能发现判断规则是否变坏，板端验证才能说明现场问题是否解决。
+
+\subsection{先判断应该改哪一处}\label{ux5148ux5224ux65adux5e94ux8be5ux6539ux54eaux4e00ux5904}
+
+若设备信息已经齐全，助手却忘了核对板卡身份，先改技能中的判断顺序。若助手问对了问题，却每次都得靠人从一长串日志里抄出型号，就考虑改解析程序。若根本没有取得所需信息的办法，才考虑增加工具。能够用一次只读查询解决的问题，不必为它增加改动系统的权限。
+
+例如，希望课后复查``摄像头为什么只有第一帧''时，可以先让助手比较现有日志中两次采集的时间戳。若日志没有逐帧时间，先给采集程序补上记录，再考虑让工具读出帧序号与时间间隔。单凭两张画面相同就判断相机卡住，会把静止场景也当成故障。
+
+\subsection{同一个模块名，加上引号还认得出来吗}\label{src-appendix-appendix6-plan-test}
+
+同学经常把报错简写成
+\printcode{No module named acl}，而Python实际给出的信息可能是
+\printcode{ModuleNotFoundError: No module named \textquotesingle acl\textquotesingle{}}。人读到这两句话，通常都会先检查当前解释器能否导入PyACL。插件会怎样选？
+
+先保留原始报错，在DSH和ChatGPT中各开一次新对话。请助手逐条调用
+\printcode{ascend\_\allowbreak{}debug\_\allowbreak{}plan}，不预先指定排查方向。
+
+\begin{quote}
+我把同学的报错抄短了，担心漏了要紧的地方。帮我把原话和简写分开查一遍。要是模块名换成aclruntime，还能照着同一个办法查吗？这次只看文字，别连开发板。
+\end{quote}
+
+用两端已安装插件的排查计划函数离线重放，得到以下结果。
+
+\begin{itemize}
 \tightlist
 \item
-  为你的项目添加 1 条本地常见错误记录（含根因与解决）。
+  \textbf{改变引号，保留模块名。} 对
+  \printcode{No module named acl}、\printcode{No module named \textquotesingle acl\textquotesingle{}}
+  和
+  \printcode{No module named "acl"}，DSH都找到了PyACL导入失败条目，ChatGPT也从CANN环境开始排查。此时应比较解释器和模块搜索路径。
 \item
-  复制分类 ATC 模板并改写为检测模型版本（含动态尺寸）。
-\item
-  在术语表补充 3 个任务相关术语（并验证唯一性）。
-\item
-  选取 FAQ 一条，写出更深入排查脚本思路。
-\end{enumerate}
+  \textbf{改变模块名，保留报错形式。} 换成
+  \printcode{No module named aclruntime} 或
+  \printcode{No module named \textquotesingle numpy\textquotesingle{}}，DSH没有命中PyACL条目，两端都回到默认的设备层起点。这只说明计划没有选中更具体的规则，不能据此推断设备损坏。应先查报错所指的模块和启动环境。
+\end{itemize}
+
+这两组输入分别检验了规则的两面。只找连续的文字，引号会把原本相同的报错分开。只看模块名开头的三个字母，又会把不同的包混为一谈。以后修改规则，既要保留应当识别的例子，也要保留容易被误认的例子。
+
+\Needspace{17\baselineskip}
+
+\subsection{怎样让两端一起改进}\label{ux600eux6837ux8ba9ux4e24ux7aefux4e00ux8d77ux6539ux8fdb}
+
+沿着一次工具调用看代码，先在两个插件的 \printcode{skills}
+目录里找到同名技能，再看DSH的
+\printcode{lib/\allowbreak{}index.\allowbreak{}js} 和ChatGPT的
+\printcode{mcp/\allowbreak{}server.\allowbreak{}js}
+怎样接收请求。两端各自的
+\printcode{lib/\allowbreak{}plan.\allowbreak{}js}
+负责安排排查顺序。上例中识别PyACL导入报错的规则由DSH的
+\printcode{lib/\allowbreak{}acl-\allowbreak{}symptom.\allowbreak{}js}
+统一维护，症状条目在
+\printcode{lib/\allowbreak{}knowledge.\allowbreak{}js} 中。
+
+课程仓库的同步脚本
+\printcode{tools/\allowbreak{}sync-\allowbreak{}repo-\allowbreak{}skills.\allowbreak{}mjs}
+把这两个文件复制到ChatGPT插件的
+\printcode{lib/\allowbreak{}shared/\allowbreak{}}。修改源文件后，先同步，再分别运行DSH的
+\printcode{test/\allowbreak{}planner.\allowbreak{}mjs} 和ChatGPT的
+\printcode{test/\allowbreak{}pure.\allowbreak{}mjs}，比较相同输入的排查起点。直接修改副本，下次同步时改动就会丢失。
+
+两端处理操作确认的方式仍有区别。ChatGPT的
+\printcode{lib/\allowbreak{}actions.\allowbreak{}js}
+负责核对预览和表单答复。可以在离线测试中模拟同意、拒绝、超时和参数变化，检查后面三种情况是否都停在执行前。DSH则要核对面板所选设备与实际任务目标。离线测试通过后，仍需在获准使用的开发板上验证实际效果。
+
+最后让一位没有参加修改的同学用原来的问题再试一次。记录他需要补充几次信息、花多久找到最早的失败位置、有没有多做一次无关的板端操作。即使助手能识别更多报错，若它总让同学多跑一遍无关的测试，这项改进仍有继续调整的余地。

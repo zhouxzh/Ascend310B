@@ -1,8 +1,8 @@
 -- Remove simple ordinal prefixes that would duplicate LaTeX section numbers.
 function Header(header)
-  if header.identifier:match('^src%-experiment%-case3%-ui%-') then
-    -- Keep each UI screenshot and its table on dedicated pages in print.
-    return { pandoc.RawBlock('latex', '\\clearpage'), header }
+  if header.level == 3 and header.identifier:match('^src%-experiment%-case3%-ui%-') then
+    -- Keep the screenshot heading with its figure without forcing a new page.
+    return { pandoc.RawBlock('latex', '\\Needspace{.42\\textheight}'), header }
   end
 
   local first = header.content[1]

@@ -1,0 +1,11 @@
+digraph pyacl_memory {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, ranksep=0.18, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.07"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  alloc [label="按需申请 Host / Device 内存\nacl.rt.malloc_host / acl.rt.malloc\n读入数据"];
+  transfer [label="选择复制方向与方式\nHost → Host：同步\nHost → Device、Device → Host\nDevice → Device：同步或异步", fillcolor="#FFF0D9", color="#A47D46"];
+  sync [label="同步复制\nacl.rt.memcpy"];
+  async [label="异步复制\n涉及 Host 时内存按 64 字节对齐\n创建 Stream → memcpy_async → 等待同步"];
+  free [label="异步路径：销毁 Stream\n释放内存：acl.rt.free_host / acl.rt.free", fillcolor="#E7F3E9", color="#518267"];
+  alloc -> transfer; transfer -> sync; transfer -> async; sync -> free; async -> free;
+}

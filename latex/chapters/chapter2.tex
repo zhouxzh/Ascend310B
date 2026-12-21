@@ -48,26 +48,65 @@ CANN 则专注于模型图语义，突出图级算子融合、AIPP
 
 \subsection{CANN的架构}\label{src-book-chapter2-h4}
 
-CANN
-通过提供分层清晰的编程与运行时结构，以覆盖训练与推理的``全场景''、贴近主流框架的``低门槛''以及面向昇腾硬件深度优化的``高性能''为核心特性，支撑用户在昇腾平台上快速构建与部署各类
-AI 应用与业务。从整体上看，CANN
-可以抽象为一个自上而下递进的五层架构（计算语言接口、计算服务层、计算编译引擎、计算执行引擎与计算基础层），如图\ref{fig:architecture}所示。各层通过稳定的接口与数据流协议进行解耦协同，在保证语义一致性的前提下最大化发挥底层算力与能效潜力。
+CANN软件栈可按职责分为计算语言接口、计算服务层、计算编译层、计算执行层和计算基础层。图1把应用和处理器也列出来，展示CANN在两者之间的位置。图中无箭头的线表示层次关系；具体的调用和数据传递见后面的分图。
 
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={CANN架构图}]{chapters/img2/CANN_Architecture.png}
-\caption{CANN架构图}\label{fig:architecture}
+\includegraphics[width=91.3mm,height=\textheight,keepaspectratio,alt={应用、CANN五层软件架构与昇腾处理器}]{chapters/img2/cann-overview.png}
+\caption{CANN软件栈五层架构总览}\label{fig:architecture}
 \end{figure}
 
-在分层结构上，CANN可抽象为五个层次：上层的计算语言接口------AscendCL接口负责设备与上下文管理、流与内存控制、模型与算子的加载执行，以及媒体与图管理等通用API，为应用提供稳定的编程入口；其下的昇腾计算服务层汇聚神经网络与线性代数库，承载算子与子图的自动调优、梯度优化与模型压缩，并通过框架适配器降低迁移成本；昇腾计算编译层的编译引擎通过图编译器与TBE算子开发支持，把前端计算图转化为在NPU可执行的模型与内核，实现图级语义到后端实现的精准映射；下一层的昇腾执行引擎面向运行时，负责模型与算子的调度执行，并内置数字视觉与AI预处理、集合通信等能力以提升端到端效率；最下层的昇腾计算基础层提供共享虚拟内存、设备虚拟化与主机---设备通信等底座服务，保证跨设备数据流与资源管理的可靠性与可扩展性。
+以在昇腾310B上部署ResNet50为例，先用ATC离线编译模型，得到OM文件。部署时，应用通过AscendCL加载OM模型并提交输入，执行层使用基础层提供的设备资源和通信能力访问处理器。计算服务层的库和工具可按任务选用。下文依次介绍各层，图中箭头表示使用或处理方向，组件是否可用以具体CANN版本与产品文档为准。\href{https://www.hiascend.com/doc_center/source/zh/CANNCommunityEdition/80RC1alpha003/quickstart/quickstart/quickstart_18_0003.html}{参考CANN架构说明}。
 
-与此相辅的是三层逻辑架构：应用层承载具体业务与开发者工具，芯片使能层开放解决方案能力并驱动基于计算图的业务流运行，计算资源层则聚焦数据处理与运算执行，形成从业务到硬件的清晰闭环。这个CANN的三层逻辑结构如下图\ref{fig:cann_logic}所示:
+\subsubsection{计算语言接口}\label{ux8ba1ux7b97ux8bedux8a00ux63a5ux53e3}
 
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={CANN逻辑图}]{chapters/img2/CANN_logic.png}
-\caption{CANN逻辑图}\label{fig:cann_logic}
+\includegraphics[width=138.8mm,height=\textheight,keepaspectratio,alt={AscendCL接口提供资源、内存、模型与媒体处理能力}]{chapters/img2/cann-interfaces.png}
+\caption{AscendCL接口及主要能力}\label{fig:cann_interfaces}
 \end{figure}
+
+应用通过AscendCL选择设备、管理上下文与执行流、分配设备内存，并加载和执行模型。ResNet50分类程序可以通过PyACL调用这些接口，将准备好的输入交给模型并取回分类结果。
+
+\subsubsection{计算服务层}\label{ux8ba1ux7b97ux670dux52a1ux5c42}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=134.5mm,height=\textheight,keepaspectratio,alt={计算服务层的框架适配、算子库与调优工具}]{chapters/img2/cann-service.png}
+\caption{计算服务层的主要组件}\label{fig:cann_service}
+\end{figure}
+
+计算服务层为框架和应用提供可复用的能力。框架适配器协助框架接入，神经网络算子库和BLAS库提供计算组件。DVPP用于媒体处理，AIPP用于模型输入预处理，HCCL提供集合通信。AOE和AMCT分别涉及调优和模型压缩。图中按用途归纳这些能力，实际软件包的组件划分会随版本变化。单板ResNet50分类通常不需要集合通信。
+
+\subsubsection{模型编译与OM文件}\label{ux6a21ux578bux7f16ux8bd1ux4e0eomux6587ux4ef6}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=85.5mm,height=\textheight,keepaspectratio,alt={ONNX模型、转换参数和目标芯片算子实现参与ATC图编译，生成OM文件}]{chapters/img2/cann-compilation.png}
+\caption{CANN模型编译与OM文件生成}\label{fig:cann_compilation}
+\end{figure}
+
+在离线部署流程中，ATC读取ONNX模型，结合输入形状、目标芯片和精度参数生成OM文件。图编译器分析算子之间的依赖，可以合并合适的算子并规划中间数据所需的内存。TBE为开发和编译昇腾算子提供支持。第2章后面的ResNet50示例会用ATC命令展示这些转换参数如何影响生成的模型。
+
+\subsubsection{计算执行层}\label{ux8ba1ux7b97ux6267ux884cux5c42}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.91\linewidth,height=\textheight,keepaspectratio,alt={计算执行层使用基础层服务，将推理任务下发到设备并回传结果}]{chapters/img2/cann-execution.png}
+\caption{CANN计算执行层}\label{fig:cann_execution}
+\end{figure}
+
+加载OM文件后，计算执行层负责把应用提交的推理请求交给设备。Runtime管理执行流和任务，图执行器按模型中的依赖关系组织计算，预处理和通信等组件按应用需要参与执行。计算基础层提供操作系统适配、共享虚拟内存、设备虚拟化以及主机与设备通信等基础能力。沿着ResNet50的调用顺序看，准备输入和取回输出需要内存与通信支持，模型中的算子则由设备执行。
+
+\subsubsection{计算基础层}\label{ux8ba1ux7b97ux57faux7840ux5c42}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=124.2mm,height=\textheight,keepaspectratio,alt={计算基础层提供系统适配、内存和主机设备通信等能力}]{chapters/img2/cann-base.png}
+\caption{CANN计算基础层}\label{fig:cann_base}
+\end{figure}
+
+基础层把执行层所需的资源管理和通信能力与具体系统、设备连接起来。操作系统和驱动负责系统侧的设备访问；内存管理支撑数据分配和访问；主机与设备通信支撑跨设备的数据和控制信息传递。共享虚拟内存和设备虚拟化的具体能力取决于设备与软件版本。分析推理程序时，可把输入拷贝、任务下发和输出取回放在这一背景下理解。
 
 在技术特性上，CANN通过对计算图的编译与优化，将密集算子与数据流合理分配到异构单元上执行，显著提升吞吐与时延表现，并在能效上取得可工程化的优势；同时提供贴近主流框架的易用接口与完善的工具链，降低入门与迁移门槛，使开发者能够快速完成部署与调优。生态方面，CANN构建了面向个人、高校、科研与企业的培训与支持体系，并与开源社区协同，支持多种框架与推理引擎在异构硬件上的高效运行。依托这些能力，开发者可以深入调用运行时与图编译能力，释放底层硬件潜力，在性能与成本维度形成差异化竞争力。
 
@@ -189,10 +228,10 @@ Ascend IR 的单算子描述文件（JSON）编译为昇腾 AI
 处理器可执行的离线模型（.om）。如图下图所示，ATC
 在转换过程中会执行算子调度优化、权重重排与内存复用等关键步骤，对原始深度学习模型进行面向部署场景的系统化调优，从而在昇腾硬件上实现高吞吐、低时延的高效执行。
 
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={ATC框架图}]{chapters/img2/atc.png}
-\caption{ATC框架图}\label{fig:atc}
+\includegraphics[width=0.6\linewidth,height=\textheight,keepaspectratio,alt={ATC框架图}]{chapters/img2/atc.png}
+\caption{ATC模型转换框架}\label{fig:atc}
 \end{figure}
 
 从上面的流程图我们可以看到，ATC
@@ -258,14 +297,169 @@ Representation, IR），充当了不同框架之间的``通用语''。
 算子清单》，确认模型中使用的ONNX算子版本（Opset
 Version）是否在当前CANN版本的支持范围内。如果遇到不支持的算子，通常的解决路径包括：修改模型结构以替换为等价的支持算子、在ONNX导出阶段进行算子简化（使用\passthrough{\lstinline!onnx-simplifier!}工具）、或者开发自定义算子。
 
-\subsection{ATC工具使用流程}\label{src-book-chapter2-h11}
+\subsubsection{ATC关键参数说明}\label{src-book-chapter2-h10-1}
+
+ATC命令通常由模型来源、输入合同、目标硬件、精度策略和输出工件五类信息组成。并非每条命令都要写出下表中的全部参数，但实际使用的参数必须与模型文件和目标310B一致。常用参数如下：
+
+\begingroup
+\lstset{basicstyle=\ttfamily\scriptsize,postbreak={},prebreak={}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5000}}@{}}
+\caption{ATC模型转换的关键参数}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+参数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+作用
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+注意事项
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+参数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+作用
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+注意事项
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\passthrough{\lstinline!--framework!} & 指定原始模型框架 &
+0=Caffe，1=MindSpore，3=TensorFlow，5=ONNX，需与导出框架一致 \\
+\passthrough{\lstinline!--input\_shape!} & 定义静态输入Shape &
+按\passthrough{\lstinline!"name:n,c,h,w"!}写法，字符串需加引号；动态Shape改用区间或配合动态参数 \\
+\passthrough{\lstinline!--dynamic\_batch\_size!} & 设置可选Batch列表 &
+以\passthrough{\lstinline!"1,4,8"!}形式填写；与同一输入的完全静态Shape互斥 \\
+\passthrough{\lstinline!--dynamic\_image\_size!} & 配置多分辨率输入 &
+\passthrough{\lstinline!"h1,w1;h2,w2"!}，常用于多尺度检测；需与模型实际支持一致 \\
+\passthrough{\lstinline!--precision\_mode!} & 旧版的全网精度选择参数 &
+默认通常为\passthrough{\lstinline!force\_fp16!}；不能与\passthrough{\lstinline!--precision\_mode\_v2!}同时使用 \\
+\passthrough{\lstinline!--precision\_mode\_v2!} & 新版的全网精度选择参数
+&
+默认通常为\passthrough{\lstinline!fp16!}；取值为更易理解的\passthrough{\lstinline!origin!}、\passthrough{\lstinline!fp16!}、\passthrough{\lstinline!mixed\_float16!}等，不能与\passthrough{\lstinline!--precision\_mode!}同时使用 \\
+\passthrough{\lstinline!--soc\_version!} & 选择目标芯片 &
+例如\passthrough{\lstinline!Ascend310B4!}，可通过\passthrough{\lstinline!npu-smi info!}查询；310B与310P必须区分 \\
+\passthrough{\lstinline!--insert\_op\_conf!} & 下沉AIPP或自定义算子 &
+指定JSON/YAML，支持色域转换、归一化等预处理 \\
+\passthrough{\lstinline!--op\_select\_implmode!} & 算子实现优先级 &
+支持\passthrough{\lstinline!high\_performance!}（默认）、\passthrough{\lstinline!high\_precision!}等，可配合\passthrough{\lstinline!--optypelist\_for\_implmode!} \\
+\passthrough{\lstinline!--input\_format!} & 声明输入数据排布 &
+如\passthrough{\lstinline!NCHW!}、\passthrough{\lstinline!NHWC!}；需与模型导出及\passthrough{\lstinline!--input\_shape!}保持一致 \\
+\passthrough{\lstinline!--output\_type!} & 重指定输出dtype &
+可设全局\passthrough{\lstinline!FP16!}/\passthrough{\lstinline!FP32!}，或按\passthrough{\lstinline!node:idx:FP32!}精细配置，便于后处理 \\
+\passthrough{\lstinline!--enable\_small\_channel!} & 小通道优化开关 &
+取值0/1，轻量网络或低通道数场景启用可减时延 \\
+\passthrough{\lstinline!--model!} & 指定待转换模型文件 &
+支持\passthrough{\lstinline!.onnx!}、\passthrough{\lstinline!.pb!}、\passthrough{\lstinline!.prototxt!}等类型，路径需可访问 \\
+\passthrough{\lstinline!--output!} & 设置OM输出前缀 &
+不需写后缀；默认位置在当前目录，可结合\passthrough{\lstinline!--output\_type!}使用 \\
+\passthrough{\lstinline!--dynamic\_dims!} & 定义多维动态组合 &
+\passthrough{\lstinline!"d1\_1,d1\_2;d2\_1,d2\_2"!}格式；用于多输入或非Batch维变动 \\
+\passthrough{\lstinline!--enable\_single\_stream!} & 强制单流执行 &
+取值\passthrough{\lstinline!true!}/\passthrough{\lstinline!false!}；在推理序列化或调试稳定性时启用 \\
+\passthrough{\lstinline!--dump\_mode!} & 导出模型结构JSON &
+配合\passthrough{\lstinline!--mode=1!}使用，\passthrough{\lstinline!1!}开启；便于排查Shape与算子信息 \\
+\end{longtable}
+
+\endgroup
+
+如果对某个参数的适用范围或当前CANN版本中的取值有疑问，应直接查询本机ATC帮助：
+
+\begin{lstlisting}[language=bash]
+atc --help
+\end{lstlisting}
+
+\paragraph{精度模式选择}\label{src-book-chapter2-h10-2}
+
+\passthrough{\lstinline!--precision\_mode!}和\passthrough{\lstinline!--precision\_mode\_v2!}控制的是ATC编译网络模型时，对算子计算数据类型的选择策略。它们不是把ONNX文件整体改写成FP16，也不是在推理运行时逐个转换输入数据。模型输入仍要按\passthrough{\lstinline!--input\_shape!}、\passthrough{\lstinline!--input\_format!}和ONNX输入合同准备；输入、输出张量的实际数据类型也应结合模型签名以及相关输入输出参数单独核对。
+
+两套参数解决同一个问题，但属于不同的参数代际，不能同时出现在一条ATC命令中。新版CANN文档建议优先使用\passthrough{\lstinline!--precision\_mode\_v2!}，因为它用\passthrough{\lstinline!origin!}、\passthrough{\lstinline!fp16!}、\passthrough{\lstinline!mixed\_float16!}等名称直接表达精度策略。旧版\passthrough{\lstinline!--precision\_mode!}仍被许多既有脚本使用。实际可用的参数取决于开发板安装的CANN版本，因此转换前应先执行\passthrough{\lstinline!atc --help!}，确认当前工具是否列出\passthrough{\lstinline!--precision\_mode\_v2!}。
+
+下表按旧版参数的精度由高到低排列；对应的性能通常沿相反方向变化：
+
+\begingroup
+\lstset{basicstyle=\ttfamily\scriptsize,postbreak={},prebreak={}}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{ATC新旧精度模式对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+精度与性能档位
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+旧版\passthrough{\lstinline!--precision\_mode!}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+新版\passthrough{\lstinline!--precision\_mode\_v2!}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+编译时的精度选择
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+精度与性能档位
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+旧版\passthrough{\lstinline!--precision\_mode!}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+新版\passthrough{\lstinline!--precision\_mode\_v2!}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+编译时的精度选择
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+精度最高，性能通常最低 &
+\passthrough{\lstinline!force\_fp32!}；\passthrough{\lstinline!cube\_fp16in\_fp32out!}与其等价
+& \passthrough{\lstinline!cube\_fp16in\_fp32out!} &
+矩阵类算子优先采用FP16输入、FP32输出；矢量类算子尽量使用FP32 \\
+精度较高，性能通常较低 &
+\passthrough{\lstinline!must\_keep\_origin\_dtype!} &
+\passthrough{\lstinline!origin!} & 尽量保持ONNX原图中的算子精度 \\
+精度中等，性能中等 & \passthrough{\lstinline!allow\_fp32\_to\_fp16!} &
+无直接同义模式 & 矩阵类算子使用FP16；矢量类算子优先保持原图FP32 \\
+精度较低，性能较高 & \passthrough{\lstinline!allow\_mix\_precision!} &
+\passthrough{\lstinline!mixed\_float16!} &
+按内置策略把部分FP32算子降为FP16；支持BF16的芯片还可以按策略纳入BF16 \\
+精度最低，性能通常最高 &
+\passthrough{\lstinline!force\_fp16!}；是许多版本的默认值 &
+\passthrough{\lstinline!fp16!}；是V2的默认值 &
+算子同时支持FP16和FP32时，优先选择FP16 \\
+\end{longtable}
+
+\endgroup
+
+表中的新旧参数对应关系表示精度意图接近，不表示两套参数在所有CANN版本中的编译结果逐位相同。\passthrough{\lstinline!allow\_fp32\_to\_fp16!}没有可以直接替换的V2同名模式，迁移时应重新核对官方支持表，而不是只做字符串替换。
+
+V2还提供\passthrough{\lstinline!mixed\_bfloat16!}、\passthrough{\lstinline!mixed\_hif8!}和\passthrough{\lstinline!cube\_hif8!}等取值，但BF16和HIF8只在官方列出的部分芯片上可用，昇腾310B不能因为当前文档页面列出了这些字符串就直接选用。本书涉及的310B转换应以已安装CANN版本的产品支持表为准。
+
+精度模式表达的是编译器的选择倾向，不是``全网所有算子绝对使用某一种数据类型''的承诺。ATC只能在目标CANN和昇腾310B实际提供的算子实现中选择。即使选择了FP32优先模式，若某个算子没有对应的AI
+Core实现，仍可能采用其他受支持的实现或直接编译失败；反过来，FP16优先也不代表原图中每个算子都一定以FP16执行。
+
+工程上可按以下顺序选择：若当前CANN支持V2，先用\passthrough{\lstinline!origin!}建立精度参照，再尝试\passthrough{\lstinline!mixed\_float16!}或\passthrough{\lstinline!fp16!}获得更好的推理性能。
+
+若必须兼容旧脚本，则使用旧版的\passthrough{\lstinline!must\_keep\_origin\_dtype!}及对应性能模式。两次转换必须使用同一个ONNX、同一组输入和同一套精度判定方法。若只有少数算子引起偏差，再考虑用\passthrough{\lstinline!--keep\_dtype!}；但当精度模式已经是\passthrough{\lstinline!must\_keep\_origin\_dtype!}或V2的\passthrough{\lstinline!origin!}时，\passthrough{\lstinline!--keep\_dtype!}不生效。
+
+具体的FP32/FP16/INT8对照流程见\hyperref[src-book-chapter9-h6]{第9章}。
+
+\subsubsection{ATC工具使用流程}\label{src-book-chapter2-h11}
 
 使用ATC工具进行模型转换的使用流程如下图所示：
 
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={ATC流程图}]{chapters/img2/atc_flow.png}
-\caption{ATC流程图}\label{fig:atc_flow}
+\includegraphics[width=87.2mm,height=\textheight,keepaspectratio,alt={ATC流程图}]{chapters/img2/atc_flow.png}
+\caption{ATC模型转换流程}\label{fig:atc_flow}
 \end{figure}
 
 在开始模型转换之前，首先需要在开发环境中安装与 CANN
@@ -277,13 +471,13 @@ AIPP（Artificial Intelligence
 Pre-Processing）配置。AIPP是昇腾处理器内置的硬件级图像预处理模块，负责将上游（如
 DVPP）输出的对齐后YUV420SP图像在设备侧完成色域转换（如YUV图像格式转换为RGB或者BGR图像格式）、归一化（减均值/乘系数/尺度放大）与抠图（在指定起始点裁剪到模型输入尺寸），从而把原始图像规范化为模型所需的输入格式与数值范围。由于昇腾310B在推理及训练中常以DVPP输出YUV420SP图片格式，这种图像格式是有损图像颜色编码格式，常用为YUV420SP\_UV、YUV420SP\_VU两种格式，不直接提供RGB图片。AIPP能将YUV420SP类型图像转换为模型期望的RGB/BGR图像格式，并在同一数据流中完成裁剪与数值处理，避免将预处理放在CPU侧导致的多次拷贝与额外时延，提升端到端吞吐与能效。
 
-\subsubsection{模型转换-以ResNet50为例}\label{src-book-chapter2-h12}
+\paragraph{模型转换-以ResNet50为例}\label{src-book-chapter2-h12}
 
 ResNet-50 由多级残差单元堆叠形成 50
 层卷积网络，通过跨层跳连缓解深层退化与梯度消失，使其在 ImageNet
 等大规模数据集上具备稳定的特征表达与分类精度，因此常被选作各类视觉任务的通用骨干。要在昇腾
 310B 上部署该模型，需要借助 ATC 将 ONNX 版本转换为
-OM，可参考华为昇腾官方示例仓库（https://github.com/Ascend/samples/tree/master/inference/modelInference/sampleResnetQuickStart）。为方便快速复现，可按以下步骤从零搭建工程：
+OM，可参考\href{https://github.com/Ascend/samples/tree/master/inference/modelInference/sampleResnetQuickStart}{华为昇腾官方ResNet50示例}。为方便快速复现，可按以下步骤从零搭建工程：
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
@@ -346,74 +540,6 @@ atc \
   --soc_version=Ascend310B4
 \end{lstlisting}
 
-\textbf{关键参数说明}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-参数
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-作用
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-注意事项
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!--framework!} & 指定原始模型框架 &
-0=Caffe，1=MindSpore，3=TensorFlow，5=ONNX，需与导出框架一致 \\
-\passthrough{\lstinline!--input\_shape!} & 定义静态输入 Shape & 按
-\passthrough{\lstinline!"name:n,c,h,w"!}
-写法，字符串需加引号；动态改用区间或配合动态参数 \\
-\passthrough{\lstinline!--dynamic\_batch\_size!} & 设置可选 Batch 列表 &
-以 \passthrough{\lstinline!"1,4,8"!} 形式填写；与同一输入的完全静态
-shape 互斥 \\
-\passthrough{\lstinline!--dynamic\_image\_size!} & 配置多分辨率输入 &
-\passthrough{\lstinline!"h1,w1;h2,w2"!}，常用于多尺度检测；需与模型实际支持一致 \\
-\passthrough{\lstinline!--precision\_mode!} & 控制混合精度策略 &
-常用值：\passthrough{\lstinline!force\_fp16!}、\passthrough{\lstinline!allow\_mix\_precision!}、\passthrough{\lstinline!allow\_fp32\_to\_fp16!}，需兼顾精度 \\
-\passthrough{\lstinline!--soc\_version!} & 选择目标芯片 &
-例：\passthrough{\lstinline!Ascend310B4!}，可通过
-\passthrough{\lstinline!npu-smi info!} 查询；310B/P 区分清楚 \\
-\passthrough{\lstinline!--insert\_op\_conf!} & 下沉 AIPP/自定义算子 &
-指定 JSON/YAML，支持色域转换、归一化等预处理 \\
-\passthrough{\lstinline!--op\_select\_implmode!} & 算子实现优先级 & 支持
-\passthrough{\lstinline!high\_performance!}(默认)、\passthrough{\lstinline!high\_precision!}
-等，可配合 \passthrough{\lstinline!--optypelist\_for\_implmode!} \\
-\passthrough{\lstinline!--input\_format!} & 声明输入数据排布 & 如
-\passthrough{\lstinline!NCHW!}、\passthrough{\lstinline!NHWC!}；需与模型导出及
-\passthrough{\lstinline!--input\_shape!} 保持一致 \\
-\passthrough{\lstinline!--output\_type!} & 重指定输出 dtype & 可设全局
-\passthrough{\lstinline!FP16!}/\passthrough{\lstinline!FP32!}，或按
-\passthrough{\lstinline!node:idx:FP32!} 精细配置，便于后处理 \\
-\passthrough{\lstinline!--enable\_small\_channel!} & 小通道优化开关 &
-取值 0/1，轻量网络或低通道数场景启用可减时延 \\
-\passthrough{\lstinline!--model!} & 指定待转换模型文件 & 支持
-\passthrough{\lstinline!.onnx!}、\passthrough{\lstinline!.pb!}、\passthrough{\lstinline!.prototxt!}
-等类型，路径需可访问 \\
-\passthrough{\lstinline!--output!} & 设置 OM 输出前缀 &
-不需写后缀；默认位置在当前目录，可结合
-\passthrough{\lstinline!--output\_type!} 使用 \\
-\passthrough{\lstinline!--dynamic\_dims!} & 定义多维动态组合 &
-\passthrough{\lstinline!"d1\_1,d1\_2;d2\_1,d2\_2"!} 格式；用于多输入或非
-Batch 维变动 \\
-\passthrough{\lstinline!--enable\_single\_stream!} & 强制单流执行 &
-\passthrough{\lstinline!true/false!}；在推理序列化或调试稳定性时启用 \\
-\passthrough{\lstinline!--dump\_mode!} & 导出模型结构 JSON & 配合
-\passthrough{\lstinline!--mode=1!} 使用，\passthrough{\lstinline!1!}
-开启；便于排查 Shape 与算子信息 \\
-\end{longtable}
-
-如果对于参数有任何的疑惑，可以通过命令查询atc的参数作用：
-
-\begin{lstlisting}[language=bash]
-atc --help
-\end{lstlisting}
-
 成果转换模型后，我们可以看到命令窗口有如下输出：
 
 \begin{lstlisting}[language=bash]
@@ -422,7 +548,7 @@ ATC start working now, please wait for a moment.
 ATC run success, welcome to the next use.
 \end{lstlisting}
 
-\subsubsection{注意事项}\label{src-book-chapter2-h13}
+\paragraph{注意事项}\label{src-book-chapter2-h13}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
@@ -510,7 +636,7 @@ npu-smi 23.0.0  Version: 23.0.0
   ATC 参数或模型图结构，以复现并提升性能优化效果。
 \end{enumerate}
 
-\subsection{模型推理工具msame工具概览}\label{src-book-chapter2-h14}
+\section{模型推理工具msame}\label{src-book-chapter2-h14}
 
 在完成 ATC 转换得到 \passthrough{\lstinline!.om!}
 模型后，最快验证部署链路是否畅通的方式就是调用华为昇腾提供的模型推理工具
@@ -527,7 +653,7 @@ TXT 或 BIN 格式导出结果，以便于人工审查或自动化脚本解析�
 CANN Runtime 的环境中，msame
 会自动完成与设备的上下文绑定、内存申请和任务提交，将推理过程抽象成简单的命令行参数；这不仅适用于初步确认模型可运行，也可用于小批量性能评估、数据一致性校验以及在定位性能或精度问题时的基准对照，从而在模型转换与实际业务部署之间搭建起轻量而高效的桥梁。
 
-\subsubsection{msame工具的获取与构建}\label{src-book-chapter2-h15}
+\subsection{msame工具的获取与构建}\label{src-book-chapter2-h15}
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
@@ -580,9 +706,7 @@ export NPU_HOST_LIB=/usr/local/Ascend/ascend-toolkit/latest/runtime/lib64/stub
 \setcounter{enumi}{4}
 \tightlist
 \item
-  构建成功后会在 \passthrough{\lstinline!out!} 目录生成二进制文件
-  \passthrough{\lstinline!msame!}，将其复制到工程目录
-  \passthrough{\lstinline!sample\_resnet\_quick\_start!} 中备用。
+  构建成功后会在\passthrough{\lstinline!out!}目录生成二进制文件\passthrough{\lstinline!msame!}，将其复制到样例工程目录备用。
 \end{enumerate}
 
 \begin{itemize}
@@ -592,6 +716,15 @@ export NPU_HOST_LIB=/usr/local/Ascend/ascend-toolkit/latest/runtime/lib64/stub
   \begin{longtable}[]{@{}
     >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
     >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+  \caption{msame推理命令参数}\tabularnewline
+  \toprule\noalign{}
+  \begin{minipage}[b]{\linewidth}\raggedright
+  参数
+  \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+  说明
+  \end{minipage} \\
+  \midrule\noalign{}
+  \endfirsthead
   \toprule\noalign{}
   \begin{minipage}[b]{\linewidth}\raggedright
   参数
@@ -632,7 +765,7 @@ export NPU_HOST_LIB=/usr/local/Ascend/ascend-toolkit/latest/runtime/lib64/stub
   Shape，需同步设置合适的输出内存大小以确保推理顺利进行。
 \end{itemize}
 
-\subsubsection{图片预处理}\label{src-book-chapter2-h16}
+\subsection{图片预处理}\label{src-book-chapter2-h16}
 
 由于 msame 工具不具备图像预处理能力，输入必须是已转换好的
 \passthrough{\lstinline!.bin!}
@@ -652,10 +785,10 @@ NCHW，因此常见的
 NHWC，只需在模型与预处理两端同时调整即可。
 由于刚才我们从华为云哪里获取的测试图片``dog1\_1024\_683.jpg''如下：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={resnet测试图片}]{chapters/img2/dog1_1024_683.jpg}
-\caption{resnet测试图片}\label{fig:dog}
+\caption{ResNet推理测试的输入图像}\label{fig:dog}
 \end{figure}
 
 由于这个图片是jpg格式的，因此为了可以利用这个图片推理，我们第一步需要对图片进行预处理，具体过程如何：
@@ -856,6 +989,318 @@ Decoded out/20251213_11_6_52_564388/resnet50_output_0.bin (Top-5)
  4: class=167  prob=0.004985 label=English_foxhound
  5: class=164  prob=0.000334 label=bluetick
 \end{lstlisting}
+
+\section{模型推理性能剖析工具msprof}\label{src-book-chapter2-msprof}
+
+\subsection{开发板性能工具概览}\label{src-book-chapter2-msprof-tool-overview}
+
+完成ATC转换并成功加载OM，只能说明模型具备基本推理条件，不能说明它已经在目标设备上高效运行。一个推理程序的实际耗时可能来自图像解码、Host侧预处理、Host到Device的数据拷贝、NPU计算、Device到Host的结果回传以及Python后处理等多个环节。只记录一次运行的总时长，无法判断时间消耗在哪一层，也无法判断某项优化是否真正改变了瓶颈。
+
+性能工具的作用是建立可观察、可比较的执行记录。它把原本混在一次墙钟时间里的工作拆开，给出与程序执行顺序对应的时间信息，并尽量统一Host与Device的时间基准。开发者获得这些信息后，才能确定下一步应当减少数据搬移、调整batchsize、修改精度策略，还是优化某个具体算子。
+
+不同平台提供的工具名称和参数并不相同，但从观测层次看，性能工具大致可以分为四类。系统状态监视关注CPU、NPU或GPU利用率、内存、温度和频率，适合长时间观察设备状态；应用时间线剖析关注API调用、任务提交以及Host与Device的时间关系，用于定位等待、空泡和跨层串行；算子或Kernel剖析记录单个计算单元的耗时和硬件计数，用于进一步检查热点内部；模型性能评估给出模型级时延、吞吐或静态估算，适合部署前比较不同模型和精度方案。几类工具的观测对象不同，不能相互替代。
+
+NVIDIA
+Jetson平台通常使用\href{https://developer.nvidia.com/tools-overview}{Nsight
+Systems和Nsight Compute}分别观察应用时间线和CUDA
+Kernel，并使用\href{https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegrastatsUtility.html}{Jetson
+Tegrastats
+Utility}查看内存、处理器和功耗等系统状态。这些工具与CUDA生态紧密结合，其指标含义和调优经验不能直接套用到昇腾NPU。
+
+Rockchip RK3588通常结合RKNN
+Toolkit2和\href{https://github.com/airockchip/rknn_model_zoo}{RKNN Model
+Zoo}分析RKNN模型的推理耗时，同时使用Linux侧工具观察CPU、内存和系统负载。这类结果与RKNN运行时、量化方式和NPU驱动相关，适合Rockchip平台内部比较，不能与CANN的算子时间线直接对齐。
+
+\subsection{msprof的定位与工作机制}\label{src-book-chapter2-msprof-position}
+
+\passthrough{\lstinline!msprof!}是CANN提供的性能采集、解析和导出工具，官方使用说明见\href{https://www.hiascend.com/document/detail/en/mindstudio/700/TITools/Profiling/atlasprofiling_16_0005.html}{Profiling快速入门}。它通常作为用户程序的启动器使用，而不是直接接收一个OM文件并自动完成推理：
+
+\begin{lstlisting}[language=bash]
+msprof --output=./profile \
+  python3 inference_app.py --model model.om --input input.bin
+\end{lstlisting}
+
+被采集的应用程序负责ACL初始化、模型加载、输入准备、推理执行和资源释放；\passthrough{\lstinline!msprof!}记录程序运行期间CANN运行时、任务调度、设备计算和内存搬移等数据，并在采集结束后进行解析和导出。它不判断模型输出是否正确，也不计算任务准确率；数值问题应由基准输出和精度工具验证。
+
+CANN提供\passthrough{\lstinline!msprof!}，是因为通用Linux性能工具虽然能够看到进程、系统调用和CPU耗时，却无法完整解释CANN程序内部的NPU任务。例如，一次\passthrough{\lstinline!acl.mdl.execute!}调用背后包含运行时接口处理、任务下发、Device侧算子和数据搬移。只看Host侧函数耗时，无法区分这些工作如何重叠，也无法知道哪个AI
+Core算子占用了主要设备时间。\passthrough{\lstinline!msprof!}使用CANN自身的运行时、任务和算子数据，把Host侧调用与Device侧任务放入同一份时间记录，并将原始数据继续解析、导出和可视化，从而支持可复核的性能分析。
+
+\passthrough{\lstinline!msame!}主要用于验证OM模型能否加载，并使用指定输入完成基本推理。它可以快速检查模型、输入文件、设备环境和ACL链路是否正常。实际流程通常先用\passthrough{\lstinline!msame!}或自写程序确认推理链路，再使用\passthrough{\lstinline!msprof!}采集稳定运行阶段的性能数据。前者面向功能烟测，后者面向性能剖析，两者的输出不能相互替代。
+
+\subsection{310B运行条件与结果边界}\label{src-book-chapter2-msprof-310b}
+
+\passthrough{\lstinline!msprof!}由CANN
+Toolkit提供，不需要单独通过pip安装，实际可用参数取决于当前CANN版本。在310B的RC场景中，部分原始\passthrough{\lstinline!PROF\_XXX!}数据不能在设备上直接完成解析或导出，需要复制到安装Toolkit的Linux环境处理，这是平台上的具体限制。
+
+记录性能结果时，必须同时保存设备档位、CANN和驱动版本、模型哈希、输入协议、精度模式、warmup、循环次数和重复轮次。8T与20T结果应分别记录，不能合并排名。旧版\passthrough{\lstinline!ais\_bench!}已停止维护，新版AISBench
+Benchmark主要面向服务化API和大模型数据集评测，也不能代替\passthrough{\lstinline!msprof!}对实际CANN程序的性能采集。
+
+\subsection{msprof的采集流程}\label{src-book-chapter2-msprof-flow}
+
+一次可复核的性能实验分为转换准备、功能验证、性能采集和结果判读四个阶段，如下图所示：
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=113.8mm,height=\textheight,keepaspectratio,alt={msprof性能实验流程}]{chapters/img2/msprof_workflow.png}
+\caption{msprof性能实验流程}\label{fig:msprof_workflow}
+\end{figure}
+
+流程先固定ONNX来源与SHA-256，在目标SoC完成ATC转换，并保存ATC日志和OM摘要。随后暂时不启用\passthrough{\lstinline!msprof!}，单独执行一次PyACL烟测；只有模型加载、H2D、推理、D2H和资源释放均正常，才进入性能采集。采集阶段需要固定输入、warmup和循环次数，并保留原始\passthrough{\lstinline!PROF\_XXX!}目录、应用摘要和完整运行命令。最后应依据设备端Timeline、API和算子统计定位瓶颈；应用侧单次计时只用于补充说明，不能替代算子分析。
+
+最小调用形式如下：
+
+\begin{lstlisting}[language=bash]
+msprof \
+  --output=./reports/profile \
+  python3 -B scripts/run_om.py \
+  --model ./model/resnet50_bs1.om \
+  --input ./data/resnet50_input.bin \
+  --warmup 10 \
+  --loops 100
+\end{lstlisting}
+
+其中，\passthrough{\lstinline!--output!}是\passthrough{\lstinline!msprof!}参数；\passthrough{\lstinline!--warmup!}和\passthrough{\lstinline!--loops!}属于示例推理程序的业务参数。\passthrough{\lstinline!msprof!}会把后面的\passthrough{\lstinline!python3!}及其参数整体作为被采集应用启动。不同CANN版本支持的采集开关可能不同，使用前应通过\passthrough{\lstinline!msprof --help!}查询本机版本。
+
+\subsection{msprof的结果判读}\label{src-book-chapter2-msprof-analysis}
+
+采集结果既包含应用整体的时间线，也包含API、任务和算子的汇总数据。判读时主要关注以下几类信息：
+
+\begin{itemize}
+\tightlist
+\item
+  Timeline用于观察Host与Device任务的时间关系，定位初始化、同步等待、空闲区间和并行关系；
+\item
+  \passthrough{\lstinline!api\_statistic!}汇总ACL和模型接口调用，用于区分模型加载、执行和内存操作；
+\item
+  \passthrough{\lstinline!step\_trace\_*.csv!}按模型迭代记录\passthrough{\lstinline!Iteration ID!}、\passthrough{\lstinline!Iteration Time(us)!}和\passthrough{\lstinline!Model ID!}等字段。\passthrough{\lstinline!Iteration Time(us)!}表示一次模型迭代的耗时，可用来观察迭代间波动；应按实验协议剔除预热轮次，再统计中位数和P95。它反映整次模型迭代，不是单个算子的耗时。\passthrough{\lstinline!FP Start!}和\passthrough{\lstinline!BP End!}是训练前向、反向阶段标记，纯推理记录中可能为\passthrough{\lstinline!N/A!}，不表示采集失败；
+\item
+  \passthrough{\lstinline!op\_statistic!}汇总算子累计时间和占比，用于定位设备侧热点；
+\item
+  \passthrough{\lstinline!NPU\_compute\_time!}、\passthrough{\lstinline!H2D\_latency!}和\passthrough{\lstinline!D2H\_latency!}分别表示NPU计算、Host到Device搬移和Device到Host搬移耗时，不能把它们简单相加后当作完整业务时延。
+\end{itemize}
+
+分析时先判断时间属于哪一层。若\passthrough{\lstinline!NPU\_compute\_time!}较高而CPU和拷贝占比较低，应继续查看\passthrough{\lstinline!op\_statistic!}和Timeline中的热点算子；若H2D或D2H占比较高，应检查是否每轮重复申请内存或同步读取全部输出；若应用总时长很高但设备计算时间很低，则要先分离模型加载、Host侧预处理、日志打印和同步等待。
+
+单次最好值不能代表稳定性能。正式记录至少包含模型SHA-256、输入SHA-256、SoC档位、CANN与驱动版本、batchsize、精度模式、warmup、循环次数、重复轮次以及P50/P95。8T与20T结果必须分开保存，不能合并排名。
+
+\subsection{msprof测试配套程序说明}\label{src-book-chapter2-msprof-program}
+
+\subsubsection{程序结构与职责}\label{src-book-chapter2-msprof-program-structure}
+
+配套样例位于\passthrough{\lstinline!samples/chapter2/msprof\_resnet50/!}。其中，\passthrough{\lstinline!prepare\_input.py!}用固定随机种子生成符合输入合同的NCHW
+float32
+BIN及其SHA-256；\passthrough{\lstinline!convert\_model.sh!}激活\passthrough{\lstinline!ascend!}环境并执行ATC转换，生成OM、ATC日志和OM摘要；\passthrough{\lstinline!run\_om.py!}通过PyACL加载OM、执行推理并保存原始输出和\passthrough{\lstinline!run\_summary.json!}；\passthrough{\lstinline!run\_msprof.sh!}用\passthrough{\lstinline!msprof!}包裹推理程序并生成\passthrough{\lstinline!PROF\_XXX!}数据；\passthrough{\lstinline!test\_script\_contracts.py!}检查输入尺寸、哈希和分位数实现。
+
+\passthrough{\lstinline!prepare\_input.py!}只负责构造与ResNet50输入合同一致的随机张量。该输入用于检查执行链路和性能，不用于评价ImageNet分类结果。\passthrough{\lstinline!convert\_model.sh!}把公开ONNX的batch维显式覆盖为1，使用\passthrough{\lstinline!force\_fp16!}生成OM，并保存完整ATC日志和OM的SHA-256。
+
+\subsubsection{PyACL执行流程}\label{src-book-chapter2-msprof-program-pyacl}
+
+\passthrough{\lstinline!run\_om.py!}只接受单输入模型。进入采集范围前，程序先计算模型和输入的SHA-256，再依次完成ACL初始化、Device设置、Context创建、OM加载和模型描述获取。程序会核对模型输入数量、输入字节数和输出字节数；如果输入文件与OM合同不一致，会在执行前终止。
+
+资源创建完成后，程序申请Device输入、Device输出和Host输出缓冲，把输入通过H2D复制到Device，并为输入、输出分别创建Dataset和DataBuffer。稳定推理阶段由以下调用组成：
+
+\begin{lstlisting}[language=Python]
+with OmRunner(args.model, args.input, args.device) as runner:
+    execute_ms = runner.run(args.warmup, args.loops)
+    output_bytes = runner.read_output()
+\end{lstlisting}
+
+\passthrough{\lstinline!runner.run()!}先执行指定次数的warmup，然后循环调用\passthrough{\lstinline!acl.mdl.execute!}。该接口是同步调用，因此每个样本的计时边界是``PyACL同步执行调用及等待''，不包含模型加载、内存申请、H2D和D2H。完成全部循环后，程序只执行一次D2H并保存原始输出。
+
+程序按资源依赖关系依次释放DataBuffer、Dataset、Device内存、Host内存、模型描述和OM，最后销毁Context、重置Device并结束ACL运行时。\passthrough{\lstinline!OmRunner.\_\_enter\_\_!}在初始化中途失败时也会执行清理，避免测试异常后遗留Context或Device资源。
+
+\subsubsection{推理程序核心代码}\label{src-book-chapter2-msprof-program-code}
+
+\paragraph{输入合同与模型加载}\label{src-book-chapter2-msprof-code-contract}
+
+模型加载后，程序先从模型描述中读取输入数量、输出数量、输入字节数和输出字节数，再检查BIN文件是否与模型合同一致：
+
+\begin{lstlisting}[language=Python]
+input_count = acl.mdl.get_num_inputs(self.model_desc)
+output_count = acl.mdl.get_num_outputs(self.model_desc)
+if input_count != 1:
+    raise AclError(f"sample requires one model input, got {input_count}")
+
+self.input_size = acl.mdl.get_input_size_by_index(self.model_desc, 0)
+self.output_size = acl.mdl.get_output_size_by_index(self.model_desc, 0)
+actual_input_size = self.input_path.stat().st_size
+if actual_input_size != self.input_size:
+    raise AclError(
+        f"input size mismatch: model={self.input_size}, "
+        f"file={actual_input_size}"
+    )
+\end{lstlisting}
+
+这段检查避免把错误尺寸的文件送入模型。样例只实现单输入模型，因此输入数量不是1时直接报错；多输入模型需要为每个输入分别申请内存、创建DataBuffer并维护输入顺序。
+
+\paragraph{Device缓冲与Dataset构造}\label{src-book-chapter2-msprof-code-memory}
+
+输入尺寸确认后，程序申请Device输入、Device输出和Host输出缓冲，并完成一次H2D复制：
+
+\begin{lstlisting}[language=Python]
+self.dev_input = check_ret(
+    acl.rt.malloc(self.input_size, ACL_MEM_MALLOC_HUGE_FIRST),
+    "acl.rt.malloc(input)",
+)
+self.dev_output = check_ret(
+    acl.rt.malloc(self.output_size, ACL_MEM_MALLOC_HUGE_FIRST),
+    "acl.rt.malloc(output)",
+)
+self.host_output = check_ret(
+    acl.rt.malloc_host(self.output_size), "acl.rt.malloc_host(output)"
+)
+
+input_bytes = self.input_path.read_bytes()
+input_ptr = acl.util.bytes_to_ptr(input_bytes)
+check_ret(
+    acl.rt.memcpy(
+        self.dev_input,
+        self.input_size,
+        input_ptr,
+        self.input_size,
+        ACL_MEMCPY_HOST_TO_DEVICE,
+    ),
+    "acl.rt.memcpy(H2D)",
+)
+\end{lstlisting}
+
+\passthrough{\lstinline!ACL\_MEM\_MALLOC\_HUGE\_FIRST!}表示优先申请大页内存。\passthrough{\lstinline!input\_bytes!}必须在\passthrough{\lstinline!memcpy!}完成前保持有效，这里使用的是同步复制。H2D完成后，输入数据常驻Device，后续循环不再重复读取文件。
+
+PyACL的Dataset本身不拥有Device内存，需要把DataBuffer加入Dataset，由模型执行接口读取：
+
+\begin{lstlisting}[language=Python]
+self.input_dataset = acl.mdl.create_dataset()
+self.input_data_buffer = acl.create_data_buffer(
+    self.dev_input, self.input_size
+)
+check_ret(
+    acl.mdl.add_dataset_buffer(self.input_dataset, self.input_data_buffer),
+    "acl.mdl.add_dataset_buffer(input)",
+)
+\end{lstlisting}
+
+输出Dataset按同样方式构造，但其中的DataBuffer指向Device输出缓冲。释放时必须同时处理DataBuffer、Dataset和底层Device内存，不能只销毁其中一层。
+
+\paragraph{预热与执行计时}\label{src-book-chapter2-msprof-code-timing}
+
+模型和Dataset准备完成后，程序先做预热，再记录稳定阶段的执行耗时：
+
+\begin{lstlisting}[language=Python]
+for _ in range(warmup):
+    check_ret(
+        self.acl.mdl.execute(
+            self.model_id, self.input_dataset, self.output_dataset
+        ),
+        "acl.mdl.execute(warmup)",
+    )
+
+execute_ms = []
+for _ in range(loops):
+    started = time.perf_counter_ns()
+    check_ret(
+        self.acl.mdl.execute(
+            self.model_id, self.input_dataset, self.output_dataset
+        ),
+        "acl.mdl.execute",
+    )
+    finished = time.perf_counter_ns()
+    execute_ms.append((finished - started) / 1_000_000.0)
+\end{lstlisting}
+
+预热结果不计入统计，使首轮算子加载和缓存准备不污染稳定阶段的数据。两次计时点只包围同步\passthrough{\lstinline!acl.mdl.execute!}调用，因此得到的是应用侧``提交执行并等待完成''的区间，不包含此前的模型加载、H2D和Dataset构造。
+
+每轮都复用同一个输入Dataset和Device输入缓冲，测量的是数据常驻Device后的重复执行性能。若业务要求每帧重新上传数据，应把H2D放入计时范围，并明确其与NPU计算是否使用不同Stream重叠。
+
+\paragraph{输出回传与资源释放}\label{src-book-chapter2-msprof-code-output}
+
+循环结束后，程序只把最后一次Device输出复制回Host并保存：
+
+\begin{lstlisting}[language=Python]
+check_ret(
+    self.acl.rt.memcpy(
+        self.host_output,
+        self.output_size,
+        self.dev_output,
+        self.output_size,
+        ACL_MEMCPY_DEVICE_TO_HOST,
+    ),
+    "acl.rt.memcpy(D2H)",
+)
+return ctypes.string_at(self.host_output, self.output_size)
+\end{lstlisting}
+
+如果每一轮都需要读取输出，D2H频率会明显改变端到端时延，也会让Host同步等待进入每轮执行。优化时首先要区分``只保留最终输出''和``业务必须逐帧消费输出''两种合同。
+
+释放阶段按照对象依赖关系依次销毁DataBuffer和Dataset，再释放Device与Host内存，随后卸载模型描述和OM，最后销毁Context、重置Device并调用\passthrough{\lstinline!acl.finalize()!}。上下文管理器在初始化中途失败时也会调用\passthrough{\lstinline!close()!}，避免异常路径遗留资源。
+
+\paragraph{msprof启动方式}\label{src-book-chapter2-msprof-code-launch}
+
+采集脚本先激活\passthrough{\lstinline!ascend!}环境并加载CANN环境变量，再把推理程序交给\passthrough{\lstinline!msprof!}启动：
+
+\begin{lstlisting}[language=bash]
+msprof \
+  --output="${RUN_DIR}/profile" \
+  python -B "${SCRIPT_DIR}/run_om.py" \
+  --model "${MODEL_PATH}" \
+  --input "${INPUT_PATH}" \
+  --output "${RUN_DIR}/output/resnet50_output_0.bin" \
+  --summary "${RUN_DIR}/artifact/run_summary.json" \
+  --warmup "${WARMUP}" \
+  --loops "${LOOPS}"
+\end{lstlisting}
+
+\passthrough{\lstinline!run\_om.py!}是被采集对象，\passthrough{\lstinline!--warmup!}和\passthrough{\lstinline!--loops!}由推理程序解析，不属于\passthrough{\lstinline!msprof!}参数。\passthrough{\lstinline!msprof!}从Python进程启动开始记录，因此Timeline和API统计也包含模型加载、内存申请和资源释放；分析时应结合应用摘要，区分初始化阶段与稳定执行阶段。
+
+\subsubsection{采集脚本与输出}\label{src-book-chapter2-msprof-program-output}
+
+\passthrough{\lstinline!run\_msprof.sh!}先激活统一的\passthrough{\lstinline!ascend!}环境并加载CANN环境变量，然后创建\passthrough{\lstinline!output!}、\passthrough{\lstinline!artifact!}和\passthrough{\lstinline!profile!}三个目录。它把\passthrough{\lstinline!run\_om.py!}及其全部参数放在\passthrough{\lstinline!msprof --output!}之后，因此\passthrough{\lstinline!msprof!}采集的是整个Python推理进程，而应用侧摘要只统计\passthrough{\lstinline!acl.mdl.execute!}区间。
+
+运行结束后主要得到：
+
+\begin{itemize}
+\tightlist
+\item
+  \passthrough{\lstinline!artifact/run\_summary.json!}：模型和输入哈希、执行区间统计及输出有限性；
+\item
+  \passthrough{\lstinline!output/resnet50\_output\_0.bin!}：1000个float32输出；
+\item
+  \passthrough{\lstinline!profile/PROF\_XXX/!}：\passthrough{\lstinline!msprof!}原始数据及导出的Timeline、API和算子统计；
+\item
+  \passthrough{\lstinline!mindstudio\_profiler\_output/op\_statistic\_*.csv!}：按算子累计时间排序的热点统计。
+\end{itemize}
+
+这些文件分别回答不同问题。应用摘要用于确认执行区间和输出链路，\passthrough{\lstinline!msprof!}数据用于分析数据搬移、设备任务和算子耗时；两者不能只保留其中一个来证明完整结论。
+
+\subsection{板端验证结果}\label{src-book-chapter2-msprof-result}
+
+本章配套样例\passthrough{\lstinline!samples/chapter2/msprof\_resnet50/!}提供确定性输入、ATC转换、PyACL推理器和采集脚本。验证环境为Ascend310B4
+/ 8T、CANN 8.0.0、驱动25.2.0，模型采用batch 1和FP16
+OM，每次采集包含10次预热和100次测量。
+
+\passthrough{\lstinline!run\_om.py!}直接写出的是\passthrough{\lstinline!run\_summary.json!}、原始输出BIN以及\passthrough{\lstinline!msprof!}生成的\passthrough{\lstinline!PROF\_XXX!}目录；下表不是程序直接打印的结果。每轮采集后，从\passthrough{\lstinline!msprof!}导出的\passthrough{\lstinline!step\_trace\_*.csv!}读取设备迭代时间，剔除前10次预热，再对剩余100次计算中位数、P95和最大值：
+
+\begin{longtable}[]{@{}lrrr@{}}
+\caption{msprof板端采样的迭代耗时}\tabularnewline
+\toprule\noalign{}
+轮次 & 设备迭代中位数 & 设备迭代P95 & 最大值 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+轮次 & 设备迭代中位数 & 设备迭代P95 & 最大值 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 12.974ms & 13.048ms & 32.163ms \\
+2 & 12.984ms & 13.038ms & 13.105ms \\
+3 & 12.995ms & 13.072ms & 13.127ms \\
+\end{longtable}
+
+三轮设备迭代中位数集中在12.974～12.995ms，P95集中在13.038～13.072ms。第一轮出现一次约32.163ms的离群迭代，后两轮未复现。应用侧\passthrough{\lstinline!run\_summary.json!}只统计\passthrough{\lstinline!acl.mdl.execute!}同步调用区间，三轮中位数分别为13.078ms、13.085ms和13.099ms，P95分别为13.173ms、13.163ms和13.205ms。三轮输出均为4000字节，包含1000个有限float32值，且输出SHA-256一致。
+
+算子统计中，\passthrough{\lstinline!Conv2D!}累计时间占比在三轮中分别为91.599\%、91.612\%和91.610\%，是绝对热点；\passthrough{\lstinline!MatMulV2!}约占4.8\%，其余算子占比均低于1.4\%。因此，后续优化应优先检查卷积融合、输入布局和精度模式，而不是从占比很小的分类后处理开始。
+
+上述结果证明模型转换、OM加载、PyACL执行、\passthrough{\lstinline!msprof!}采集和热点统计可用，不证明ONNX与OM的数值一致性或ImageNet准确率。
 
 \section{章节小结}\label{src-book-chapter2-h17}
 

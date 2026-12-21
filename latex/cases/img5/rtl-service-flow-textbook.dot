@@ -1,0 +1,12 @@
+digraph rtl_service {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.12, ranksep=0.14, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  manifest [label="核对准入清单、哈希、输入与后端\n预检失败：NPU unavailable，终止"];
+  read [label="rtl_sdr 采集完整窗口\nCU8、序号、偏移、时间\n先归档原始 CU8，增量计算 SHA-256"];
+  queue [label="入队：队列满时丢弃最旧待推理批次\n丢批计数加 1", fillcolor="#FFF0D9", color="#A47D46"];
+  fftw [label="FFTW、窗函数、功率\nfftshift、dB、RGB"];
+  infer [label="AscendOmRunner 执行已准入 YOLO OM\n执行或输出异常：记录错误并终止", fillcolor="#E7F3E9", color="#518267"];
+  post [label="解码、分组 NMS：框、标签、置信度\n写 inference.jsonl，更新 Qt 快照与时延"];
+  manifest -> read -> queue -> fftw -> infer -> post;
+}

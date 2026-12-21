@@ -1,0 +1,18 @@
+digraph clip_pair {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo clip-pair.dot -o clip-pair.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    i0 [pos="49,92!", width=1.3056, height=0.5556, label="日落照片", fillcolor="#F1F5F8", color="#617587"];
+    i1 [pos="174,92!", width=1.4444, height=0.5556, label="图像编码器", fillcolor="#E5EFFA", color="#355E89"];
+    i2 [pos="313,92!", width=1.6389, height=0.5556, label="投影与归一化\n单位向量 x", fillcolor="#E5EFFA", color="#355E89"];
+    i0 -> i1 -> i2;
+    i2 -> score;
+    t0 [pos="49,23!", width=1.3056, height=0.5556, label="海边的日落", fillcolor="#F1F5F8", color="#617587"];
+    t1 [pos="174,23!", width=1.4444, height=0.5556, label="文本编码器", fillcolor="#EAE5F8", color="#665A8C"];
+    t2 [pos="313,23!", width=1.6389, height=0.5556, label="投影与归一化\n单位向量 y", fillcolor="#EAE5F8", color="#665A8C"];
+    t0 -> t1 -> t2;
+    t2 -> score;
+    score [pos="450,57!", width=1.3333, height=0.5833, label="内积\n余弦相似度", fillcolor="#DFF3EA", color="#40745F"];
+}

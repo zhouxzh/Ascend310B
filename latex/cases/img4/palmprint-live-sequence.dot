@@ -1,0 +1,22 @@
+digraph palmprintlivesequence {
+  graph [rankdir=TB, nodesep=0.12, ranksep=0.22, splines=polyline, fontsize=18]; node [fontsize=18, margin="0.08,0.04"]; edge [fontsize=18];
+    // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
+    graph [ size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled,   fontname="Microsoft YaHei", fontsize=18, fontcolor="#172B3D", penwidth=0.85];
+    edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
+
+    request [ label="浏览器分析请求",   shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    camera [ label="摄像头持续采集",   shape=box, fillcolor="#FFF0CC", color="#92713A"];
+    fifo [ label="先进先出队列\n按采集顺序排队",   shape=box, fillcolor="#FFF0CC", color="#92713A"];
+    frame [ label="取出队首图像\n为这一帧编号",   shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    analyze [ label="用同一帧生成预览\n完成检测和识别",   shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    response [ label="返回预览、框和判定\n附同一帧编号",   shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    display [ label="页面更新结果\n再发下一次请求",   shape=box, fillcolor="#EEF2F6", color="#54697C"];
+
+    request -> frame [];
+    frame -> analyze [];
+    analyze -> response [];
+    response -> display [];
+    camera -> fifo [];
+    fifo -> frame [];
+}

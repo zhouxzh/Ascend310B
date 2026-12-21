@@ -1,0 +1,16 @@
+digraph ATC_Flow {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.18, ranksep=0.20, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#62748b", fillcolor="#e8eefb", fontcolor="#17253a", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536c7c", arrowsize=0.65];
+  models [label="框架模型\nMindSpore / TensorFlow\nONNX / Caffe"];
+  desc [label="Ascend IR\n单算子描述文件", fillcolor="#dff7f0", color="#59a88d"];
+  ir [label="解析器与统一 IR Graph"];
+  op [label="单算子编译", fillcolor="#dff7f0", color="#59a88d"];
+  optimize [label="Graph Optimizer\n图准备 → 拆分 → 优化 → 编译", fillcolor="#fff0cc", color="#a88144"];
+  om [label="离线模型（.om）", fillcolor="#fff0cc", color="#a88144"];
+  infer [label="执行推理", fillcolor="#e5f4e9"];
+  verify [label="单算子验证", fillcolor="#e5f4e9"];
+  models -> ir -> optimize -> om;
+  desc -> op -> om;
+  om -> infer; om -> verify;
+}

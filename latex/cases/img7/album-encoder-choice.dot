@@ -1,0 +1,19 @@
+digraph album_encoder_choice {
+  graph [fontsize=14]; node [fontsize=14]; edge [fontsize=14];
+    // neato -n2 -Tpng:cairo album-encoder-choice.dot -o album-encoder-choice.png
+    graph [fontsize=14,layout=neato, size="7.2,4.2", dpi=168, pad=0.08, bgcolor=white, splines=line, fontname="Microsoft YaHei"];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=14, fontcolor="#172B3D", penwidth=1.15];
+    edge [fontsize=14,color="#50677B", penwidth=1.15, arrowsize=0.68];
+    r0 [pos="73,142!", width=1.9722, height=0.5833, label="ResNet50\n图像", fillcolor="#F1F5F8", color="#617587"];
+    r1 [pos="248,142!", width=2.2639, height=0.5833, label="残差卷积\n全局平均", fillcolor="#F1F5F8", color="#617587"];
+    r2 [pos="431,142!", width=1.9028, height=0.5833, label="2048 维独立索引\n视觉相似度", fillcolor="#DFF3EA", color="#40745F"];
+    r0 -> r1 -> r2;
+    m0 [pos="73,83!", width=1.9722, height=0.5833, label="MobileCLIP-S0\n图像或英文", fillcolor="#E5EFFA", color="#355E89"];
+    m1 [pos="248,83!", width=2.2639, height=0.5833, label="MCi0 或 MCt\n平均池化或结束标记", fillcolor="#E5EFFA", color="#355E89"];
+    m2 [pos="431,83!", width=1.9028, height=0.5833, label="512 维独立索引\n图文或图图相似度", fillcolor="#DFF3EA", color="#40745F"];
+    m0 -> m1 -> m2;
+    z0 [pos="73,24!", width=1.9722, height=0.5833, label="Chinese-CLIP RN50\n图像或中文", fillcolor="#EAE5F8", color="#665A8C"];
+    z1 [pos="248,24!", width=2.2639, height=0.5833, label="改进 RN50 或 RBT3\n注意力池化或 [CLS]", fillcolor="#EAE5F8", color="#665A8C"];
+    z2 [pos="431,24!", width=1.9028, height=0.5833, label="1024 维独立索引\n图文或图图相似度", fillcolor="#DFF3EA", color="#40745F"];
+    z0 -> z1 -> z2;
+}

@@ -1,766 +1,411 @@
-\chapter{Vibe Coding}\label{ux9644ux5f55-4vibe-coding}
+\chapter{Vibe Coding 基础}\label{ux9644ux5f55-4vibe-coding-ux57faux7840}
 
-\begin{quote}
-\textbf{本章导读} 目标：掌握 Vibe Coding 的基本流程，用 DSH
-生成、运行并审查 Python 代码。 环境：昇腾 310B 自带
-Anaconda，本附录不安装 Python 环境。
-数据：\passthrough{\lstinline!samples/case7/models/registry.json!}
-输出：\passthrough{\lstinline!tmp/appendix4/<姓名>/vibe\_models.py!}
-\end{quote}
+\section{从自动补全到对话式编程}\label{ux4eceux81eaux52a8ux8865ux5168ux5230ux5bf9ux8bddux5f0fux7f16ux7a0b}
 
-Vibe Coding 是用自然语言描述目标，由 AI Agent
-写代码并运行，人负责审查和验证。DSH 是这套流程中的执行环境，DeepSeek
-负责理解任务和生成方案。本附录只讲基础流程，不要求提前掌握完整 Python
-语法。
+附录3介绍了怎样用Python处理数据。现在换个问题。你每天记录学习时间，周末想知道哪几天超过了平均水平。你能说清想看的结果，却记不清绘图函数的名字。这时可以从哪里开始？
 
-\section{Vibe Coding 是什么}\label{vibe-coding-ux662fux4ec0ux4e48}
+使用代码补全时，你通常先写出循环或函数的开头，编辑器接着给出建议。使用对话助手时，你可以直接说出问题，让它给出一段程序。如果助手还能在工作区里运行程序、读取报错、修改文件，它就能接着做下一轮试验。三种方式都离不开同一个判断：\textbf{怎样知道程序做对了？}
 
-Vibe Coding 的基本流程是：人负责目标、边界和结果，Agent
-负责代码生成、运行和修改。它的完整循环是：
+\subsection{Vibe Coding的由来}\label{vibe-codingux7684ux7531ux6765}
 
-\begin{lstlisting}
-定义问题 → 要求最小版本 → 运行 → 反馈真实结果 → 追问 → 验证
-\end{lstlisting}
+2025年2月，Andrej Karpathy用
+\href{https://simonwillison.net/2025/Feb/6/andrej-karpathy/}{Vibe
+Coding}
+描述自己做小项目时的一种尝试。他主要用自然语言提出要求，看运行效果，把报错交还给模型，有时甚至不再逐行阅读改动。这种做法适合快速试出一个想法，也留下了一个隐患。程序一旦出错，使用者可能连该从哪里查起都不知道。
 
-每一步都有明确负责人：
+本书借用这个说法介绍对话式编程，同时保留工程开发中的代码审查与实验验证。后面会用同一组数据试两种软件。看起来完全一样的两张图，背后可能是一段能反复使用的程序，也可能只是把答案写死在代码里。
 
-\begin{longtable}[]{@{}lll@{}}
+\subsection{哪些时间省下来了}\label{ux54eaux4e9bux65f6ux95f4ux7701ux4e0bux6765ux4e86}
+
+画一个简单的柱状图，助手能很快给出读取数组、生成横轴和保存图片的写法。读到陌生项目时，也可以请它找出入口、解释函数之间的调用关系，再沿着它给出的文件位置去核实。对刚接触一个库的人来说，这能省去不少查找示例的时间。
+
+困难常出现在那些没有说出口的条件上。比如，一天没有记录学习时间，应该算作零分钟，还是从平均值里排除？两段程序都能正常运行，算出的平均值却不同。这个决定要由了解记录用途的人来做。
+
+还要把返工算进去。假设手写一段程序要30分钟，检查用10分钟。借助助手，写程序只用了5分钟，但因解释器选错，排查用去25分钟，最后仍需检查10分钟。两次总耗时都是40分钟。下一次最值得改进的环节是什么？让助手在动手前确认解释器，可能比让它更快地生成代码更有用。
+
+\subsection{哪些任务适合用对话来试}\label{ux54eaux4e9bux4efbux52a1ux9002ux5408ux7528ux5bf9ux8bddux6765ux8bd5}
+
+对话编程有一个很实用的优点。原来要等程序写完，才知道自己想要什么。现在可以先看一张草图，再决定是比较每天的时长，还是观察一周的变化。第一张图即使没有用在最后的报告里，也能帮我们把问题问得更准确。
+
+代价是每次追问都可能引入新的假设。你只想调整配色，助手却顺手把数据从小到大排了一遍。柱子看上去更整齐，星期与时长的对应关系却可能错了。连续改了几轮以后，再想找出哪次改动引起错误，就要花更多时间。
+
+决定让助手独立做多少，可以先想两件事。\textbf{结果容易核对吗？做错了容易恢复吗？}
+在副本上试三种配色，几秒钟就能看出区别，可以让助手多试几次。将同一改动推到正在上课的开发板上，可能打断其他同学的实验。此时先看改动范围，在独立目录验证，保留能恢复的版本。即使模型相同，适合交给它的操作也会随任务改变。
+
+\section{大语言模型怎样参与编程}\label{src-appendix-appendix4-models}
+
+\subsection{从输入到回答}\label{ux4eceux8f93ux5165ux5230ux56deux7b54}
+
+大语言模型把输入切分成称为Token的小片段，再根据已有内容逐步生成后续片段。一个片段可能是词的一部分，也可能是一段标点或代码。一次生成中能够利用的内容有长度限制，称为上下文窗口。问题、源码、历史对话和工具返回的日志都会占用空间。
+
+假如你只说``上次的程序又出错了''，新会话里可能根本没有那份程序。与其贴出整个工程，不如先给出出错的函数、第一条错误信息、输入样例和实际使用的版本。推理模型可以花更多计算分析这些信息，多模态模型还可以利用截图和图表。缺少现场信息时，模型可能会编出看似合理的函数名或错误原因，这种现象常被称为模型幻觉。
+
+\subsection{常见模型与软件的区别}\label{ux5e38ux89c1ux6a21ux578bux4e0eux8f6fux4ef6ux7684ux533aux522b}
+
+OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、阿里的Qwen（通义千问）和智谱的GLM都是模型系列。同一系列中可以有面向不同任务、速度和成本的多个版本。比较结果时要记下完整的版本名。
+
+还要分清模型和使用它的软件。比如，DeepSeek
+Harness（简称DSH）为用户提供工作区和工具，用户在其中配置可用的模型。ChatGPT提供对话、文件处理和编程等入口。即使两个助手使用同一模型，能否看到项目文件、能否运行测试，也会改变最终结果。
+
+\subsection{公开评分在测什么}\label{ux516cux5f00ux8bc4ux5206ux5728ux6d4bux4ec0ux4e48}
+
+\href{https://livecodebench.github.io/}{LiveCodeBench}
+包含根据题意生成程序、修复代码等任务。\href{https://www.swebench.com/verified.html}{SWE-bench
+Verified}
+选取了500个经过人工筛选的软件仓库问题，要求系统修改项目并通过相应测试。\href{https://www.tbench.ai/}{Terminal-Bench}
+则把任务放进终端环境，考查智能体能否连续操作并完成目标。它们回答的问题不同，不能把三个分数加起来给模型排一个总名次。
+
+表1用历史数据演示如何比较模型，不代表当前排名。这里选取SWE-bench
+Verified同一天登记、使用同一版mini-SWE-agent的公开结果。解决率表示通过评测的任务占比。费用是该次评测记载的平均单题费用，按美元保留两位小数。
+
+\begin{longtable}[]{@{}lrr@{}}
+\caption{相同智能体版本下的软件问题解决率与单题费用}\tabularnewline
 \toprule\noalign{}
-工作 & 谁负责 & 检查重点 \\
+模型版本 & 解决率 & 单题费用（美元） \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+模型版本 & 解决率 & 单题费用（美元） \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-描述目标 & 你 & 要读什么、做什么、输出到哪里 \\
-制定计划 & Agent & 计划是否只动指定文件 \\
-生成代码 & Agent & 代码是否使用允许的工具和依赖 \\
-运行代码 & Agent & 是否先展示命令，再执行 \\
-解释代码 & Agent & 每一行是否都能讲清楚 \\
-审查结果 & 你 & 输出是否来自真实文件，结论能否复现 \\
-验证安全 & 你 & 是否修改了不该改的文件，是否泄露 Key \\
+Claude Opus 4.5 & 76.8\% & 0.75 \\
+Gemini 3 Flash & 75.8\% & 0.36 \\
+MiniMax M2.5 & 75.8\% & 0.07 \\
+GLM-5 & 72.8\% & 0.53 \\
+GPT-5.2 & 72.8\% & 0.47 \\
+Kimi K2.5 & 70.8\% & 0.15 \\
+DeepSeek-V3.2 & 70.0\% & 0.45 \\
 \end{longtable}
 
-Vibe Coding
-适合探索代码、生成初稿、解释报错和快速迭代。它不适合在完全看不懂代码、不了解文件边界或没有验证方法时直接信任结果。
+数据取自
+\href{https://github.com/SWE-bench/swe-bench.github.io/blob/193160a463a435d05cf44a1fa9dc5eac832113c3/data/leaderboards.json}{SWE-bench官方榜单存档}，筛选日期为2026年2月17日，智能体版本为mini-SWE-agent
+2.0.0。表中只选取部分记录。Qwen系列在这批同条件记录中没有对应项，不能据此推断其能力。其他版本可查阅\href{https://www.swebench.com/}{公开榜单}。
 
-参考教程：
+\subsection{怎样为自己的任务选模型}\label{ux600eux6837ux4e3aux81eaux5df1ux7684ux4efbux52a1ux9009ux6a21ux578b}
 
-\begin{itemize}
-\tightlist
-\item
-  \href{https://github.com/datawhalechina/easy-vibe}{datawhalechina/easy-vibe}：从零开始学
-  AI 编程，用``先看示例 + 自己动手做''组织课程。
-\item
-  \href{https://github.com/datawhalechina/vibe-vibe}{datawhalechina/vibe-vibe}：系统化的
-  Vibe Coding 教程，强调从``写代码''转向``对话式创作''。
-\end{itemize}
+表1中的Gemini 3 Flash和MiniMax
+M2.5解决率相同，单题费用相差约五倍。只看解决率会忽略预算，只看价格又可能忽略它们分别在哪些题上失败。表中费用也不能直接当作今天购买API或订阅软件的报价。
 
-\section{Agent 与 DSH 基础}\label{agent-ux4e0e-dsh-ux57faux7840}
+公开题目还存在测试设计和训练数据重叠等问题。可以对照阅读
+\href{https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/}{OpenAI对这套题的复核}。把表1作为学习比较方法的历史样本，选型时再做一次小实验。
 
-AI Agent 不是普通的聊天机器人。聊天机器人只负责生成回答，Agent
-还可以读取文件、运行命令、修改代码和搜索网页。DSH（DeepSeek
-Harness）是一个能执行这些操作的 Agent 工作环境。
+例如，挑一段你已知正确答案的Python程序、一份已经定位原因的报错和一张坐标轴容易看错的图。每次开新会话，给候选模型相同的输入、工具权限和时间。记录第一次能否做对、你补充了几次说明、等了多久、花了多少钱。若主要任务是解释板端错误，还要看它能否指出缺少哪些证据。一个能修复开源项目的模型，未必知道你桌上那块开发板装了哪个驱动。
 
-一个 Agent 通常由四部分组成：
+\section{从大语言模型到智能体}\label{ux4eceux5927ux8bedux8a00ux6a21ux578bux5230ux667aux80fdux4f53}
 
-\begin{longtable}[]{@{}lll@{}}
-\toprule\noalign{}
-组成部分 & 作用 & DSH 中的例子 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-大模型 & 理解任务，生成计划和代码 & DeepSeek 大模型 \\
-工具 & 执行文件、命令和网络操作 & 读写文件、运行命令、搜索网页 \\
-记忆 & 记录目标和上下文 & 当前会话、长期目标 \\
-工作区 & Agent 的活动范围 & 当前仓库根目录 \\
-\end{longtable}
+模型可以提出``打开生成的图片看一看''。要真正打开文件，还需要软件提供读取文件的工具，并允许它访问相应目录。能围绕一个目标选择工具、读取结果并继续行动的程序，通常称为智能体（Agent）。
 
-常见 Agent 可以按权限从低到高分类：
+图1中有两次判断。助手先检查执行结果，遇到错误便调整计划。到了最后一步，你还要对照自己的需求判断结果是否正确。例如，助手检查了图片文件确实存在，你则要核对横轴是否按日期排列。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Agent
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-类型
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-是否直接操作本地文件
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-适合用途
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-ChatGPT & 网页/App 助手 & 通常不会 & 问答、写作、代码解释 \\
-AI IDE & 代码编辑器 & 会，但通常在打开的项目内 &
-代码补全、修改当前项目 \\
-DSH & 本地 Agent & 会，可以运行命令 & 读取文件、生成脚本、执行验证 \\
-\end{longtable}
-
-DSH
-的工作方式是一个循环：理解目标，制定计划，调用工具，看到结果，再调整计划。下面是一个简化的流程：
-
-\begin{lstlisting}
-flowchart LR
-    A[你提出目标] --> B[Agent 制定计划]
-    B --> C[Agent 调用工具]
-    C --> D[工具返回真实结果]
-    D --> E{结果符合目标吗}
-    E -- "不符合" --> B
-    E -- "符合" --> F[Agent 汇报结果]
-    F --> G[你审查并验证]
-\end{lstlisting}
-
-本教程使用 DeepSeek + DSH，因为 DeepSeek
-的中文理解、代码和推理表现适合课程任务，DSH
-提供了计划模式、工具调用和安全确认机制。模型 API
-成本会随厂商调整，实际以官网为准。
-
-参考资料：
-
-\begin{itemize}
-\tightlist
-\item
-  \href{https://github.com/Hannibal046/Awesome-LLM}{Hannibal046/Awesome-LLM}：持续更新的大语言模型论文、工具和教程清单。
-\item
-  \href{https://github.com/WangRongsheng/awesome-LLM-resources}{WangRongsheng/awesome-LLM-resources}：中文友好的
-  LLM、Agent、多模态与训练推理资料汇总。
-\item
-  \href{https://github.com/luban-agi/Awesome-AIGC-Tutorials}{luban-agi/Awesome-AIGC-Tutorials}：面向入门学习的
-  LLM 和 AIGC 教程合集。
-\item
-  \href{https://github.com/e2b-dev/awesome-ai-agents}{e2b-dev/awesome-ai-agents}：AI
-  Agent 框架、论文、工具和项目清单。
-\item
-  \href{https://github.com/luo-junyu/Awesome-Agent-Papers}{luo-junyu/Awesome-Agent-Papers}：以论文为主的
-  LLM Agent 综述和进展。
-\item
-  \href{https://github.com/Shubhamsaboo/awesome-llm-apps}{Shubhamsaboo/awesome-llm-apps}：Agent、RAG
-  和应用案例合集。
-\end{itemize}
-
-\section{DSH
-桌面版安装与插件配置}\label{dsh-ux684cux9762ux7248ux5b89ux88c5ux4e0eux63d2ux4ef6ux914dux7f6e}
-
-\subsection{为什么统一用桌面版}\label{ux4e3aux4ec0ux4e48ux7edfux4e00ux7528ux684cux9762ux7248}
-
-本课程统一使用 \textbf{DSH 桌面版}（DeepSeek Harness
-Desktop）。它是带图形界面的安装包，模型、工作区、插件和 Skill
-都在界面里配置，不需要学生先装 Node.js，也不需要记命令行参数。
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-方式
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-学生需要准备
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-常见问题
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-课程是否采用
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\textbf{DSH 桌面版} & 下载安装包，双击安装 & 几乎没有环境依赖 &
-\textbf{采用} \\
-\passthrough{\lstinline!npx!} / \passthrough{\lstinline!npm!} 安装 &
-Node.js、npm、网络代理、PATH & 版本冲突、命令找不到、公司网络装不上 &
-\textbf{不再介绍} \\
-源码运行 & Git、Node、pnpm、构建工具 & 步骤多，出错点分散 &
-仅插件开发者使用 \\
-\end{longtable}
-
-\begin{quote}
-\textbf{不要再用 \passthrough{\lstinline!npx!} 安装 DSH。}
-课堂上出现的``命令找不到''\,``装完打不开''\,``版本和老师不一样''，绝大多数都来自这一步。桌面版已经把运行时打包好了。
-\end{quote}
-
-\subsection{安装桌面版}\label{ux5b89ux88c5ux684cux9762ux7248}
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  从课程提供的官方安装包获取 Windows x64 版本，文件名类似
-  \passthrough{\lstinline!DeepSeek Harness Setup <版本>.exe!}；也可以从官方仓库了解版本与文档：\url{https://github.com/deepseek-ai/deepseek-harness}。
-\item
-  双击安装包，按默认选项安装到当前用户目录。若 Windows 弹出
-  SmartScreen，先确认安装包来自课程或官方渠道，再选择``更多信息，再选择``仍要运行''\,''。
-\item
-  安装完成后从开始菜单启动 \textbf{DeepSeek
-  Harness}。首次启动会自动创建用户配置目录
-  \passthrough{\lstinline!\%USERPROFILE\%\\.dsh!}。
-\item
-  打开
-  \passthrough{\lstinline!设置中的“关于”!}，确认版本号。本教材验证的版本是
-  \textbf{0.2.1-rc.2}；版本不同不影响本附录的界面操作，但插件工具名以实际安装为准。
-\item
-  macOS 学生使用课程提供的 macOS
-  安装包，步骤相同：拖入``应用程序''、首次打开允许、确认版本。
-\end{enumerate}
-
-安装完成后\textbf{不需要}再执行
-\passthrough{\lstinline!npm install!}、\passthrough{\lstinline!npx!} 或
-\passthrough{\lstinline!pnpm!}。如果终端里还在跟着旧教程敲这些命令，直接跳过。
-
-\subsection{配置模型与工作区}\label{ux914dux7f6eux6a21ux578bux4e0eux5de5ux4f5cux533a}
-
-DSH 需要两样配置才能开始工作：模型 API Key 和工作区。
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  到 DeepSeek 开放平台申请 API
-  Key：\url{https://platform.deepseek.com/}。
-\item
-  在 DSH 中点开 \passthrough{\lstinline!设置中的“模型”!}，粘贴 API Key
-  并保存。
-\item
-  回到主界面，点击工作区选择器，选择本仓库根目录：
-\end{enumerate}
-
-\begin{lstlisting}
-Windows 开发机：D:\Github\Ascend310
-昇腾 310B 板端：~/Documents/Ascend310
-\end{lstlisting}
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\setcounter{enumi}{3}
-\tightlist
-\item
-  新建一个会话，先问一句：
-\end{enumerate}
-
-\begin{lstlisting}
-请告诉我当前工作区路径，以及你加载了哪些 skill。
-\end{lstlisting}
-
-只有回答的路径是本仓库，才继续后面的任务。
-
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DSH 桌面版主界面}]{appendices/img4/dsh-webui-main.png}}
-\caption{DSH 桌面版主界面}
+\includegraphics[width=94.6mm,height=\textheight,keepaspectratio,alt={DSH调用工具与复查结果的流程}]{appendices/img4/dsh-tool-review.png}
+\caption{DSH调用工具与复查结果的流程}
 \end{figure}
 
-API Key 只保存在本地设置里，不要写进教程、代码、聊天内容或 GitHub。
+\subsection{工作区、工具与权限}\label{ux5de5ux4f5cux533aux5de5ux5177ux4e0eux6743ux9650}
 
-\subsection{安装写作插件与调试插件}\label{ux5b89ux88c5ux5199ux4f5cux63d2ux4ef6ux4e0eux8c03ux8bd5ux63d2ux4ef6}
+工作区是本次任务所围绕的项目目录。打开同名文件的不同副本，是``明明改过，运行却没变化''的常见原因。开始前请助手说出文件的完整路径，结束后对照修改记录确认改动范围。
 
-本仓库自带两个 DSH 插件，源码分别在：
+工具让助手执行具体动作，例如读文件、调用解释器或查询设备状态。\href{https://modelcontextprotocol.io/docs/getting-started/intro}{模型上下文协议（MCP）}
+约定了应用如何连接外部工具和数据源。接入一个工具后，它能操作什么仍取决于工具本身以及授予的权限。如果绘图计划中出现了改系统设置或上传项目的操作，应先停下来弄清原因。
 
-\begin{lstlisting}
-tools/dsh-plugin-ascend310b-writing/   写作插件
-tools/dsh-plugin-ascend310b-debug/     程序调试插件
-\end{lstlisting}
+\subsection{项目规则、技能与插件}\label{ux9879ux76eeux89c4ux5219ux6280ux80fdux4e0eux63d2ux4ef6}
 
-在 DSH
-的插件/扩展设置中添加这两个\textbf{本地插件目录}，启用后新建会话。插件注册的是工具（tools），模型通过调用工具完成检查；它们和
-Skill 是两层东西，下一节会说明。
+有些要求对整个项目都成立，例如``练习文件只放在指定目录''\,``控制机上不运行板端推理''。支持项目规则的助手可以从
+\passthrough{\lstinline!AGENTS.md!}
+读取这些约定。另一些经验只在特定任务中用到，例如诊断摄像头时先辨认设备，再核对格式，最后检查实际采集的帧。这类可重复使用的方法可以整理为\href{https://agentskills.io/what-are-skills}{技能（Skill）}。
 
-\begin{figure}
+插件（Plugin）可以把一组相关的技能和工具一起安装到应用中。技能能告诉助手怎样检查摄像头，真正采集图像还需要工具、设备和许可。下面先用普通Python练习，两种软件都不需要安装昇腾专用插件。
+
+\section{使用DSH在电脑上编写程序}\label{src-appendix-appendix4-dsh}
+
+\subsection{安装桌面版并选择模型}\label{ux5b89ux88c5ux684cux9762ux7248ux5e76ux9009ux62e9ux6a21ux578b}
+
+从 \href{https://deepseek.com/harness/}{DSH下载页}
+选择与你的电脑相符的安装包。Windows用户安装后从开始菜单打开DeepSeek
+Harness，macOS用户从``应用程序''打开。本节界面示例使用0.2.1-rc.2，其他版本的按钮位置可能不同。
+
+打开设置中的``模型''。若使用课程已配置的模型，先确认当前选择的服务和模型名称。如果使用个人DeepSeek
+API，在 \href{https://platform.deepseek.com/}{DeepSeek开放平台} 获取API
+Key，填入本机对应的模型配置项并保存。密钥不要写进源程序，也不要贴进对话或截图。
+
+\subsection{打开工作区}\label{src-appendix-appendix4-dsh-operation-safety}
+
+在工作区选择器中打开电脑上的Ascend310目录。图2是DSH桌面版的主界面。新建一个会话，在下方的输入框里先问一个自己能核实的问题。
+
+\begin{quote}
+你现在打开的是哪个文件夹？能找到这本教材的附录4吗？把文件位置告诉我，先别改。
+\end{quote}
+
+\begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DSH 插件与 Skill 的协作关系}]{appendices/img4/dsh-plugin-architecture.png}}
-\caption{DSH 插件与 Skill 的协作关系}
+\includegraphics[width=0.96\linewidth,height=\textheight,keepaspectratio,alt={DSH桌面版主界面}]{appendices/img4/dsh-webui-main.png}
+\caption{DSH桌面版主界面}
 \end{figure}
 
-\textbf{写作插件 \passthrough{\lstinline!ascend310b-writing!}}
-管的是``教材有没有写对''：
+界面中的工作区名称和历史会话已匿名化，实际使用时选择自己的课程工作区。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-工具
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-作用
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!ascend310b\_writing\_audit!} & 审
-Markdown、命名、锚点、链接、图片、标点、PDF 章节表、网页产物 \\
-\passthrough{\lstinline!ascend310b\_writing\_render!} & 读 LaTeX
-日志：缺字形、未定义引用、版面溢出、产物是否过期 \\
-\passthrough{\lstinline!ascend310b\_writing\_push\_check!} &
-推送前门槛：审计、提交内链接、产物新鲜度、预览确认 \\
-\passthrough{\lstinline!ascend310b\_writing\_style!} &
-找出营销腔、空话、元话语、对话残留 \\
-\passthrough{\lstinline!ascend310b\_writing\_progress!} &
-章节字数、图、代码块、阅读时长、sidebar 覆盖 \\
-\passthrough{\lstinline!ascend310b\_writing\_build!} &
-用仓库自己的转换器出 LaTeX/PDF 与站点 \\
-\passthrough{\lstinline!ascend310b\_writing\_toolchain!} & 检查
-pandoc、latexmk、xelatex、pnpm 等构建工具 \\
-\end{longtable}
+\emph{图2　DSH桌面版主界面}
 
-\textbf{调试插件 \passthrough{\lstinline!ascend310b-debug!}}
-管的是``程序在板端为什么不对''：
+路径末尾应当是
+\passthrough{\lstinline!src/appendix/appendix4.md!}。若找到的是网页文件，检查自己是否打开了网站输出目录。若没有课程仓库，也可以新建一个空文件夹作为工作区，直接做下面的绘图练习。
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-工具
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-作用
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-\passthrough{\lstinline!ascend\_probe!} & 只读采集
-SoC、CANN、驱动、固件、Python、设备节点 \\
-\passthrough{\lstinline!ascend\_check!} &
-按仓库记录的版本配套判断环境，给出升级顺序与验收门 \\
-\passthrough{\lstinline!ascend\_debug\_plan!} & 按
-ACL、ATC、OM、DVPP、摄像头、框架、服务、性能、量化分层给排查计划 \\
-\passthrough{\lstinline!ascend\_board\_exec!} &
-在板端执行\textbf{只读}诊断命令 \\
-\passthrough{\lstinline!ascend\_board\_run!} &
-经确认后在板端运行样例、转换、测试等会改变状态的任务 \\
-\passthrough{\lstinline!ascend\_sample\_index!} &
-从仓库样例中找与症状匹配的入口 \\
-\passthrough{\lstinline!ascend\_model\_download!} &
-通过课程代理下载模型资产 \\
-\end{longtable}
+本地工作区和目标开发板是两件事。学习板端案例时，还要在DSH插件页面启用昇腾310B调试插件，选择分配给自己的开发板，核对设备编号和地址。本节在电脑上完成，不需要连接开发板。
 
-写作插件产出``可交付的教材''，调试插件产出``可复核的板端证据''，两者共用同一个仓库，但\textbf{证据边界不同}：教材通过审计不等于板端跑通，板端跑通也不等于教材写对。
+\subsection{从一句话得到程序}\label{src-appendix-appendix4-first-example}
 
-\subsection{Skill：给模型的操作规程}\label{skillux7ed9ux6a21ux578bux7684ux64cdux4f5cux89c4ux7a0b}
+假设五天的学习时间分别是25、40、30、50和35分钟。先在课程仓库的
+\passthrough{\lstinline!tmp!}
+下准备一个独立练习目录。如果打开的是一个空文件夹，就把它作为练习目录。
 
-Skill 是一份
-\passthrough{\lstinline!SKILL.md!}，写清楚``什么时候用、按什么顺序做、哪些结论不能下''。它不直接执行命令，而是让模型在正确的时机调用正确的工具。
+\begin{quote}
+我这五天分别学了25、40、30、50、35分钟。帮我用Python算算一共学了多久、平均每天多久、最多和最少各是多少，再画张柱状图。程序和图片都放进练习目录，先让我看看准备怎么做。
+\end{quote}
 
-DSH 按下面的优先级查找 Skill：
+读一下计划。输入只有五个数字，程序可以直接在电脑上计算，不需要下载数据。确认路径以后，继续在原来的对话里说。
 
-\begin{longtable}[]{@{}lll@{}}
-\toprule\noalign{}
-优先级 & 位置 & 适用场景 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-100 & \passthrough{\lstinline!<仓库>/.dsh/skills!} &
-本仓库自带，新克隆即生效 \\
-200 & \passthrough{\lstinline!<仓库>/.agents/skills!} & 其他 Agent
-工具的约定目录 \\
-300 & DSH 配置里的自定义目录 & 个人扩展 \\
-之后 & \passthrough{\lstinline!\~/.dsh/skills!} &
-用户级安装，跨仓库可用 \\
-\end{longtable}
+\begin{quote}
+就按这个办法跑一次吧。程序叫study\_minutes.py，图片和它放在一起。要是缺了什么库，先告诉我，别急着装。
+\end{quote}
 
-本仓库的两个 Skill 已放在项目级目录：
+在中间的消息区展开工具调用记录，比较实际使用的Python路径和你在附录3中使用的路径。如果显示缺少某个库，先判断是不是选错了解释器，再决定是否需要调整环境。
 
-\begin{lstlisting}
-.dsh/skills/ascend310b-writing/SKILL.md
-.dsh/skills/ascend310b-debug/SKILL.md
-\end{lstlisting}
+\subsection{读懂生成的程序}\label{ux8bfbux61c2ux751fux6210ux7684ux7a0bux5e8f}
 
-它们由插件里的版本生成，避免手抄出第三份。改了插件里的 Skill 后执行：
-
-\begin{lstlisting}[language=bash]
-pnpm run skills:sync    # 同步到 .dsh/skills
-pnpm run skills:check   # 只核对，不一致时退出码为 1
-\end{lstlisting}
-
-如果只想装到当前用户：
-
-\begin{lstlisting}[language=bash]
-node tools/dsh-plugin-ascend310b-writing/scripts/install-skill.mjs
-node tools/dsh-plugin-ascend310b-writing/scripts/install-skill.mjs --check
-\end{lstlisting}
-
-\textbf{Skill
-在会话启动时加载}，所以更新后要新建会话。判断是否生效，可以直接问：
-
-\begin{lstlisting}
-你现在能用哪些 skill？写作任务应该先调用哪个工具？
-\end{lstlisting}
-
-\subsection{界面与常用操作}\label{ux754cux9762ux4e0eux5e38ux7528ux64cdux4f5c}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-区域
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-作用
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-常见操作
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-左侧会话栏 & 新建会话、切换历史会话 & 每个独立任务开一个新会话 \\
-中部消息区 & 你与 Agent 的对话记录 & 滚动查看每一步工具调用 \\
-底部输入框 & 输入自然语言任务 & 回车发送 \\
-工作区选择器 & 决定 Agent 能读写哪个目录 & 每次开始前确认是
-\passthrough{\lstinline!Ascend310!} \\
-设置 & 模型、工作区、插件、Skill & 只配置一次，之后不要随意改 \\
-工具执行卡片 & 显示读取、编辑、运行了什么 & 展开看命令与输出 \\
-\end{longtable}
-
-每次开始任务前，先确认工作区；任务结束后，先看工具输出，再看 Agent
-的总结。
-
-\subsection{安全规则}\label{ux5b89ux5168ux89c4ux5219}
-
-Agent
-能做的事情和真人操作电脑一样有后果。看不懂的命令、不确定的文件修改，都可能破坏课程项目或系统环境。使用
-DSH 时遵守五条规则：
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  先看计划，再批准执行。
-\item
-  只修改工作区里的指定文件。
-\item
-  不执行删除、格式化、上传、系统级安装等危险命令。
-\item
-  不把 API Key 写进代码、文档或 GitHub。
-\item
-  结论必须能从文件内容或命令输出中验证。
-\end{enumerate}
-
-常见风险与应对：
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-风险
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-表现
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-应对
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-选错工作区 & DSH 找不到文件，或修改了别的目录 &
-先问当前工作区路径，再重新选择 \\
-危险命令 & Agent 要删除文件、安装依赖或改系统配置 &
-停下来，要求解释，确认后再继续 \\
-生成看不懂的代码 & 代码能运行，但自己讲不清每一行 & 让 DSH
-逐行解释，能复述后再验收 \\
-Key 泄露 & API Key 出现在代码或文档中 & 删除 Key，重新生成，绝不提交 \\
-长任务失控 & Agent 连续修改多个文件 & 拆成小任务，每步检查一次结果 \\
-\end{longtable}
-
-\section{第一次 Vibe Coding
-任务}\label{ux7b2cux4e00ux6b21-vibe-coding-ux4efbux52a1}
-
-本附录的第一个任务不使用外部数据，改为读取本仓库中的模型清单：
-
-\begin{lstlisting}
-samples/case7/models/registry.json
-\end{lstlisting}
-
-文件里包含 \passthrough{\lstinline!models!} 列表，每个模型有
-\passthrough{\lstinline!model\_id!}、\passthrough{\lstinline!status!}、\passthrough{\lstinline!embedding\_dim!}
-和 \passthrough{\lstinline!precision\_mode!} 等字段。
-
-\subsection{提示词}\label{ux63d0ux793aux8bcd}
-
-在 DSH 中输入：
-
-\begin{lstlisting}
-请先告诉我当前工作区路径，确认后开始。
-请读取 samples/case7/models/registry.json，不要修改原文件。
-用标准库 json 输出：
-1. models 数量；
-2. 每个模型的 model_id、status、embedding_dim、precision_mode。
-代码保存到 tmp/appendix4/<姓名>/vibe_models.py。
-只允许读取，不安装任何依赖。
-\end{lstlisting}
-
-提示词包含了目标、数据路径、输出位置、约束和验收标准。DSH
-应该先制定计划，再读取文件，再生成脚本。
-
-\subsection{参考脚本}\label{ux53c2ux8003ux811aux672c}
-
-DSH 生成的代码可能不完全相同，下面是一个可运行的参考写法：
+助手每次给出的实现可能不同。下面的程序用NumPy计算统计量，用Matplotlib保存图片。先找到保存原始数据的
+\passthrough{\lstinline!minutes!}，再看 \passthrough{\lstinline!days!}
+如何根据数据个数生成日期序号。
 
 \begin{lstlisting}[language=Python]
-import json
 from pathlib import Path
 
-path = Path("samples/case7/models/registry.json")
-data = json.loads(path.read_text(encoding="utf-8"))
-models = data["models"]
+import matplotlib
+import numpy as np
 
-print("models:", len(models))
-for model in models:
-    print(model["model_id"], model["status"], model["embedding_dim"], model["precision_mode"])
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+minutes = np.array([25, 40, 30, 50, 35])
+days = np.arange(1, len(minutes) + 1)
+
+print("总时长:", int(minutes.sum()), "分钟")
+print("平均时长:", float(minutes.mean()), "分钟")
+print("最大时长:", int(minutes.max()), "分钟")
+print("最小时长:", int(minutes.min()), "分钟")
+
+plt.bar(days, minutes)
+plt.xlabel("Day")
+plt.ylabel("Minutes")
+plt.xticks(days)
+plt.tight_layout()
+plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 \end{lstlisting}
 
-\subsection{预期输出}\label{ux9884ux671fux8f93ux51fa}
+\passthrough{\lstinline!Agg!}
+允许程序在没有图形窗口的环境中保存图片。最后一行通过脚本自己的路径确定保存位置，所以要将程序保存为文件后运行。若逐行粘贴到交互式解释器中，\passthrough{\lstinline!\_\_file\_\_!}
+可能没有定义。
 
-当前仓库实测输出：
+\subsection{比较数字和图片}\label{ux6bd4ux8f83ux6570ux5b57ux548cux56feux7247}
+
+五天共180分钟，除以5得到36分钟。先算出这两个数，再看终端里有没有下面四行。
 
 \begin{lstlisting}
-models: 3
-mobileclip_s0__npu__mixed_fp16 admitted 512 allow_fp32_to_fp16
-chinese_clip_rn50__npu__mixed_fp16 admitted 1024 allow_fp32_to_fp16
-resnet50_feature__npu__mixed_fp16 admitted 2048 allow_fp32_to_fp16
+总时长: 180 分钟
+平均时长: 36.0 分钟
+最大时长: 50 分钟
+最小时长: 25 分钟
 \end{lstlisting}
 
-如果 DSH
-的输出和上面不一致，先检查工作区路径、文件内容和代码，不要直接接受结果。
+到程序旁边打开
+\passthrough{\lstinline!study\_minutes.png!}。图3中第四天的柱子最高，第一天最低。还要看第二天和第五天。即使误把这两天调换，四个统计量也不会变，柱子的位置却会变。
 
-\subsection{验收步骤}\label{ux9a8cux6536ux6b65ux9aa4}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=\textheight,keepaspectratio,alt={五天学习时长，第四天最高，第一天最低}]{appendices/img4/study-minutes-local-intel.png}
+\caption{电脑上运行学习时长程序得到的柱状图}
+\end{figure}
 
-DSH 完成任务后，按以下顺序验收：
+\subsection{根据运行结果修改程序}\label{ux6839ux636eux8fd0ux884cux7ed3ux679cux4feeux6539ux7a0bux5e8f}
+
+\begin{quote}
+第五天只比平均值少一点，光看柱子不容易分辨。帮我加一条平均线，另存一张图，原图留着。
+\end{quote}
+
+在DSH中查看它修改的代码。要保留一份能恢复的版本，可以先将原程序复制到另一个练习目录。若程序直接画了一条高度为36的线，今天的图看起来完全正确。复制一份程序，把第五天改成40分钟，总数就变成185，平均值应升到37。若线还在36，说明程序碰巧画对了第一组数据。把这个现象告诉助手，比只说``图画错了''更有帮助。
+
+\section{使用ChatGPT分析数据和修改程序}\label{src-appendix-appendix4-chatgpt}
+
+\subsection{新建对话并选择工作方式}\label{ux65b0ux5efaux5bf9ux8bddux5e76ux9009ux62e9ux5de5ux4f5cux65b9ux5f0f}
+
+打开 \href{https://chatgpt.com/}{ChatGPT}
+或桌面应用，登录已有账号，首次使用时按页面提示完成注册。新建对话。如果界面提供模型选择菜单，可以从可用模型中选择一个，记下名称。使用自动选择时，把这个条件也记下来。
+
+如果只是想核对计算，直接输入五个数就可以。希望助手查看已有结果时，使用输入框旁的附件入口加入图片或数据文件。想让助手修改电脑上的项目，则需要使用能访问该目录的本地工作区。不同账号和会话提供的工具可能不同，先看本次会话能做什么。
+
+\subsection{从数据开始独立绘图}\label{ux4eceux6570ux636eux5f00ux59cbux72ecux7acbux7ed8ux56fe}
+
+即使没有用过DSH，也可以从这里开始。新对话里没有前面那份程序，直接交代数据和你想比较的内容。
+
+\begin{quote}
+我周一到周五分别学了25、40、30、50、35分钟。哪几天超过了平均数？帮我画张图，超过平均数的柱子换个颜色，平均数画成虚线。
+\end{quote}
+
+如果会话支持\href{https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt}{数据分析}，查看返回的图表和计算过程，有下载入口时把图片保存到自己的练习目录。若只看到了代码，可以继续问。
+
+\begin{quote}
+这段程序你运行过吗？能运行的话让我看看图。如果这里不能运行，告诉我怎么把它放进刚才的Python文件里。
+\end{quote}
+
+图4是用下面的参考写法在本地生成的对照图。第二天和第四天超过平均值。第五天只有35分钟，柱顶与虚线之间应该留有很小的间隙。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\linewidth,height=\textheight,keepaspectratio,alt={平均线位于36分钟，第二天和第四天高于平均线}]{appendices/img4/study-minutes-mean.png}
+\caption{平均线与每天学习时长的比较}
+\end{figure}
+
+在生成图3的程序中保留数据和统计部分，从
+\passthrough{\lstinline!plt.bar!}
+开始到最后一行，换成下面的写法。输出文件名不同，两张图可以并排比较。
+
+\begin{lstlisting}[language=Python]
+average = minutes.mean()
+colors = ["#087f73" if m > average else "#97aec3"
+          for m in minutes]
+plt.bar(days, minutes, color=colors)
+plt.axhline(average, color="#984514", linestyle="--",
+            label=f"Mean: {average:g} min")
+plt.xlabel("Day")
+plt.ylabel("Minutes")
+plt.xticks(days)
+plt.ylim(0, minutes.max() * 1.25)
+plt.legend(loc="upper left")
+plt.tight_layout()
+output = Path(__file__).with_name("study_minutes_mean.png")
+plt.savefig(output, dpi=160)
+\end{lstlisting}
+
+\subsection{上传图片，追问程序中的判断条件}\label{ux4e0aux4f20ux56feux7247ux8ffdux95eeux7a0bux5e8fux4e2dux7684ux5224ux65adux6761ux4ef6}
+
+把保存好的图和相应的程序一起交给ChatGPT。若附件功能不可用，可以粘贴相关代码，说明自己看到的现象。不要上传含密钥或个人信息的截图。
+
+\begin{quote}
+图里第五天没有换颜色。如果正好等于平均数，会不会也被标出来？你能给我一组一眼就能看出区别的数据吗？
+\end{quote}
+
+可以用20、30、40三个数试一次。平均值正好是30，题目说``超过''，所以只有第三天换色。如果第二天也换了颜色，先看代码用的是
+\passthrough{\lstinline!>!} 还是
+\passthrough{\lstinline!>=!}。五天的原始数据没有一天恰好等于平均值，单用它无法检查这个差别。
+
+\subsection{在本地工作区使用Codex}\label{ux5728ux672cux5730ux5de5ux4f5cux533aux4f7fux7528codex}
+
+普通对话中提供的文件是一份副本。要继续维护项目，可以按
+\href{https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan}{Codex使用说明}
+在支持Codex的桌面端进入编程工作区，打开练习目录。先让它列出程序和图片，确认看到的是本地那一份。然后提出一项小改动。
+
+\begin{quote}
+下周我会记满七天。帮我看看这个程序能不能直接用七个数。拿副本试一下，再把改过的地方给我看，原来五天的图别覆盖。
+\end{quote}
+
+如果程序已经用 \passthrough{\lstinline!len(minutes)!}
+生成横轴，可能只需增加测试数据。查看变更前后的差异，留意是否有人把原本灵活的横轴换成了固定的七天。使用Git管理的项目可以先保留已通过检查的版本，再逐项查看修改。课程仓库的临时练习目录默认不纳入Git，需要保留的对照文件另存副本。
+
+\section{怎样判断一次人机协作是否有效}\label{ux600eux6837ux5224ux65adux4e00ux6b21ux4ebaux673aux534fux4f5cux662fux5426ux6709ux6548}
+
+\subsection{公平比较两种软件}\label{ux516cux5e73ux6bd4ux8f83ux4e24ux79cdux8f6fux4ef6}
+
+上面两次演示各有侧重。DSH从本地文件开始，ChatGPT从数据和图像开始。要比较开发效率，得把题目和条件统一。给两个新会话相同的五天数据和绘图要求，都允许使用同一套Python环境，记录模型名称、等待时间、人工补充说明的次数和最终结果。如果其中一个会话只能提供代码，就把手动运行所花的时间单独记下来。
+
+\begin{longtable}[]{@{}lrl@{}}
+\caption{用三组输入检查同一个绘图程序}\tabularnewline
+\toprule\noalign{}
+输入（分钟） & 平均值 & 应当观察到的变化 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+输入（分钟） & 平均值 & 应当观察到的变化 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+25、40、30、50、35 & 36 & 第二、四天换色 \\
+25、40、30、50、40 & 37 & 虚线上移，第五天也换色 \\
+20、30、40 & 30 & 只有第三天换色 \\
+\end{longtable}
+
+表2的三组数据分别检验计算、更新和相等时的处理。三次都通过后，再比较用时。
+
+如果经常要讨论一张图片或一小段代码，从对话和附件开始很方便。如果任务横跨多个本地文件，需要反复运行、查看差异和恢复旧版本，就优先选择能操作项目目录的工作区。把模型能力、工具权限和人的操作时间分别记下来，才能知道哪一步真正节省了时间。
+
+\subsection{怎样把一个含糊的要求变成可以检查的程序}\label{ux600eux6837ux628aux4e00ux4e2aux542bux7ccaux7684ux8981ux6c42ux53d8ux6210ux53efux4ee5ux68c0ux67e5ux7684ux7a0bux5e8f}
+
+试着把前面的题目改成``算算我平时每天学多久''。现在只拿到周一至周五的五条记录。周末没有填写，平均值的分母应该是5还是7？这取决于你想了解有记录那几天的情况，还是整个星期的情况。缺少的两天究竟没有学习，还是忘了记录，助手无从知道。
+
+在DSH中新建练习目录，或在ChatGPT中新建对话，先不要交给它上一轮的答案。
+
+\begin{quote}
+周末两天我忘了记。就手头这五条记录，能算出哪些平均数？哪些还算不了？先跟我说说理由。
+\end{quote}
+
+如果助手回答一周平均每天约25.7分钟，追问它把周末当成了什么。只有确定两天都是零分钟，才能用180除以7。眼下能确定的是，已记录的五天平均36分钟。
+
+\begin{quote}
+现在补上周六，确实是零分钟。周日仍然没填。帮我改一下程序，让我看出有几天参加了平均数的计算。原来的图先留着。
+\end{quote}
+
+先自己预测结果。六条记录共180分钟，平均30分钟。若程序仍给出36分钟，看看它是不是把零值也删了。若给出约25.7分钟，看看空白是不是被补成了零。此时让助手指出决定分母的那几行，比让它把整个程序重写一遍更容易找到原因。
+
+在DSH中比较修改前后的文件，在ChatGPT中对照两次计算实际使用的数据。最后再用原来的五条记录试一次。如果修好新问题却弄错旧结果，就要回头检查改动。人负责解释数据的含义、预想可能出错的地方，助手负责实现和重复试验，两边的结果要能相互核对。
+
+\subsection{人还需要学习编程吗}\label{ux4ebaux8fd8ux9700ux8981ux5b66ux4e60ux7f16ux7a0bux5417}
+
+\textbf{需要。}
+要发现平均线被写死，得理解变量和表达式。要检查``超过''与``达到''的差别，得懂比较运算。要解释同一份程序为什么换一台机器就失败，还要知道解释器、依赖库和文件路径怎样影响运行。
+
+可以把记忆某个API拼写的时间用来练习三件事。先预想结果，再读决定结果的几行代码，最后设计一个能让错误实现暴露出来的输入。如果说不清代码为何有效，可以先请助手解释，随后自己改一个条件，看看它的解释是否依然成立。
+
+再往前走一步。关掉对话，试着向同桌解释零和空白为什么要分开，指出哪一行决定了分母，并预测六天全为零和一天都没有填写时的结果。前一种平均值是零，后一种缺少可用于计算的记录。如果只能复述助手给出的36分钟，换一组输入就会重新依赖它。能独立说明这些差异，才有能力判断下一次回答是否可信。
+
+\section{从一次成功到可复用的技能}\label{ux4eceux4e00ux6b21ux6210ux529fux5230ux53efux590dux7528ux7684ux6280ux80fd}
+
+\subsection{边缘计算为什么还要上板验证}\label{ux8fb9ux7f18ux8ba1ux7b97ux4e3aux4ec0ux4e48ux8fd8ux8981ux4e0aux677fux9a8cux8bc1}
+
+把这张统计图换成摄像头预览，情况就不同了。程序能列出摄像头，说明系统看到了设备。能取到一帧，说明这次采集有了结果。画面能否连续更新、延迟是否满足要求、换一台设备后格式是否相同，还要分别测量。
+
+假设开发板上的网页能打开，但画面一直不动。先观察连续两帧的时间戳，再看服务是否一直返回同一张缓存图片。若帧在更新，才继续检查后面的预处理和模型推理。一次只改一个条件，保留修改前后的记录。电脑上成功运行绘图程序，无法说明昇腾310B的NPU是否执行了模型。
+
+\subsection{怎样让下一次调试更快}\label{ux600eux6837ux8ba9ux4e0bux4e00ux6b21ux8c03ux8bd5ux66f4ux5feb}
+
+一次排查发现，摄像头重新插拔后设备编号变了。把``改成第二个设备''写成永久规则，下次换一块板就可能选错。更值得保存的是找出正确设备的办法。
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  检查计划：是否只读取指定 JSON，不修改原文件。
+  \textbf{保留现场。}
+  记录板卡型号、系统版本、摄像头名称、支持的格式、最早出现的错误和修复后的实际画面。不同板卡分开记录。
 \item
-  检查命令：是否只运行 Python，不执行安装或删除命令。
+  \textbf{提炼方法。}
+  把``先确认设备身份，再核对格式，获准后采一帧''写进技能。缺少采集结果时，只报告已经查到的设备信息。
 \item
-  检查代码：是否使用标准库 \passthrough{\lstinline!json!} 和
-  \passthrough{\lstinline!pathlib!}，没有 pandas。
+  \textbf{把重复操作做成工具。}
+  自动读取设备列表、解析格式和返回时间戳。把查询与实际采集分开，避免只想看设备列表时就启动相机。
 \item
-  自己运行一次脚本，确认输出与文件内容一致。
-\item
-  用一句话说明脚本读取了哪个字段、计算了什么、输出了什么。
+  \textbf{用旧问题检查新版本。}
+  分别试验设备编号变化、设备被占用和返回空帧。检查助手能否区分三种现象，再比较排查用时、误判次数和需要人工补充的信息。
 \end{enumerate}
 
-\section{提示词与审查方法}\label{ux63d0ux793aux8bcdux4e0eux5ba1ux67e5ux65b9ux6cd5}
+当多个项目都用到这套方法时，可以把技能、工具和测试一起维护，作为插件分发。驱动或运行环境改变后，重新验证受影响的步骤。一次失败只说明当时的组合没有通过，先前的成功也有适用范围。
 
-\subsection{提示词结构}\label{ux63d0ux793aux8bcdux7ed3ux6784}
+\subsection{怎样判断智能体真的有了进步}\label{ux600eux6837ux5224ux65adux667aux80fdux4f53ux771fux7684ux6709ux4e86ux8fdbux6b65}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-要素
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-要求
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-示例
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-目标 & 说明要做什么 & 读取模型清单并输出摘要 \\
-数据路径 & 给出明确路径 &
-\passthrough{\lstinline!samples/case7/models/registry.json!} \\
-输出位置 & 说明代码保存到哪里 &
-\passthrough{\lstinline!tmp/appendix4/<姓名>/vibe\_models.py!} \\
-约束 & 说明允许和禁止的操作 & 只读、只用标准库、不装依赖 \\
-验收标准 & 说明怎样算完成 & 输出模型数量、ID、状态、维度 \\
-\end{longtable}
+把摄像头选错的原因只告诉当前对话，换一名同学可能还要解释一遍。把所有实验都必须遵守的目录和授权约定写进项目规则，把只在排查摄像头时才需要的判断步骤写成技能，再把反复读取设备信息的动作做成工具。这样，修改某一种相机的选择方法时，其他任务不必一起改变。
 
-好的提示词让 Agent
-少猜测。坏的提示词只有一句话，例如``帮我分析一下''，这时 Agent
-可能选错文件、改变工作区或生成无法验证的结论。
+比较改进前后的两个版本时，先固定模型、工具权限和输入，分别从空白对话开始。除了已经见过的故障，再留一个没有用来编写技能的例子，例如两台相机都支持同一种分辨率。此时主动询问使用哪台相机，比碰巧选中第一台更可靠。
 
-\subsection{审查清单}\label{ux5ba1ux67e5ux6e05ux5355}
+同一问题重复几次，从提出问题计时到人确认结果为止。把等待、纠错和复验都算进去，同时记下误选次数。假设一次改进要花60分钟，每次能稳定节省5分钟，那么用到第12次才抵消投入。若增加了误操作，还要重新考虑允许助手独立完成哪些步骤。
 
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
-项目 & 检查内容 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-计划 & Agent 是否先说明将读取什么、运行什么、写入什么 \\
-命令 & 每条命令是否看得懂，是否修改原文件 \\
-代码 & 是否能用标准库完成，是否每一行都能解释 \\
-输出 & 是否来自真实文件，能否复现 \\
-安全 & 是否没有删除、上传、安装系统级依赖，是否没有泄露 Key \\
-记录 & 是否保留了 DSH 修改代码的过程 \\
-\end{longtable}
-
-\section{参考资料}\label{src-appendix-appendix4-references}
-
-\begin{itemize}
-\tightlist
-\item
-  \href{https://github.com/datawhalechina/easy-vibe}{datawhalechina/easy-vibe}：从零开始学
-  AI 编程，用``先看示例 + 自己动手做''组织课程。
-\item
-  \href{https://github.com/datawhalechina/vibe-vibe}{datawhalechina/vibe-vibe}：系统化的
-  Vibe Coding 教程，强调从``写代码''转向``对话式创作''。
-\item
-  \href{https://github.com/Hannibal046/Awesome-LLM}{Hannibal046/Awesome-LLM}：持续更新的大语言模型论文、工具和教程清单。
-\item
-  \href{https://github.com/WangRongsheng/awesome-LLM-resources}{WangRongsheng/awesome-LLM-resources}：中文友好的
-  LLM、Agent、多模态与训练推理资料汇总。
-\item
-  \href{https://github.com/luban-agi/Awesome-AIGC-Tutorials}{luban-agi/Awesome-AIGC-Tutorials}：面向入门学习的
-  LLM 和 AIGC 教程合集。
-\item
-  \href{https://github.com/e2b-dev/awesome-ai-agents}{e2b-dev/awesome-ai-agents}：AI
-  Agent 框架、论文、工具和项目清单。
-\item
-  \href{https://github.com/luo-junyu/Awesome-Agent-Papers}{luo-junyu/Awesome-Agent-Papers}：以论文为主的
-  LLM Agent 综述和进展。
-\item
-  \href{https://github.com/Shubhamsaboo/awesome-llm-apps}{Shubhamsaboo/awesome-llm-apps}：Agent、RAG
-  和应用案例合集。
-\item
-  \href{https://github.com/deepseek-ai/deepseek-harness}{DSH 官方仓库}
-\item
-  \href{https://platform.deepseek.com/}{DeepSeek 开放平台}
-\end{itemize}
-
-\section{验证清单}\label{src-appendix-appendix4-validation}
-
-\begin{itemize}
-\tightlist
-\item[$\square$]
-  能说出 Vibe Coding 的完整循环。
-\item[$\square$]
-  能区分 Agent、大模型、工具和工作区。
-\item[$\square$]
-  \passthrough{\lstinline!python --version!} 和
-  \passthrough{\lstinline!conda --version!} 已确认可用。
-\item[$\square$]
-  DSH
-  桌面版已安装并能从开始菜单启动，\passthrough{\lstinline!设置中的“关于”!}
-  能看到版本号。
-\item[$\square$]
-  没有使用 \passthrough{\lstinline!npx!}、\passthrough{\lstinline!npm!}
-  或 \passthrough{\lstinline!pnpm!} 安装 DSH。
-\item[$\square$]
-  已配置 API Key 和本仓库工作区。
-\item[$\square$]
-  写作插件与调试插件已启用，新会话能看到对应工具。
-\item[$\square$]
-  问``你现在能用哪些 skill？''时，回答包含
-  \passthrough{\lstinline!ascend310b-writing!} 与
-  \passthrough{\lstinline!ascend310b-debug!}。
-\item[$\square$]
-  \passthrough{\lstinline!pnpm run skills:check!} 通过。
-\item[$\square$]
-  能背出 5 条安全规则。
-\item[$\square$]
-  第一次任务只读取
-  \passthrough{\lstinline!samples/case7/models/registry.json!}，没有修改原文件。
-\item[$\square$]
-  能解释生成脚本中的
-  \passthrough{\lstinline!json!}、\passthrough{\lstinline!Path!} 和
-  \passthrough{\lstinline!for!} 循环。
-\item[$\square$]
-  脚本输出与文件内容一致。
-\end{itemize}
-
-\section{常见错误与坑}\label{src-appendix-appendix4-pitfalls}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-现象
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-可能原因
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-处理方式
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-还在跟着旧教程用 \passthrough{\lstinline!npx!} 安装 & 教程版本过旧 &
-停止安装，改用课程提供的 DSH 桌面版安装包 \\
-桌面版装完却找不到命令 & 把桌面版当成 CLI 使用 &
-从开始菜单启动图形界面，不需要终端命令 \\
-插件工具没有出现 & 插件目录未启用或没有新建会话 &
-在插件设置中启用两个目录，重启并新建会话 \\
-Skill 没有生效 & 用了旧会话或用户目录有旧版本 & 新建会话；执行
-\passthrough{\lstinline!pnpm run skills:sync!} 后复查 \\
-DSH 找不到文件 & 工作区不在本仓库 & 先问当前工作区路径，再重新选择 \\
-DSH 修改了原文件 & 文件边界不清晰 & 明确只读路径，检查计划后再批准 \\
-DSH 使用了 pandas & 提示词没有限制依赖 & 明确只用标准库
-\passthrough{\lstinline!json!} 和 \passthrough{\lstinline!pathlib!} \\
-代码能运行但讲不清 & 直接接受了生成结果 & 让 DSH
-逐行解释，自己复述后再保存 \\
-API Key 出现在代码中 & 配置时把 Key 当数据传给了 Agent & 删除 Key
-并重新生成，绝不提交 \\
-输出与文件不一致 & 没有自己运行脚本 & 重新运行，检查路径、字段和输出 \\
-DSH 页面打不开 & 启动命令还在运行，或端口被占用 & 等显示
-\passthrough{\lstinline!URL: http://127.0.0.1:3080!} 后再刷新 \\
-\end{longtable}
-
-\section{作业}\label{src-appendix-appendix4-assignment}
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  用自己的话写 300 字以内的``Vibe Coding 安全说明''，至少包含：Vibe
-  Coding 是什么、5 条安全规则、3
-  个绝对不执行的操作、为什么每条结论都要自己验证。把说明写入
-  \passthrough{\lstinline!tmp/appendix4/<姓名>/safety.md!}。
-\item
-  写一份 150
-  字以内的``提示词设计说明''，解释为什么提示词要包含目标、路径、输出位置和约束。把说明整理成
-  \passthrough{\lstinline!tmp/appendix4/<姓名>/prompt-notes.md!}。
-\item
-  让 DSH 读取
-  \passthrough{\lstinline!samples/case7/models/registry.json!}，输出
-  \passthrough{\lstinline!models!} 数量、每个模型的
-  \passthrough{\lstinline!model\_id!}、\passthrough{\lstinline!status!}、\passthrough{\lstinline!embedding\_dim!}
-  和 \passthrough{\lstinline!precision\_mode!}。把脚本保存为
-  \passthrough{\lstinline!tmp/appendix4/<姓名>/vibe\_models.py!}。
-\item
-  让 DSH 增加一个统计维度，例如统计
-  \passthrough{\lstinline!status == "admitted"!} 的模型数量，或者按
-  \passthrough{\lstinline!embedding\_dim!} 排序。
-\item
-  把 DSH 生成的代码逐行审查一遍，说明哪几行最可能出错，为什么。
-\end{enumerate}
-
-\section{评分要点}\label{ux8bc4ux5206ux8981ux70b9}
-
-\begin{longtable}[]{@{}ll@{}}
-\toprule\noalign{}
-项目 & 要求 \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-认知 & 能解释 Vibe Coding 和 Agent 的基本概念 \\
-安全 & 能背出红线，看不懂的命令会停下来解释 \\
-提示词 & 提示词包含目标、路径、输出位置、约束和验收标准 \\
-代码审查 & 能逐行解释生成脚本，能指出风险和修改点 \\
-结果验证 & 输出与
-\passthrough{\lstinline!samples/case7/models/registry.json!} 一致 \\
-AI 协作 & 保留 DSH 修改代码的记录，并说明每处修改为什么安全 \\
-\end{longtable}
+写作中也有同样的问题。助手发现一张图打不开，可以修复这一处路径。如果把查找引用、核对文件、检查页面显示的方法整理成技能，再配上自动检查工具，以后每次改教材都能少做一遍重复劳动。后续两篇附录分别用昇腾310B写作插件和调试插件说明这两类经验怎样积累和复用。

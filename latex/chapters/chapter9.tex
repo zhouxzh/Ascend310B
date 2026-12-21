@@ -51,9 +51,9 @@ PTQ。完整验证集横向对比是主流程的收口； 校准样本数 sweep
 只是可选实验，只有当 INT8 精度波动、精度不达标，或者需要解释
 校准样本数量对结果的影响时才需要做。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\linewidth,height=\textheight,keepaspectratio,alt={模型量化总流程}]{chapters/img9/quantization_workflow.png}
+\includegraphics[width=137.8mm,height=\textheight,keepaspectratio,alt={模型量化总流程}]{chapters/img9/quantization_workflow.png}
 \caption{模型量化总流程}\label{fig:chapter9_quantization_workflow}
 \end{figure}
 
@@ -87,9 +87,9 @@ sweep。
 
 因此量化决策应该按图中的顺序进行：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\linewidth,height=\textheight,keepaspectratio,alt={量化实验的判断顺序}]{chapters/img9/quantization_decision_order.png}
+\includegraphics[width=0.63\linewidth,height=\textheight,keepaspectratio,alt={量化实验的判断顺序}]{chapters/img9/quantization_decision_order.png}
 \caption{量化实验的判断顺序}\label{fig:chapter9_quantization_decision_order}
 \end{figure}
 
@@ -217,9 +217,9 @@ Training），也就是训练时模拟 量化误差并重新微调模型。
 更稳妥的写法是先拆出清晰的职责边界。图中每个框都只做一类事情，框与框之间只传递
 必要的数据，而不是互相知道彼此的实现细节。
 
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.72\linewidth,height=\textheight,keepaspectratio,alt={量化验证代码的职责边界}]{chapters/img9/chapter9_sample_structure.png}
+\includegraphics[width=0.75\linewidth,height=\textheight,keepaspectratio,alt={量化验证代码的职责边界}]{chapters/img9/chapter9_sample_structure.png}
 \caption{量化验证代码的职责边界}\label{fig:chapter9_sample_structure}
 \end{figure}
 
@@ -279,7 +279,7 @@ write_report(output_path, metrics)
 FP32、FP16、INT8 对比才是公平的。
 
 本章的参考实现可以在 GitHub 仓库中查看：
-\href{https://github.com/zhouxzh/Ascend310/tree/main/samples/chapter9}{samples/chapter9}。
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter9}{samples/chapter9}。
 
 \section{如何编写数据准备代码：让输入可复现}\label{src-book-chapter9-h4}
 
@@ -372,6 +372,11 @@ Top1/Top5。把验证集混入校准阶段，会让实验结论不干净，因�
 有两个子命令：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{校准和验证数据的准备命令}\tabularnewline
+\toprule\noalign{}
+子命令 & 默认行为 & 输出清单 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 子命令 & 默认行为 & 输出清单 \\
 \midrule\noalign{}
@@ -447,6 +452,15 @@ input_tensor = image_chw[None, ...]
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{统一模型输入的预处理选择}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+代码选择
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+为什么这样做
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 代码选择
@@ -507,6 +521,11 @@ atc \
 几个参数值得单独解释：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{FP32和FP16模型转换参数}\tabularnewline
+\toprule\noalign{}
+参数 & 作用 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 参数 & 作用 \\
 \midrule\noalign{}
@@ -560,7 +579,7 @@ logits
 漂移也可能让 Top1 对调。因此
 输出对齐要同时看排序和数值误差，不能只看一个指标。
 
-\href{https://github.com/zhouxzh/Ascend310/blob/main/samples/chapter9/01_compare_outputs.py}{\passthrough{\lstinline!01\_compare\_outputs.py!}}
+\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/01_compare_outputs.py}{\passthrough{\lstinline!01\_compare\_outputs.py!}}
 就是这个``小样本输出一致性检查''程序。它的输入是两个 OM
 模型和一批固定图片；输出是一份 JSON 报告，记录候选模型和 FP32 基准模型的
 Top1 是否一致、Top5
@@ -608,6 +627,19 @@ max_abs_diff = np.max(np.abs(base_logits - candidate_logits))
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2308}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3077}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2308}}@{}}
+\caption{FP16与FP32的输出对齐结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+验证内容
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+对比对象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+样本/次数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+关键结果
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 验证内容
@@ -648,6 +680,11 @@ python 02_perf_compare.py \
 runner 循环多次，并把一次推理拆成 下面几个容易理解的阶段：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{推理性能测试的计时阶段}\tabularnewline
+\toprule\noalign{}
+计时阶段 & 含义 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 计时阶段 & 含义 \\
 \midrule\noalign{}
@@ -694,6 +731,11 @@ with recorder.time("postprocess"):
 本轮 PNG 数据重跑后，FP16 性能结果如下：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{FP32与FP16性能比较}\tabularnewline
+\toprule\noalign{}
+对比 & 结果 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 对比 & 结果 \\
 \midrule\noalign{}
@@ -714,9 +756,9 @@ FP16
 INT8 不能只靠 ATC 参数完成。本章采用 AMCT PTQ 生成 deploy ONNX，再交给
 ATC 转换为 INT8 OM。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={INT8 PTQ 量化流程}]{chapters/img9/int8_ptq_pipeline.png}
+\includegraphics[width=69mm,height=\textheight,keepaspectratio,alt={INT8 PTQ 量化流程}]{chapters/img9/int8_ptq_pipeline.png}
 \caption{INT8 PTQ 量化流程}\label{fig:chapter9_int8_ptq_pipeline}
 \end{figure}
 
@@ -739,6 +781,17 @@ API。本章主要用到这些接口：
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{ONNX量化所用API}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+API
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+在代码中的作用
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+为什么需要它
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 API
@@ -769,6 +822,17 @@ SessionOptions & 防止普通图优化破坏 fake-quant/统计节点 \\
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{ONNX与PyTorch量化路线对照}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+选择点
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\passthrough{\lstinline!amct\_onnx!} 路线
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\passthrough{\lstinline!amct\_pytorch!} 路线
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 选择点
@@ -857,6 +921,15 @@ parser.add_argument("--activation-offset", action=argparse.BooleanOptionalAction
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{生成量化配置的参数}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+参数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+为什么要这样写
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 参数
@@ -1081,6 +1154,19 @@ python 02_perf_compare.py \
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2308}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3077}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2308}}@{}}
+\caption{INT8快速验证结果}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+验证内容
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+对比对象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+样本/次数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+关键结果
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 验证内容
@@ -1119,9 +1205,9 @@ python 05_validate_accuracy.py --output outputs/accuracy_compare.json
 FP32、FP16、INT8 三个 OM，并用同一份
 \passthrough{\lstinline!data/val\_list.txt!} 计算 Top1/Top5。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={完整验证集横向对比流程}]{chapters/img9/accuracy_compare_flow.png}
+\includegraphics[width=97.7mm,height=\textheight,keepaspectratio,alt={完整验证集横向对比流程}]{chapters/img9/accuracy_compare_flow.png}
 \caption{完整验证集横向对比流程}\label{fig:chapter9_accuracy_compare_flow}
 \end{figure}
 
@@ -1166,6 +1252,15 @@ FP32、FP16、INT8 三个 OM，并用同一份
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{完整验证所用精度指标}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+指标
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+含义
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 指标
@@ -1192,6 +1287,15 @@ Top1 / Top5 & 当前模型相对验证集真实标签的分类精度 \\
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{完整验证脚本的参数}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+参数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+教学用途
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 参数
@@ -1227,6 +1331,11 @@ python 05_validate_accuracy.py --samples 200
 但正式结论应使用完整验证集。本轮 PNG 数据重跑后的结果如下：
 
 \begin{longtable}[]{@{}lllll@{}}
+\caption{三个OM模型的分类精度}\tabularnewline
+\toprule\noalign{}
+模型 & Top1 & Top5 & Top1 相对 FP32 & Top5 相对 FP32 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 模型 & Top1 & Top5 & Top1 相对 FP32 & Top5 相对 FP32 \\
 \midrule\noalign{}
@@ -1241,6 +1350,11 @@ INT8 OM & 62.44\% & 82.67\% & +0.01 pp & -0.01 pp \\
 耗时与加速比见下表。
 
 \begin{longtable}[]{@{}llll@{}}
+\caption{三个OM模型的推理时延}\tabularnewline
+\toprule\noalign{}
+模型 & 平均推理耗时/ms & 95\% 分位耗时/ms & 平均加速比 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 模型 & 平均推理耗时/ms & 95\% 分位耗时/ms & 平均加速比 \\
 \midrule\noalign{}
@@ -1288,9 +1402,9 @@ bash tools/sweep_calibration_samples.sh 20 50 100 200 400
 
 sweep 程序会为每个样本数单独执行图中的流程：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={校准样本数 sweep 流程}]{chapters/img9/calibration_sweep_flow.png}
+\includegraphics[width=64mm,height=\textheight,keepaspectratio,alt={校准样本数 sweep 流程}]{chapters/img9/calibration_sweep_flow.png}
 \caption{校准样本数 sweep
 流程}\label{fig:chapter9_calibration_sweep_flow}
 \end{figure}
@@ -1322,6 +1436,15 @@ sweep 程序会为每个样本数单独执行图中的流程：
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{校准图片数量扫描命令}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+子命令
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+作用
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 子命令
@@ -1345,6 +1468,17 @@ INT8 推理耗时，写入 CSV \\
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{校准实验的环境变量}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+变量
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+默认值
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 变量
@@ -1375,6 +1509,15 @@ INT8 推理耗时，写入 CSV \\
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{校准实验结果字段}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+列
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+含义
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 列
@@ -1407,6 +1550,25 @@ INT8 推理耗时，写入 CSV \\
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\caption{不同校准图片数量的精度和时延}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+校准图片数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+INT8 Top1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+INT8 Top5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Top1 相对 FP32
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Top5 相对 FP32
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+平均推理耗时/ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+95\% 分位耗时/ms
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedleft
 校准图片数
@@ -1459,9 +1621,9 @@ OM，因为量化参数已经固化在 deploy ONNX 和 OM 中。
 写报告或比较多轮实验。更好的做法是让每个程序都写结构化报告：输入模型是谁、
 模型 hash 是什么、用了多少样本、Top1/Top5 是多少、推理耗时统计是什么。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.88\linewidth,height=\textheight,keepaspectratio,alt={第9章结果文件结构}]{chapters/img9/chapter9_outputs.png}
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={第9章结果文件结构}]{chapters/img9/chapter9_outputs.png}
 \caption{第9章结果文件结构}\label{fig:chapter9_outputs}
 \end{figure}
 
@@ -1470,6 +1632,15 @@ OM，因为量化参数已经固化在 deploy ONNX 和 OM 中。
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{量化实验报告的记录项}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+报告内容
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+编写原因
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 报告内容
@@ -1496,6 +1667,17 @@ sweep 使用 CSV 汇总 & 方便直接画``校准样本数 - accuracy''曲线 \\
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{量化常见故障排查}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+现象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+可能原因
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+处理建议
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 现象
@@ -1523,11 +1705,9 @@ warmup，固定运行环境 \\
 
 量化失败时不要先调参数。建议按图中的顺序回退检查：
 
-\clearpage
-
-\begin{figure}
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={量化失败时的回退检查顺序}]{chapters/img9/quantization_debug_order.png}
+\includegraphics[width=50.2mm,height=\textheight,keepaspectratio,alt={量化失败时的回退检查顺序}]{chapters/img9/quantization_debug_order.png}
 \caption{量化失败时的回退检查顺序}\label{fig:chapter9_quantization_debug_order}
 \end{figure}
 

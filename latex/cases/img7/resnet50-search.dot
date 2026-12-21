@@ -1,0 +1,16 @@
+digraph resnet50_search {
+  graph [fontsize=13]; node [fontsize=13]; edge [fontsize=13];
+    // neato -n2 -Tpng resnet50-search.dot -o resnet50-search.png
+    graph [fontsize=13,layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei", splines=ortho];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
+    edge [fontsize=13,fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
+    input [pos="42,30!", label="RGB 图像\n224 × 224", width=1.1389, height=0.5000, fillcolor="#EEF2F6", color="#54697C"];
+    backbone [pos="142,30!", label="ResNet50\n卷积骨干", width=1.1667, height=0.5000, fillcolor="#E5EFFA", color="#35516A"];
+    input -> backbone [pos="e,100,30 83,30 83,30 93.5,30 93.5,30"];
+    feature [pos="239,30!", label="去除分类头", width=1.0556, height=0.5000, fillcolor="#EAE5F8", color="#665A8C"];
+    backbone -> feature [pos="e,201,30 184,30 184,30 194.5,30 194.5,30"];
+    vector [pos="335,30!", label="2048 维\nL2 归一化", width=1.1389, height=0.5000, fillcolor="#FFF0CC", color="#92713A"];
+    feature -> vector [pos="e,294,30 277,30 277,30 287.5,30 287.5,30"];
+    search [pos="441,30!", label="ResNet50 独立\nFAISS 检索", width=1.3333, height=0.5000, fillcolor="#DFF3EA", color="#40745F"];
+    vector -> search [pos="e,393,30 376,30 376,30 386.5,30 386.5,30"];
+}

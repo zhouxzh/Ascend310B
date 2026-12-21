@@ -10,6 +10,39 @@ local function title(block, wrapper, prefix)
   return { pandoc.Plain(inlines) }
 end
 
+-- A manuscript can keep a figure at its source position when it needs to
+-- remain with the surrounding explanation rather than float between blocks.
+local function use_text_flow(block)
+  local selected = false
+  block:walk({ Image = function(image)
+    if image.classes:includes('text-flow') then selected = true end
+  end })
+  return selected
+end
+
+-- Print selected, unmodified regions of a screenshot at column width. Values
+-- are pixel margins (left, bottom, right, top), in the source PNG's 72 dpi
+-- coordinate system. The web edition continues to show the complete image.
+local function screenshot_details(block, latex)
+  local views
+  block:walk({ Image = function(image) views = image.attributes['pdf-details'] end })
+  if not views then return latex end
+  local options = {}
+  for view in views:gmatch('[^;]+') do
+    local l, b, r, t = view:match('^(%d+),(%d+),(%d+),(%d+)$')
+    assert(l and b and r and t, 'invalid pdf-details screenshot margins')
+    table.insert(options, ('trim=%sbp %sbp %sbp %sbp,clip'):format(l, b, r, t))
+  end
+  assert(#options > 0, 'empty pdf-details screenshot margins')
+  return latex:gsub('(\\includegraphics)%[([^%]]*)%](%b{})', function(cmd, opts, path)
+    local details = {}
+    for _, option in ipairs(options) do
+      table.insert(details, cmd .. '[' .. option .. ',' .. opts .. ']' .. path)
+    end
+    return table.concat(details, '\n\\par\\smallskip\n')
+  end, 1)
+end
+
 function Blocks(blocks)
   local result = pandoc.List()
   local index = 1
@@ -21,6 +54,12 @@ function Blocks(blocks)
       if caption then
         block.caption.long = caption
         index = index + 1
+      end
+      if use_text_flow(block) then
+        local latex = pandoc.write(pandoc.Pandoc({block}), 'latex')
+        latex = latex:gsub('\\begin{figure}', '\\begin{figure}[H]', 1)
+        latex = screenshot_details(block, latex)
+        block = pandoc.RawBlock('latex', latex)
       end
     elseif next_block and next_block.t == 'Table' then
       local caption = title(block, 'Strong', '表')

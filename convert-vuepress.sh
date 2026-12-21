@@ -157,8 +157,10 @@ find chapters cases appendices -name '*.tex' -type f -exec sed -i 's/\\def\\LTca
 
 # 章节文件从 latex/book.tex 的目录被 \input，图片路径必须相对 latex/ 根目录。
 find chapters -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{chapters/img\1/#g' {} +
+find cases -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{cases/img\1/#g' {} +
+find appendices -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{appendices/img\1/#g' {} +
 
-# 为所有生成图片统一启用 here/top/bottom/page 浮动。
+# 普通图片允许浮动到独立页；显式标注 text-flow 的图片固定在正文位置。
 find chapters cases appendices -name '*.tex' -type f -exec sed -i -E '/^\\begin\{figure\}\[H\]$/!s/^\\begin\{figure\}(\[[^]]+\])?$/\\begin{figure}[htbp]/' {} +
 
 latexmk -xelatex -interaction=nonstopmode -file-line-error -synctex=1 -halt-on-error book.tex

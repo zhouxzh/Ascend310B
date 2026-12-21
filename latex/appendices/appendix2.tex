@@ -23,6 +23,19 @@ WiFi、开机自启动、静态 IP 和无屏幕联网资料，并结合现有 31
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{三种操作位置及其用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+位置
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+用途
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+能做什么
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+不能据此推断什么
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 位置
@@ -78,6 +91,11 @@ PyACL，\passthrough{\lstinline!npu-smi info!} 读取 NPU
 记录结果时，使用下面五类标签，避免把先验知识写成已经观测到的事实：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{实验记录的证据标签}\tabularnewline
+\toprule\noalign{}
+标签 & 含义 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 标签 & 含义 \\
 \midrule\noalign{}
@@ -224,6 +242,11 @@ command -v npu-smi || true
 \subsection{Ubuntu 目录结构}\label{ubuntu-ux76eeux5f55ux7ed3ux6784}
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{Ubuntu常见目录与用途}\tabularnewline
+\toprule\noalign{}
+目录 & 主要用途 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 目录 & 主要用途 \\
 \midrule\noalign{}
@@ -285,6 +308,8 @@ target_dir="$HOME/Documents/board assets"
 mkdir -p "$target_dir"
 cp -a config.example.yaml "$target_dir/"
 \end{lstlisting}
+
+\Needspace{8\baselineskip}
 
 \subsection{创建、查看和复制}\label{ux521bux5efaux67e5ux770bux548cux590dux5236}
 
@@ -380,6 +405,11 @@ Ubuntu 安装时会创建一个普通用户，同时保留具有更高权限的 
 每个文件都有三组权限：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{Linux用户组及其权限范围}\tabularnewline
+\toprule\noalign{}
+权限组 & 适用范围 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 权限组 & 适用范围 \\
 \midrule\noalign{}
@@ -530,6 +560,11 @@ vim 初始处于普通模式。按 \passthrough{\lstinline!i!} 或
 \passthrough{\lstinline!Esc!} 回到普通模式。常用移动和编辑键：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{Vim编辑按键}\tabularnewline
+\toprule\noalign{}
+按键 & 作用 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 按键 & 作用 \\
 \midrule\noalign{}
@@ -563,6 +598,11 @@ vim 初始处于普通模式。按 \passthrough{\lstinline!i!} 或
 回到普通模式，再输入冒号命令：
 
 \begin{longtable}[]{@{}ll@{}}
+\caption{Vim常用命令}\tabularnewline
+\toprule\noalign{}
+命令 & 作用 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 命令 & 作用 \\
 \midrule\noalign{}
@@ -742,11 +782,11 @@ ping -c 4 <同网段设备IP>
 
 IPv4 地址由网络地址和主机地址组成，子网掩码决定两部分的分界。以
 \passthrough{\lstinline!255.255.255.0!} 为例，前 24 位是网络地址，后 8
-位是主机地址。\passthrough{\lstinline!192.168.1.10!} 和
-\passthrough{\lstinline!192.168.1.20!}
+位是主机地址。\passthrough{\lstinline!192.0.2.10!} 和
+\passthrough{\lstinline!192.0.2.20!}
 与同一子网掩码进行按位与运算后，网络地址都是
-\passthrough{\lstinline!192.168.1.0!}，因此属于同一网段。\passthrough{\lstinline!192.168.0.100!}
-与 \passthrough{\lstinline!192.168.1.100!} 在同一掩码下不属于同一网段。
+\passthrough{\lstinline!192.0.2.0!}，因此属于同一网段。\passthrough{\lstinline!198.51.100.100!}
+与 \passthrough{\lstinline!192.0.2.100!} 在同一掩码下不属于同一网段。
 
 排障时检查客户端和板端是否拿到同一网段的地址、是否连接到同一个热点或有线网络、网关是否一致。若客户端和板端存在多个网卡，应使用
 \passthrough{\lstinline!ip route get <目标IP>!}
@@ -885,12 +925,14 @@ ssh -V
 
 \subsection{网络连通性检查}\label{ux7f51ux7edcux8fdeux901aux6027ux68c0ux67e5}
 
-先连接板端 WiFi 或有线网络，再检查同网段和可达性：
+先连接板端 WiFi
+或有线网络，再检查同网段和可达性。以下文档专用示例地址须替换为实际板端
+IP：
 
 \begin{lstlisting}[language=bash]
 ip addr
 ip route
-ping -c 4 192.168.0.100
+ping -c 4 198.51.100.100
 \end{lstlisting}
 
 若无法 ping
@@ -902,15 +944,15 @@ IP
 
 \subsection{登录}\label{ux767bux5f55}
 
-源文档中的典型命令是：
+以下是典型命令的匿名示例：
 
 \begin{lstlisting}[language=bash]
-ssh -Y wheeltec@192.168.0.100
+ssh -Y board-user@198.51.100.100
 \end{lstlisting}
 
 其中 \passthrough{\lstinline!-Y!} 启用受信任的 X11
-转发，\passthrough{\lstinline!wheeltec!}
-是服务端用户名，\passthrough{\lstinline!192.168.0.100!}
+转发，\passthrough{\lstinline!board-user!}
+是示例服务端用户名，\passthrough{\lstinline!198.51.100.100!}
 是服务端地址。实际使用时替换为已经确认的值，不要复制示例密码。仅需要命令行时可以使用普通
 SSH：
 
@@ -927,8 +969,8 @@ shell。需要执行单条板端命令时，把命令放在引号中，并确认
 第一次连接某台设备或设备身份发生变化时，可能出现主机密钥冲突。源文档给出的处理命令是：
 
 \begin{lstlisting}[language=bash]
-ssh-keygen -f "/home/wheeltec-client/.ssh/known_hosts" -R "192.168.0.100"
-ssh -Y wheeltec@192.168.0.100
+ssh-keygen -f "$HOME/.ssh/known_hosts" -R "198.51.100.100"
+ssh -Y board-user@198.51.100.100
 \end{lstlisting}
 
 第一条命令只删除指定主机在 \passthrough{\lstinline!known\_hosts!}
@@ -973,7 +1015,8 @@ ping -c 4 <board-ip>
 \section{VNC
 远程桌面控制}\label{vnc-ux8fdcux7a0bux684cux9762ux63a7ux5236}
 
-\subsection{客户端与服务端}\label{ux5ba2ux6237ux7aefux4e0eux670dux52a1ux7aef-1}
+\subsection{VNC
+客户端与服务端}\label{vnc-ux5ba2ux6237ux7aefux4e0eux670dux52a1ux7aef}
 
 VNC 也采用客户端和服务端模型。板端提供桌面服务，Ubuntu 主机或 Windows
 主机运行 VNC
@@ -995,7 +1038,7 @@ PPA 是否适合当前 Ubuntu
 版本需要先确认。若系统仓库已经提供合适版本，也可以只安装
 \passthrough{\lstinline!remmina!}。安装完成后从应用菜单启动，选择 VNC
 协议，填写板端 IP 地址，再输入 VNC 密码。源文档示例 IP 为
-\passthrough{\lstinline!192.168.0.100!}，实际使用时必须替换。
+\passthrough{\lstinline!198.51.100.100!}，实际使用时必须替换。
 
 \subsection{Windows 客户端使用
 MobaXterm}\label{windows-ux5ba2ux6237ux7aefux4f7fux7528-mobaxterm}
@@ -1046,6 +1089,11 @@ Remmina
 \subsection{SSH 与 VNC 的对比}\label{ssh-ux4e0e-vnc-ux7684ux5bf9ux6bd4}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{SSH与VNC的使用对照}\tabularnewline
+\toprule\noalign{}
+对比项 & SSH & VNC \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 对比项 & SSH & VNC \\
 \midrule\noalign{}
@@ -1100,7 +1148,7 @@ sudo nano /etc/exports
 源文档还出现过下面的旧示例：
 
 \begin{lstlisting}
-/home/wheeltec/wheeltec_ros2 *(rw,sync,no_root_squash)
+/home/board-user/wheeltec_ros2 *(rw,sync,no_root_squash)
 \end{lstlisting}
 
 该路径只是示例，不是 310B
@@ -1156,6 +1204,8 @@ sudo umount -t nfs <server-ip>:/srv/ascend310-share /mnt/mount_nfs
 
 若服务端曾经关机，挂载可能变成失效状态，重新挂载前先卸载。不要对正在写入的共享目录执行
 \passthrough{\lstinline!umount -f!}，除非已经确认没有进程使用并且接受数据风险。
+
+\Needspace{7\baselineskip}
 
 \subsection{NFS 权限和安全}\label{nfs-ux6743ux9650ux548cux5b89ux5168}
 
@@ -1299,7 +1349,8 @@ type ros2_restart
 \passthrough{\lstinline!docker ps -a!}、\passthrough{\lstinline!docker logs <container-name>!}
 和
 \passthrough{\lstinline!docker inspect!}，不要直接删除容器或镜像。ROS2
-节点、话题、launch 和工作空间编译属于 ROS2 内容，应放在附录 5 中讲解。
+节点、话题、launch 和工作空间编译属于 ROS2
+内容，详见\href{appendix7.md}{附录 7}。
 
 \subsection{源码目录、挂载和编译}\label{ux6e90ux7801ux76eeux5f55ux6302ux8f7dux548cux7f16ux8bd1}
 
@@ -1361,14 +1412,14 @@ vim ~/.config/autostart/myprogram.desktop
 Encoding=UTF-8
 Type=Application
 Name=myprogram
-Exec=/home/wheeltec/script.sh
+Exec=/home/board-user/script.sh
 Terminal=true
 \end{lstlisting}
 
 \passthrough{\lstinline!Exec!}
 必须指向已经确认的脚本或程序，\passthrough{\lstinline!Terminal=true!}
 表示需要打开终端。实际使用时把
-\passthrough{\lstinline!/home/wheeltec/script.sh!}
+\passthrough{\lstinline!/home/board-user/script.sh!}
 替换为当前用户可执行的路径，并设置文件权限：
 
 \begin{lstlisting}[language=bash]
@@ -1463,7 +1514,7 @@ sudo nano /etc/rc.local
 在文件末尾添加脚本路径，例如：
 
 \begin{lstlisting}
-/home/wheeltec/nfs.sh
+/home/board-user/nfs.sh
 \end{lstlisting}
 
 然后重启：
@@ -1498,6 +1549,8 @@ ACL、运行时和工具链相关路径，\passthrough{\lstinline!import acl!}
 \passthrough{\lstinline!source!} 不会影响当前服务进程。启动 ATC 或 NPU
 服务时，Conda 和 CANN 必须在同一个 shell 或同一个包装脚本中加载。
 
+\Needspace{6\baselineskip}
+
 \subsection{NPU 设备状态}\label{npu-ux8bbeux5907ux72b6ux6001}
 
 \begin{lstlisting}[language=bash]
@@ -1530,12 +1583,12 @@ atc \
 ONNX，\passthrough{\lstinline!--soc\_version=Ascend310B4!}
 必须与目标板匹配，输入布局和 \passthrough{\lstinline!--input\_shape!}
 必须来自该模型的输入合同。不要从另一个模型复制形状、算子参数或
-\passthrough{\lstinline!--soc\_version!}。转换前先阅读项目脚本的
-\passthrough{\lstinline!--help!}：
+\passthrough{\lstinline!--soc\_version!}。例如，使用第 4 章 SSDLite320
+脚本转换前先查看其参数：
 
 \begin{lstlisting}[language=bash]
+cd ~/Ascend310B/samples/chapter4/SSDLite
 python scripts/convert_onnx_to_om.py --help
-SOC_VERSION=Ascend310B4 bash scripts/atc_convert.sh
 \end{lstlisting}
 
 脚本可能写入日志、manifest
@@ -1573,11 +1626,12 @@ PyACL 是 ACL 的 Python 接口。服务启动前执行最小导入检查：
 python -c 'import acl; print("PyACL import: ok")'
 \end{lstlisting}
 
-推荐使用项目包装脚本，因为包装脚本可以在启动前检查
-\passthrough{\lstinline!import acl!}：
+确认导入成功后，可按案例提供的正式入口启动服务。例如，已准备好案例 4
+的模型资产时：
 
 \begin{lstlisting}[language=bash]
-bash scripts/run_palmprint_service.sh --host 127.0.0.1 --port 7860
+cd ~/Ascend310B/samples/case4
+python app.py --host 127.0.0.1 --port 7860
 \end{lstlisting}
 
 若 \passthrough{\lstinline!import acl!} 失败，记录 Python 路径、CANN
@@ -1763,6 +1817,17 @@ NPU、摄像头、串口、音频设备或真实个人数据。
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{开发板验证所需证据}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+证据门
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+能证明
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+不能证明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 证据门
@@ -1800,6 +1865,17 @@ UI 烟测 & 页面或控件可以交互 & 后端真实硬件推理已经完成 \
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ubuntu与开发板常见故障排查}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+现象
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+先执行
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+判断重点
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 现象

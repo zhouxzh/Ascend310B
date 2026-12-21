@@ -1,0 +1,25 @@
+digraph FaceEncoder {
+  graph [layout=neato, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, bgcolor="white", outputorder=edgesfirst];
+  node [shape=box, style="rounded,filled", fixedsize=true, fontname="Microsoft YaHei", fontsize=12, color="#58788F", fillcolor="#EDF4F8", width=1.32, height=0.64, margin=0];
+  edge [fontname="Microsoft YaHei", fontsize=12, color="#536B7D", arrowsize=0.7];
+  title1 [pos="220,344!", shape=plaintext, style="", fixedsize=false, label="（a）人脸特征编码器"];
+  input [pos="55,300!", label="人脸输入\n3×112×112"];
+  stem [pos="165,300!", label="初始卷积\n128×56×56"];
+  s1 [pos="275,300!", label="残差阶段 1\n128×28×28\n下采样 + 4 块", height=0.75];
+  s2 [pos="385,300!", label="残差阶段 2\n256×14×14\n下采样 + 6 块", height=0.75];
+  s3 [pos="385,215!", label="残差阶段 3\n256×7×7\n下采样 + 2 块", height=0.75];
+  channels [pos="275,215!", label="通道变换\n64×7×7", fillcolor="#FFF0D9", color="#A47D46"];
+  embedding [pos="165,215!", label="向量投影\n512 维特征", fillcolor="#E7F3E9", color="#518267"];
+  input -> stem -> s1 -> s2 -> s3 -> channels -> embedding;
+  title2 [pos="220,154!", shape=plaintext, style="", fixedsize=false, label="（b）残差阶段 1 的一个残差块"];
+  x [pos="30,92!", width=0.60, height=0.52, label="输入 x"];
+  split [pos="66,92!", shape=point, width=0.05, height=0.05, label="", fillcolor="#536B7D"];
+  expand [pos="111,92!", width=0.92, height=0.58, label="1×1 卷积\nPReLU"];
+  spatial [pos="201,92!", width=1.16, height=0.58, label="3×3 逐通道\n卷积 + PReLU"];
+  project [pos="297,92!", width=1.02, height=0.58, label="1×1 卷积\n线性投影"];
+  add [pos="367,92!", shape=circle, width=0.31, height=0.31, label="+", fillcolor="#FFF0D9", color="#A47D46"];
+  y [pos="426,92!", width=0.62, height=0.52, label="输出 y", fillcolor="#E7F3E9", color="#518267"];
+  shortcut [pos="205,50!", shape=plaintext, style="", fixedsize=false, label="恒等旁路"];
+  x -> split [dir=none]; split -> expand -> spatial -> project -> add -> y;
+  split -> add [color="#A47D46", pos="e,367,80.8 66,92 66,92 66,34 66,34 66,34 367,34 367,34 367,34 367,74 367,74"];
+}

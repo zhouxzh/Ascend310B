@@ -1,6 +1,6 @@
 \chapter{案例 4：掌纹识别}\label{ux6848ux4f8b-4ux638cux7eb9ux8bc6ux522b}
 
-把手掌伸到摄像头前，工作台先在画面里找手，再判断框里是否为掌心，最后把提取出的掌纹特征和已登记的模板逐一比较。先用实时画面观察手部检测，再登记左右掌，用新拍的画面查询。
+把手掌伸到摄像头前，工作台先在画面里找手，再判断框里是否为掌心，最后把提取出的掌纹特征和已登记的模板逐一比较。本实验用同一个匿名编号登记左掌和右掌，再用新采集的画面查询。真实画面会受光照、手掌角度和运动模糊影响，查询时要判断流程停在检测、掌心判断还是身份匹配。
 
 \section{学习目标}\label{src-experiment-case4-learning-outcomes}
 
@@ -27,16 +27,16 @@ Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.20833in,height=\textheight,keepaspectratio,alt={浏览器发起识别请求，开发板获取图像、调用模型并查询模板库}]{cases/img4/palmprint-system-overview.png}
-\caption{浏览器发起识别请求，开发板获取图像、调用模型并查询模板库}
+\includegraphics[width=135.7mm,height=\textheight,keepaspectratio,alt={浏览器发起识别请求，开发板获取图像、调用模型并查询模板库}]{cases/img4/palmprint-system-overview.png}
+\caption{掌纹识别工作台的请求路径与模块分工}\label{fig:palmprint-system-overview}
 \end{figure}
 
 如果画面里没有手，程序会在哪一步停下来？
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=4.58333in,height=\textheight,keepaspectratio,alt={掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较}]{cases/img4/palmprint-minimal-loop.png}
-\caption{掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较}
+\includegraphics[width=141.3mm,height=\textheight,keepaspectratio,alt={掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较}]{cases/img4/palmprint-minimal-loop.png}
+\caption{掌纹识别的最小处理流程}\label{fig:palmprint-minimal-loop}
 \end{figure}
 
 \begin{itemize}
@@ -49,74 +49,14 @@ Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板
   提取特征向量后，程序查询由同一特征模型和精度生成的模板。查询结果可能是库中没有可用模板、最高分低于阈值或匹配成功。
 \end{itemize}
 
-\section{认识工作台界面}\label{src-experiment-case4-workbench-overview}
-
-工作台是浏览器中的触控界面，服务则运行在开发板上。页面顶部显示设备连接和服务状态；左侧是「实时识别」「掌纹注册」「模型测试」「系统状态」四个入口；右侧主区域随当前入口切换。下面四张界面图来自一台Ascend310B1（20T）开发板。为避免把真实人物或掌纹录入教材，摄像头预览区域使用合成占位帧，其余服务状态和模型清单来自板端接口。
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=5.52083in,height=\textheight,keepaspectratio,alt={20T工作台实时识别页，顶部显示服务状态，左侧显示四个功能入口，中部集中放置采集与模型参数}]{cases/img4/palmprint-ui-live-20t.png}
-\caption{20T工作台实时识别页，顶部显示服务状态，左侧显示四个功能入口，中部集中放置采集与模型参数}
-\end{figure}
-
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-页面
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-什么时候使用
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-进入后先检查什么
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-实时识别 & 拍摄或上传图像，执行检测、掌心判断和模板查询 &
-采集输入、手掌检测模型、掌纹特征模型、掌心判断开关 \\
-掌纹注册 & 为同一匿名编号采集左掌和右掌样本 &
-登记对象、手掌侧别、注册方式、5张样本进度 \\
-模型测试 & 查看当前板的模型资产，选择可运行模型做比较 &
-模型数量、可运行标记、数据集是否可用 \\
-系统状态 & 检查CANN、NPU、摄像头、模型、数据集和模板 &
-健康状态、摄像头节点、模板数量 \\
-\end{longtable}
-
-\subsection{读懂实时识别页}\label{src-experiment-case4-live-panel}
-
-实时识别页的参数栏从左到右依次决定这次识别怎样运行。「采集输入」和「分辨率」选择开发板摄像头或「上传图像」；「手掌检测」选择先在整幅画面中定位手掌的模型；「掌纹特征」选择生成身份向量的模型；「掌心分类」和「掌心阈值」控制是否在特征提取前拒绝手背或错误区域；最右侧开关决定本帧是否执行掌心判断。
-
-开始实验前，先看右上角是否显示「服务正常」，再看模型下拉框是否列出可运行模型。运行时先观察画面里有没有手部框，再看状态文字停在等待手掌、掌心拒绝、空模板还是低分候选。界面中的「最近确认」只表示上一次成功结果，不能替代当前帧的本帧判定。
-
-\section{用摄像头完成第一次检测}\label{src-experiment-case4-minimal-loop}
-
-\subsection{接入摄像头并打开工作台}\label{src-experiment-case4-classroom-access}
-
-本案例需要一块已运行工作台的昇腾310B开发板、一台接入开发板的摄像头，以及能访问工作台的浏览器。先取得参与者同意，再拍摄手部。打开教师提供的工作台地址，进入「实时识别」。在「采集输入」中选择开发板上的摄像头，等到画面出现。沿用课堂默认的模型和阈值，保持「执行掌心判断」开启。
-
-\subsection{观察手掌进出画面}\label{ux89c2ux5bdfux624bux638cux8fdbux51faux753bux9762}
-
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  让画面里没有手，观察预览，确认没有检测框。界面通常显示「等待手部区域进入画面」。
-\item
-  将一只手伸入画面，使掌心朝向摄像头，等画面和状态更新。观察是否出现手部框，记下当前判定。若画面清晰但始终没有框，调整手的位置和光照后再试。
-\item
-  将手移出画面，观察检测框是否随画面更新而消失。记录有手和无手时的检测框与本帧状态。
-\end{enumerate}
-
-\subsection{为什么没有匹配结果}\label{src-experiment-case4-dataflow}
-
-画面中没有手时，流程在手部检测处结束。出现手部框后，再看本帧状态，确认掌心判断和ROI检查是否通过。没有可用模板时，画面中的手掌也无法匹配身份。登记左右掌之后，再回来查询。
-
 \section{三个模型分别做什么}\label{src-experiment-case4-model-contracts}
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{掌纹识别所用模型的输入和输出}\tabularnewline
+\toprule\noalign{}
+模型 & 读取什么 & 给出什么 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 模型 & 读取什么 & 给出什么 \\
 \midrule\noalign{}
@@ -148,6 +88,17 @@ PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版�
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{PicoDet与NanoDet的手部检测接口}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+检测器
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+送入模型的图像
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+模型输出
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 检测器
@@ -169,8 +120,8 @@ NanoDet-Plus-M320 & 320×320，BGR &
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.10417in,height=\textheight,keepaspectratio,alt={PicoDet-M416分开输出分类分数和边框距离，NanoDet-Plus-M320将各尺度的结果拼成一个张量}]{cases/img4/palm-detector-architecture-overview.png}
-\caption{PicoDet-M416分开输出分类分数和边框距离，NanoDet-Plus-M320将各尺度的结果拼成一个张量}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={PicoDet-M416分开输出分类分数和边框距离，NanoDet-Plus-M320将各尺度的结果拼成一个张量}]{cases/img4/palm-detector-architecture-overview.png}
+\caption{PicoDet-M416与NanoDet-Plus-M320的输出结构}\label{fig:palm-detector-architecture-overview}
 \end{figure}
 
 \subsection{检测框怎样回到原图}\label{src-experiment-case4-detector-role}
@@ -179,9 +130,19 @@ PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.72917in,height=\textheight,keepaspectratio,alt={LetterBox等比例缩放画面并填充，检测框再映射回原图}]{cases/img4/palmprint-letterbox.png}
-\caption{LetterBox等比例缩放画面并填充，检测框再映射回原图}
+\includegraphics[width=74.7mm,height=\textheight,keepaspectratio,alt={LetterBox等比例缩放画面并填充，检测框再映射回原图}]{cases/img4/palmprint-letterbox.png}
+\caption{LetterBox预处理与检测框坐标恢复}\label{fig:palmprint-letterbox}
 \end{figure}
+
+\subsection{输出误差怎样影响检测框}\label{src-experiment-case4-nanodet-decode-error}
+
+PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的PicoDet将四个尺度的分类与距离张量分开输出，NanoDet-Plus把各尺度拼成一个张量。应用分别解析输出，对每条边的距离分布取期望，再乘以该尺度的步长还原到输入图像。例如，步长为8时，预测距离偏移一个网格单位就对应8个输入像素。这样的坐标偏移会改变预测框与标注框的重合程度，也可能改变重复框的抑制结果。
+
+在一组左右掌检测实验中，ONNX 和混合精度 OM 使用相同的 1600
+张图像、预处理和解码方法。转换后，AP50 从 0.9856 降到 0.9803，AP75 从
+0.8262 降到 0.5983。AP50 要求预测框和标注框的重合度达到 0.50，AP75
+要求达到 0.75。预测框即使大致盖住手掌，边缘的偏移也更容易让它达不到 AP75
+的要求。完整对照见\hyperref[src-experiment-case4-nanodet-results]{检测结果与转换误差}。
 
 \subsection{掌心概率决定是否继续处理}\label{src-experiment-case4-palm-gate}
 
@@ -189,8 +150,8 @@ PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.20833in,height=\textheight,keepaspectratio,alt={EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数}]{cases/img4/palm-reject-efficientnet-b0-architecture.png}
-\caption{EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数}]{cases/img4/palm-reject-efficientnet-b0-architecture.png}
+\caption{基于EfficientNet-B0的掌心分类器}\label{fig:palm-reject-efficientnet-b0-architecture}
 \end{figure}
 
 图中的MBConv是面向移动设备的卷积模块。它用逐通道卷积处理空间信息，再用1×1卷积混合通道。本例用七组MBConv逐步提取手部特征。分类头对各通道中的特征值分别求平均，每个通道得到一个数。这一步叫全局平均池化。全连接层再根据这些数算出两类分数。
@@ -202,14 +163,163 @@ CCNet把灰度掌纹ROI编码成2048维向量。登记时，系统为同一掌�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=4.79167in,height=\textheight,keepaspectratio,alt={CCNet用三个不同尺度的Gabor分支提取特征，拼接后生成2048维归一化向量}]{cases/img4/ccnet-palm-encoder-overview.png}
-\caption{CCNet用三个不同尺度的Gabor分支提取特征，拼接后生成2048维归一化向量}
+\includegraphics[width=136.9mm,height=\textheight,keepaspectratio,alt={CCNet用三个不同尺度的Gabor分支提取特征，拼接后生成2048维归一化向量}]{cases/img4/ccnet-palm-encoder-overview.png}
+\caption{CCNet的三尺度Gabor分支与特征输出}\label{fig:ccnet-palm-encoder-overview}
 \end{figure}
 
 CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和方向的纹理。网络拼接各分支的输出，生成归一化到单位长度的特征向量。实验中的CompNet也使用Gabor滤波器，输出512维向量。
 \href{https://github.com/JonnyLewis/compnet}{CompNet项目}
 
 掌心概率用来决定是否提取掌纹特征。身份相似度用来判断掌纹特征能否与模板匹配。若掌心判断已通过、候选相似度低于身份阈值，记录候选分数、身份阈值和未匹配的结果。
+
+\protect\phantomsection\label{src-experiment-case4-camera-upload}{}
+
+\subsection{核对预览和判定是否来自同一帧}\label{src-experiment-case4-same-frame}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=60.1mm,height=\textheight,keepaspectratio,alt={浏览器请求后，服务按采集顺序取帧并返回同一帧的预览和识别结果}]{cases/img4/palmprint-live-sequence.png}
+\caption{实时掌纹识别的采集与响应时序}\label{fig:palmprint-live-sequence}
+\end{figure}
+
+服务按采集顺序处理图像，把同一帧的预览、检测框和判定一并返回。页面收到本次结果后再请求下一帧。
+
+\section{准备工作台}\label{src-experiment-case4-workbench-overview}
+
+在开发板上使用完整的教材仓库。首次安装执行
+\passthrough{\lstinline!git clone https://github.com/zhouxzh/Ascend310B.git \~/Ascend310B!}。已有仓库请核对课程指定的提交，保留本地改动。
+
+\begin{lstlisting}[language=bash]
+cd ~/Ascend310B/samples/case4 || exit 1
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/download_models.py &&
+python scripts/download_models.py --check
+\end{lstlisting}
+
+脚本从 \passthrough{\lstinline!models/manifest.json!}
+读取文件清单，再从\href{https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4}{教材模型仓库}
+下载对应芯片的文件。OM 分别保存在
+\passthrough{\lstinline!models/om/8T/!} 和
+\passthrough{\lstinline!models/om/20T/!}。看到本案例的算力和已校验文件数后再继续。\passthrough{\lstinline!--check!}
+只在本地核对字节数和 SHA-256。镜像未同步时，执行
+\passthrough{\lstinline!export HF\_ENDPOINT=https://huggingface.co!}
+后重试。
+
+需要课堂测试数据时，在同一目录运行
+\passthrough{\lstinline!python scripts/download\_datasets.py!}，再运行
+\passthrough{\lstinline!python scripts/download\_datasets.py --check!}
+复核 \passthrough{\lstinline!data/!}。
+
+保留源码自带的登记表。下载内容包含研究候选模型，可选项以启动后的模型检查为准。
+
+工作台在浏览器中打开，服务运行在开发板上。页面顶部显示设备连接和服务状态。左侧有「实时识别」「掌纹注册」「模型测试」「系统状态」四个入口，右侧显示当前页面。界面图来自一台Ascend310B1（20T）开发板。图8使用合成手形和模拟检测结果说明如何读界面，图9使用合成预览。服务状态和模型清单来自板端接口。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=6.25in,height=\textheight,keepaspectratio,alt={20T工作台实时识别页，合成手形上有手部检测框，预览上方显示本帧状态}]{cases/img4/palmprint-ui-live-20t.png}
+\caption{20T掌纹工作台的合成手形、检测框与本帧状态}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{掌纹工作台各页面的用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+页面
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+什么时候使用
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+进入后先检查什么
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+页面
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+什么时候使用
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+进入后先检查什么
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+实时识别 & 拍摄或上传图像，执行检测、掌心判断和模板查询 &
+采集输入、手掌检测模型、掌纹特征模型、掌心判断开关 \\
+掌纹注册 & 为同一匿名编号采集左掌和右掌样本 &
+登记对象、手掌侧别、注册方式、5张样本进度 \\
+模型测试 & 查看当前板的模型资产，选择可运行模型做比较 &
+模型数量、可运行标记、数据集是否可用 \\
+系统状态 & 检查CANN、NPU、摄像头、模型、数据集和模板 &
+健康状态、摄像头节点、模板数量 \\
+\end{longtable}
+
+\subsection{读懂实时识别页}\label{src-experiment-case4-live-panel}
+
+实时识别页的参数栏从左到右依次决定这次识别怎样运行。「采集输入」和「分辨率」选择开发板摄像头或「上传图像」；「手掌检测」选择先在整幅画面中定位手掌的模型；「掌纹特征」选择生成身份向量的模型；「掌心分类」和「掌心阈值」控制是否在特征提取前拒绝手背或错误区域；最右侧开关决定本帧是否执行掌心判断。
+
+开始实验前，先看右上角是否显示「服务正常」，再看模型下拉框是否列出可运行模型。图8的合成示例显示了手部框和「掌心有效，匹配分数低于阈值」。实时画面在掌心判断通过后才绘框。若看不到框，结合左上角的本帧状态区分等待手部、掌心被拒绝和实时分析失败。「最近确认」保留上一次成功匹配，观察本帧时应以本帧状态为准。
+
+\subsection{自行启动工作台}\label{src-experiment-case4-self-deploy}
+
+将可见光摄像头接到开发板上。确认已加载上文的环境，工作台目录中有构建好的
+\passthrough{\lstinline!frontend/dist!}。在板端执行以下命令。
+
+\begin{lstlisting}[language=bash]
+cd ~/Ascend310B/samples/case4 || exit 1
+export PALMPRINT_ROOT="$PWD" PALMPRINT_MODEL_ASSET_ROOT="$PWD"
+export PALMPRINT_CAMERA_SPECTRUM=visible PALMPRINT_CAMERA_MODALITY=palmprint
+python scripts/download_models.py --check &&
+python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
+\end{lstlisting}
+
+保留启动终端。看到服务监听 7860 后，另开板端终端运行
+\passthrough{\lstinline!hostname -I!}，在电脑浏览器打开
+\passthrough{\lstinline!http://开发板IP:7860/!}。
+
+\subsubsection{8T与20T为什么不能共用OM}\label{src-experiment-case4-tier-contract}
+
+ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片生成可执行的OM。Ascend310B4（8T）和Ascend310B1（20T）需要分别准备对应的OM，即使文件名相同，也要核对目标芯片和CANN版本。课堂实时识别实验使用已转换的模型。
+
+\section{用摄像头完成第一次检测}\label{src-experiment-case4-minimal-loop}
+
+\subsection{接入摄像头并打开工作台}\label{src-experiment-case4-classroom-access}
+
+本案例需要一块已启动工作台的昇腾310B开发板、一台接入开发板的摄像头，以及一台能访问工作台的电脑。课堂上打开教师提供的网址。自行启动时，按\hyperref[src-experiment-case4-self-deploy]{自行启动工作台}一节操作。先取得参与者同意，再拍摄手部。
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  打开「系统状态」，点击「刷新检查」。确认右上角显示「服务正常」，并在「摄像头」卡片找到开发板上的摄像头。
+\item
+  进入「实时识别」，检查「手掌检测」和「掌纹特征」能否选中课堂指定的模型。开启「执行掌心判断」，确认「掌心分类」中也有可选的课堂模型。若默认分类器显示「不可运行」，请教师检查当前板型的OM文件和模型清单。等待修复时，可先\hyperref[src-experiment-case4-synthetic-smoke]{上传纯色图检查检测路径}。
+\item
+  沿用课堂设置的阈值。在「采集输入」中选择开发板上的摄像头，等到画面和本帧状态出现，再开始观察。
+\end{enumerate}
+
+\subsection{观察手掌进出画面}\label{ux89c2ux5bdfux624bux638cux8fdbux51faux753bux9762}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  让画面里没有手，观察预览，确认没有检测框。界面通常显示「等待手部区域进入画面」。
+\item
+  将一只手伸入画面，使掌心朝向摄像头，等画面和状态更新。记下手部框和当前判定。若没有框，先读状态提示。若仍在等待手部，调整位置和光照后再试。若显示「检测到手背或非掌心，未执行身份识别」，先核对掌心朝向。
+\item
+  将手移出画面，观察检测框是否随画面更新而消失。记录有手和无手时的检测框与本帧状态。
+\end{enumerate}
+
+\subsection{为什么没有匹配结果}\label{src-experiment-case4-dataflow}
+
+画面中没有手时，流程在手部检测处结束。出现手部框后，再看本帧状态，确认掌心判断和ROI检查是否通过。没有可用模板时，画面中的手掌也无法匹配身份。登记左右掌之后，再回来查询。
 
 \section{登记左右掌并用新图像查询}\label{src-experiment-case4-enrollment}
 
@@ -218,7 +328,7 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=5.52083in,height=\textheight,keepaspectratio,alt={20T工作台掌纹注册页，左侧为自动采集画面，右侧设置匿名人员、左右掌、注册方式和样本进度}]{cases/img4/palmprint-ui-enrollment-20t.png}
-\caption{20T工作台掌纹注册页，左侧为自动采集画面，右侧设置匿名人员、左右掌、注册方式和样本进度}
+\caption{20T掌纹工作台注册页}
 \end{figure}
 
 注册页左侧是采集画面与启动按钮，右侧是登记信息。系统自动生成人员编号，不需要填写姓名；「手掌侧别」必须由操作者确认。「自助自动保存」在采满5张后保存，「管理员审阅」则保留样本剔除和人工确认机会。开始后，数字1至5依次表示已入选的样本数量，而不是摄像头连拍帧数。
@@ -227,74 +337,89 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  进入「掌纹注册」，选「新人员」「左掌」和「自助自动保存」。「显示名（可选）」留空，点击「开始自动采集」。画面中只放一只手，掌心朝向摄像头，略微改变手的姿势，直到采满5张合格样本。
+  进入「掌纹注册」，在左侧「摄像头」中选择已有预览的设备。在「注册信息」中核对「手掌检测模型」和「掌纹特征模型」，使用第一次检测时的课堂模型。若「开始自动采集」不可点，先等摄像头预览就绪，再检查模型下方的提示。
 \item
-  点击「继续登记右掌」，为同一匿名编号采集右掌样本。
+  将「登记对象」设为「新人员」，「手掌侧别」选「左掌」，「注册方式」选「自助自动保存」，「显示名（可选）」留空。点击「开始自动采集」，只将左手掌心放入画面，适当改变位置和角度。观察「样本进度」达到\passthrough{\lstinline!5 / 5!}，等到左掌保存且出现「继续登记右掌」，记下人员编号。
 \item
-  打开「掌纹模板管理」，确认同一编号下有左、右两份模板。
+  点击「继续登记右掌」。确认「人员编号」仍是刚才的编号，「手掌侧别」为「右掌」。换成右手掌心，再点一次「开始自动采集」，等到右掌进度达到\passthrough{\lstinline!5 / 5!}并完成保存。
 \item
-  回到「实时识别」，重新采集左右掌画面，分别查询。
+  点击「掌纹模板管理」，确认同一编号下有左、右两份模板。关闭面板并返回「实时识别」，沿用登记时的掌纹特征模型。将左右掌分别移出画面后重新伸入，按下节说明记录查询结果。
 \end{enumerate}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=4.16667in,height=\textheight,keepaspectratio,alt={注册流程采集5张合格样本，掌面和左右侧由操作者核实}]{cases/img4/palmprint-enrollment-flow.png}
-\caption{注册流程采集5张合格样本，掌面和左右侧由操作者核实}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={注册流程采集5张合格样本，掌面和左右侧由操作者核实}]{cases/img4/palmprint-enrollment-flow.png}
+\caption{掌纹注册的样本采集与校验流程}\label{fig:palmprint-enrollment-flow}
 \end{figure}
 
 自动注册会检查画面是否清晰、手的位置是否稳定，以及新图与已选样本是否过于相似。采集前请确认镜头里是掌心，并核对左掌或右掌的选择。误录手背或选错左右侧时，删除错误的测试模板后重新登记。
 
 \subsection{记录每次查询的实际结果}\label{src-experiment-case4-independent-queries}
 
+左掌心和右掌心各记录一次。写下本帧判定和流程停在哪一步。候选掌侧、相似度和身份阈值按本帧实际显示记录，缺项写「界面未显示」。「最近确认」可能保留上一次匹配的掌侧和身份分，查询记录以本帧提示为准。
+
+再用手背做一次查询，观察掌心判断是否拦住这一帧，记录程序有没有继续提取特征。
+
+\subsection{为什么已经登记的掌心仍会识别失败}\label{src-experiment-case4-recognition-limitations}
+
+工作台可以完成左右掌登记和查询，但已登记的掌心仍可能被拒绝。一次8T板上的查询用CCNet登记一名参与者的左右掌，每侧保存5张样本，再用未参与登记的图像查询。身份阈值设为0.60。右掌对右模板得0.74623，通过。左掌对左模板得0.57685，虽高于对右模板的0.53736，仍因低于阈值被拒绝。这组结果说明\textbf{正确模板排第一也可能未匹配}。单人测试只能说明这种失败确实发生过，课堂摄像头下的总体识别率仍需用更多独立样本测量。
+
+{ % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-本次输入
+可能影响识别的环节
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-观察位置
+为什么会失败
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-记录内容
+在工作台上怎么查
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-新采集的左掌心 & 掌心判断与身份比对 &
-在哪一步停止、候选掌侧、相似度和身份阈值 \\
-新采集的右掌心 & 掌心判断与身份比对 & 同上 \\
-手背 & 掌心判断 & 是否被挡在特征提取之前 \\
+手部检测与裁剪 &
+框得太偏或太紧会裁掉掌纹。光照、拍摄距离、角度和运动模糊也会改变裁出的ROI。同一只手的登记图与查询图差异过大时，相似度可能下降。
+&
+先看原画面是否清晰，再看手部框是否遮掉掌心边缘。用同一只手在固定光照下改变一个因素，记录本帧停止的位置和相似度。 \\
+掌心分类 &
+掌心与手背等拒绝类的模型得分有重叠，真正的掌心也可能在特征提取前被拒绝。实时页因此可能没有画框。
+&
+看本帧是否提示「检测到手背或非掌心，未执行身份识别」或「掌心/手背无法可靠确认，未执行身份识别」。这一步看掌心阈值。 \\
+掌纹特征与身份阈值 &
+模型对不同采集条件的适应能力不同，模板也可能没有覆盖到查询姿势。如果同一掌侧的相似度低于身份阈值，就会误拒。降低阈值可能减少误拒，也可能把其他掌接受进来。
+&
+掌心通过后，核对登记与查询使用相同特征模型和精度，记录候选掌侧、相似度与身份阈值。若正确候选已经排第一但分数不够，应记为阈值拒绝。 \\
 \end{longtable}
+}
 
-一次左掌查询中，系统找到了同侧候选。相似度为0.57685，低于当时的身份阈值0.60，结果为未匹配。估计准确率需要更多独立样本。实验时记录实际判定，避免用同一组查询图片反复调整阈值。
+模型选择的影响已有对照证据。在\hyperref[src-experiment-case4-tongji-20t]{同一批Tongji子集的800次查询}中，CCNet的正确模板排第一的比例为20.63\%，CompNet
+Tongji
+600为99.50\%。这里测的是已入库手掌在固定数据集上的排序。课堂实时查询还要经过摄像头采集、检测、掌心判断和身份阈值，因此需要单独测量。上面的左掌个案也还不能区分输入变化、ROI、模板、模型或阈值各自的影响。
 
-\section{看懂实时画面}\label{src-experiment-case4-camera-upload}
-
-完成登记和查询后，缓慢将手掌移出画面，观察本帧的框和状态是否跟随画面变化。「最近确认」保留上一次成功匹配。手掌移出后的判定应以当前画面和本帧状态为准。
-
-\subsection{核对预览和判定是否来自同一帧}\label{src-experiment-case4-same-frame}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=5.3125in,height=\textheight,keepaspectratio,alt={浏览器请求后，服务按采集顺序取帧并返回同一帧的预览和识别结果}]{cases/img4/palmprint-live-sequence.png}
-\caption{浏览器请求后，服务按采集顺序取帧并返回同一帧的预览和识别结果}
-\end{figure}
-
-服务按采集顺序处理图像，把同一帧的预览、检测框和判定一并返回。页面收到本次结果后再请求下一帧。
+课堂复测时固定模型和阈值，分别记录已登记掌心、未登记掌心和手背。登记样本与查询图分开采集。统计无框、掌心拒绝、身份误拒和误接受各有多少次，再判断哪一步最常失败。如果要调整阈值，先用独立的一组样本校准，再用另一组测试，避免因反复调整同一张图而高估识别效果。
 
 \section{查看模型测试与系统状态}\label{src-experiment-case4-model-status-pages}
 
 \subsection{模型测试页怎样区分资产和结果}\label{src-experiment-case4-model-testing-page}
 
+\href{https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4}{掌纹练习包}默认提供一张
+128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选
+\passthrough{\lstinline!--subset palm-test!} 可取得手部测试分片和 1,556
+条掌心分类样本。复现 Tongji 和 PolyU
+身份匹配实验时，请先核实使用授权，再按包内
+\passthrough{\lstinline!external-sources.json!} 从上游获取并校验原数据。
+
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.52083in,height=\textheight,keepaspectratio,alt={20T工作台的模型测试页，上方汇总模型清单和可运行数量，中间选择模型与数据集，下方按筛选条件列出每个候选的状态}]{cases/img4/palmprint-ui-evaluation-20t.png}
-\caption{20T工作台的模型测试页，上方汇总模型清单和可运行数量，中间选择模型与数据集，下方按筛选条件列出每个候选的状态}
+\includegraphics[width=6.25in,height=\textheight,keepaspectratio,alt={20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮}]{cases/img4/palmprint-ui-evaluation-20t.png}
+\caption{20T掌纹工作台模型测试页}
 \end{figure}
 
-「模型测试」把模型清单和运行结果分开展示。页面上方的总数会随板端资产清单变化，不能把某个数字当作固定配置。「可运行」表示任务适配器、输入输出合同、模型文件、SoC和CANN条件都满足；它不等于识别准确率已经合格。模型比较前还要确认数据集显示为可用。截图中数据集的「unavailable」表示当前板没有展开对应数据，因此不能启动该组比较。
+「模型测试」把模型清单和运行结果分开展示。页面上方的总数会随板端资产清单变化，不能把某个数字当作固定配置。「可运行」表示任务适配器、模型输入和输出格式、模型文件、SoC和CANN条件都满足；它不等于识别准确率已经合格。模型比较前还要确认数据集显示为可用。截图中数据集的「unavailable」表示当前板没有展开对应数据，因此不能启动该组比较。
 
 选择模型时先看任务类型、模态和可执行文件。掌纹特征模型属于embedding任务，检测器属于检测任务，掌心分类器属于分类任务，三者不能互换。归档候选和文件未就绪的模型保留在清单中用于审计，但不会因为出现在页面上就成为当前可运行模型。
 
@@ -303,95 +428,57 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=5.52083in,height=\textheight,keepaspectratio,alt={20T工作台的系统状态页，显示CANN、NPU、摄像头、模型、数据集和模板状态}]{cases/img4/palmprint-ui-system-20t.png}
-\caption{20T工作台的系统状态页，显示CANN、NPU、摄像头、模型、数据集和模板状态}
+\caption{20T掌纹工作台系统状态页}
 \end{figure}
 
 系统状态页把服务是否可达、模型文件是否就绪、摄像头是否检测到以及模板库是否有记录放在同一页。页面显示「服务正常」只说明接口和基础依赖可用；真正运行识别时仍要观察模型请求是否成功。图中20T开发板报告\passthrough{\lstinline!Health Alarm!}，这是设备健康告警。它需要记录并继续排查，但不应把页面告警直接解释成所有模型都不能运行；还要结合PyACL初始化、模型请求结果和具体错误判断。
 
 「模型资产」列出模型是否可运行，「数据集」说明评测数据是否已经解压并可读，「摄像头」显示V4L2节点，例如\passthrough{\lstinline!/dev/video0!}。模板数量为0时，实时识别可以做检测和特征提取，却不会得到身份匹配结果。先修正对应层级，再回到实时识别页验证，不要用切换CPU或伪造模型绕过失败。
 
-\section{独立使用已准备的开发板}\label{src-experiment-case4-self-deploy}
-
-自行启动时，请使用课程提供的工作台和与板型对应的模型文件。工作台目录应包含\passthrough{\lstinline!scripts/run\_palmprint\_service.sh!}和构建好的\passthrough{\lstinline!frontend/dist!}。将可见光摄像头接到开发板上，然后在工作台目录运行：
-
-\begin{lstlisting}[language=bash]
-PALMPRINT_CAMERA_SPECTRUM=visible \
-  bash scripts/run_palmprint_service.sh
-\end{lstlisting}
-
-脚本会激活\passthrough{\lstinline!ascend!}、加载CANN并启动服务。看到服务开始监听7860端口后，在开发板终端运行\passthrough{\lstinline!hostname -I!}查询局域网地址，将该地址与端口\passthrough{\lstinline!7860!}一起输入浏览器。若提示资产目录缺失，请检查该发行包是否配有对应板型的模型。工作台只在受信局域网中使用。
-
-\subsection{8T与20T为什么不能共用OM}\label{src-experiment-case4-tier-contract}
-
-ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片生成可执行的OM。Ascend310B4（8T）和Ascend310B1（20T）需要分别准备对应的OM，即使文件名相同，也要核对目标芯片和CANN版本。课堂实时识别实验使用已转换的模型。
-
 \section{板端实测与模型评测}\label{src-experiment-case4-evidence-layers}
 
-2026年12月5日，工作台在8T和20T开发板上分别加载、运行并卸载了5个CompNet模型。用同一张合成ROI检查掌心判断时，EfficientNet-B0给出的掌心概率约为0.0885。阈值设为0.20时，程序在掌心判断处停止。设为0.02时，程序继续查询模板库，结果为空。检测精度、分类准确率和身份检索率分别用下文的带标注数据测量。
+实测分开看四件事：手部框找得准不准，掌心分类会不会误判，模板能否匹配，以及各阶段要花多少时间。
 
-\subsection{同一模型在8T和20T上的耗时}\label{src-experiment-case4-board-latency}
+\subsection{手部检测的质量与转换误差}\label{ux624bux90e8ux68c0ux6d4bux7684ux8d28ux91cfux4e0eux8f6cux6362ux8befux5dee}
 
-图中每条线连接同一个左右掌检测模型在两块开发板上的P50，也就是多次调用耗时的中位数。PicoDet和NanoDet分批测量，早期记录缺少完整的预热次数、每轮计时次数和重复轮数。
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={历史双类别检测的同模型双板耗时，三组记录中20T的P50均低于对应的8T}]{cases/img4/palmprint-detector-board-latency.png}
-\caption{历史双类别检测的同模型双板耗时，三组记录中20T的P50均低于对应的8T}
-\end{figure}
-
-三组对照中，20T的P50比8T低18.8\%（PicoDet XS-320）、14.9\%（PicoDet
-XS-416）和33.9\%（NanoDet Plus-M15-416）。
-
-另外，把课堂使用的三个模型分别在两块开发板上运行一次。模型用CANN
-8.0.0的混合精度选项（\passthrough{\lstinline!allow\_mix\_precision!}）转换。计时从输入已传入设备后开始，包含ACL执行、同步和输出回传。模型加载、摄像头采集、图像解码和网页请求另计。
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={课堂三个模型在8T和20T板上的单次ACL耗时对照}]{cases/img4/palmprint-acl-smoke-latency.png}
-\caption{课堂三个模型在8T和20T板上的单次ACL耗时对照}
-\end{figure}
-
-20T的峰值算力更高，单次推理还要花时间读写特征图、调用运行时和等待同步。PicoDet
-XS的输入边长从320像素增至416像素后，两块板上的耗时都增加了。更大的特征图通常需要更多计算和读写，要判断各部分花了多少时间，可以分别给算子或各阶段计时。PicoDet-M416在课堂模型试运行中的板间差值约为0.78毫秒，每板只有一次测量，差值是否稳定还需复测。
-
-\subsection{PicoDet检测框的质量}\label{picodetux68c0ux6d4bux6846ux7684ux8d28ux91cf}
+\subsubsection{PicoDet检测框的质量}\label{picodetux68c0ux6d4bux6846ux7684ux8d28ux91cf}
 
 在20T上用1542张图像和1543个手部标注框评测PicoDet。图中的AP是COCO边框平均精度。计算时依次采用0.50到0.95的框重合度阈值，兼顾漏检、误报和框的定位。AP越高，表示这组图像上的检测结果越好。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={20T历史单类别评测中七个PicoDet变体的AP，M-416与L-320最高且相近}]{cases/img4/palmprint-picodet-single-class-ap.png}
-\caption{20T历史单类别评测中七个PicoDet变体的AP，M-416与L-320最高且相近}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T单类别评测中七个PicoDet变体的AP，M-416与L-320最高且相近}]{cases/img4/palmprint-picodet-single-class-ap.png}
+\caption{20T单类别评测中PicoDet各变体的AP}
 \end{figure}
 
 课堂默认使用M-416。它在这批测试中的AP最高，与L-320只差约0.0014。换一批图像时，两者的排序可能变化。
 
-\subsection{NanoDet的检测成绩与转换误差}\label{src-experiment-case4-nanodet-results}
+\subsubsection{NanoDet的检测成绩与转换误差}\label{src-experiment-case4-nanodet-results}
 
 \textbf{左右掌检测的AP。}
 用1600张图像和1601个标注框测试了16个NanoDet变体。ONNX的AP为0.635217至0.681661。8T与20T上的OM预测一致，AP为0.340921至0.582934。16个变体转成OM后，AP都下降了。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={NanoDet Plus-M15-416从ONNX的0.681661降至两板OM的0.582934，Legacy-G-416两板OM AP为0.340921，原始ONNX AP未单列}]{cases/img4/palmprint-nanodet-ap.png}
-\caption{NanoDet
-Plus-M15-416从ONNX的0.681661降至两板OM的0.582934，Legacy-G-416两板OM
-AP为0.340921，原始ONNX AP未单列}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={NanoDet Plus-M15-416从ONNX的0.681661降至两板OM的0.582934，Legacy-G-416两板OM AP为0.340921，原始ONNX AP未单列}]{cases/img4/palmprint-nanodet-ap.png}
+\caption{NanoDet权重的ONNX与两板OM检测AP}
 \end{figure}
 
-Plus-M15-416和Legacy-G-416分别是这组OM中AP最高和最低的变体，AP分别下降0.098727和0.307479。这组实验要求检测器区分左右掌，上一节的PicoDet实验只要求检测手部。比较PicoDet与NanoDet的检测质量时，应在同一组图像和标注上评测。
+Plus-M15-416和Legacy-G-416分别是这组OM中AP最高和最低的变体，AP分别下降0.098727和0.307479。图14未单列Legacy-G-416的ONNX
+AP。这组实验要求检测器区分左右掌，上一节的PicoDet实验只要求检测手部。比较PicoDet与NanoDet的检测质量时，应在同一组图像和标注上评测。
 
 \textbf{同一输入下的张量误差。} 另一次实验用CANN
 8.0.0，以混合精度为8T和20T分别转换11个Legacy和5个Plus模型。两块板上的16个OM都能执行，输出均为有限数值。用同一输入比较ONNX和OM解码前的输出，相对容差设为0.03、绝对容差设为0.06，两块板上均为0/16通过。下图给出每个模型的最大绝对误差。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={16个NanoDet变体的两板最大绝对误差，8T和20T的实测值一致并分别以圆点和菱形表示}]{cases/img4/palmprint-nanodet-conversion-error.png}
-\caption{16个NanoDet变体的两板最大绝对误差，8T和20T的实测值一致并分别以圆点和菱形表示}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={16个NanoDet变体的两板最大绝对误差，8T和20T的实测值一致并分别以圆点和菱形表示}]{cases/img4/palmprint-nanodet-conversion-error.png}
+\caption{NanoDet各变体在两板上的最大绝对误差}
 \end{figure}
 
 Legacy
-G-416在两块板上都没能解码出检测框。其余模型能解码出候选框，解码前的输出仍全部超出容差。张量误差衡量转换前后模型输出的差异。前一组实验用人工标注框测量AP，回答的是检测框找得准不准。
+G-416在两块板上都没能解码出检测框。其余模型能解码出候选框，解码前的输出仍全部超出容差，其中Plus
+ConvNeXt-Nano-640的最大绝对误差最高。张量误差衡量转换前后模型输出的差异。前一组实验用人工标注框测量AP，回答的是检测框找得准不准。
 
 \textbf{在20T上比较转换前后的AP。}
 在同一批1542张图像上，12个PicoDet版本转成OM后，AP平均下降约0.0027。18个Legacy
@@ -403,24 +490,24 @@ NanoDet版本改用FP32后，AP从0.49125变为0.49132。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={单类别NanoDet-Plus-M320在8T和20T、FP32与混合精度下的最大和平均绝对误差}]{cases/img4/palmprint-nanodet-single-class-error.png}
-\caption{单类别NanoDet-Plus-M320在8T和20T、FP32与混合精度下的最大和平均绝对误差}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={单类别NanoDet-Plus-M320在8T和20T、FP32与混合精度下的最大和平均绝对误差}]{cases/img4/palmprint-nanodet-single-class-error.png}
+\caption{单类别NanoDet-Plus-M320的转换误差}
 \end{figure}
 
-\subsection{为什么转换后仍能出框，但检测结果变了}\label{ux4e3aux4ec0ux4e48ux8f6cux6362ux540eux4ecdux80fdux51faux6846ux4f46ux68c0ux6d4bux7ed3ux679cux53d8ux4e86}
-
-PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的PicoDet将四个尺度的分类与距离张量分开输出，NanoDet-Plus把各尺度拼成一个张量。应用分别解析输出，对每条边的距离分布取期望，再乘以该尺度的步长还原到输入图像。例如，步长为8时，预测距离偏移一个网格单位就对应8个输入像素。这样的坐标偏移会改变预测框与标注框的重合程度，也可能改变重复框的抑制结果。
+\subsubsection{NanoDet
+的逐层误差与边框定位}\label{nanodet-ux7684ux9010ux5c42ux8befux5deeux4e0eux8fb9ux6846ux5b9aux4f4d}
 
 \textbf{检测头入口已有偏差。}
 对单类别NanoDet-Plus-M320逐层比较时，在步长为8的检测头入口测得最大绝对误差0.431532、平均绝对误差0.012268。最终输出的误差主要集中在预测到边框四条边距离的数值上。误差在解码和NMS之前就已出现。改用FP32或换到另一块板后，误差仍接近原结果。
 
 \textbf{左右掌模型的上采样误差。}
-在8T上测试一个直接缩放输入的左右掌NanoDet模型。转换前后均用相同的1600张图像、预处理和解码方法。混合精度OM的AP50从0.9856降到0.9803，要求框重合度更高的AP75从0.8262降到0.5983。类别分数的平均绝对误差约为0.00094，边框回归输出的平均绝对误差约为0.0957。预测框即使大致盖住了手掌，边缘偏移也会让它达不到更严格的重合度要求。
+在8T上测试一个直接缩放输入的左右掌NanoDet模型。转换前后均用相同的1600张图像、预处理和解码方法。混合精度OM的AP50从0.9856降到0.9803，要求框重合度更高的AP75从0.8262降到0.5983。类别分数的平均绝对误差约为0.00094，边框回归输出的平均绝对误差约为0.0957。图中还列出同组的
+AP50--95，便于对照不同重合度要求下的检测结果。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50}]{cases/img4/palmprint-nanodet-box-accuracy.png}
-\caption{左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50}]{cases/img4/palmprint-nanodet-box-accuracy.png}
+\caption{左右掌NanoDet的AP50与AP75}
 \end{figure}
 
 用三个固定样本比较时，这个左右掌模型在特征金字塔第一次双线性上采样前的平均绝对误差为0.0000268，上采样后增至0.007111，约为原来的265倍。将采用\passthrough{\lstinline!half\_pixel!}坐标变换的Resize单独导出，在第二块8T板（Ascend310B4，CANN
@@ -435,11 +522,13 @@ XS-320转成OM后，AP从0.643638变为0.637463。XS-416从0.657918变为0.65797
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={三种掌心分类器分别比较准确率、掌心误拒率和拒绝类误接受率}]{cases/img4/palmprint-palm-gate-metrics.png}
-\caption{三种掌心分类器分别比较准确率、掌心误拒率和拒绝类误接受率}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={三种掌心分类器分别比较准确率、掌心误拒率和拒绝类误接受率}]{cases/img4/palmprint-palm-gate-metrics.png}
+\caption{三种掌心分类器的准确率及两类错误率}
 \end{figure}
 
 LCNet-100在这批图片中把较少的掌心误判为拒绝，也把较多的拒绝类图片误判为掌心。实拍测试中，EfficientNet-B0曾把非掌心区域判为掌心。
+
+可用同一个输入观察掌心阈值如何影响流程。EfficientNet-B0对一张合成ROI给出的掌心概率约为0.0885。阈值设为0.20时，流程在掌心判断处停止。设为0.02时，流程继续查询模板库，本例返回空库。这个例子说明阈值决定流程是否继续，掌心分类的准确率要看带标注的评测结果。
 
 \subsubsection{同一张图在ONNX与OM上的判定}\label{ux540cux4e00ux5f20ux56feux5728onnxux4e0eomux4e0aux7684ux5224ux5b9a}
 
@@ -449,35 +538,36 @@ ShuffleNetV2则从20次增到21次。比较ONNX和OM时要核对输入图像的�
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={三种掌心分类器在20T同图测试中的最大概率差和OM平均及P95耗时}]{cases/img4/palmprint-palm-gate-conversion-latency.png}
-\caption{三种掌心分类器在20T同图测试中的最大概率差和OM平均及P95耗时}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={三种掌心分类器在20T同图测试中的最大概率差和OM平均及P95耗时}]{cases/img4/palmprint-palm-gate-conversion-latency.png}
+\caption{三种掌心分类器在20T上的概率差与耗时}
 \end{figure}
 
 P95表示约95\%的调用耗时不超过这个值。逐张处理ROI时，NanoDet
 ShuffleNetV2的P95为27.64毫秒，EfficientNet-B0为105.20毫秒。耗时较短的NanoDet
 ShuffleNetV2放行了更多拒绝类图像。这组计时包含ACL调用及输入输出拷贝。摄像头采集、JPEG解码与LetterBox另计。
 
-\subsection{CompNet在Tongji上的身份检索}\label{compnetux5728tongjiux4e0aux7684ux8eabux4efdux68c0ux7d22}
+\subsection{身份匹配与特征输出}\label{ux8eabux4efdux5339ux914dux4e0eux7279ux5f81ux8f93ux51fa}
+
+\subsubsection{CompNet在Tongji上的身份检索}\label{compnetux5728tongjiux4e0aux7684ux8eabux4efdux68c0ux7d22}
 
 在8T的Tongji实验中，600只手掌分成两组，120只用来校准阈值，480只用来测试。每只用于测试的手掌用第一轮拍摄的2张图登记，用第二轮拍的图查询，共4800次。Rank-1是正确模板排第一的查询比例。这些查询的正确模板都已入库，因此称为闭集检索。等错误率（EER）来自一对一验证，在误接受率与误拒率相等处取值，越低越好。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={五个CompNet权重在Tongji数据集上的闭集Rank-1与一对一EER，Tongji 600的Rank-1最高且EER最低}]{cases/img4/palmprint-compnet-tongji-metrics.png}
-\caption{五个CompNet权重在Tongji数据集上的闭集Rank-1与一对一EER，Tongji
-600的Rank-1最高且EER最低}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={五个CompNet权重在Tongji数据集上的闭集Rank-1与一对一EER，Tongji 600的Rank-1最高且EER最低}]{cases/img4/palmprint-compnet-tongji-metrics.png}
+\caption{CompNet各权重在Tongji数据集上的Rank-1与EER}
 \end{figure}
 
 这些权重用不同数据训练。图中的Rank-1只反映已登记手掌的检索结果。实际使用时能否拒绝未登记手掌，需要加入库外样本另做测试。
 
 \subsubsection{20T上的Tongji检索与阈值判定}\label{src-experiment-case4-tongji-20t}
 
-2026年10月8日的20T实验用了Tongji中的100只手掌。20只用来校准阈值，80只用来测试。每只用于测试的手掌用第一轮拍摄的2张图登记，用第二轮拍的图查询，共800次。AUC越接近1，同一只手掌的两张图就越容易比不同手掌的两张图得到更高的相似度。
+20T的Tongji子集包含100只手掌。20只用来校准阈值，80只用来测试。每只用于测试的手掌用第一轮拍摄的2张图登记，用第二轮拍的图查询，共800次。AUC越接近1，同一只手掌的两张图就越容易比不同手掌的两张图得到更高的相似度。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={20T上CCNet与五个CompNet权重在Tongji子集上的Rank-1、EER和AUC}]{cases/img4/palmprint-tongji-20t-subset.png}
-\caption{20T上CCNet与五个CompNet权重在Tongji子集上的Rank-1、EER和AUC}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T上CCNet与五个CompNet权重在Tongji子集上的Rank-1、EER和AUC}]{cases/img4/palmprint-tongji-20t-subset.png}
+\caption{CCNet与CompNet在20T Tongji子集上的识别指标}
 \end{figure}
 
 在这800次查询中，CCNet的Rank-1为20.63\%，CompNet Tongji
@@ -489,8 +579,8 @@ Tongji
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={20T历史Tongji子集在校准阈值下的误接受率和误拒率}]{cases/img4/palmprint-tongji-20t-threshold-errors.png}
-\caption{20T历史Tongji子集在校准阈值下的误接受率和误拒率}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20TTongji子集在校准阈值下的误接受率和误拒率}]{cases/img4/palmprint-tongji-20t-threshold-errors.png}
+\caption{20T Tongji子集在校准阈值下的误接受率与误拒率}
 \end{figure}
 
 \subsubsection{PolyU-B评测为什么要看退出状态}\label{src-experiment-case4-polyu-exit}
@@ -500,61 +590,88 @@ Tongji
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={20T历史PolyU-B评测中六个模型的指标，IITD 460正常退出，其余五组以叉号标出异常退出}]{cases/img4/palmprint-polyu-20t-exit-state.png}
-\caption{20T历史PolyU-B评测中六个模型的指标，IITD
-460正常退出，其余五组以叉号标出异常退出}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20TPolyU-B评测中六个模型的指标，IITD 460正常退出，其余五组以叉号标出异常退出}]{cases/img4/palmprint-polyu-20t-exit-state.png}
+\caption{20TPolyU-B模型评测结果与进程退出状态}
 \end{figure}
 
-\subsection{转换后的数值差异与执行耗时}\label{ux8f6cux6362ux540eux7684ux6570ux503cux5deeux5f02ux4e0eux6267ux884cux8017ux65f6}
+\subsubsection{转换前后的特征向量}\label{ux8f6cux6362ux524dux540eux7684ux7279ux5f81ux5411ux91cf}
 
 \textbf{特征向量的变化。} 用100张Tongji图像比较CompNet Tongji
 600的ONNX与8T混合精度OM输出。两种输出的最小余弦相似度为0.9999993，最大绝对误差约0.000174。这里比较的是同一张图在转换前后得到的向量，上一节的Rank-1和EER分别来自身份检索与验证实验。
+
+\subsection{板端各阶段的耗时}\label{ux677fux7aefux5404ux9636ux6bb5ux7684ux8017ux65f6}
+
+\subsubsection{同一模型在8T和20T上的耗时}\label{src-experiment-case4-board-latency}
+
+图中每条线连接同一个左右掌检测模型在两块开发板上的P50，也就是多次调用耗时的中位数。PicoDet和NanoDet分批测量，早期记录缺少完整的预热次数、每轮计时次数和重复轮数。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={双类别检测的同模型双板耗时，三组记录中20T的P50均低于对应的8T}]{cases/img4/palmprint-detector-board-latency.png}
+\caption{双类别手部检测在8T与20T上的P50耗时}
+\end{figure}
+
+三组对照中，20T的P50比8T低18.8\%（PicoDet XS-320）、14.9\%（PicoDet
+XS-416）和33.9\%（NanoDet Plus-M15-416）。
+
+另外，把课堂使用的三个模型分别在两块开发板上运行一次。模型用CANN
+8.0.0的混合精度选项（\passthrough{\lstinline!allow\_mix\_precision!}）转换。计时从输入已传入设备后开始，包含ACL执行、同步和输出回传。模型加载、摄像头采集、图像解码和网页请求另计。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={课堂三个模型在8T和20T板上的单次ACL耗时对照}]{cases/img4/palmprint-acl-smoke-latency.png}
+\caption{三个课堂模型在8T与20T上的单次ACL耗时}
+\end{figure}
+
+20T的峰值算力更高，单次推理还要花时间读写特征图、调用运行时和等待同步。PicoDet
+XS的输入边长从320像素增至416像素后，两块板上的耗时都增加了。更大的特征图通常需要更多计算和读写，要判断各部分花了多少时间，可以分别给算子或各阶段计时。PicoDet-M416在课堂模型试运行中的板间差值约为0.78毫秒，每板只有一次测量，差值是否稳定还需复测。
+
+\subsubsection{掌纹特征编码耗时}\label{ux638cux7eb9ux7279ux5f81ux7f16ux7801ux8017ux65f6}
 
 \textbf{20T重复计时。}
 使用固定ROI和混合精度，预热10次，每轮计时100次，共3轮。CCNet推理的P50为34.407毫秒，五个CompNet模型为3.384至3.449毫秒。把ROI处理也计入后，CompNet编码的P50为4.701至4.752毫秒。计时在生成特征向量时结束。摄像头采集、手部检测、模板检索和网页传输另计。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.625in,height=\textheight,keepaspectratio,alt={20T上CCNet和五个CompNet模型的P50、P95及计入ROI处理后的P50}]{cases/img4/palmprint-encoder-20t-latency.png}
-\caption{20T上CCNet和五个CompNet模型的P50、P95及计入ROI处理后的P50}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T上CCNet和五个CompNet模型的P50、P95及计入ROI处理后的P50}]{cases/img4/palmprint-encoder-20t-latency.png}
+\caption{20T板上掌纹特征编码与ROI处理耗时}
 \end{figure}
 
 \textbf{8T重复计时。} CompNet Tongji
 600用混合精度在同一张ROI上运行。单线程预热50次，每轮计时500次，共5轮。汇总各轮中位数后，推理P50为6.21毫秒，计入ROI处理后为7.24毫秒。两块板的预热和重复次数不同。要比较板间加速比，应按相同设置重测。
 
 \textbf{8T与20T单次运行。}
-12月5日，五个CompNet模型在两块板上各运行一次。各次输出均为有限数值，运行后卸载了模型。8T耗时为6.958至7.236毫秒，20T为3.986至4.204毫秒。若要估计学生从摄像头画面到网页判定要等多久，应对整个流程重复计时。
+五个CompNet模型在两块板上各运行一次，均得到有效数值。8T耗时为6.958至7.236毫秒，20T为3.986至4.204毫秒。若要估计学生从摄像头画面到网页判定要等多久，应对整个流程重复计时。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=5.41667in,height=\textheight,keepaspectratio,alt={五个CompNet模型在8T与20T上的单次推理耗时}]{cases/img4/palmprint-compnet-board-smoke.png}
-\caption{五个CompNet模型在8T与20T上的单次推理耗时}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={五个CompNet模型在8T与20T上的单次推理耗时}]{cases/img4/palmprint-compnet-board-smoke.png}
+\caption{CompNet各模型在8T与20T上的单次推理耗时}
 \end{figure}
 
 \section{常见现象与检查方法}\label{src-experiment-case4-troubleshooting}
 
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-现象
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-先检查什么
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-网页打不开 & 课堂工作台地址是否正确，电脑能否访问开发板所在网络 \\
-页面能打开，但识别按钮不可用或推理报错 &
-「系统状态」中是否有可用模型。教师可检查当前板的OM和服务启动环境 \\
-摄像头列表为空或预览无画面 &
-检查摄像头是否接在开发板上，在「系统状态」刷新摄像头列表，确认「实时识别」已选中对应设备 \\
-有手部框，但没有身份候选 &
-掌心判断与ROI是否通过，是否有与当前模型兼容的模板 \\
-有候选，但识别未通过 & 比较本帧的相似度和身份阈值，并确认候选掌侧 \\
-\end{longtable}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{网页打不开。}
+  核对工作台地址，并确认电脑能访问开发板所在的网络。
+\item
+  \textbf{页面能打开，但识别按钮不可用或推理报错。}
+  在「系统状态」查看可用模型。教师可检查当前板的OM文件和服务启动环境。
+\item
+  \textbf{摄像头列表为空或预览无画面。}
+  检查摄像头是否接在开发板上。进入「系统状态」，点「刷新检查」并查看「摄像头」卡片，再确认「实时识别」的「采集输入」已选中该设备。
+\item
+  \textbf{实时画面停在同一帧，或提示「实时分析失败」。}
+  在「实时识别」的预览上方点击「重试检测」，等画面和本帧状态恢复更新后再继续。若仍停帧，记录当前分辨率和完整错误提示，请教师检查采集和实时分析。
+\item
+  \textbf{有手部框，但没有身份候选。}
+  核对掌心判断和ROI检查是否通过，以及有没有与当前模型兼容的模板。
+\item
+  \textbf{有候选，但识别未通过。}
+  核对本帧显示的候选掌侧、相似度和身份阈值。界面没有显示的字段按查询记录的规则填写。
+\end{itemize}
 
 \subsection{用固定图像排查检测故障}\label{src-experiment-case4-synthetic-smoke}
 
@@ -562,19 +679,21 @@ Tongji
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=2.66667in,height=\textheight,keepaspectratio,alt={用于排查上传检测的无手纯色图}]{cases/img4/palmprint-no-hand.png}
-\caption{用于排查上传检测的无手纯色图}
+\includegraphics[width=1in,height=\textheight,keepaspectratio,alt={用于排查上传检测的无手纯色图}]{cases/img4/palmprint-no-hand.png}
+\caption{上传检测排查使用的无手纯色输入}
 \end{figure}
 
 \section{根据画面判断识别停在哪一步}\label{src-experiment-case4-transfer}
 
 画出识别流程，标出无手、手背、空模板库和低相似度各自的停止位置。用摄像头验证无手时的停止位置，再选一条重新采集的左掌或右掌查询结果，写出它通过了哪些阶段、最终如何判定。
 
-从双板计时、AP和原始张量误差中任选两项，说明各项能用来判断什么。已知NanoDet在检测头入口出现偏差，请在检测头之前再选一层，写出要比较的两组输出，以及看到什么结果时应继续往前查。
+从双板计时、AP和原始张量误差中任选两项，说明各自的用途。已知NanoDet检测头入口有偏差，选择更前一层，说明要比较的两组输出及继续往前排查的条件。
 
 \section{小结}\label{src-experiment-case4-summary}
 
 看实时结果时，先确认当前画面里有没有手部框，再看掌心判断是否通过。出现模板候选后，把相似度与身份阈值比较，判断这一次查询是否匹配。
+
+\Needspace{6\baselineskip}
 
 \section{进一步阅读}\label{src-experiment-case4-further-reading}
 

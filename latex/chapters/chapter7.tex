@@ -151,7 +151,7 @@ CANN算子库本身包含了丰富的高性能算子，覆盖了大多数常见�
 
 \textbf{应用后处理加速}：应用程序中的某些逻辑涉及数学运算（如查找最大值、数据类型转换），可以封装为自定义算子在AI处理器上执行，利用NPU提升性能。例如，分类应用中查找概率最大的前5个标识，可以开发ArgMax算子实现后处理加速。
 
-\subsection{小结}\label{src-book-chapter7-h10}
+\subsection{本节要点}\label{src-book-chapter7-h10}
 
 通过本节的学习，读者应该对昇腾310B的硬件架构、CANN软件栈以及算子开发的两种路径有了整体认识。从下一节开始，我们将从最简单的TBE算子入手，带领读者亲手实现第一个自定义算子，在实践中加深对概念的理解。
 
@@ -175,9 +175,9 @@ TBE DSL 就是昇腾为\textbf{算子开发}这一特定领域设计的 Python
 内嵌语言。它运行在 Python
 环境中，但提供了一套专用于描述张量计算、调度策略和编译选项的 API。
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.62\linewidth,height=0.75\textheight,alt={TBE DSL 体系结构}]{chapters/img7/dsl_architecture.png}
+\includegraphics[width=0.54\linewidth,height=\textheight,keepaspectratio,alt={TBE DSL 体系结构}]{chapters/img7/dsl_architecture.png}
 \caption{TBE DSL 体系结构}\label{fig:dsl_architecture}
 \end{figure}
 
@@ -200,6 +200,17 @@ TVM 在算子编译流程中承担三个关键角色：
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{TVM组件在TBE DSL中的职责}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+TVM 组件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+职责
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+在 TBE DSL 中的体现
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 TVM 组件
@@ -260,6 +271,17 @@ TBE DSL 的 API 按职责分为三层：
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{TBE DSL的API分层}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+层
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+职责
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+典型 API
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 层
@@ -298,6 +320,11 @@ API 写出算子的数学表达式，然后交由调度层的
 做个对比：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{TBE DSL与Ascend C的编程方式}\tabularnewline
+\toprule\noalign{}
+维度 & TBE DSL（声明式） & Ascend C（命令式） \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 维度 & TBE DSL（声明式） & Ascend C（命令式） \\
 \midrule\noalign{}
@@ -338,6 +365,11 @@ Shape支持：所有形状（本例使用简单的1D向量）
 TBE DSL算子的开发流程可以分为四个主要步骤：
 
 \begin{longtable}[]{@{}lll@{}}
+\caption{算子开发阶段与对应操作}\tabularnewline
+\toprule\noalign{}
+阶段 & 核心任务 & 关键函数/概念 \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 阶段 & 核心任务 & 关键函数/概念 \\
 \midrule\noalign{}
@@ -702,6 +734,15 @@ NPU 的多核并行执行与 UB 缓冲区的极低访存延迟。
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{TBE DSL实现的优势}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+优势
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 优势
@@ -726,6 +767,15 @@ NPU 的多核并行执行与 UB 缓冲区的极低访存延迟。
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{TBE DSL实现的局限}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+局限
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 局限
@@ -774,6 +824,17 @@ Outputs）}：每个算子接受若干输入张量，产生若干输出张量。
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ascend C算子原型的组成}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+要素
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+示例
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 要素
@@ -898,6 +959,17 @@ UB，计算完后再搬走结果、加载下一片。这就像用一个小碗吃
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ascend C Tiling参数}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+参数
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+含义
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+约束
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 参数
@@ -995,6 +1067,17 @@ uint32_t offset = block_idx * len_per_core;
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ascend C三段流水线的职责}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+阶段
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+职责
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+关键操作
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 阶段
@@ -1167,6 +1250,8 @@ Ascend C 内核通过 TBE 框架的 \passthrough{\lstinline!compile\_op!}
 \passthrough{\lstinline!.o!} 与 \passthrough{\lstinline!.json!}
 文件，随后可通过 AscendCL API 加载并执行。
 
+\Needspace{8\baselineskip}
+
 \subsection{Ascend C 与 TBE DSL 的对比回顾}\label{src-book-chapter7-h51}
 
 经过 Ascend C 的初步体验，我们可以回看第 6.2 节中用 TBE DSL
@@ -1176,6 +1261,17 @@ Ascend C 内核通过 TBE 框架的 \passthrough{\lstinline!compile\_op!}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Ascend C与TBE DSL的实现取舍}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+维度
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+TBE DSL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ascend C
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 维度
@@ -1325,7 +1421,7 @@ printf("block_idx=%d, tile=%d, offset=%d\n", block_idx, i, offset);
 这在大规模数据中追踪特定 Tile 的行为时高效。注意在生产部署的 Release
 版本中需要移除或条件编译，避免影响性能。
 
-\subsection{小结与展望}\label{src-book-chapter7-h61}
+\subsection{Ascend C 学习小结与展望}\label{src-book-chapter7-h61}
 
 本节通过矩阵加法的 Tiling 实战，展示了 Ascend C
 开发中最核心的工程挑战：\textbf{如何设计合理的分块策略，使得数据既能塞进有限的

@@ -59,10 +59,10 @@ PyACL 封装了底层 C语言接口，主要包含以下模块：
 
 PyACL的程序逻辑架构图如下图所示：
 
-\begin{figure}
+\begin{figure}[htbp]
 \centering
-\includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={PyACL逻辑架构图}]{chapters/img4/logic_arch.png}
-\caption{PyACL逻辑架构图}\label{fig:pyacl_logic}
+\includegraphics[width=98.9mm,height=\textheight,keepaspectratio,alt={PyACL逻辑架构图}]{chapters/img4/logic_arch.png}
+\caption{PyACL逻辑架构}\label{fig:pyacl_logic}
 \end{figure}
 
 根据 PyACL
@@ -126,8 +126,11 @@ Context 之间的资源隔离。\textbf{Stream（执行流）}
 资源管理的关键。它们呈现出一种严格的层级归属关系：\textbf{Device 包含
 Context，而 Context 又包含 Stream}，他们之间的关系图如下图所示：
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={Device、Context、Stream之间的关系}]{chapters/img4/device_context_stream.png}}\{fig:device\_context\_stream
-width=70\% .center\}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=133.8mm,height=\textheight,keepaspectratio,alt={Device、Context、Stream之间的关系}]{chapters/img4/device_context_stream.png}
+\caption{Device、Context与Stream的层级关系}\label{fig:device_context_stream}
+\end{figure}
 
 一个 Context 必须且只能属于一个特定的 Device，但一个 Device
 下可以并存多个 Context。Context 与 Stream
@@ -173,7 +176,7 @@ Host 侧操作系统频繁进行线程上下文切换的开销，让 CPU 能更�
 
 要部署 PyACL 的开发环境和运行环境，首先需要安装与目标 CANN
 版本匹配的驱动和固件。虽然昇腾 310B
-开发板通常预装了基础环境，但为了获得最新的特性支持，建议按照\href{https://zhouxzh.github.io/Ascend310/book/chapter2.html}{本教程第二章}或\href{https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/index/index.html}{《CANN
+开发板通常预装了基础环境，但为了获得最新的特性支持，建议按照\href{chapter2.md}{本教程第二章}或\href{https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/index/index.html}{《CANN
 软件安装指南》}升级至较新的 CANN 版本（如 CANN 8.3）。
 
 CANN 软件包安装完成后，\textbf{无需额外安装独立的 Python 绑定库}，PyACL
@@ -234,7 +237,7 @@ acl.finalize()
 运行该脚本：
 
 \begin{lstlisting}[language=bash]
-(base) HwHiAiUser@orangepiaipro:~/Documents/samples/chapter4$ python check_ascend_device.py 
+(base) board-user@board-example:~/Documents/samples/chapter4$ python check_ascend_device.py
 Found 1 Ascend devices.
 \end{lstlisting}
 
@@ -283,8 +286,11 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
 调用 PyACL 接口开发的 AI
 应用通常遵循一套标准化的逻辑流程，涵盖从环境初始化、硬件资源申请、业务计算执行到资源销毁的完整生命周期。开发者可以根据业务需求，将模型推理、媒体数据处理（DVPP）或单算子加速等功能进行独立部署或组合使用，如下图所示：
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={PyACL接口调用流程图}]{chapters/img4/interface.png}}\{fig:pyacl\_interface
-width=100\% .center\}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.67\linewidth,height=\textheight,keepaspectratio,alt={PyACL接口调用流程图}]{chapters/img4/interface.png}
+\caption{PyACL接口调用顺序}\label{fig:pyacl_interface}
+\end{figure}
 
 根据上图展示的 PyACL
 接口调用流程，我们可以将开发过程清晰地划分为三个主要阶段：\textbf{系统初始化}、\textbf{核心功能执行}以及\textbf{资源释放}。
@@ -334,8 +340,11 @@ PyACL 的资源管理构建在 \textbf{Device}、\textbf{Context} 与
 
 开发应用时，应用程序中必须包含运行管理资源申请的代码逻辑，您需要按照Device、Stream的顺序依次申请。其中，创建Stream的方式分为隐式创建和显式创建，其适用场景有所不同，运行资源的申请与释放的流程如下图所示：
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={资源申请与释放流程图}]{chapters/img4/stream.png}}\{fig:pyacl\_stream
-width=100\% .center\}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio,alt={资源申请与释放流程图}]{chapters/img4/stream.png}
+\caption{PyACL运行资源的申请与释放}\label{fig:pyacl_stream}
+\end{figure}
 
 上图展示了 PyACL
 资源管理的完整生命周期流程。整个流程严格遵循``先申请后释放，谁申请谁释放''的原则，主要包含以下几个关键步骤：
@@ -470,8 +479,11 @@ Device、Device 到 Host 以及 Device 到 Device，分别对应
 和
 \passthrough{\lstinline!ACL\_MEMCPY\_DEVICE\_TO\_DEVICE!}。具体的流程图如下图所示：
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={资源申请与释放流程图}]{chapters/img4/memory.png}}\{fig:pyacl\_memory
-width=100\% .center\}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth,height=\textheight,keepaspectratio,alt={资源申请与释放流程图}]{chapters/img4/memory.png}
+\caption{PyACL内存申请与数据拷贝流程}\label{fig:pyacl_memory}
+\end{figure}
 
 数据在 Host（CPU）与 Device（NPU）之间的拷贝主要有四种常见路径：Host 到
 Host、Host 到 Device、Device 到 Host 以及 Device 到
@@ -767,6 +779,23 @@ CPU，因此\textbf{减少 Host 侧（CPU）的阻塞}、把调度压力卸载�
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\caption{常见计算平台的处理器与CPU规格}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+平台名称
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+核心处理器 (SoC)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU 架构
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+核心配置
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+主频 (典型)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU 算力估算 (UnixBench)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 平台名称
@@ -981,8 +1010,11 @@ Event 编排好各 Stream 的协作顺序后便抽身而去，留给 NPU
 整个模型推理应用的构建过程可以宏观地分为 \textbf{``主流程开发''} 与
 \textbf{``应用运行逻辑''} 两个层面，如下图所示：
 
-\pandocbounded{\includegraphics[keepaspectratio,alt={模型推理应用开发与运行全流程}]{chapters/img4/inference.png}}\{fig:pyacl\_inference
-width=100\% .center\}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.46\linewidth,height=\textheight,keepaspectratio,alt={模型推理应用开发与运行全流程}]{chapters/img4/inference.png}
+\caption{PyACL模型推理应用的开发与运行流程}\label{fig:pyacl_inference}
+\end{figure}
 
 \subsubsection{主流程开发（Preparation
 Strategy）}\label{src-book-chapter4-h22}
@@ -1409,7 +1441,7 @@ HuggingFace 仓库
 
 \begin{quote}
 完整的可运行代码位于
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/resnet18/}{\passthrough{\lstinline!samples/chapter4/resnet18/!}}
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/resnet18/}{\passthrough{\lstinline!samples/chapter4/resnet18/!}}
 目录下，可直接参考使用。
 \end{quote}
 
@@ -1960,14 +1992,27 @@ BCM2712, 4 核 Cortex-A76 @ 2.4GHz)}
 正确率: 62.43%
 \end{lstlisting}
 
-\textbf{多平台 ResNet-18（Tiny-ImageNet）推理性能对比数据：}
-
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{多平台ResNet-18推理性能}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+硬件平台
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+推理框架
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+运行设备
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+帧率 (FPS)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+相对 NPU 性能 (265 FPS)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 硬件平台
@@ -2026,7 +2071,7 @@ Ascend 310B CPU & OnnxRuntime & CPU (Arm Cortex-A55) & 5.02 &
 Box）}和\textbf{类别}，对模型结构和后处理逻辑都提出了更高的要求。
 
 本章在
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/}{\passthrough{\lstinline!samples/chapter4/!}}
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/}{\passthrough{\lstinline!samples/chapter4/!}}
 下提供了两种主流目标检测模型的 PyACL 推理实现：
 
 \subsection{SSD300（ResNet-50 主干）}\label{src-book-chapter4-h32}
@@ -2051,6 +2096,15 @@ SSD（Single Shot MultiBox Detector）是一种单阶段目标检测器，以 Re
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{SSD300样例文件与用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+文件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 文件
@@ -2072,7 +2126,7 @@ NPU 推理 \\
 \end{longtable}
 
 代码位于
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/SSD/}{\passthrough{\lstinline!samples/chapter4/SSD/!}}。
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/SSD/}{\passthrough{\lstinline!samples/chapter4/SSD/!}}。
 
 常用命令如下：
 
@@ -2112,11 +2166,20 @@ MobileNetV1、MobileNetV2、MobileNetV3 和 MobileNetV4 的 15 个 SSDLite320
 模型的训练、导出和 CUDA 侧评估代码位于
 \href{https://github.com/zhouxzh/SSDLite320-MobileNet}{zhouxzh/SSDLite320-MobileNet}，如果需要了解训练策略、主干网络配置和
 ONNX 导出细节，应到该 GitHub 仓库查找。Ascend 310B 侧的样例代码位于
-\href{https://github.com/zhouxzh/Ascend310/tree/master/samples/chapter4/SSDLite/}{\passthrough{\lstinline!samples/chapter4/SSDLite/!}}。
+\href{https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter4/SSDLite/}{\passthrough{\lstinline!samples/chapter4/SSDLite/!}}。
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{SSDLite320样例文件与用途}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+文件
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 文件
@@ -2246,6 +2309,19 @@ AP50
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{按目标视频帧率选择检测方案}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+目标视频帧率
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+当前 320×320 SSDLite320 是否支持逐帧检测
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+推荐模型与策略
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+说明
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 目标视频帧率

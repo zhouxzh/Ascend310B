@@ -1,0 +1,32 @@
+digraph BoardMapping {
+  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
+  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, dpi=180,
+         pad="0.12", nodesep="0.5", ranksep="0.36", splines=polyline, bgcolor=white];
+  node [fontname="Microsoft YaHei", fontsize=16, shape=box, style="rounded,filled",
+        margin="0.13,0.09", fillcolor="#E5EFFA", color="#456B94", fontcolor="#172B3D"];
+  edge [fontname="Microsoft YaHei", fontsize=16, color="#435B70", arrowsize=0.68];
+
+  sensors [label="传感器与底盘反馈\n雷达、RGB-D、里程计、IMU", fillcolor="#EEF2F6"];
+  geometry [label="CPU 几何建图\nEKF、SLAM、OctoMap\n二维地图、TF、深度点云", group="control"];
+  bridge [label="CPU 语义桥接\n图像或扫描、前后处理\nTF 转换与语义消息", group="display"];
+  nav [label="CPU 导航\nexplore_lite → Nav2\n目标、代价地图、规划与控制", fillcolor="#FFF0CC", color="#92713A", group="control"];
+  npu [label="昇腾 NPU（按需启用）\nPyACL 执行 OM\n语义、深度或人员模型", fillcolor="#DFF3EA", color="#40745F", group="display"];
+  safe [label="速度平滑 → 碰撞监控\n/room/safe_cmd_vel", fillcolor="#FFF0CC", color="#92713A", group="control"];
+  relay [label="板端 map_relay.py\n地图、TF、点云、语义标记", fillcolor="#EAE5F8", color="#665A8C", group="display"];
+  motor [label="R550 驱动 → 电机", fillcolor="#EEF2F6", group="control"];
+  rviz [label="电脑 Docker RViz2\n地图、机器人、点云与语义显示", fillcolor="#EAE5F8", color="#665A8C", group="display"];
+
+  {rank=same; geometry; bridge}
+  {rank=same; nav; npu}
+  {rank=same; safe; relay}
+  {rank=same; motor; rviz}
+  sensors -> geometry; sensors -> bridge;
+  geometry -> nav -> safe -> motor;
+  geometry -> bridge [constraint=false, label="TF"];
+  geometry -> relay;
+  nav -> relay [label="局部代价地图"];
+  bridge -> npu [dir=both, label="Unix socket", color="#40745F"];
+  bridge -> relay [constraint=false, color="#40745F"];
+  npu -> relay [style=invis];
+  relay -> rviz [label="SSH 单向转发\nROS 域 90 → 91"];
+}

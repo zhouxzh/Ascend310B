@@ -1,0 +1,13 @@
+digraph pyacl_stream {
+  graph [layout=neato, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, bgcolor="white", outputorder=edgesfirst];
+  node [shape=box, style="rounded,filled", fixedsize=true, fontname="Microsoft YaHei", fontsize=12, color="#58788F", fillcolor="#EDF4F8", width=2.7, height=0.55, margin=0];
+  edge [fontname="Microsoft YaHei", fontsize=12, color="#536B7D", arrowsize=0.7];
+  init [pos="105,225!", label="初始化与指定设备\nacl.init / acl.rt.set_device"];
+  context [pos="315,225!", label="Context：显式创建或默认隐式\nacl.rt.create_context", fillcolor="#FFF0D9", color="#A47D46"];
+  stream [pos="315,170!", label="Stream：显式创建或默认隐式\nacl.rt.create_stream", fillcolor="#FFF0D9", color="#A47D46"];
+  run [pos="105,170!", label="可选：acl.rt.get_run_mode\n执行应用逻辑，异步任务按序执行", fillcolor="#E7F3E9", color="#518267"];
+  free_stream [pos="105,115!", label="显式 Stream：destroy_stream\n默认 Stream：隐式释放"];
+  free_context [pos="315,115!", label="显式 Context：destroy_context\n默认 Context：隐式释放"];
+  finish [pos="315,60!", label="acl.rt.reset_device\nacl.finalize"];
+  init -> context -> stream -> run -> free_stream -> free_context -> finish;
+}

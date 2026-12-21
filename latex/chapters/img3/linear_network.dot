@@ -1,0 +1,10 @@
+digraph SLP {
+  graph [rankdir=LR, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.25, ranksep=0.36, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.15,0.12"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  features [label="输入 x（8 维）\n经度、纬度\n房龄中位数、房间总数\n卧室总数、人口\n家庭数、收入中位数"];
+  linear [label="线性神经网络\nŷ = f(Σ wᵢxᵢ + b)", fillcolor="#E7F3E9", color="#518267"];
+  prediction [label="输出 ŷ\n房价中位数", fillcolor="#FFF0D9", color="#A47D46"];
+  features -> linear [label="权重 wᵢ"];
+  linear -> prediction;
+}

@@ -1,0 +1,10 @@
+digraph AlexNet {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, ranksep=0.20, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.07"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  input [label="输入：32×32", fillcolor="#FFF0D9", color="#A47D46"];
+  conv [label="卷积特征提取\n第 1 层：模块 A，11×11，96\n第 2 层：模块 A，5×5，256\n第 3 层：卷积 + ReLU，3×3，384\n第 4 层：卷积 + ReLU，3×3，384\n第 5 层：模块 A，3×3，256\n模块 A：卷积 → ReLU → 平均池化"];
+  fc [label="展平与分类\n第 6、7 层：模块 B，4096\n第 8 层：全连接 + Softmax，10\n模块 B：全连接 → ReLU → Dropout", fillcolor="#E7F3E9", color="#518267"];
+  output [label="输出", fillcolor="#FFF0D9", color="#A47D46"];
+  input -> conv -> fc -> output;
+}

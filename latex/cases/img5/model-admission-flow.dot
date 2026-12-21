@@ -1,0 +1,14 @@
+digraph model_admission {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.12, ranksep=0.14, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  candidate [label="固定权重、ONNX、OM\n记录来源和候选清单"];
+  gate [label="板上核对哈希、输入、数值与 NPU P95\n数值与窗口预算通过？", fillcolor="#FFF0D9", color="#A47D46"];
+  reject [label="维持候选或标记拒绝\n停止进入实时入口", fillcolor="#FCE5E3", color="#A55A50"];
+  accepted [label="保存 accepted\n独立运行真实 RTL-SDR\n保存 CU8 与推理日志"];
+  joint [label="重算哈希、核对批次\n检查丢批与全流程耗时\n短时流水线通过？", fillcolor="#FFF0D9", color="#A47D46"];
+  limited [label="保留 accepted\n流水线尚待验证", fillcolor="#FCE5E3", color="#A55A50"];
+  verified [label="另写 pipeline-verified\n附证据并保留 accepted", fillcolor="#E7F3E9", color="#518267"];
+  candidate -> gate; gate -> accepted [label="是"]; gate -> reject [label="否"];
+  accepted -> joint; joint -> verified [label="是"]; joint -> limited [label="否"];
+}

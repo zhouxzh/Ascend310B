@@ -1,0 +1,17 @@
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <General>
+      <!-- Camera and mesh transport run on the 65536-byte loopback MTU. -->
+      <MaxMessageSize>60000B</MaxMessageSize>
+      <FragmentSize>32000B</FragmentSize>
+    </General>
+    <Discovery>
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>40</MaxAutoParticipantIndex>
+    </Discovery>
+    <Internal>
+      <SocketReceiveBufferSize min="8MB"/>
+      <SocketSendBufferSize min="1MB"/>
+    </Internal>
+  </Domain>
+</CycloneDDS>

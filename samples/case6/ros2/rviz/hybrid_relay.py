@@ -1,6 +1,6 @@
 """One-way depth/TF relay and desktop high-resolution OctoMap for case 6."""
 from array import array
-from collections import Counter, defaultdict
+from collections import Counter
 from functools import partial
 import hashlib
 import json

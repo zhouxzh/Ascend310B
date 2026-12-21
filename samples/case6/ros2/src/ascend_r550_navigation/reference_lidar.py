@@ -132,6 +132,28 @@ def register(reference,moving):
             'matched_fraction':overlap,'inlier_rmse_m':rmse,'score_m':float(score)}
 
 
+def rear_wall(samples, depth=3.):
+    """Estimate the confirmed straight rear wall in the initial base frame."""
+    samples = np.asarray(samples)+LASER_OFFSET
+    rear = samples[(samples[:,0]<-.1)&(samples[:,0]>-1.2)&(np.abs(samples[:,1])<.65)]
+    if len(rear)<8:
+        raise ValueError('too few rear-wall returns')
+    x, y = rear.T
+    slope, intercept = 0., np.median(x)
+    for _ in range(3):
+        mask = np.abs(x-slope*y-intercept)<.09
+        if mask.sum()<8 or np.ptp(y[mask])<.25:
+            raise ValueError('rear-wall line is not sufficiently observed')
+        slope,intercept = np.linalg.lstsq(np.column_stack((y[mask],np.ones(mask.sum()))),x[mask],rcond=None)[0]
+    normal = np.array([1.,-slope])/math.sqrt(1+slope*slope)
+    distance = -intercept*normal[0]
+    if not 0 < distance < depth:
+        raise ValueError('rear-wall distance is outside the requested strip')
+    return {'rear_m':float(distance),'front_m':float(depth-distance),
+            'yaw_degrees':math.degrees(math.atan2(normal[1],normal[0])),
+            'inliers':int(mask.sum()),'rmse_m':float(np.sqrt(np.mean((x[mask]-slope*y[mask]-intercept)**2))*normal[0])}
+
+
 def main():
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest='command',required=True)
@@ -140,9 +162,13 @@ def main():
     e = commands.add_parser('estimate')
     e.add_argument('start')
     e.add_argument('finish')
+    w = commands.add_parser('wall')
+    w.add_argument('scan')
     args = parser.parse_args()
     if args.command=='capture':
         capture(args.output)
+    elif args.command=='wall':
+        print(json.dumps(rear_wall(points(np.load(args.scan)['scans'])),indent=2))
     else:
         start = np.load(args.start)['scans']
         finish = np.load(args.finish)['scans']

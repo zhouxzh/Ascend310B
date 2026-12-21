@@ -23,14 +23,20 @@ algorithms and the case6 evaluated split ONNX contract. Uses NumPy, not torch.
 import numpy as np
 
 
-def point_block(xyz, rgb, rotation):
+def point_block(xyz, rgb, rotation, tile_index=0):
     """One deterministic 1 m XY tile from the visible scene, in a Z-up frame."""
     world = np.asarray(xyz, dtype=np.float32) @ np.asarray(rotation, dtype=np.float32).T
     world -= world.min(axis=0)
     maximum = np.maximum(world.max(axis=0), 1e-6)
-    tiles = np.floor(world[:, :2]).astype(np.int32)
-    unique, inverse, counts = np.unique(tiles, axis=0, return_inverse=True, return_counts=True)
-    tile = counts.argmax()
+    tiles = np.floor(world[:, :2]).astype(np.int64)
+    # The coordinates are nonnegative after subtracting the scene minimum.
+    # Linear keys preserve the previous lexicographic tile ordering without
+    # sorting structured 2-D records for every measured depth pixel.
+    width = int(tiles[:, 1].max()) + 1
+    keys = tiles[:, 0] * width + tiles[:, 1]
+    unique, inverse, counts = np.unique(keys, return_inverse=True, return_counts=True)
+    order = np.argsort(-counts, kind='stable')
+    tile = order[tile_index % len(order)]
     members = np.flatnonzero(inverse == tile)
     rng = np.random.default_rng(20261220)
     if len(members) >= 4096:
@@ -40,7 +46,7 @@ def point_block(xyz, rgb, rotation):
         rng.shuffle(indices)
     selected = world[indices].copy()
     normalized = selected / maximum
-    selected[:, :2] -= unique[tile] + .5
+    selected[:, :2] -= np.asarray(divmod(int(unique[tile]), width), dtype=np.float32) + .5
     data = np.concatenate((selected, rgb[indices].astype(np.float32)/255, normalized), axis=1)
     return np.ascontiguousarray(data.T[None], dtype=np.float32), indices
 
@@ -58,17 +64,30 @@ def pointnet2_geometry(points):
         selected = np.empty(count, dtype=np.int32)
         closest = np.full(len(xyz), np.inf, dtype=np.float32)
         center = 0
+        x, y, z = np.ascontiguousarray(xyz.T)
+        distance = np.empty(len(xyz), dtype=np.float32)
+        scratch = np.empty_like(distance)
         for j in range(count):
             selected[j] = center
-            closest = np.minimum(closest, ((xyz - xyz[center])**2).sum(1))
+            np.subtract(x, x[center], out=distance)
+            np.square(distance, out=distance)
+            np.subtract(y, y[center], out=scratch)
+            np.square(scratch, out=scratch)
+            distance += scratch
+            np.subtract(z, z[center], out=scratch)
+            np.square(scratch, out=scratch)
+            distance += scratch
+            np.minimum(closest, distance, out=closest)
             center = int(closest.argmax())
         centers = xyz[selected]
         d = distances(centers, xyz)
-        group = np.where(d <= radius**2, np.arange(len(xyz), dtype=np.int32), len(xyz))
-        # The upstream ball query orders by point index. Partition then sort
-        # only the selected 32 indices, preserving exactly that selection.
-        group = np.sort(np.partition(group, 31, axis=1)[:, :32], axis=1)
-        group = np.where(group < len(xyz), group, group[:, :1]).astype(np.int32)
+        # Radius query selects the first 32 valid point indices. Directly
+        # collect those indices rather than partitioning a second full matrix.
+        group = np.empty((count, 32), dtype=np.int32)
+        for row, distances_to_center in enumerate(d):
+            members = np.flatnonzero(distances_to_center <= radius**2)[:32]
+            group[row] = members[0]
+            group[row, :len(members)] = members
         relative = xyz[group] - centers[:, None]
         result[f'group{i}'] = group
         result[f'offset{i}'] = np.ascontiguousarray(relative.transpose(2, 1, 0)[None])

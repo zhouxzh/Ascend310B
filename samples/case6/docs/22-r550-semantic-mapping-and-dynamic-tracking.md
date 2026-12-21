@@ -213,7 +213,7 @@ EMSANet 另有约 458.719 ms/张的 CPU 后处理实测均值，PointNet++ 另�
 
 按任务安排从五块测试板只读回收现有 OM 文件，同一路径 SHA-256 相同的模型保留唯一文件，8T 与 20T 分目录保存。控制端模型目录为 `samples/case6/models/om/`，共 23 个 OM（8T 11 个、20T 12 个），合计 1,239,823,940 字节。各文件的来源、字节数和 SHA-256 保存于本地 `models/om_experiment_manifest.json`。
 
-已上传 授权实验模型仓库，模型仓库设为私有实验仓库，上游权重公开再分发许可仍需审查。固定资产版本见授权清单，API 复核 23 个 OM 文件均在该 revision 中。实车直接使用 Hugging Face 授权后的短时 CDN 下载地址，不在板端保存访问令牌。两种模型下载后按清单校验完整文件，未在实车执行 ATC 或安装 PyTorch。
+早期静态实车实验使用授权实验仓库的短时 CDN 下载地址，API 当时复核 23 个 OM 文件，两种实车模型下载后按清单校验完整文件，未在实车执行 ATC 或安装 PyTorch。现行教材模型统一从[公开模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case6) 获取，无需访问令牌。静态联合感知所需模型可用 `python scripts/download_models.py --model emsanet --tier 8T` 和 `python scripts/download_models.py --model dr-spaam --tier 8T` 准备，按相同模型名和档位附加 `--check` 离线校验。
 
 | 实车文件 | 字节数 | SHA-256 |
 | --- | ---: | --- |
@@ -291,7 +291,7 @@ EMSANet 另有约 458.719 ms/张的 CPU 后处理实测均值，PointNet++ 另�
 | `inference_parallel_prefix101.jsonl` | `8a8e1ccf7921d1782541055d08ec2b0a876eb5a9334cf4e901df0bd1ee260bde` |
 | `offline_code_parallel_cpu.sha256` | `55936d461a94782f700f2ea24c8f21eb95bebe6b2c333c7e1684af7a0010cb08` |
 
-静态感知链路、语义体素和实例框输出、人员候选轨迹消息、模型联合调度及本地预览均取得 `observed-pass` 的运行证据。当前 8T 静态组合的 RAM 尚有余量，雷达和视觉基本达到各自 1 Hz、0.5 Hz 的初始目标。真实人体检测与轨迹精度、跨视角物体关联、SLAM/Nav2 联合负载和动态避障仍须进一步验收。其他 OM 已在私有实验仓库保存，当前只下载和运行 EMSANet、DR-SPAAM。
+静态感知链路、语义体素和实例框输出、人员候选轨迹消息、模型联合调度及本地预览均取得 `observed-pass` 的运行证据。当前 8T 静态组合的 RAM 尚有余量，雷达和视觉基本达到各自 1 Hz、0.5 Hz 的初始目标。真实人体检测与轨迹精度、跨视角物体关联、SLAM/Nav2 联合负载和动态避障仍须进一步验收。本轮静态记录使用 EMSANet、DR-SPAAM，其余模型现已纳入教材公开模型清单。
 
 ### RViz2 与 Web 显示方案对照
 

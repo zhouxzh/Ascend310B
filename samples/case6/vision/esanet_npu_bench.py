@@ -73,7 +73,7 @@ def read_dims(acl, desc, side, index):
 
 
 class AclModel:
-    def __init__(self, om_path, device_id=0):
+    def __init__(self, om_path, device_id=0, reuse_host_outputs=False):
         import acl
 
         self.acl = acl
@@ -82,6 +82,9 @@ class AclModel:
         self._resources = ExitStack()
         self.inputs = []
         self.outputs = []
+        # Serialized streaming callers may reuse output storage after consuming
+        # the previous result. Benchmark and evaluation callers retain copies.
+        self.reuse_host_outputs = reuse_host_outputs
         try:
             check(acl.init(), "acl.init")
             self._resources.callback(acl.finalize)
@@ -103,7 +106,7 @@ class AclModel:
             self._resources.callback(acl.mdl.destroy_desc, self.desc)
             check(acl.mdl.get_desc(self.desc, self.model_id), "acl.mdl.get_desc")
             self._init_io()
-        except Exception:
+        except BaseException:
             self.release()
             raise
 
@@ -182,7 +185,11 @@ class AclModel:
         acl = self.acl
         outputs = []
         for info in self.outputs:
-            host = np.empty(info["shape"], dtype=info["np_dtype"])
+            host = info.get("host_output") if self.reuse_host_outputs else None
+            if host is None:
+                host = np.empty(info["shape"], dtype=info["np_dtype"])
+                if self.reuse_host_outputs:
+                    info["host_output"] = host
             pointer = acl.util.numpy_to_ptr(host)
             check(acl.rt.memcpy(pointer, info["bytes"], info["ptr"], info["bytes"], 2), f"memcpy D2H {info['name']}")
             outputs.append(host)

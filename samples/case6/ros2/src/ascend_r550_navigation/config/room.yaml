@@ -116,7 +116,8 @@ collision_monitor:
     cmd_vel_out_topic: /room/safe_cmd_vel
     transform_tolerance: 0.25
     source_timeout: 0.65
-    stop_pub_timeout: 2.0
+    # Retain the neutral output during startup, observation settling and arming.
+    stop_pub_timeout: 60.0
     # An omnidirectional stop polygon deadlocks the robot: once it fires,
     # the same nearby obstacle also blocks the recovery BackUp. Keep the
     # direction-aware footprint projection; the controller's costmap

@@ -1,0 +1,16 @@
+[Unit]
+Description=R550 startup zero-velocity protection
+After=systemd-udevd.service
+StartLimitIntervalSec=180
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=HwHiAiUser
+ExecStart=/usr/bin/python3 /home/HwHiAiUser/Ascend310B/samples/case6/scripts/r550_safe_stop.py --wait-device 30
+TimeoutStartSec=45
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

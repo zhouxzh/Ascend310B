@@ -11,7 +11,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from esanet_npu_bench import AclModel
-from semantic_postprocess import panoptic_decode
+from semantic_postprocess import panoptic_decode, semantic_labels
 from semantic_lidar_geometry import scans_to_cutout, nms_predicted_center
 from semantic_models import MODELS, model_path
 from semantic_point_geometry import point_block, pointnet2_geometry
@@ -49,8 +49,10 @@ def encode_sunrgbd_depth(depth_mm):
 
 
 def prepare_rgbd(rgb, depth_mm):
-    rgb = cv2.resize(rgb, (640, 480), interpolation=cv2.INTER_LINEAR)
-    depth = cv2.resize(depth_mm, (640, 480), interpolation=cv2.INTER_NEAREST)
+    if rgb.shape[:2] != (480, 640):
+        rgb = cv2.resize(rgb, (640, 480), interpolation=cv2.INTER_LINEAR)
+    depth = depth_mm if depth_mm.shape == (480, 640) else cv2.resize(
+        depth_mm, (640, 480), interpolation=cv2.INTER_NEAREST)
     encoded = encode_sunrgbd_depth(depth).astype(np.float32)
     image = (rgb.astype(np.float32) / 255 - np.array([.485, .456, .406], np.float32)) / np.array([.229, .224, .225], np.float32)
     return {"rgb": np.ascontiguousarray(image.transpose(2, 0, 1)[None]),
@@ -61,7 +63,7 @@ def project_depth(depth_mm, intrinsics):
     fx, fy, cx, cy = intrinsics
     if not np.isfinite(intrinsics).all() or fx <= 0 or fy <= 0:
         raise ValueError('invalid camera intrinsics')
-    ys, xs = np.indices(depth_mm.shape)
+    ys, xs = np.ogrid[:depth_mm.shape[0], :depth_mm.shape[1]]
     z = depth_mm.astype(np.float32) / 1000
     xyz = np.stack(((xs-cx)*z/fx, (ys-cy)*z/fy, z), axis=-1)
     return xyz.astype(np.float32), np.isfinite(z) & (z >= .20) & (z <= 4.)
@@ -72,6 +74,15 @@ def jpeg_overlay(rgb, colors):
     return cv2.imencode('.jpg', cv2.cvtColor(overlay, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
 
 
+def label_preview(rgb, labels, palette, compact):
+    if compact:
+        # The RViz model preview occupies a small panel. Keep the complete
+        # semantic/depth arrays for geometry while encoding a smaller JPEG.
+        rgb = cv2.resize(rgb, (320, 240), interpolation=cv2.INTER_AREA)
+        labels = cv2.resize(labels, (320, 240), interpolation=cv2.INTER_NEAREST)
+    return jpeg_overlay(rgb, palette[labels])
+
+
 def decode_rgbd(model, request, name='emsanet'):
     rgb, depth_mm = request["rgb"], request["depth"]
     started = time.monotonic()
@@ -79,61 +90,108 @@ def decode_rgbd(model, request, name='emsanet'):
     pre = time.monotonic()
     outputs = model.infer(inputs)
     inferred = time.monotonic()
-    sem = outputs[0].argmax(1)[0] + 1
+    map_only = request.get('map_only', False)
+    h, w = depth_mm.shape
+    logits = outputs[0]
+    # ESANet's map uses every fourth pixel and its preview uses every second.
+    # Decode only the pixels consumed by these two outputs.
+    panoptic_stride = 1
+    if name == 'emsanet' and (h, w) == (240, 320) and all(
+            output.shape[-2:] == (480, 640) for output in outputs[:4]):
+        panoptic_stride = 2
+        logits = logits[:, :, ::2, ::2]
+    elif name == 'esanet' and map_only and logits.shape[-2:] == (480, 640) and (h, w) in ((480, 640), (240, 320)):
+        logits = logits[:, :, ::2, ::2]
+    sem = semantic_labels(logits, logits.shape[-2:])
     panoptic = None
     orientation = {}
     if name == 'emsanet':
-        panoptic, orientation = panoptic_decode(sem, *outputs[1:4], THINGS, ORIENTED)
-    h, w = depth_mm.shape
-    sem = cv2.resize(sem.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
+        panoptic, orientation = panoptic_decode(
+            sem, outputs[1], outputs[2][:, :, ::panoptic_stride, ::panoptic_stride],
+            outputs[3][:, :, ::panoptic_stride, ::panoptic_stride],
+            THINGS, () if map_only else ORIENTED, pixel_stride=panoptic_stride)
+    sem = sem.astype(np.uint8)
+    if sem.shape != (h, w):
+        sem = cv2.resize(sem, (w, h), interpolation=cv2.INTER_NEAREST)
     if panoptic is not None:
-        panoptic = cv2.resize(panoptic.astype(np.float64), (w, h), interpolation=cv2.INTER_NEAREST).astype(np.int32)
-    xyz, valid = project_depth(depth_mm, request['intrinsics'])
+        panoptic = panoptic.astype(np.int32)
+        if panoptic.shape != (h, w):
+            panoptic = cv2.resize(panoptic, (w, h), interpolation=cv2.INTER_NEAREST)
+    stride = 4 if request.get('mobile') else 2
+    if map_only:
+        # The mesh consumes sampled semantic points, while instance counts
+        # still use all measured depth pixels.
+        valid = (depth_mm >= 200) & (depth_mm <= 4000)
+        xyz, _ = project_depth(depth_mm[::stride, ::stride],
+                               np.asarray(request['intrinsics']) / stride)
+    else:
+        xyz, valid = project_depth(depth_mm, request['intrinsics'])
     objects = []
-    for pid in np.unique(panoptic[valid]) if panoptic is not None else []:
+    object_count = 0
+    pids, pixel_counts = np.unique(panoptic[valid], return_counts=True) if panoptic is not None else ([], [])
+    for pid, pixel_count in zip(pids, pixel_counts):
         cls, instance = divmod(int(pid), 65536)
-        if not instance or cls not in THINGS or cls == 31:
+        if not instance or cls not in THINGS or cls == 31 or pixel_count < 80:
+            continue
+        object_count += 1
+        if map_only:
             continue
         mask = valid & (panoptic == pid)
         points = xyz[mask]
-        if len(points) < 80:
-            continue
         low, high = np.percentile(points, [5, 95], axis=0)
         objects.append({"class_id": cls, "label": LABELS[cls], "instance": instance, "points": len(points),
                         "low": low.tolist(), "high": high.tolist(), 'orientation_rad': orientation.get(int(pid))})
-    subsample = valid[::4, ::4] & (sem[::4, ::4] != 31)
-    cloud = xyz[::4, ::4][subsample].astype(np.float32)
-    classes = sem[::4, ::4][subsample].astype(np.uint8)
-    jpeg = jpeg_overlay(rgb, COLORS[sem])
+    # Dense enough for surface coloring, while preserving measured depth only.
+    if not map_only:
+        xyz = xyz[::stride, ::stride]
+    person = valid[::stride, ::stride] & (sem[::stride, ::stride] == 31)
+    subsample = valid[::stride, ::stride] & (sem[::stride, ::stride] != 31)
+    cloud = xyz[subsample].astype(np.float32)
+    classes = sem[::stride, ::stride][subsample].astype(np.uint8)
+    instances = np.zeros(len(cloud), dtype=np.uint32)
+    if panoptic is not None:
+        ids = panoptic[::stride, ::stride][subsample]
+        instance_classes, instances = np.divmod(ids, 65536)
+        classes = instance_classes.astype(np.uint8)
+        instances = instances.astype(np.uint32)
+    jpeg = label_preview(rgb, sem, COLORS, map_only)
     ended = time.monotonic()
     return {"stamp": request["stamp"], "frame": request["frame"], "points": cloud, "classes": classes,
-            "objects": objects, "jpeg": jpeg, "model": name, "palette": COLORS, "labels": LABELS,
+            "objects": objects, "object_count": object_count, "jpeg": jpeg, "model": name, "palette": COLORS, "labels": LABELS, "instances": instances,
+            "dynamic_points": xyz[person].astype(np.float32),
             "semantic_pixels": int(valid.sum()), "scene_class": int(outputs[4].argmax()) if name == 'emsanet' else None,
             "timing_ms": [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
 
 
-def decode_dfnet(model, request):
-    """TransCG real-test no-inpainting protocol; retain only bounded predictions."""
+def decode_dfnet(model, request, name='dfnet'):
+    """Depth completion without inpainting; retain only bounded predictions."""
     started = time.monotonic()
     rgb, depth_mm = request['rgb'], request['depth']
     depth = cv2.resize(depth_mm.astype(np.float32)/1000, (320, 240), interpolation=cv2.INTER_NEAREST)
     color = cv2.resize(rgb, (320, 240), interpolation=cv2.INTER_NEAREST)
-    depth = np.where(np.isfinite(depth) & (depth >= .3) & (depth <= 1.), depth, 0.)
+    depth_limit = 1.5 if name == 'fdct' else 1.
+    depth = np.where(np.isfinite(depth) & (depth >= .3) & (depth <= depth_limit), depth, 0.)
     available = depth[depth > 0]
     if not len(available):
-        raise ValueError('DFNet requires measured depth within 0.3–1.0 m')
-    mean, std = available.mean(), available.std()
-    depth = np.where(abs(depth-mean) <= 10*std, depth, 0.)
-    low = depth.min() - .5*depth.std() - 1e-6
-    high = depth.max() + .5*depth.std() + 1e-6
+        raise ValueError(f'{name} requires measured depth within 0.3–{depth_limit:.1f} m')
+    if name == 'dfnet':
+        mean, std = available.mean(), available.std()
+        depth = np.where(abs(depth-mean) <= 10*std, depth, 0.)
+        low = depth.min() - .5*depth.std() - 1e-6
+        high = depth.max() + .5*depth.std() + 1e-6
+        depth_input = (depth-low)/(high-low)
+    else:
+        # The original TransCG FDCT checkpoint consumes and returns metres.
+        low, high = 0., 1.
+        depth_input = depth
     inputs = {'rgb': np.ascontiguousarray(color.transpose(2,0,1)[None], dtype=np.float32)/255,
-              'depth': np.ascontiguousarray(((depth-low)/(high-low))[None,None], dtype=np.float32)}
+              'depth': np.ascontiguousarray(depth_input[None,None], dtype=np.float32)}
     pre = time.monotonic()
     prediction = model.infer(inputs)[0][0] * (high-low) + low
     inferred = time.monotonic()
     h, w = depth_mm.shape
     prediction = cv2.resize(prediction, (w,h), interpolation=cv2.INTER_NEAREST)
-    predicted = (depth_mm == 0) & np.isfinite(prediction) & (prediction >= .3) & (prediction <= 1.)
+    predicted = (depth_mm == 0) & np.isfinite(prediction) & (prediction >= .3) & (prediction <= depth_limit)
     completed = np.where(predicted, prediction*1000, depth_mm)
     xyz, valid = project_depth(completed, request['intrinsics'])
     sample = np.zeros(valid.shape, dtype=bool)
@@ -145,12 +203,13 @@ def decode_dfnet(model, request):
         prediction_indices = prediction_indices[np.linspace(0, len(prediction_indices)-1, 4096, dtype=int)]
     sample.flat[prediction_indices] = True
     palette = np.array([[105, 125, 140], [255, 205, 48]], dtype=np.uint8)
-    jpeg = jpeg_overlay(rgb, palette[predicted.astype(np.uint8)])
+    jpeg = label_preview(rgb, predicted.astype(np.uint8), palette, request.get('map_only', False))
     ended = time.monotonic()
-    return {'stamp': request['stamp'], 'frame': request['frame'], 'model': 'dfnet',
+    return {'stamp': request['stamp'], 'frame': request['frame'], 'model': name,
             'points': xyz[sample], 'classes': predicted[sample].astype(np.uint8),
             'palette': palette, 'labels': ('measured', 'predicted'), 'objects': [], 'jpeg': jpeg,
             'completed_depth': completed.astype(np.uint16), 'completion_mask': predicted.astype(np.uint8)*255,
+            'intrinsics': request['intrinsics'],
             'predicted_pixels': int(predicted.sum()),
             'timing_ms': [(pre-started)*1000, (inferred-pre)*1000, (ended-inferred)*1000]}
 
@@ -162,10 +221,11 @@ def decode_points(model, request, name):
     started = time.monotonic()
     rgb, depth_mm = request['rgb'], request['depth']
     xyz, valid = project_depth(depth_mm, request['intrinsics'])
-    cloud = xyz[valid]
+    valid_pixels = np.flatnonzero(valid)
+    cloud = xyz.reshape(-1, 3)[valid_pixels]
     if not len(cloud):
         raise ValueError('no measured depth points')
-    points, indices = point_block(cloud, rgb[valid], request['rotation'])
+    points, indices = point_block(cloud, rgb.reshape(-1, 3)[valid_pixels], request['rotation'], request.get('tile_index', 0))
     inputs = {'points': points}
     if name == 'pointnet2':
         inputs.update(pointnet2_geometry(points))
@@ -177,7 +237,7 @@ def decode_points(model, request, name):
     classes = classes[first].astype(np.uint8)
     palette = COLORS[1:14]
     image = rgb.copy()
-    image[tuple(np.argwhere(valid)[selected].T)] = palette[classes]
+    image.reshape(-1, 3)[valid_pixels[selected]] = palette[classes]
     jpeg = cv2.imencode('.jpg', cv2.cvtColor(image, cv2.COLOR_RGB2BGR))[1].tobytes()
     ended = time.monotonic()
     return {'stamp': request['stamp'], 'frame': request['frame'], 'model': name,
@@ -287,17 +347,17 @@ def main():
     def interrupt(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, interrupt)
-    model = AclModel(path)
-    locked = LockedModel(model, args.socket.parent / "npu_execution.lock")
-    if MODELS[name][0] == 'radar':
-        decoder = Radar(locked, name)
-    elif name == 'dfnet':
-        decoder = lambda request: decode_dfnet(locked, request)
-    elif name in ('pointnet', 'pointnet2'):
-        decoder = lambda request: decode_points(locked, request, name)
-    else:
-        decoder = lambda request: decode_rgbd(locked, request, name)
+    model = AclModel(path, reuse_host_outputs=(name == 'emsanet'))
     try:
+        locked = LockedModel(model, args.socket.parent / "npu_execution.lock")
+        if MODELS[name][0] == 'radar':
+            decoder = Radar(locked, name)
+        elif name in ('dfnet', 'fdct'):
+            decoder = lambda request: decode_dfnet(locked, request, name)
+        elif name in ('pointnet', 'pointnet2'):
+            decoder = lambda request: decode_points(locked, request, name)
+        else:
+            decoder = lambda request: decode_rgbd(locked, request, name)
         with Listener(str(args.socket), family="AF_UNIX") as listener:
             os.chmod(args.socket, 0o600)
             print(name, model.description(), flush=True)
@@ -305,11 +365,13 @@ def main():
                 with listener.accept() as conn:
                     try:
                         request = conn.recv()
-                        conn.send(decoder(request))
-                    except (EOFError, BrokenPipeError):
+                        try:
+                            result = decoder(request)
+                        except ValueError as exc:
+                            result = {'error': str(exc)}
+                        conn.send(result)
+                    except (EOFError, BrokenPipeError, ConnectionResetError):
                         continue
-                    except ValueError as exc:
-                        conn.send({'error': str(exc)})
     except KeyboardInterrupt:
         pass
     finally:

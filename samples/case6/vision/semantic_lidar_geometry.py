@@ -82,21 +82,24 @@ def scans_to_cutout(
             # sample the window with more points than the actual number of points
             s_area = int(math.ceil(np.max(num_pts_in_window) / num_cutout_pts))
             num_ct_pts_area = s_area * num_cutout_pts
-            delta_alpha_area = 2.0 * half_alpha / (num_ct_pts_area - 1)
+            half_area = half_alpha[area_mask]
+            centers_area = np.broadcast_to(scan_phi[::stride], dists.shape)[area_mask]
+            delta_alpha_area = 2.0 * half_area / (num_ct_pts_area - 1)
             ang_ct_area = (
-                scan_phi[::stride]
-                - half_alpha
-                + np.arange(num_ct_pts_area).reshape(num_ct_pts_area, 1, 1)
+                centers_area
+                - half_area
+                + np.arange(num_ct_pts_area).reshape(num_ct_pts_area, 1)
                 * delta_alpha_area
             )
             ang_ct_area = (ang_ct_area + np.pi) % (2.0 * np.pi) - np.pi  # warp angle
             inds_ct_area = (ang_ct_area - scan_phi[0]) / (scan_phi[1] - scan_phi[0])
             inds_ct_area = np.rint(_clip(inds_ct_area, 0, num_pts - 1)).astype(np.int32)
-            ct_area = np.take(scans, inds_ct_area + inds_offset)
+            area_offsets = np.broadcast_to(inds_offset[0], dists.shape)[area_mask]
+            ct_area = np.take(scans, inds_ct_area + area_offsets)
             ct_area = ct_area.reshape(
-                num_cutout_pts, s_area, num_scans, dists.shape[1]
+                num_cutout_pts, s_area, -1
             ).mean(axis=1)
-            ct[:, area_mask] = ct_area[:, area_mask]
+            ct[:, area_mask] = ct_area
 
     # normalize cutout
     ct[outbound_mask] = padding_val
@@ -124,11 +127,7 @@ def nms_predicted_center(
     pred_xs, pred_ys = pred_xs[sort_inds], pred_ys[sort_inds]
     pred_cls = pred_cls[sort_inds]
 
-    # compute pair-wise distance
     num_pts = len(scan_grid)
-    xdiff = pred_xs.reshape(num_pts, 1) - pred_xs.reshape(1, num_pts)
-    ydiff = pred_ys.reshape(num_pts, 1) - pred_ys.reshape(1, num_pts)
-    p_dist = np.sqrt(np.square(xdiff) + np.square(ydiff))
 
     # nms
     keep = np.ones(num_pts, dtype=np.bool_)
@@ -138,7 +137,10 @@ def nms_predicted_center(
         if not keep[i]:
             continue
 
-        dup_inds = p_dist[i] < min_dist
+        # Only retained centers need a distance row. Preserve the original
+        # sort and suppression order while avoiding an N×N distance matrix.
+        dup_inds = np.sqrt(np.square(pred_xs[i]-pred_xs) +
+                           np.square(pred_ys[i]-pred_ys)) < min_dist
         keep[dup_inds] = False
         keep[i] = True
         instance_mask[sort_inds[dup_inds]] = instance_id

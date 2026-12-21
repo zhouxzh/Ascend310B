@@ -9,10 +9,45 @@ import numpy as np
 
 NAV = Path(__file__).resolve().parents[1] / 'ros2/src/ascend_r550_navigation'
 sys.path.insert(0, str(NAV))
-from mapping import known_forward_corridor, merge_depth_projection, return_checkpoints, save_grid
+from mapping import bounded_strip, strip_viewpoints, known_forward_corridor, merge_depth_projection, return_checkpoints, save_grid
+from reference_lidar import rear_wall, LASER_OFFSET
 
 
 class NativeMappingExportTest(unittest.TestCase):
+    def test_strip_limits_only_front_and_rear(self):
+        info = NS(width=5,height=5,resolution=1.,origin=NS(position=NS(x=-2.5,y=-2.5)))
+        grid = NS(info=info,data=[0]*25)
+        bounded = np.asarray(bounded_strip(grid,0.,0.,0.,.5,1.5)).reshape(5,5)
+        np.testing.assert_array_equal(bounded,np.tile([100,100,0,0,100],(5,1)))
+        rotated = np.asarray(bounded_strip(grid,0.,0.,np.pi/2,.5,1.5)).reshape(5,5)
+        np.testing.assert_array_equal(rotated,np.tile([100,100,0,0,100],(5,1)).T)
+        circular = np.asarray(bounded_strip(grid,0.,0.,0.,.5,1.5,1.5)).reshape(5,5)
+        self.assertEqual(circular[0,2],100)
+        self.assertEqual(circular[3,3],0)
+        self.assertEqual(grid.data,[0]*25)
+
+    def test_rear_wall_strip_is_three_metres_deep(self):
+        y = np.linspace(-.6,.6,25)
+        x = -.35+.04*y
+        result = rear_wall(np.column_stack((x,y))-LASER_OFFSET)
+        self.assertAlmostEqual(result['rear_m']+result['front_m'],3.)
+        self.assertAlmostEqual(result['rear_m'],.35,places=3)
+        self.assertAlmostEqual(result['yaw_degrees'],np.degrees(np.arctan(-.04)),places=5)
+
+    def test_viewpoints_require_known_free_clearance(self):
+        info = NS(width=60,height=60,resolution=.1,origin=NS(position=NS(x=-2.,y=-3.)))
+        grid = NS(info=info,data=[0]*3600)
+        grid.data = bounded_strip(grid,0.,0.,0.,.35,2.65)
+        points = strip_viewpoints(grid,0.,0.,0.,2.65)
+        self.assertEqual(len(points),3)
+        self.assertGreater(points[0][1],.5)
+        self.assertLess(points[2][1],-.5)
+        quick = strip_viewpoints(grid,0.,0.,0.,2.65,quick=True)
+        self.assertEqual(len(quick),2)
+        self.assertGreater(min(np.hypot(*p) for p in quick),1.)
+        grid.data = [-1]*3600
+        self.assertEqual(strip_viewpoints(grid,0.,0.,0.,2.65),[])
+
     def test_known_forward_corridor_excludes_unknown_and_occupied(self):
         info = NS(width=40,height=40,resolution=.05,origin=NS(position=NS(x=-1.,y=-1.)))
         grid = NS(info=info,data=[0]*1600)

@@ -1,0 +1,27 @@
+--- a/src/ob_camera_node.cpp
++++ b/src/ob_camera_node.cpp
+@@ -77,6 +77,13 @@
+ 
+ void OBCameraNode::pollFrame() {
+   openni::VideoFrameRef frame;
++  int color_stride = 1, depth_stride = 1;
++  setAndGetNodeParameter(parameters_, color_stride, "color_publish_stride", 1);
++  setAndGetNodeParameter(parameters_, depth_stride, "depth_publish_stride", 1);
++  color_stride = std::max(1, color_stride);
++  depth_stride = std::max(1, depth_stride);
++  // Consume every hardware frame, but avoid copying and serializing skipped frames.
++  std::map<stream_index_pair, unsigned int> frame_counts;
+   while (rclcpp::ok() && run_streaming_poller_ && is_running_) {
+     std::unique_lock<decltype(stream_lock_)> lock(stream_lock_);
+     using namespace std::chrono_literals;
+@@ -111,5 +118,10 @@
+                                            << openni::OpenNI::getExtendedError());
+       continue;
+     }
++    const unsigned int stride = stream_index == COLOR ? color_stride :
++                                stream_index == DEPTH ? depth_stride : 1;
++    if (frame_counts[stream_index]++ % stride != 0) {
++      continue;
++    }
+     onNewFrameCallback(frame, stream_index);
+   }

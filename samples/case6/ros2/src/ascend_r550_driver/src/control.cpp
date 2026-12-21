@@ -15,6 +15,14 @@ using Twist = geometry_msgs::msg::Twist;
 using Enable = std_srvs::srv::SetBool;
 using Clear = std_srvs::srv::Trigger;
 
+// The M10P profile requires a full turn. Drivers may repeat the end beam.
+static bool full_laser_sweep(const sensor_msgs::msg::LaserScan &scan) {
+  constexpr double turn = 6.283185307179586;
+  const double step = std::abs(static_cast<double>(scan.angle_increment));
+  return std::isfinite(scan.angle_min) && std::isfinite(step) && step > 0 &&
+         std::abs(step * scan.ranges.size() - turn) <= 1.5 * step;
+}
+
 struct Control {
   SerialPort &port;
   rclcpp::Subscription<Twist>::SharedPtr sub;
@@ -108,7 +116,7 @@ struct Control {
           });
           if (age >= -.05 && age < std::chrono::duration<double>(scan_timeout()).count() &&
               m.header.frame_id == (depth_only ? "depth_scan" : "laser") &&
-              (depth_only ? m.ranges.size() == 81 : valid >= 100)) {
+              (depth_only ? m.ranges.size() == 81 : valid >= 100 && full_laser_sweep(m))) {
             // Age the scan from its own timestamp in every axis mode. Charging
             // the receive-time window on top of an already old stamp would
             // admit nearly two freshness periods.

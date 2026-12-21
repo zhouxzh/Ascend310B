@@ -6,7 +6,6 @@ from pathlib import Path
 import signal
 import statistics
 import subprocess
-import sys
 import time
 
 from chassis.r550_ble_bench import CASE, guard

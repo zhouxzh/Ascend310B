@@ -27,8 +27,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--session", type=Path, required=True)
     parser.add_argument("--seconds", type=float, default=60)
+    parser.add_argument("--interval", type=float, default=1.)
     parser.add_argument("--phase", required=True)
     args = parser.parse_args()
+    if args.interval <= 0:
+        parser.error("--interval must be positive")
     cores = range(os.cpu_count())
     hz, page = os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE")/1024**2
     start = previous = time.monotonic()
@@ -37,7 +40,7 @@ def main():
     names = ("lidar", "camera", "map_tf", "laser_tf", "camera_tf", "rgbd", "radar", "bridge", "rosboard", "rosboard_adapter", "semantic_worker", "semantic_bridge")
     with (args.session / f"resources_{args.phase}.jsonl").open("w", buffering=1) as file:
         while time.monotonic()-start < args.seconds:
-            time.sleep(1.)
+            time.sleep(args.interval)
             now = time.monotonic()
             current, curr_procs = cpu_ticks(cores), process_snapshot()
             total, idle = current[0]-ticks[0], current[1]-ticks[1]

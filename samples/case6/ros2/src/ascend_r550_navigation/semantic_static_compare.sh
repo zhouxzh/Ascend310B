@@ -2,6 +2,8 @@
 # Fixed-duration, sensor-only comparison. The driver is never launched.
 set -euo pipefail
 cd "$(dirname -- "$0")/../../.."
+export ROS_DOMAIN_ID=0 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI="file://$PWD/ros2/src/ascend_r550_navigation/config/cyclonedds_room.xml"
 if test "$#" -lt 2; then
     echo "Usage: $0 docs/evidence/8T/driver/nav/new-comparison seconds [models...]"
     exit 2
@@ -9,10 +11,10 @@ fi
 root="$1"; seconds="$2"; shift 2
 case "$root" in docs/evidence/8T/driver/nav/*) ;; *) exit 2;; esac
 if test -e "$root" || [[ "$root" == *..* ]] || ! [[ "$seconds" =~ ^[1-9][0-9]*$ ]]; then exit 2; fi
-if test "$#" = 0; then set -- esanet emsanet dfnet drow3 dr-spaam pointnet pointnet2; fi
+if test "$#" = 0; then set -- esanet emsanet dfnet fdct drow3 dr-spaam pointnet pointnet2; fi
 models=("$@")
 for name in "${models[@]}"; do
-    case "$name" in esanet|emsanet|dfnet|drow3|dr-spaam|pointnet|pointnet2) ;; *) exit 2;; esac
+    case "$name" in esanet|emsanet|dfnet|fdct|drow3|dr-spaam|pointnet|pointnet2) ;; *) exit 2;; esac
 done
 source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
@@ -77,12 +79,14 @@ cleanup() {
 trap 'cleanup || true' EXIT
 trap 'exit 130' INT TERM
 nav=ros2/src/ascend_r550_navigation
+mesh_args=()
+if test "${CASE6_STATIC_MESH_ONLY:-0}" = 1; then mesh_args+=(--mesh-only); fi
 bash "$nav/semantic_static_start.sh" "$sensor_session" "${models[0]}"
 for name in "${models[@]}"; do
     current="$root/$name"
     if test "$current" != "$sensor_session"; then
         mkdir "$current"
-        case "$name" in drow3|dr-spaam) mode=radar; rgbd=0; radar=1;; *) mode=rgbd; rgbd=.5; radar=0;; esac
+        case "$name" in drow3|dr-spaam) mode=radar; rgbd=0; radar=${CASE6_STATIC_RADAR_HZ:-1};; *) mode=rgbd; rgbd=${CASE6_STATIC_RGBD_HZ:-.25}; radar=0;; esac
         python -Bu vision/semantic_static_worker.py --model "$name" --socket "$current/$mode.sock" > "$current/$mode.log" 2>&1 &
         echo $! > "$current/$mode.pid"
         for _ in $(seq 1 45); do
@@ -91,7 +95,7 @@ for name in "${models[@]}"; do
             sleep 1
         done
         test -S "$current/$mode.sock"
-        bash -c 'source /opt/ros/humble/setup.bash; export PYTHONNOUSERSITE=1; exec /usr/bin/python3 -Bu "$@"' bridge "$nav/semantic_static_bridge.py" --session "$current" --model "$name" --rgbd-hz "$rgbd" --radar-hz "$radar" > "$current/bridge.log" 2>&1 &
+        bash -c 'source /opt/ros/humble/setup.bash; export PYTHONNOUSERSITE=1; exec /usr/bin/python3 -Bu "$@"' bridge "$nav/semantic_static_bridge.py" --session "$current" --model "$name" --rgbd-hz "$rgbd" --radar-hz "$radar" --surface-hz "${CASE6_STATIC_SURFACE_HZ:-.25}" "${mesh_args[@]}" > "$current/bridge.log" 2>&1 &
         echo $! > "$current/bridge.pid"
         for sensor in camera lidar map_tf laser_tf camera_tf; do cp "$sensor_session/$sensor.pid" "$current/$sensor.pid"; done
     fi

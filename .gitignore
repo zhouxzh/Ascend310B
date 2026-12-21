@@ -355,6 +355,7 @@ samples/case1/data/*
 !/samples/case[1-9]/models/
 /samples/case[1-9]/models/*
 !/samples/case[1-9]/models/manifest.json
+!/samples/case6/models/candidate_manifest.json
 !/samples/case[1-9]/models/README.md
 !/samples/case7/models/registry.json
 /samples/case[1-9]/data/

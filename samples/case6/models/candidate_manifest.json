@@ -1,0 +1,81 @@
+{
+  "candidates": [
+    {
+      "id": "fdct",
+      "name": "FDCT",
+      "task": "transparent-object-depth-completion",
+      "modality": "RGB-D",
+      "source": {
+        "repository": "https://github.com/Nonmy/FDCT",
+        "revision": "e68d2aaf727d271bf74d08e18d8224dc25d62bbd",
+        "paper": "https://doi.org/10.1109/LRA.2023.3300544",
+        "checkpoint": "https://drive.google.com/file/d/1LxtspC_nTcysyMWU4RnhBsVm0r_pTgoO/view",
+        "code_license": "MIT (upstream README declaration)",
+        "weight_license": "待核对公开再分发授权"
+      },
+      "training_domain": "TransCG",
+      "reference_input_sha256": "0d073063af978df123195bbd71c95f78ec352a05434bc450b4b939295e14c14a",
+      "transcg_source_revision": "f667995c1d6dfc5438006f24bf05eae0e7d74ea9",
+      "transcg_shared_batch_manifest_sha256": "7fca9c2513d4ac256f2284b8e438f3916f42da6103950549c18e1d95c98affba",
+      "transcg_native_sample_manifest_sha256": "99b3789972ae2607479f4f5ace1a7659e5d3bb4a577c6e58d1fab5518fdeb727",
+      "checkpoint_adapter": "根据官方权重的键名、形状和论文设计恢复三个 Shortcut Fusion 模块，使用 3×3 深度卷积、最大池化与 64 通道投影。原训练代码未公开完整匹配版本。",
+      "contract": {
+        "rgb": {"shape": [1, 3, 240, 320], "dtype": "float32", "range": [0, 1]},
+        "depth": {"shape": [1, 1, 240, 320], "dtype": "float32", "unit": "m", "valid_range": [0.3, 1.5], "invalid": 0},
+        "completed_depth": {"shape": [1, 240, 320], "dtype": "float32", "unit": "m"}
+      },
+      "artifacts": [
+        {"path": "checkpoints/fdct_transcg.tar", "bytes": 5220113, "sha256": "14e138c5d735c5e324d6f6997e96f933431709ddd3fc14398d1f327b4eb06353"},
+        {"path": "onnx/fdct.onnx", "bytes": 5048433, "sha256": "28166bc00b2691bed9c7cc8101c80320d5eaae14846eaa415bc7a88806fc09b1", "opset": 11},
+        {"path": "om/8T/fdct.om", "tier": "8T", "soc": "Ascend310B4", "bytes": 4825446, "sha256": "5c2237b2ba3a6ae94ad7dc61b713e57147594b3c3bf80fa5726d20da1cb3dc99"},
+        {"path": "om/20T/fdct.om", "tier": "20T", "soc": "Ascend310B1", "bytes": 4825447, "sha256": "c08e116683eea3050a228a379b70e2cdf031ab71b629785a16fc3e3201ceafc1"}
+      ],
+      "validation": {
+        "artifact_integrity": "observed-pass",
+        "onnx_contract": "observed-pass",
+        "atc_8T": "observed-pass",
+        "atc_20T": "observed-pass",
+        "acl_8T": "observed-pass",
+        "acl_20T": "observed-pass",
+        "numerical_8T": "observed-pass",
+        "numerical_20T": "observed-pass",
+        "full_dataset_cuda": "observed-pass",
+        "fixed_performance_8T": "observed-pass",
+        "fixed_performance_20T": "observed-pass",
+        "msprof_8T": "observed-pass",
+        "msprof_20T": "observed-pass",
+        "full_dataset_8T": "observed-pass",
+        "full_dataset_20T": "observed-pass",
+        "vehicle": "untested"
+      },
+      "measured_results": {
+        "scope": "透明区域有效像素逐图均值；TransCG 23524 张共享预填充输入，ClearGrasp 113 张共享预填充输入。数值以工程文档 15 及板端 reviewed_summary.json 为准。",
+        "8T": {
+          "transcg_mae_mm": 22.2720109,
+          "transcg_rmse_mm": 27.4658250,
+          "transcg_inference_ms": 83.8997986,
+          "cleargrasp_mae_mm": 22.4899588,
+          "fixed_host_io_ms": 83.733,
+          "msprof_steady_ms": 83.479075,
+          "reviewed_summary_sha256": "764c7cf9f7f63080f657bc7231f45004a2f8aa7f4bb3f121e4736140b95def66"
+        },
+        "20T": {
+          "transcg_mae_mm": 22.2651666,
+          "transcg_rmse_mm": 27.4586537,
+          "transcg_inference_ms": 60.1394809,
+          "cleargrasp_mae_mm": 22.4899588,
+          "fixed_host_io_ms": 58.3966667,
+          "msprof_steady_ms": 56.2504365,
+          "reviewed_summary_sha256": "1e54538928359c76381b4b8c36ae45f38bca15240230bfc243aeba88f0dc9adc"
+        },
+        "cuda": {
+          "transcg_mae_mm": 22.3160086,
+          "transcg_rmse_mm": 27.5109196,
+          "transcg_inference_ms": 2.5775019,
+          "cleargrasp_mae_mm": 22.5166176,
+          "fixed_host_io_ms": 2.5372034
+        }
+      }
+    }
+  ]
+}

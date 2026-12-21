@@ -108,6 +108,49 @@ def bounded_grid(grid, center_x, center_y, radius):
     return data.ravel().tolist()
 
 
+def bounded_strip(grid, center_x, center_y, yaw, rear_distance, front_distance, radius=None):
+    """Mark wall-parallel limits and an optional local radius as occupied."""
+    info = grid.info
+    columns = info.origin.position.x + (np.arange(info.width)+.5)*info.resolution - center_x
+    rows = info.origin.position.y + (np.arange(info.height)+.5)*info.resolution - center_y
+    forward = np.cos(yaw)*columns[None,:] + np.sin(yaw)*rows[:,None]
+    data = np.asarray(grid.data,dtype=np.int8).reshape(info.height,info.width).copy()
+    outside = (forward < -rear_distance) | (forward > front_distance)
+    if radius is not None:
+        outside |= columns[None,:]**2+rows[:,None]**2 > radius**2
+    data[outside] = 100
+    return data.ravel().tolist()
+
+
+def strip_viewpoints(grid, center_x, center_y, yaw, front_distance, quick=False):
+    """Select camera viewpoints only from observed free cells in the strip."""
+    info = grid.info
+    data = np.asarray(grid.data).reshape(info.height,info.width)
+    margin = max(1,int(np.ceil(.25/info.resolution)))
+    blocked = np.pad((data < 0)|(data > 20),margin,constant_values=True)
+    integral = np.pad(blocked.astype(np.int32),((1,0),(1,0))).cumsum(0).cumsum(1)
+    window = 2*margin+1
+    safe = integral[window:,window:]-integral[:-window,window:]-integral[window:,:-window]+integral[:-window,:-window] == 0
+    rows, cols = np.nonzero(safe)
+    xy = np.column_stack((info.origin.position.x+(cols+.5)*info.resolution,
+                          info.origin.position.y+(rows+.5)*info.resolution))
+    if not len(xy):
+        return []
+    origin = np.array([center_x,center_y])
+    c,s = np.cos(yaw),np.sin(yaw)
+    rotation = np.array([[c,-s],[s,c]])
+    local = (xy-origin)@rotation
+    targets = ([(min(.9,front_distance*.4),.8),(min(1.45,front_distance*.65),-.75)] if quick else
+               [(min(.8,front_distance*.4),.8),(front_distance*.75,0.),(min(.8,front_distance*.4),-.8)])
+    selected = []
+    for target in targets:
+        distance = np.linalg.norm(local-target,axis=1)
+        index = int(distance.argmin())
+        if distance[index]<=.55 and np.linalg.norm(xy[index]-origin)>.55 and all(np.linalg.norm(xy[index]-p)>.55 for p in selected):
+            selected.append(xy[index])
+    return [tuple(p) for p in selected]
+
+
 def merge_depth_projection(base, projection, translation, yaw):
     """Resample odometry-frame depth evidence onto the map grid.
 

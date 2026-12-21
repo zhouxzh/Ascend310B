@@ -10,11 +10,32 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]/'ros2/src/ascend_r550_navigation'
 sys.path.insert(0, str(ROOT))
-from native_room import recovery_allowed, return_home_requested, valid_depth_cloud
+from native_room import boundary_pose_age, check_strip_pose, recovery_allowed, return_home_requested, valid_depth_cloud
 from depth_scan import BINS, project_points, unpack_xyz
 
 
 class NativeRoomTest(unittest.TestCase):
+    def test_boundary_rejects_delayed_tf_even_when_just_received(self):
+        now_ns = 10_000_000_000
+        self.assertAlmostEqual(boundary_pose_age(now_ns, (9,900_000_000), .3), .3)
+        with self.assertRaises(RuntimeError):
+            check_strip_pose(0., 0., boundary_pose_age(now_ns,(7,500_000_000),.1), (1.,3.,0.),2.)
+        with self.assertRaises(RuntimeError):
+            boundary_pose_age(now_ns,(10,400_000_000),.1)
+
+    def test_quick_route_without_frontier_status(self):
+        self.assertTrue(return_home_requested(None, True, quick_demo=True))
+        self.assertFalse(return_home_requested(None, True))
+
+    def test_strip_requires_current_pose_and_both_limits(self):
+        strip = (.4, 2.6, 0.)
+        check_strip_pose(-.4, 2., .5, strip, 2.)
+        check_strip_pose(2.6, 3., .5, strip, None)
+        for position, radius, age in [(-.41, 1., .1), (2.61, 1., .1),
+                                      (0., 2.01, .1), (0., 0., 2.), (0., 0., float('inf'))]:
+            with self.assertRaises(RuntimeError):
+                check_strip_pose(position, radius, age, strip, 2.)
+
     def test_rtabmap_three_sensor_profiles(self):
         def params(name):
             return yaml.safe_load((ROOT/'config'/name).read_text())['rtabmap']['ros__parameters']
@@ -53,7 +74,7 @@ class NativeRoomTest(unittest.TestCase):
         self.assertEqual(tree.find('.//FollowPath').get('path'),'{path}')
         recovery = tree.find('.//ReactiveFallback/RoundRobin')
         self.assertEqual([step.tag for step in recovery],
-                         ['Sequence','DriveOnHeading','BackUp','Wait'])
+                         ['Sequence','BackUp','DriveOnHeading','Wait'])
         self.assertEqual(recovery.find('DriveOnHeading').get('speed'),'0.05')
         self.assertEqual(recovery.find('BackUp').get('backup_speed'),'0.05')
         self.assertEqual(len(tree.findall('.//ClearEntireCostmap')),4)

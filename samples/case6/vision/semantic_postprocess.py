@@ -1,7 +1,6 @@
 """CPU-only SUNRGB-D decoding; Ascend inference is provided by PyACL."""
 import cv2
 import numpy as np
-from numpy.lib.stride_tricks import sliding_window_view
 from scipy.spatial import cKDTree
 
 MAX_INSTANCES = 65536
@@ -9,7 +8,12 @@ MAX_INSTANCES = 65536
 
 def semantic_labels(logits, shape):
     if logits.shape[-2:] == tuple(shape):
-        return logits.argmax(1)[0] + 1
+        # Bound NumPy's temporary class-last buffer on the 8T board.
+        labels = np.empty(shape, dtype=np.intp)
+        for row in range(0, len(labels), 32):
+            logits[0, :, row:row+32].argmax(axis=0, out=labels[row:row+32])
+        labels += 1
+        return labels
     height, width = shape
     resized = cv2.resize(
         np.ascontiguousarray(logits[0].transpose(1, 2, 0)),
@@ -29,51 +33,55 @@ def nearest_labels(labels, shape):
 
 def instance_centers(heatmap):
     heat = np.where(heatmap[0, 0] > .1, heatmap[0, 0], -1)
-    height, width = heat.shape
-    # Separable valid max pool. Argmax returns the first row-major maximum,
-    # including ties, as in the original 17x17 pooling with indices.
-    horizontal = sliding_window_view(heat, 17, axis=1)
-    horizontal_argmax = horizontal.argmax(-1)
-    horizontal_max = np.take_along_axis(horizontal, horizontal_argmax[..., None], axis=-1)[..., 0]
-    vertical = sliding_window_view(horizontal_max, 17, axis=0)
-    vertical_argmax = vertical.argmax(-1)
-    maxima = np.take_along_axis(vertical, vertical_argmax[..., None], axis=-1)[..., 0]
-    rows = np.arange(height - 16)[:, None] + vertical_argmax
-    cols = np.arange(width - 16)[None, :]
-    selected_cols = cols + horizontal_argmax[rows, cols]
-    pooled_values = np.pad(maxima, 8)
-    pooled_indices = np.pad(rows * width + selected_cols, 8)
-    valid = (pooled_indices == np.arange(height * width).reshape(height, width)) & (heat == pooled_values)
+    # OpenCV's morphology avoids materializing overlapping window arrays.
+    # Exclude equal maxima on earlier rows or to the left on the same row
+    # to preserve the upstream first row-major argmax tie convention.
+    kernel = np.ones((17, 17), np.uint8)
+    earlier_rows = np.ones((9, 17), np.uint8)
+    earlier_rows[-1] = 0
+    earlier_columns = np.ones((1, 9), np.uint8)
+    earlier_columns[0, -1] = 0
+    maximum = cv2.dilate(heat, kernel)
+    earlier = cv2.dilate(heat, earlier_rows, anchor=(8, 8))
+    left = cv2.dilate(heat, earlier_columns, anchor=(8, 0))
+    valid = (heat == maximum) & (heat > earlier) & (heat > left)
+    valid[:8] = valid[-8:] = False
+    valid[:, :8] = valid[:, -8:] = False
     heat[~valid] = -1
     cutoff = max(0, float(np.partition(heat.ravel(), -64)[-64]))
     return np.argwhere(heat >= cutoff)
 
 
-def panoptic_decode(semantic, heatmap, offset, orientation, things, oriented):
+def panoptic_decode(semantic, heatmap, offset, orientation, things, oriented, pixel_stride=1):
     centers = instance_centers(heatmap)
     foreground = np.isin(semantic, things)
     instance = np.zeros(semantic.shape, dtype=np.int32)
     if len(centers):
         y, x = np.where(foreground)
-        positions = np.column_stack((y + offset[0, 0, y, x] * semantic.shape[0], x + offset[0, 1, y, x] * semantic.shape[1]))
+        # Offsets are normalized to the network grid. When decoding a smaller
+        # camera grid, keep the original centers and transform sample positions.
+        height, width = semantic.shape[0] * pixel_stride, semantic.shape[1] * pixel_stride
+        positions = np.column_stack((y * pixel_stride + offset[0, 0, y, x] * height,
+                                     x * pixel_stride + offset[0, 1, y, x] * width))
         instance[y, x] = cKDTree(centers).query(positions)[1] + 1
-    panoptic = np.zeros(semantic.shape, dtype=np.int64)
+    panoptic = np.where(foreground, 0, semantic.astype(np.int64)*MAX_INSTANCES)
     angles = {}
     counts = np.zeros(41, dtype=np.int64)
-    for k in np.unique(instance):
-        if k == 0:
-            continue
-        mask = instance == k
-        label = int(np.bincount(semantic[mask]).argmax())
-        counts[label] += 1
-        pid = label * MAX_INSTANCES + counts[label]
-        panoptic[mask] = pid
-        if label in oriented:
-            vector = orientation[0][:, mask].sum(axis=1)
-            angles[int(pid)] = float(np.arctan2(vector[1], vector[0]))
-    for label in np.unique(semantic):
-        if label not in things:
-            panoptic[(semantic == label) & (instance == 0)] = int(label) * MAX_INSTANCES
+    if len(centers):
+        # One histogram computes semantic votes for all instances. Small LUT
+        # construction preserves instance numbering and argmax tie ordering.
+        keys = instance[foreground].astype(np.int64)*41 + semantic[foreground]
+        votes = np.bincount(keys, minlength=(len(centers)+1)*41).reshape(-1,41)
+        identifiers = np.zeros(len(centers)+1, dtype=np.int64)
+        for k in np.flatnonzero(votes[1:].sum(axis=1)) + 1:
+            label = int(votes[k].argmax())
+            counts[label] += 1
+            pid = label * MAX_INSTANCES + counts[label]
+            identifiers[k] = pid
+            if label in oriented:
+                vector = orientation[0][:, instance == k].sum(axis=1)
+                angles[int(pid)] = float(np.arctan2(vector[1], vector[0]))
+        panoptic[foreground] = identifiers[instance[foreground]]
     return panoptic, angles
 
 

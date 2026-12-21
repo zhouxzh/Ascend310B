@@ -1,12 +1,17 @@
 """Read-only ROS sensor bridge for a stationary R550; no velocity interface."""
 import argparse
+from array import array
 import base64
+from bisect import bisect_left
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from multiprocessing.connection import Client
 from pathlib import Path
 import queue
+import struct
+import sys
 import threading
 import time
 
@@ -14,13 +19,20 @@ import numpy as np
 import rclpy
 from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.qos import qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
+from rclpy.serialization import deserialize_message
 from rclpy.time import Time
-from geometry_msgs.msg import Point
+from geometry_msgs.msg import Point, Transform
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image, LaserScan, PointCloud2, PointField
-from std_msgs.msg import Header
+from std_msgs.msg import Header, UInt8MultiArray
 from visualization_msgs.msg import Marker, MarkerArray
 from tf2_ros import Buffer, TransformListener
+from surface_geometry import project_surface, merge_surface, box_edges
+from semantic_navigation import person_nearby, speed_limit
+from resource_sample import cpu_ticks
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'rviz'))
+from mesh_protocol import encode_frame, encode_observation
 
 COLORS = np.random.default_rng(12).integers(45, 235, (38, 3), dtype=np.uint8)
 COLORS[0] = (0, 0, 0)
@@ -28,20 +40,54 @@ COLORS[1] = (172, 181, 194)
 COLORS[2] = (76, 116, 128)
 
 
+def mesh_message(packet):
+    return UInt8MultiArray(data=array('B', packet))
+
+
+class BufferedImage:
+    """Keep serialized images until a synchronized frame is actually needed."""
+
+    def __init__(self, payload):
+        self.payload = payload
+        self.decoded = None
+        # Humble's plain CDR Image starts with the encapsulation and Header.stamp.
+        # Use the ordinary ROS decoder for any other representation.
+        if len(payload) >= 12 and payload[:2] in (b'\x00\x00', b'\x00\x01'):
+            endian = '<' if payload[1] == 1 else '>'
+            seconds, nanoseconds = struct.unpack_from(endian + 'iI', payload, 4)
+            if nanoseconds < 1_000_000_000:
+                self.timestamp = seconds + nanoseconds / 1e9
+                return
+        self.timestamp = stamp(self.message())
+
+    def message(self):
+        payload = self.payload
+        decoded = self.decoded
+        if decoded is None:
+            decoded = deserialize_message(payload, Image)
+            self.decoded = decoded
+            self.payload = None
+        return decoded
+
+
 def stamp(msg):
+    if isinstance(msg, BufferedImage):
+        return msg.timestamp
     return msg.header.stamp.sec + msg.header.stamp.nanosec / 1e9
 
 
 def image_array(msg):
+    # ROS owns the buffer. The NumPy view retains it until encoding finishes.
+    data = memoryview(msg.data)
     if msg.encoding in ("rgb8", "bgr8"):
-        array = np.ndarray((msg.height, msg.width, 3), dtype=np.uint8, buffer=bytes(msg.data), strides=(msg.step, 3, 1)).copy()
-        return array[:, :, ::-1].copy() if msg.encoding == "bgr8" else array
+        image = np.ndarray((msg.height, msg.width, 3), dtype=np.uint8, buffer=data, strides=(msg.step, 3, 1))
+        return image[:, :, ::-1].copy() if msg.encoding == "bgr8" else image
     if msg.encoding in ("16UC1", "mono16"):
         dtype = np.dtype(">u2" if msg.is_bigendian else "<u2")
-        return np.ndarray((msg.height, msg.width), dtype=dtype, buffer=bytes(msg.data), strides=(msg.step, 2)).astype(np.uint16)
+        return np.ndarray((msg.height, msg.width), dtype=dtype, buffer=data, strides=(msg.step, 2)).astype(np.uint16, copy=False)
     if msg.encoding == "32FC1":
         dtype = np.dtype(">f4" if msg.is_bigendian else "<f4")
-        meters = np.ndarray((msg.height, msg.width), dtype=dtype, buffer=bytes(msg.data), strides=(msg.step, 4))
+        meters = np.ndarray((msg.height, msg.width), dtype=dtype, buffer=data, strides=(msg.step, 4))
         return np.clip(np.nan_to_num(meters, nan=0., posinf=0., neginf=0.)*1000, 0, 65535).astype(np.uint16)
     raise ValueError(f"unsupported sensor encoding {msg.encoding}")
 
@@ -60,6 +106,19 @@ def point(xyz):
     return Point(x=float(xyz[0]), y=float(xyz[1]), z=float(xyz[2]))
 
 
+def colored_cloud(xyz, rgb, header):
+    rgb = np.asarray(rgb, dtype=np.uint32)
+    fields = [PointField(name=name, offset=i*4, datatype=PointField.FLOAT32, count=1)
+              for i, name in enumerate(('x', 'y', 'z'))]
+    fields.append(PointField(name='rgb', offset=12, datatype=PointField.UINT32, count=1))
+    data = np.empty(len(xyz), dtype=[('x','<f4'),('y','<f4'),('z','<f4'),('rgb','<u4')])
+    data['x'], data['y'], data['z'] = xyz.T
+    data['rgb'] = (rgb[:, 0] << 16) | (rgb[:, 1] << 8) | rgb[:, 2]
+    return PointCloud2(header=header, height=1, width=len(data), fields=fields,
+                       is_bigendian=False, point_step=16, row_step=16*len(data),
+                       data=data.tobytes(), is_dense=True)
+
+
 def run_worker(path, request, destination, mode):
     try:
         with Client(str(path), family="AF_UNIX") as client:
@@ -76,19 +135,48 @@ class Bridge(Node):
     def __init__(self, args):
         super().__init__("semantic_static_bridge")
         self.args = args
+        self.navigation_risk = False
+        self.navigation_stamp = 0.
+        self.navigation_limit = None
+        if args.semantic_navigation:
+            from nav2_msgs.msg import SpeedLimit
+            self.speed_limit_type = SpeedLimit
+            self.speed_limit_pub = self.create_publisher(SpeedLimit, '/room/semantic_speed_limit', 1)
+            self.navigation_metrics = (args.session / 'semantic_navigation.jsonl').open('a', buffering=1)
+            self.create_timer(.5, self.publish_navigation_limit)
+        if args.mesh_only:
+            import cv2
+            cv2.setNumThreads(1)
         self.buffer = Buffer()
         self.listener = TransformListener(self.buffer, self)
+        self.camera_mount = None
+        self.camera_frame = None
         # Map TF may arrive after the camera frame during SLAM. Keep a short
         # bounded history so delayed transforms can still match capture time.
-        self.colors = deque(maxlen=48)
-        self.depths = deque(maxlen=48)
+        # Geometry/model requests are much slower than the raw camera. Keep
+        # timestamped samples over the same 6 s window, without retaining and
+        # sorting every full-resolution image in the mobile bridge.
+        mobile_mesh = args.mobile and args.no_http
+        self.color_history_period = .12 if mobile_mesh else 0.
+        self.depth_history_period = .07 if mobile_mesh else 0.
+        self.adaptive = mobile_mesh and not args.mesh_only
+        # At 3 Hz RGB and 6 Hz depth, two seconds cover delayed map TF.
+        self.colors = deque(maxlen=6 if self.adaptive else (55 if mobile_mesh else 48))
+        self.depths = deque(maxlen=12 if self.adaptive else (90 if mobile_mesh else 48))
         self.scans = deque(maxlen=32)
-        self.info = self.scan = None
+        self.info = None
         self.last_scan_view = 0.
         self.last_scan_wall = 0.
         self.last = {"rgbd": 0., "radar": 0.}
         self.last_stamp = {"rgbd": 0., "radar": 0.}
-        self.outbox = queue.Queue()
+        # One in-flight request per modality, including legacy dual-model runs.
+        self.outbox = queue.Queue(maxsize=2 if args.rgbd_hz and args.radar_hz else 1)
+        if self.adaptive:
+            self.cores = os.sched_getaffinity(0)
+            self.previous_cpu = cpu_ticks(self.cores)
+            self.cpu_percent = None
+            self.overloaded = False
+            self.create_timer(1., self.sample_load)
         self.busy = set()
         self.capture_transforms = {}
         self.map_correction = None
@@ -104,37 +192,113 @@ class Bridge(Node):
         self.markers = self.create_publisher(MarkerArray, "/perception/semantic_markers", 2)
         self.people = self.create_publisher(MarkerArray, "/perception/person_markers", 2)
         self.cloud = self.create_publisher(PointCloud2, "/perception/semantic_points", 2)
+        self.surface = self.create_publisher(PointCloud2, '/perception/measured_surface', 1)
+        self.mesh_input = self.create_publisher(UInt8MultiArray, '/perception/mesh_rgbd', qos_profile_sensor_data)
+        self.mesh_labels = self.create_publisher(UInt8MultiArray, '/perception/mesh_observation', qos_profile_sensor_data)
+        self.mesh_completion = self.create_publisher(UInt8MultiArray, '/perception/mesh_completion_rgbd', qos_profile_sensor_data)
+        self.surface_points = np.empty((0, 3), dtype=np.float32)
+        self.surface_colors = np.empty((0, 3), dtype=np.uint8)
+        self.surface_stamp = self.surface_wall = 0.
+        self.mesh_frames = 0
+        self.color_received = self.depth_received = 0
+        self.mesh_metrics = (args.session / 'mesh_capture.jsonl').open('a', buffering=1, encoding='utf-8')
+        self.mesh_health = (args.session / 'mesh_health.jsonl').open('a', buffering=1, encoding='utf-8')
+        self.last_health = 0.
+        self.last_pose_stamp = 0.
+        self.surface_correction = None
+        self.surface_segments = 0
         self.preview = self.create_publisher(CompressedImage, '/perception/model_preview/compressed', 2)
+        self.live_rgb = self.create_publisher(CompressedImage, '/camera/live/color/image_raw/compressed', qos_profile_sensor_data) if args.mesh_only or (args.mobile and args.no_http) else None
+        self.last_preview_stamp = 0.
         self.completed = self.create_publisher(Image, '/perception/depth_completed', 2)
         self.completion_mask = self.create_publisher(Image, '/perception/depth_completion_mask', 2)
-        self.create_subscription(Image, "/camera/color/image_raw", self.on_color, qos_profile_sensor_data)
-        self.create_subscription(Image, "/camera/depth/image_raw", self.on_depth, qos_profile_sensor_data)
-        self.create_subscription(CameraInfo, "/camera/color/camera_info", self.on_info, qos_profile_sensor_data)
-        self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
-        self.create_timer(.05, self.tick)
+        self.camera_group = MutuallyExclusiveCallbackGroup()
+        color_qos = QoSProfile(depth=1,reliability=ReliabilityPolicy.RELIABLE) if args.mesh_only and args.mobile else qos_profile_sensor_data
+        if args.color_topic != '/camera/color/image_raw':
+            color_qos = QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.create_subscription(Image, args.color_topic, self.on_color, color_qos,
+                                 callback_group=self.camera_group, raw=mobile_mesh)
+        self.create_subscription(Image, args.depth_topic, self.on_depth, qos_profile_sensor_data,
+                                 callback_group=self.camera_group, raw=mobile_mesh)
+        self.create_subscription(CameraInfo, "/camera/color/camera_info", self.on_info, qos_profile_sensor_data,
+                                 callback_group=self.camera_group)
+        if args.radar_hz > 0 or (not args.mesh_only and not args.no_http):
+            self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
+        self.create_timer(.1 if args.mesh_only or args.no_http else .05, self.tick)
+        if self.live_rgb is not None:
+            self.create_timer(2. if args.mesh_only else 1.,self.publish_live_rgb,
+                              callback_group=self.camera_group)
         self.metrics = (args.session / "inference.jsonl").open("a", buffering=1, encoding="utf-8")
         self.static_objects = []
         self.voxels = {}
         self.next_object = 1
 
+    def sample_load(self):
+        # Monitor the CPUs shared with Nav2, excluding the reserved I/O core.
+        total, idle = cpu_ticks(self.cores)
+        previous_total, previous_idle = self.previous_cpu
+        self.previous_cpu = total, idle
+        if total > previous_total:
+            self.cpu_percent = 100 * (1 - (idle - previous_idle) / (total - previous_total))
+            self.overloaded = self.cpu_percent >= (70 if self.overloaded else 80)
+
     def on_color(self, msg):
-        self.colors.append(msg)
+        self.color_received += 1
+        if isinstance(msg, bytes):
+            msg = BufferedImage(msg)
+        if not self.colors or stamp(msg)-stamp(self.colors[-1]) >= self.color_history_period:
+            self.colors.append(msg)
 
     def on_depth(self, msg):
-        self.depths.append(msg)
+        self.depth_received += 1
+        if isinstance(msg, bytes):
+            msg = BufferedImage(msg)
+        if not self.depths or stamp(msg)-stamp(self.depths[-1]) >= self.depth_history_period:
+            self.depths.append(msg)
+
+    def publish_live_rgb(self):
+        if not self.colors or not self.live_rgb.get_subscription_count():
+            return
+        msg = self.colors[-1]
+        image_stamp = stamp(msg)
+        if image_stamp <= self.last_preview_stamp or self.get_clock().now().nanoseconds/1e9-image_stamp > 4.:
+            return
+        try:
+            import cv2
+            if isinstance(msg, BufferedImage):
+                msg = msg.message()
+            image = cv2.resize(image_array(msg),(320,240),interpolation=cv2.INTER_AREA)
+            ok, payload = cv2.imencode('.jpg',cv2.cvtColor(image,cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,70])
+            if ok:
+                self.live_rgb.publish(CompressedImage(header=msg.header,format='jpeg',data=payload.tobytes()))
+                self.last_preview_stamp = image_stamp
+        except Exception as exc:
+            self.set_error('rgb_preview',str(exc))
 
     def on_info(self, msg):
         self.info = msg
 
     def on_scan(self, msg):
-        self.scan = msg
         self.scans.append(msg)
 
     def transform(self, frame, time_s):
+        if self.camera_mount is not None and frame == self.camera_frame:
+            base = self.buffer.lookup_transform('map','base_footprint',Time(nanoseconds=int(time_s*1e9))).transform
+            mount = self.camera_mount
+            position = rigid_transform([[mount.translation.x,mount.translation.y,mount.translation.z]],base)[0]
+            a,b = base.rotation,mount.rotation
+            result = Transform()
+            result.translation.x,result.translation.y,result.translation.z = map(float,position)
+            result.rotation.x = a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y
+            result.rotation.y = a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x
+            result.rotation.z = a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w
+            result.rotation.w = a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z
+            return result
         return self.buffer.lookup_transform("map", frame, Time(nanoseconds=int(time_s*1e9))).transform
 
     def has_transform(self, frame, time_s):
-        return self.buffer.can_transform('map', frame, Time(nanoseconds=int(time_s*1e9)))
+        source = 'base_footprint' if self.camera_mount is not None and frame == self.camera_frame else frame
+        return self.buffer.can_transform('map', source, Time(nanoseconds=int(time_s*1e9)))
 
     def available_scan(self, after):
         now_ros = self.get_clock().now().nanoseconds / 1e9
@@ -142,18 +306,42 @@ class Bridge(Node):
                      if after < stamp(msg) <= now_ros and now_ros-stamp(msg) < 2.
                      and self.has_transform(msg.header.frame_id, stamp(msg))), None)
 
-    def ready_rgbd(self):
-        if not self.colors or not self.depths or self.info is None:
+    def ready_rgbd(self, after=None):
+        colors, depth_history, info = list(self.colors), list(self.depths), self.info
+        if not colors or not depth_history or info is None:
             return None
         now_ros = self.get_clock().now().nanoseconds / 1e9
-        candidates = [msg for msg in reversed(self.colors) if self.last_stamp["rgbd"] < stamp(msg) <= now_ros-.10
-                      and now_ros-stamp(msg) < 2. and self.has_transform(msg.header.frame_id, stamp(msg))]
-        if not candidates:
+        after = self.last_stamp['rgbd'] if after is None else after
+        age_limit = 6. if self.args.mobile and self.args.mesh_only and self.args.no_http else 2.
+        frame = info.header.frame_id
+        if self.args.mobile and self.args.no_http and self.camera_mount is None:
+            self.camera_mount = self.buffer.lookup_transform('base_footprint',frame,Time()).transform
+            self.camera_frame = frame
+        source = 'base_footprint' if self.camera_mount is not None and frame == self.camera_frame else frame
+        latest = self.buffer.lookup_transform('map',source,Time())
+        pose_stamp = stamp(latest) or now_ros
+        self.last_pose_stamp = pose_stamp
+        cutoff = min(now_ros-.10,pose_stamp)
+        depths = depth_history  # callbacks retain monotonically ordered samples
+        depth_times = [stamp(msg) for msg in depths]
+        color = None
+        depth = None
+        for candidate in reversed(colors):
+            time_s = stamp(candidate)
+            if not after < time_s <= cutoff or now_ros-time_s >= age_limit:
+                continue
+            index = bisect_left(depth_times,time_s)
+            candidates = range(max(0,index-1),min(len(depths),index+1))
+            matched = depths[min(candidates,key=lambda i:abs(depth_times[i]-time_s))]
+            if abs(stamp(matched)-time_s) <= .12 and self.has_transform(frame,time_s):
+                color,depth = candidate,matched
+                break
+        if color is None:
             return None
-        color, info = candidates[0], self.info
-        depth = min(self.depths, key=lambda msg: abs(stamp(msg)-stamp(color)))
-        if abs(stamp(color)-stamp(depth)) > .12:
-            return None
+        if isinstance(color, BufferedImage):
+            color = color.message()
+        if isinstance(depth, BufferedImage):
+            depth = depth.message()
         if (color.width, color.height) != (depth.width, depth.height) or (color.width, color.height) != (info.width, info.height):
             self.set_error("rgbd", "registered color, depth and CameraInfo dimensions differ")
             return None
@@ -165,9 +353,81 @@ class Bridge(Node):
         xyz_frame = info.header.frame_id
         transform = self.transform(xyz_frame, stamp(color))
         rotation = rigid_transform(np.eye(3), transform) - rigid_transform([[0,0,0]], transform)
-        return {"rgb": image_array(color), "depth": image_array(depth),
+        request = {"rgb": image_array(color), "depth": image_array(depth),
                 "intrinsics": [info.k[0], info.k[4], info.k[2], info.k[5]], "stamp": stamp(color), "frame": xyz_frame,
-                'rotation': rotation.T}
+                'rotation': rotation.T, 'mobile': self.args.mobile, 'tile_index': self.state['frames']['rgbd'],
+                'map_only': self.args.no_http and (self.args.mesh_only or self.args.model == 'esanet'),
+                'sync_ms':abs(stamp(color)-stamp(depth))*1000}
+        return request, transform
+
+    def update_surface(self):
+        if self.args.mesh_only and not self.mesh_input.get_subscription_count():
+            return
+        capture = self.ready_rgbd(self.surface_stamp)
+        if capture is None:
+            return
+        request, transform = capture
+        if (self.args.accumulate_surface or self.args.mesh_only and self.args.mobile) and self.has_transform('odom_combined', request['stamp']):
+            correction = self.transform('odom_combined', request['stamp'])
+            t, q = correction.translation, correction.rotation
+            state = np.array([t.x, t.y, 2*np.arctan2(q.z, q.w)])
+            if self.surface_correction is not None:
+                delta = state - self.surface_correction
+                if np.linalg.norm(delta[:2]) > .20 or abs(np.arctan2(np.sin(delta[2]), np.cos(delta[2]))) > .15:
+                    self.save_surface(f'measured_surface_segment_{self.surface_segments}')
+                    self.surface_segments += 1
+                    self.surface_points = self.surface_points[:0]
+                    self.surface_colors = self.surface_colors[:0]
+            self.surface_correction = state
+        resolution = .02 if self.args.accumulate_surface else .01
+        if not self.args.mesh_only:
+            # Legacy surface display and accumulation are optional when the
+            # desktop reconstructs the same measured depth independently.
+            xyz, rgb = project_surface(request['depth'], request['rgb'], request['intrinsics'],
+                                       stride=2 if self.args.accumulate_surface else 1)
+            xyz = rigid_transform(xyz, transform)
+            if not self.args.accumulate_surface:
+                self.surface_points = self.surface_points[:0]
+                self.surface_colors = self.surface_colors[:0]
+            self.surface_points, self.surface_colors = merge_surface(
+                xyz, rgb, self.surface_points, self.surface_colors, resolution=resolution)
+            self.surface.publish(colored_cloud(self.surface_points, self.surface_colors,
+                                 Header(frame_id='map', stamp=self.get_clock().now().to_msg())))
+        self.surface_stamp = request['stamp']
+        if self.mesh_input.get_subscription_count():
+            camera_to_map = np.eye(4)
+            camera_to_map[:3,:3] = request['rotation']
+            t = transform.translation
+            camera_to_map[:3,3] = [t.x,t.y,t.z]
+            packet = encode_frame(
+                request['rgb'], request['depth'], request['intrinsics'], camera_to_map,
+                request['stamp'], self.surface_segments, self.args.model or '', jpeg_color=self.args.mesh_only)
+            self.mesh_input.publish(mesh_message(packet))
+            self.mesh_frames += 1
+            depth = request['depth']
+            self.mesh_metrics.write(json.dumps({'frame': self.mesh_frames, 'stamp': request['stamp'],
+                'published_at': self.get_clock().now().nanoseconds/1e9, 'width': request['depth'].shape[1],
+                'height': request['depth'].shape[0], 'segment': self.surface_segments, 'packet_bytes':len(packet),
+                'sync_ms':request['sync_ms'],
+                'valid_04_2m':int(np.count_nonzero((depth>=400)&(depth<=2000))),
+                'valid_2_4m':int(np.count_nonzero((depth>2000)&(depth<=4000)))})+'\n')
+        with self.lock:
+            self.state['mesh_frames'] = self.mesh_frames
+            self.state['measured_surface_points'] = len(self.surface_points)
+            self.state['measured_surface_resolution_m'] = resolution
+            self.state['measured_surface_segments'] = self.surface_segments
+            self.state['errors'].pop('surface', None)
+
+    def save_surface(self, stem='measured_surface'):
+        if not len(self.surface_points):
+            return
+        records = np.empty(len(self.surface_points), dtype=[('x','<f4'),('y','<f4'),('z','<f4'),('r','u1'),('g','u1'),('b','u1')])
+        records['x'], records['y'], records['z'] = self.surface_points.T
+        records['r'], records['g'], records['b'] = self.surface_colors.T
+        header = (f'ply\nformat binary_little_endian 1.0\nelement vertex {len(records)}\n'
+                  'property float x\nproperty float y\nproperty float z\n'
+                  'property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n')
+        (self.args.session / f'{stem}.ply').write_bytes(header.encode() + records.tobytes())
 
     def ready_radar(self):
         scan = self.available_scan(self.last_stamp['radar'])
@@ -230,11 +490,53 @@ class Bridge(Node):
                 self.static_objects.clear()
         self.map_correction = state
 
-    def publish_rgbd(self, result, transform):
+    def publish_rgbd(self, result, transform, mesh_segment):
         cloud = rigid_transform(result["points"], transform)
         classes = result["classes"]
         palette = result.get('palette', COLORS)
-        current_frame_only = not self.args.accumulate_semantic and (self.args.mobile or result.get('model') in ('dfnet', 'pointnet', 'pointnet2'))
+        if mesh_segment == self.surface_segments and self.mesh_labels.get_subscription_count():
+            instances = result.get('instances', np.zeros(len(cloud), dtype=np.uint32))
+            mesh_cloud, mesh_classes = cloud, classes
+            if 'dynamic_points' in result:
+                dynamic = rigid_transform(result['dynamic_points'], transform)
+                mesh_cloud = np.concatenate((cloud, dynamic))
+                mesh_classes = np.concatenate((classes, np.full(len(dynamic), 31, dtype=np.uint8)))
+                instances = np.concatenate((instances, np.zeros(len(dynamic), dtype=np.uint32)))
+            self.mesh_labels.publish(mesh_message(encode_observation(
+                result['model'], result['stamp'], mesh_segment, mesh_cloud, mesh_classes,
+                instances, palette, result.get('labels', ()))))
+        if (mesh_segment == self.surface_segments and 'completed_depth' in result
+                and self.mesh_completion.get_subscription_count()):
+            predicted = np.where(result['completion_mask'] > 0, result['completed_depth'], 0).astype(np.uint16)
+            camera_to_map = np.eye(4)
+            camera_to_map[:3,:3] = (rigid_transform(np.eye(3), transform)-rigid_transform([[0,0,0]], transform)).T
+            t = transform.translation
+            camera_to_map[:3,3] = [t.x,t.y,t.z]
+            rgb = np.broadcast_to(np.array([255,205,48], dtype=np.uint8), (*predicted.shape,3))
+            self.mesh_completion.publish(mesh_message(encode_frame(
+                rgb,predicted,result['intrinsics'],camera_to_map,result['stamp'],mesh_segment,result['model'])))
+        if self.args.mesh_only:
+            # The desktop already associates the semantic observations with
+            # its TSDF surface. Do not accumulate a second semantic map here.
+            preview = CompressedImage(header=Header(frame_id=result['frame'],
+                stamp=Time(nanoseconds=int(result['stamp']*1e9)).to_msg()), format='jpeg', data=result['jpeg'])
+            self.preview.publish(preview)
+            if self.args.no_http:
+                return
+            observed = []
+            for obj in result['objects']:
+                corners = rigid_transform(box_edges(obj['low'], obj['high']), transform)
+                low, high = corners.min(0), corners.max(0)
+                observed.append({**obj, 'id':obj['instance'], 'center':((low+high)/2).tolist(),
+                    'size':np.maximum(high-low,.03).tolist(), 'color':palette[obj['class_id']].tolist(),
+                    'last_seen':result['stamp']})
+            with self.lock:
+                self.state['points'] = np.column_stack((cloud, classes))[::4].round(3).tolist()
+                self.state['objects'] = observed
+                self.state['voxels'] = 0
+                self.state['accumulated'] = False
+            return
+        current_frame_only = not self.args.accumulate_semantic and (self.args.mobile or result.get('model') in ('dfnet', 'fdct', 'pointnet', 'pointnet2'))
         self.map_palette = palette
         self.map_labels = result.get('labels',())
         if current_frame_only:
@@ -254,20 +556,8 @@ class Bridge(Node):
             counts = self.voxels.setdefault(key, {})
             counts[cls] = counts.get(cls, 0)+1
         mapped, mapped_classes = (cloud, classes) if current_frame_only else self.accumulated_points()
-        rgb = palette[mapped_classes].astype(np.uint32)
-        packed = (rgb[:, 0] << 16) | (rgb[:, 1] << 8) | rgb[:, 2]
-        header = Header(frame_id="map", stamp=self.get_clock().now().to_msg())
-        fields = [PointField(name=name, offset=i*4, datatype=PointField.FLOAT32, count=1)
-                  for i, name in enumerate(("x","y","z"))]
-        fields.append(PointField(name="rgb", offset=12, datatype=PointField.UINT32, count=1))
-        # Pack the standard PointCloud2 binary layout without a Python loop
-        # over the growing cumulative map.
-        data = np.empty(len(mapped),dtype=[('x','<f4'),('y','<f4'),('z','<f4'),('rgb','<u4')])
-        data['x'],data['y'],data['z'] = mapped.T
-        data['rgb'] = packed
-        self.cloud.publish(PointCloud2(header=header,height=1,width=len(data),fields=fields,
-                                      is_bigendian=False,point_step=16,row_step=16*len(data),
-                                      data=data.tobytes(),is_dense=True))
+        self.cloud.publish(colored_cloud(mapped, palette[mapped_classes],
+                           Header(frame_id='map', stamp=self.get_clock().now().to_msg())))
         array = MarkerArray()
         delete = Marker(action=Marker.DELETEALL)
         delete.header.frame_id = "map"
@@ -298,15 +588,17 @@ class Bridge(Node):
                 center = .6*center + .4*np.asarray(old[1]["center"])
                 size = .6*size + .4*np.asarray(old[1]["size"])
             observed.append({**obj, "id": ident, "center": center.tolist(), "size": size.tolist(), "color": COLORS[obj["class_id"]].tolist(), "last_seen": result["stamp"]})
-            color = [*(COLORS[obj["class_id"]]/255).tolist(), .42]
-            array.markers.append(self.marker("objects", ident, Marker.CUBE, center, size, color))
+            color = [*(COLORS[obj["class_id"]]/255).tolist(), .9]
+            outline = self.marker('objects', ident, Marker.LINE_LIST, [0,0,0], [.015,0,0], color)
+            outline.points = [point(p) for p in box_edges(center-size/2, center+size/2)]
+            array.markers.append(outline)
             label = self.marker("object_labels", ident, Marker.TEXT_VIEW_FACING, center+[0,0,size[2]/2+.06], [0,0,.10], [1,1,1,1])
             label.text = f"{obj['label']} #{ident}"
             array.markers.append(label)
         # Class-only models do not provide object instances. Show one
         # aggregate class label at the observed point centroid so the
         # map remains legible without inventing instance bounding boxes.
-        if result.get('model') in ('esanet', 'pointnet', 'pointnet2', 'dfnet', 'emsanet'):
+        if result.get('model') in ('esanet', 'pointnet', 'pointnet2', 'dfnet', 'fdct', 'emsanet'):
             labels = result.get('labels', ())
             for cls in np.unique(mapped_classes):
                 cls = int(cls)
@@ -315,7 +607,7 @@ class Bridge(Node):
                 if any(obj['class_id']==cls for obj in observed):
                     continue
                 observed_points = mapped[mapped_classes == cls]
-                if len(observed_points) < (1 if result.get('model') == 'dfnet' else 12):
+                if len(observed_points) < (1 if result.get('model') in ('dfnet', 'fdct') else 12):
                     continue
                 center = np.median(observed_points, axis=0)
                 center[2] = max(.25, center[2]+.08)
@@ -342,16 +634,18 @@ class Bridge(Node):
                                               encoding='mono8', is_bigendian=0, step=mask.shape[1], data=mask.tobytes()))
         with self.lock:
             self.state["objects"] = observed
-            self.state["points"] = np.column_stack((mapped, mapped_classes))[::2].round(3).tolist()
+            if not self.args.no_http:
+                self.state["points"] = np.column_stack((mapped, mapped_classes))[::2].round(3).tolist()
             self.state["voxels"] = len(mapped)
             self.state['accumulated'] = self.args.accumulate_semantic
             self.state['map_resets'] = self.map_segments
-            self.state["image"] = base64.b64encode(result["jpeg"]).decode()
+            if not self.args.no_http:
+                self.state["image"] = base64.b64encode(result["jpeg"]).decode()
             self.state['palette'] = palette.tolist()
             self.state['labels'] = list(result.get('labels', []))
             self.state['model_metrics'] = {key: result[key] for key in ('semantic_pixels', 'scene_class', 'predicted_pixels', 'sampled_points', 'valid_points') if key in result}
 
-    def publish_radar(self, result, transform):
+    def publish_radar(self, result, transform, mesh_segment):
         array = MarkerArray()
         delete = Marker(action=Marker.DELETEALL)
         delete.header.frame_id = "map"
@@ -363,21 +657,45 @@ class Bridge(Node):
             velocity = rigid_transform([[*track["velocity"],0]], transform)[0]-rigid_transform([[0,0,0]], transform)[0]
             color = [.95,.27,.35,.85] if track["confirmed"] else [.95,.76,.25,.65]
             center = pos.copy()
-            center[2] = .8
-            array.markers.append(self.marker("persons", track["id"], Marker.CYLINDER, center, [.35,.35,1.6], color))
+            # Match the upstream DROW/DR-SPAAM convention of a planar candidate ring.
+            angles = np.linspace(0, 2*np.pi, 21)
+            ring_xyz = np.column_stack((track['position'][0]+.4*np.cos(angles),
+                                        track['position'][1]+.4*np.sin(angles), np.zeros(len(angles))))
+            ring = self.marker('persons', track['id'], Marker.LINE_STRIP, [0,0,0], [.018,0,0], color)
+            ring.points = [point(p) for p in rigid_transform(ring_xyz, transform)]
+            array.markers.append(ring)
             path = self.marker("tracks", track["id"], Marker.LINE_STRIP, [0,0,0], [.035,0,0], color)
             path.points = [point(p) for p in history]
             array.markers.append(path)
-            label = self.marker("person_labels", track["id"], Marker.TEXT_VIEW_FACING, center+[0,0,.90], [0,0,.13], color)
-            label.text = (f"{result.get('model', 'person')} {track['score']:.2f}" if self.args.mobile else
+            label = self.marker("person_labels", track["id"], Marker.TEXT_VIEW_FACING, center+[0,0,.12], [0,0,.075], color)
+            label.text = (f"candidate {track['score']:.2f}" if self.args.mobile else
                           f"P{track['id']}  {np.linalg.norm(velocity):.2f} m/s")
             array.markers.append(label)
             output.append({**track, "position": pos.tolist(), "history": history.tolist(), "velocity": velocity.tolist()})
         self.people.publish(array)
+        if mesh_segment == self.surface_segments and self.mesh_labels.get_subscription_count():
+            centers = np.asarray([track['position'] for track in output if track['age'] == 0.], dtype=np.float32).reshape(-1,3)
+            self.mesh_labels.publish(mesh_message(encode_observation(
+                result['model'],result['stamp'],mesh_segment,centers,np.zeros(len(centers), dtype=np.uint8),
+                np.zeros(len(centers), dtype=np.uint32),[[255,208,70]],['person candidate'])))
         with self.lock:
             self.state["tracks"] = output
             self.state["detected"] = result["detections"]
             self.state["scan_valid"] = result["scan_valid"]
+
+    def publish_navigation_limit(self):
+        now = self.get_clock().now()
+        age = now.nanoseconds / 1e9 - self.navigation_stamp
+        limit = speed_limit(self.navigation_risk, age)
+        msg = self.speed_limit_type()
+        msg.header.stamp = now.to_msg()
+        msg.percentage = True
+        msg.speed_limit = limit
+        self.speed_limit_pub.publish(msg)
+        if limit != self.navigation_limit:
+            self.navigation_metrics.write(json.dumps({'stamp': now.nanoseconds/1e9,
+                'source_stamp': self.navigation_stamp, 'limit_percent': limit})+'\n')
+            self.navigation_limit = limit
 
     def tick(self):
         if not self.outbox.empty():
@@ -390,17 +708,24 @@ class Bridge(Node):
             else:
                 try:
                     age = self.get_clock().now().nanoseconds/1e9-result['stamp']
-                    limit = 12. if self.args.accumulate_semantic else 5.
+                    limit = 12. if self.args.accumulate_semantic or self.args.mesh_only else 5.
                     if self.args.mobile and not 0 <= age <= limit:
                         raise ValueError(f'expired model result: {age:.3f}s')
                     transform = captured[0] if captured is not None else self.transform(result["frame"], result["stamp"])
                     if self.args.accumulate_semantic and mode == 'rgbd' and captured is not None:
                         self.check_map_correction(captured[1])
-                    (self.publish_rgbd if mode == "rgbd" else self.publish_radar)(result, transform)
-                    try:
-                        robot = self.transform('base_footprint', result['stamp']).translation
-                    except Exception:
-                        robot = None
+                    segment = captured[2] if captured is not None else self.surface_segments
+                    (self.publish_rgbd if mode == "rgbd" else self.publish_radar)(result, transform, segment)
+                    if self.args.semantic_navigation:
+                        self.navigation_stamp = result['stamp']
+                        self.navigation_risk = (segment == self.surface_segments and
+                            person_nearby(result, self.get_clock().now().nanoseconds/1e9))
+                    robot = None
+                    if not self.args.no_http:
+                        try:
+                            robot = self.transform('base_footprint', result['stamp']).translation
+                        except Exception:
+                            pass
                     with self.lock:
                         if robot is not None:
                             self.state['robot'] = [robot.x,robot.y,robot.z]
@@ -417,7 +742,7 @@ class Bridge(Node):
                                                   'map_voxels':len(self.voxels), 'map_resets':self.map_segments,
                                                   'class_counts': np.bincount(result['classes']).tolist() if 'classes' in result else [],
                                                   'person_candidates': [{'position': t['position'], 'score': t['score']} for t in result.get('tracks', []) if t['age'] == 0.],
-                                                  "observations": len(result.get("objects", result.get("tracks",[]))),
+                                                  "observations": result.get('object_count', len(result.get("objects", result.get("tracks",[])))),
                                                   **{k:result[k] for k in ('semantic_pixels','predicted_pixels','sampled_points','valid_points','scene_class') if k in result}})+"\n")
                 except Exception as exc:
                     self.set_error(mode, str(exc))
@@ -426,7 +751,21 @@ class Bridge(Node):
                                                    'age_ms': (self.get_clock().now().nanoseconds/1e9-result['stamp'])*1000,
                                                    'error': str(exc)})+'\n')
         now = time.monotonic()
-        scan = self.available_scan(self.last_scan_view) if now-self.last_scan_wall >= .2 else None
+        if self.args.surface_hz > 0 and now-self.surface_wall >= 1/self.args.surface_hz:
+            self.surface_wall = now
+            try:
+                self.update_surface()
+            except Exception as exc:
+                self.set_error('surface', str(exc))
+        if self.args.mesh_only and now-self.last_health >= 2.:
+            self.last_health = now
+            self.mesh_health.write(json.dumps({'at':self.get_clock().now().nanoseconds/1e9,
+                'latest_color':stamp(self.colors[-1]) if self.colors else None,
+                'latest_depth':stamp(self.depths[-1]) if self.depths else None,
+                'color_received':self.color_received,'depth_received':self.depth_received,
+                'latest_pose':self.last_pose_stamp,'mesh_frames':self.mesh_frames,
+                'rgbd_error':self.state['errors'].get('rgbd'),'surface_error':self.state['errors'].get('surface')})+'\n')
+        scan = self.available_scan(self.last_scan_view) if not self.args.no_http and now-self.last_scan_wall >= .2 else None
         if scan is not None:
             try:
                 ranges = np.asarray(scan.ranges)[::3]
@@ -446,18 +785,31 @@ class Bridge(Node):
             hz = self.args.rgbd_hz if mode == "rgbd" else self.args.radar_hz
             if mode in self.busy or hz <= 0 or now-self.last[mode] < 1/hz:
                 continue
+            if self.adaptive:
+                if self.cpu_percent is None:
+                    continue
+                if self.overloaded:
+                    # Skip this sample before TF lookup or image copies. Retry
+                    # with the newest pair, never replay a backlog.
+                    self.last[mode] = now - 1/hz + min(2., 1/hz)
+                    with (self.args.session / 'inference_drops.jsonl').open('a') as log:
+                        print(json.dumps(dict(at=time.time(), mode=mode,
+                                              cpu_percent=self.cpu_percent)), file=log)
+                    continue
             try:
-                request = self.ready_rgbd() if mode == "rgbd" else self.ready_radar()
+                capture = self.ready_rgbd() if mode == "rgbd" else self.ready_radar()
             except Exception as exc:
                 self.set_error(mode, str(exc))
                 continue
-            if not request:
+            if not capture:
                 continue
-            if self.args.accumulate_semantic and mode == 'rgbd':
+            request, tf = capture if mode == 'rgbd' else (capture, None)
+            if self.args.accumulate_semantic or self.args.surface_hz > 0:
                 try:
-                    tf = self.transform(request['frame'],request['stamp'])
+                    if tf is None:
+                        tf = self.transform(request['frame'],request['stamp'])
                     correction = self.transform('odom_combined',request['stamp']) if self.has_transform('odom_combined',request['stamp']) else None
-                    self.capture_transforms[mode] = (tf,correction)
+                    self.capture_transforms[mode] = (tf,correction,self.surface_segments)
                 except Exception as exc:
                     self.set_error(mode,str(exc))
                     continue
@@ -479,7 +831,13 @@ def main():
     parser.add_argument('--model')
     parser.add_argument('--mobile', action='store_true')
     parser.add_argument('--accumulate-semantic', action='store_true', help='accumulate 5 cm semantic voxels in map coordinates')
+    parser.add_argument('--surface-hz', type=float, default=.5, help='measured color surface update rate')
+    parser.add_argument('--color-topic', default='/camera/color/image_raw')
+    parser.add_argument('--depth-topic', default='/camera/depth/image_raw')
+    parser.add_argument('--accumulate-surface', action='store_true', help='accumulate measured 2 cm RGB-D surface samples')
+    parser.add_argument('--mesh-only', action='store_true', help='transfer registered RGB-D without board point-cloud projection')
     parser.add_argument('--no-http', action='store_true')
+    parser.add_argument('--semantic-navigation', action='store_true', help='publish a fresh person-based Nav2 speed advisory')
     args = parser.parse_args()
     rclpy.init()
     node = Bridge(args)
@@ -509,15 +867,22 @@ def main():
     if server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
+        # Sensor callbacks only buffer data; NPU RPCs run in separate workers.
+        # One executor keeps the low-rate bridge from competing with Nav2.
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.save_semantic_map()
+        node.save_surface()
         if server:
             server.shutdown()
             server.server_close()
         node.metrics.close()
+        node.mesh_metrics.close()
+        node.mesh_health.close()
+        if args.semantic_navigation:
+            node.navigation_metrics.close()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

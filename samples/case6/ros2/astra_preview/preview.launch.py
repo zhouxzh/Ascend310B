@@ -18,11 +18,13 @@ def generate_launch_description():
             "enable_color": ParameterValue(LaunchConfiguration("enable_color"), value_type=bool),
             "color_width": ParameterValue(LaunchConfiguration("color_width"), value_type=int),
             "color_height": ParameterValue(LaunchConfiguration("color_height"), value_type=int),
-            "color_fps": 30,
+            "color_fps": ParameterValue(LaunchConfiguration("color_fps"), value_type=int),
+            "color_publish_stride": ParameterValue(LaunchConfiguration("color_publish_stride"), value_type=int),
             "enable_depth": True,
             "depth_width": ParameterValue(LaunchConfiguration("depth_width"), value_type=int),
             "depth_height": ParameterValue(LaunchConfiguration("depth_height"), value_type=int),
-            "depth_fps": 30,
+            "depth_fps": ParameterValue(LaunchConfiguration("depth_fps"), value_type=int),
+            "depth_publish_stride": ParameterValue(LaunchConfiguration("depth_publish_stride"), value_type=int),
             # This Astra driver derives depth intrinsics from the IR mode, even
             # when IR streaming is disabled. Keep both resolutions identical.
             "enable_ir": False,
@@ -32,6 +34,8 @@ def generate_launch_description():
             "depth_align": ParameterValue(LaunchConfiguration("depth_align"), value_type=bool),
             "color_depth_synchronization": ParameterValue(LaunchConfiguration("color_depth_sync"), value_type=bool),
             "publish_tf": True,
+            # The camera extrinsics are fixed for the entire session.
+            "tf_publish_rate": 0.0,
         }],
     )
     full_cloud = ComposableNode(
@@ -63,7 +67,8 @@ def generate_launch_description():
         namespace="camera/preview/depth",
         name="preview_cloud",
         parameters=[{"queue_size": 1}],
-        remappings=[("image_rect", "image_raw")],
+        remappings=[("image_rect", "image_raw"),
+                    ("points", LaunchConfiguration("pointcloud_topic"))],
     )
     container = ComposableNodeContainer(
         name="astra_camera_container",
@@ -134,6 +139,8 @@ def generate_launch_description():
         DeclareLaunchArgument("enable_color", default_value="true"),
         DeclareLaunchArgument("color_width", default_value="640"),
         DeclareLaunchArgument("color_height", default_value="480"),
+        DeclareLaunchArgument("color_fps", default_value="30"),
+        DeclareLaunchArgument("color_publish_stride", default_value="1"),
         DeclareLaunchArgument("depth_align", default_value="false"),
         DeclareLaunchArgument("color_depth_sync", default_value="false"),
         DeclareLaunchArgument("publish_previews", default_value="true"),
@@ -145,12 +152,15 @@ def generate_launch_description():
         DeclareLaunchArgument("depth_preview_hz", default_value="5.0"),
         DeclareLaunchArgument("depth_width", default_value="640"),
         DeclareLaunchArgument("depth_height", default_value="480"),
+        DeclareLaunchArgument("depth_fps", default_value="30"),
+        DeclareLaunchArgument("depth_publish_stride", default_value="1"),
         DeclareLaunchArgument("full_cloud", default_value="false",
                               description="Also publish the original 640x480 XYZ cloud."),
         DeclareLaunchArgument("pointcloud_preview", default_value="true",
                               description="Publish decimated geometry for depth navigation and mapping."),
         DeclareLaunchArgument("pointcloud_decimation", default_value="8",
                               description="Nearest-neighbor depth preview stride in both axes."),
+        DeclareLaunchArgument("pointcloud_topic", default_value="/camera/preview/depth/points"),
         DeclareLaunchArgument("jpeg_quality", default_value="75",
                               description="JPEG quality for the RGB preview, applied at startup."),
         container, compress_color, compress_depth, throttle_live_rgb, compress_live_rgb,

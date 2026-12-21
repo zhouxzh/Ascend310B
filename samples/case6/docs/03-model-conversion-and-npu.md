@@ -2,9 +2,9 @@
 
 > 历史道路感知实验记录。现行语义模型入口见 [README](../README.md)，历史程序见 Git 提交 `b6d6bb8`。
 
-## 直接下载场景分类模型
+## 教材模型获取
 
-在 `~/Ascend310B/samples/case6` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case6)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case6` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case6)，默认选择当前语义感知运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py
@@ -13,7 +13,7 @@ python scripts/download_models.py --check
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
 
-本版提供 ONNX 和 OM。只有重新训练或自行导出时才需要 PTH。
+教材仓库也保留历史场景分类模型 `resnet18_scene` 的 ONNX 和双档 OM，归入实验产物，可通过 `python scripts/download_models.py --all` 获取全部清单文件。只有重新训练或自行导出历史场景分类模型时才需要 PTH。
 ## 模型文件
 
 ```text

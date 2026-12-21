@@ -105,6 +105,87 @@ Visualization Manager:
         Depth: 1
       Value: false
     - Class: rviz_default_plugins/PointCloud2
+      Name: Measured RGB-D surface
+      Enabled: false
+      Topic:
+        Value: /perception/measured_surface
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Style: Flat Squares
+      Size (m): 0.016
+      Color Transformer: RGB8
+      Use Fixed Frame: true
+      Decay Time: 0
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: TSDF color mesh
+      Enabled: false
+      Topic:
+        Value: /perception/tsdf_mesh
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Model fused mesh
+      Enabled: false
+      Topic:
+        Value: /perception/fused_mesh
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Semantic class mesh
+      Enabled: false
+      Topic:
+        Value: /perception/class_mesh
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Model instance labels
+      Enabled: false
+      Topic:
+        Value: /perception/mesh_instance_labels
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Observed camera path
+      Enabled: false
+      Topic:
+        Value: /perception/mesh_camera_path
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/Path
+      Name: Navigation plan
+      Enabled: false
+      Topic:
+        Value: /plan
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+        Depth: 1
+      Line Style: Billboards
+      Line Width: 0.035
+      Color: 38; 210; 142
+      Alpha: 1
+      Value: false
+    - Class: rviz_default_plugins/Image
+      Name: Mesh status and legend
+      Enabled: false
+      Topic:
+        Value: /perception/mesh_status_image
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Depth: 1
+      Value: false
+    - Class: rviz_default_plugins/PointCloud2
       Name: Semantic voxels
       Enabled: false
       Topic:
@@ -113,7 +194,7 @@ Visualization Manager:
         Durability Policy: Volatile
         Depth: 1
       Style: Flat Squares
-      Size (m): 0.04
+      Size (m): 0.023
       Color Transformer: RGB8
       Use Fixed Frame: true
       Decay Time: 0
@@ -153,6 +234,13 @@ Visualization Manager:
       Pitch: 0.65
       Yaw: 0.78
     Saved:
+      - Class: rviz_default_plugins/Orbit
+        Name: Room 3D mesh
+        Target Frame: map
+        Distance: 6.0
+        Focal Point: {X: 0.0, Y: 0.0, Z: 0.65}
+        Pitch: 0.75
+        Yaw: 2.8
       - Class: rviz_default_plugins/TopDownOrtho
         Name: Top view
         Target Frame: map

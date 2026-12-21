@@ -354,6 +354,37 @@ ros2 pkg prefix astra_camera
 ros2 component types | grep -E 'OBCameraNodeFactory|PointCloudXyzNode'
 ```
 
+### 低负载 RGB-D 发布
+
+Astra S 在当前驱动中请求 15 FPS 时仍可能协商到 30 FPS。为降低原始图像的复制、深度缩放和 DDS 序列化开销，Case6 提供 [publish_stride.patch](../ros2/astra_preview/publish_stride.patch)。驱动消费每一帧硬件数据，在转换为 ROS 图像之前按各数据流的步长选择发布帧，同时保留对应相机内参和图像时间戳。
+
+相机和导航进程停止后，在首次编译前或现有工作空间的增量编译前应用补丁。补丁已应用时跳过该步骤。
+
+```bash
+cd "$WS/src/astra_camera"
+patch --dry-run -p1 < "$CASE/ros2/astra_preview/publish_stride.patch"
+patch -p1 < "$CASE/ros2/astra_preview/publish_stride.patch"
+cd "$WS"
+source /opt/ros/humble/setup.bash
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+colcon build --packages-select astra_camera --executor sequential \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+```
+
+相机预览的 `color_publish_stride` 和 `depth_publish_stride` 默认均为 1；静态语义网格使用 RGB 步长 5、深度步长 3，分别对应约 6 Hz 和 10 Hz。保持 640×480、RGB-D 对齐和既有导航点云降采样。按 30 FPS 传感器模式计算，单份 RGB-D 原始图像载荷由约 46.08 MB/s 降至 11.67 MB/s，减少约 74.7%。USB 物理采集仍是 30 FPS。
+
+在 310B4（8T）上逐级进行禁电静态检查。相机单独运行 60.04 秒，实际 RGB 5.93 Hz、深度 9.68 Hz，图像载荷 11.41 MB/s，CPU 平均 25.43%（系统总 CPU），无线接口发送 20,260 字节、收发丢包均为零。ESANet 与相机、桥接程序联合运行约 140 秒，其中 RViz2 连续接收约一分钟，2 cm 桌面网格实际融合约 0.72 Hz。55 秒 SSH 转发载荷为 5,996,415 字节（约 0.87 Mbps），待发送队列为空，未覆盖待发送消息，启动 ID 全程一致。上述阶段为 `observed-pass`，板端原始记录位于 `docs/evidence/8T/driver/nav/source-stride-camera-20261221/` 和 `source-stride-bridge-esanet-20261221/`。
+
+完整融合导航的禁电会话 `20261221-193730-native-check` 成功激活 Nav2，并生成实际 ESANet 推理结果。约 105 秒时仍可读取资源记录，可用内存约 5 GiB，但导航阶段 CPU 多次达到 87%～97%（导航资源采样口径），随后 SSH、ICMP 均无响应，未达到 120 秒观察期限。期间尚未启动桌面转发，最近读取的底盘发送记录为零速度，静态稳定性验收为 `observed-fail`。原因尚未定位。
+
+为进一步降低完整融合导航的开销，源码将桌面网格导航的 RGB 步长改为 10、深度步长改为 5，目标 RGB 3 Hz、深度 6 Hz，理论原始载荷约 6.45 MB/s。深度导航的 80×60 点云保留，限频上限从 5 Hz 调整为 8 Hz，避免对约 6 Hz 输入再次过度抽样。板卡恢复后单相机再次运行 60.04 秒，实际 RGB 2.96 Hz、深度 5.81 Hz、原始载荷 6.30 MB/s、CPU 24.89%、Wi-Fi 收发丢包均为零，证据目录为 `source-stride-low-camera-20261221/`。相对 30 FPS 原始图像载荷减少约 86%，相机 CPU 下降幅度较小，表明硬件采集与内部处理仍有固定开销。
+
+禁电导航会话 `20261221-194333-native-check` 的 532 帧新鲜深度导航点云均非空，ESANet 推理输出正常，导航阶段 CPU 仍多次超过 90%。为避免再次失联，主动写入 STOP 结束会话，Nav2 生命周期清理完成，板卡启动 ID 未改变，随后可用内存恢复至约 6 GiB。该轮未完成 120 秒的观察期限。
+
+追加优化使移动网格模式的 Python 感知桥接使用 ROS 2 原始序列化订阅，在有匹配的 RGB-D 帧并实际执行推理、网格采集或预览时才反序列化为 Image。ROS 原有解码器负责像素与完整消息解析，时间戳检查使历史缓冲可用于延迟位姿匹配。实际 ROS 消息序列化的 RGB 与 16 位深度图测试通过，合计 27 项本地相关测试通过。板端 `source-stride-lazy-bridge-esanet-20261221/` 的联合感知与 RViz2 测试继续生成 640×480、2 cm 网格，55 秒内没有 SSH 队列积压，融合频率约 0.72 Hz。仍需验证完整导航连续运行及定位时效后开展移动测试。
+
+完整禁电复测 `20261221-194921-native-check` 中 437 帧新鲜深度导航点云均非空，ESANet 实际推理成功，语义结果年龄约 2.59 s。导航阶段 CPU 观测为 85%～95%，感知桥接单进程记录约 43% 的单核占用。为防止重复失联，主动结束本轮，未开启 RViz2 转发或电机使能。底盘串口有效反馈 1292 帧，校验和错误、帧尾错误均为零，最后发送速度为零。清理结束后开发板启动 ID 保持为 `bb0229d8-42cb-42a0-9840-ad5d6b91cb18`，SSH 正常、可用内存约 6170 MiB，未遗留本案例运行进程。完整融合导航的连续稳定性仍未通过验收，继续实车运动前应优先解决剩余的 CPU 调度压力。
+
 ## 启动与更换开发板后的验收
 
 本案例 [`ros2/astra_preview/`](../ros2/astra_preview/) 保存当前实际使用的单播 XML、ROS 2 启动文件、Dockerfile、RViz 配置、性能测量和启动脚本。请将这些源码与上述工作空间部署到新板，当前未提交的本地调试版本可以通过 SSH 同步该小目录；发表后的版本可从对应教材仓库提交获取。

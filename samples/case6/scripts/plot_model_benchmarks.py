@@ -185,8 +185,9 @@ def main():
     values = [[numbers(cell.split("mIoU ")[-1]) if cell != "—" else [] for cell in row[1:]]
               for row in dataset]
     # The AP threshold is part of the label in the first hardware column.
-    for index in (7, 8):
-        values[index][0] = numbers(dataset[index][1].split(" m ", 1)[1])
+    for index, row in enumerate(dataset):
+        if row[0].startswith(("DROW3", "DR-SPAAM")):
+            values[index][0] = numbers(row[1].split(" m ", 1)[1])
     hardware = ["8T", "20T", "5090D"]
     latency = np.array([[cell[-1] if cell else np.nan for cell in row] for row in values])
     compact_comparison_chart(
@@ -194,14 +195,24 @@ def main():
         [("", labels, latency, [450] * 3, [2] * 3)], left_margin=0.34,
     )
 
-    groups = [
-        ("(a) RGB-D 语义与全景分割", [(0, 0, "mIoU"), (1, 0, "mIoU"), (2, 0, "mIoU"),
-                                   (2, 1, "PQ"), (3, 0, "mIoU"), (4, 0, "mIoU"), (4, 1, "PQ")], "%", 100),
-        ("(b) 深度补全", [(5, 0, "MAE"), (5, 1, "RMSE"), (6, 0, "MAE"), (6, 1, "RMSE")], "mm", 40),
-        ("(c) 人员检测与三维点云分割", [(7, 0, "AP 0.3 m"), (7, 1, "AP 0.5 m"),
-                                           (8, 0, "AP 0.3 m"), (8, 1, "AP 0.5 m"),
-                                           (9, 0, "mIoU"), (9, 1, "点准确率"), (10, 0, "mIoU"), (10, 1, "点准确率")], "%", 100),
-    ]
+    rgbd_metrics, depth_metrics, scene_metrics = [], [], []
+    for index, row in enumerate(dataset):
+        name = row[0]
+        if name.startswith(("ESANet", "EMSANet")):
+            rgbd_metrics.append((index, 0, "mIoU"))
+            if name.startswith("EMSANet"):
+                rgbd_metrics.append((index, 1, "PQ"))
+        elif name.startswith(("DFNet", "FDCT")):
+            depth_metrics.extend([(index, 0, "MAE"), (index, 1, "RMSE")])
+        elif name.startswith(("DROW3", "DR-SPAAM")):
+            scene_metrics.extend([(index, 0, "AP 0.3 m"), (index, 1, "AP 0.5 m")])
+        elif name.startswith("PointNet"):
+            scene_metrics.extend([(index, 0, "mIoU"), (index, 1, "点准确率")])
+        else:
+            raise ValueError(f"Unrecognized evaluation row: {name}")
+    groups = [("(a) RGB-D 语义与全景分割", rgbd_metrics, "%", 100),
+              ("(b) 深度补全", depth_metrics, "mm", 40),
+              ("(c) 人员检测与三维点云分割", scene_metrics, "%", 100)]
     accuracy_panels = []
     for title, metrics, unit, scale in groups:
         names = [f"{labels[row]} · {metric}" for row, _, metric in metrics]

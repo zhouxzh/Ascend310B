@@ -8,6 +8,7 @@ MODELS = {
     'esanet': ('rgbd', 'esanet_sunrgbd_480x640', 96474438, '98882516d455587fd6bf1c73885408474eef680e76d010e7ba13eb59b1ca31d5'),
     'emsanet': ('rgbd', 'emsanet_sunrgbd_480x640', 130595277, 'ca9e61a16fbd9fd764108fcbdb6d5772eddeb8925a58339f3a7bea10e7418bf6'),
     'dfnet': ('rgbd', 'dfnet', 4782157, '58815a1ac3d484f98c27ee413b034125abd443f5c0545107afdbb78427357de3'),
+    'fdct': ('rgbd', 'fdct', 4825446, '5c2237b2ba3a6ae94ad7dc61b713e57147594b3c3bf80fa5726d20da1cb3dc99'),
     'drow3': ('radar', 'drow3', 3369459, 'b6e2c639e62ab5ff1b26092744c7183b1949d1a0f431c7f82e546a30fd460c17'),
     'dr-spaam': ('radar', 'dr_spaam', 9257318, '15f7fe517aec8b2640bb7d7260b0ad43a3cc3efb4b697d9706ae2712d9db13f9'),
     'pointnet': ('rgbd', 'pointnet', 7661255, '333406e8789c02d0b3414312d892407a12b182b7407de46226b82867cf9ecb9e'),

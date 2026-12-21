@@ -87,6 +87,12 @@ def test():
             forward = bytes.fromhex('7b 00 00 00 64 00 00 00 00 1f 7d')
         if fusion:
             select = node.create_client(Trigger,'/ascend_r550_driver/select_navigation')
+            # A half sweep still has 100 valid ranges, but cannot refresh the guard.
+            scan.ranges = [2.] * 100
+            pump(.55)
+            assert not service(select,Trigger.Request())
+            scan.ranges = [2.] * 200
+            pump(.25)
             assert service(select,Trigger.Request())
             assert service(arm,enable)
             pump(.15,Twist())

@@ -29,6 +29,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=60)
     parser.add_argument("--interval", type=float, default=1.)
     parser.add_argument("--phase", required=True)
+    parser.add_argument("--npu-profile", action="store_true",
+                        help="sample NPU separately during controlled profiling")
     args = parser.parse_args()
     if args.interval <= 0:
         parser.error("--interval must be positive")
@@ -52,7 +54,8 @@ def main():
                     continue
                 group = descendants(curr_procs,{int(pidfile.read_text().strip())})
                 row["processes"][name] = {"cpu_single_core_percent":100*sum(max(0,curr_procs[p][1]-procs[p][1]) for p in group if p in curr_procs and p in procs)/(hz*(now-previous)), "rss_mib":sum(curr_procs[p][2] for p in group if p in curr_procs)*page}
-            row.update(npu())
+            if args.npu_profile:
+                row.update(npu())
             file.write(json.dumps(row)+"\n")
             previous,ticks,procs = now,current,curr_procs
 

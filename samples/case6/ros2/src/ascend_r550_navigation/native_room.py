@@ -999,6 +999,10 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
             home.pose.position.x = transform.translation.x
             home.pose.position.y = transform.translation.y
             home.pose.orientation = transform.rotation
+            # Record the starting heading in the continuous wheel/IMU EKF
+            # frame. SLAM loop corrections can rotate map relative to odom.
+            home_odom_orientation = tf_buffer.lookup_transform(
+                'odom_combined','base_footprint',Time()).transform.rotation
             if explore_strip is not None:
                 q = home.pose.orientation
                 state['strip_yaw'] = math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))+math.radians(explore_strip[2])
@@ -1493,8 +1497,11 @@ def session(folder, rgbd=False, depth_width=640, check_seconds=0., depth_memory=
                 return math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
 
             def heading_error():
-                current = tf_buffer.lookup_transform('map','base_footprint',Time()).transform
-                difference = heading(home.pose.orientation)-heading(current.rotation)
+                current = tf_buffer.lookup_transform('odom_combined','base_footprint',Time())
+                require(boundary_pose_age(node.get_clock().now().nanoseconds,
+                        (current.header.stamp.sec,current.header.stamp.nanosec),0.) < .5,
+                        'return heading odometry stale')
+                difference = heading(home_odom_orientation)-heading(current.transform.rotation)
                 return math.atan2(math.sin(difference),math.cos(difference))
 
             spin(2.,lambda:state.get('last')==(0.,0.) and not state.get('navigation_busy',False))

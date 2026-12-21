@@ -24,7 +24,7 @@
 | 三种传感器共同任务与纯深度导航验证 | [19-smart-car-three-sensor-navigation.md](19-smart-car-three-sensor-navigation.md) |
 | 复现 RGB-D SLAM 定位、参考扫描与资源对照 | [21-smart-car-rgbd-slam.md](21-smart-car-rgbd-slam.md) |
 | 部署 NPU 多模型、构建实物语义地图与人员动态轨迹 | [22-r550-semantic-mapping-and-dynamic-tracking.md](22-r550-semantic-mapping-and-dynamic-tracking.md) |
-| 复用现有导航建图程序，对照七种神经网络的实车感知能力 | [23-r550-semantic-navigation-integration.md](23-r550-semantic-navigation-integration.md) |
+| 复用现有导航建图程序，对照八种神经网络的实车感知能力 | [23-r550-semantic-navigation-integration.md](23-r550-semantic-navigation-integration.md) |
 | 查验证结论、已知限制和发布前缺口 | [09-validation-and-limitations.md](09-validation-and-limitations.md) → [11-release-readiness.md](11-release-readiness.md) |
 | 查故障根因、修复和回归状态 | [10-troubleshooting.md](10-troubleshooting.md) |
 | 运行或维护测试 | [tests/README.md](../tests/README.md) |

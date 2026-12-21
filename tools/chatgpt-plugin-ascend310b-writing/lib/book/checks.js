@@ -524,6 +524,14 @@ function generatedPairs(root, settings = DEFAULT_SETTINGS) {
  * @param {string} options.root - absolute repository root.
  * @returns {{ findings: Array<object>, pairs: number, anchors: number }} The findings.
  */
+export function pandocLatexId(id) {
+	return Array.from(id, (character) =>
+		character.codePointAt(0) > 0x7f
+			? `ux${character.codePointAt(0).toString(16)}`
+			: character
+	).join('');
+}
+
 export function collectArtifactFindings({ root, settings }) {
 	const findings = [];
 	let pairs = 0;
@@ -546,7 +554,8 @@ export function collectArtifactFindings({ root, settings }) {
 		anchors += declared.length;
 		const labels = [...generatedText.matchAll(/\\label\{([^}]+)\}/gu)].map((match) => match[1]);
 		const present = new Set(labels);
-		const missing = declared.filter((id) => !present.has(id));
+		// Pandoc encodes non-ASCII characters in LaTeX identifiers as ux + hex.
+		const missing = declared.filter((id) => !present.has(id) && !present.has(pandocLatexId(id)));
 		if (missing.length === 0) continue;
 
 		const unparsed = [];

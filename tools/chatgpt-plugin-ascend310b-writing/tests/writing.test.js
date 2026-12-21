@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -7,11 +7,21 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
 import { auditRepo } from '../lib/book/audit-core.js';
-import { measurePrintFont } from '../lib/book/figures.js';
-import { measurePrintFont as measureDshPrintFont } from '../../dsh-plugin-ascend310b-writing/lib/book/figures.js';
+import { collectFigureFindings, measurePrintFont } from '../lib/book/figures.js';
+import { collectFigureFindings as collectDshFigureFindings, measurePrintFont as measureDshPrintFont } from '../../dsh-plugin-ascend310b-writing/lib/book/figures.js';
+import { pandocLatexId } from '../lib/book/checks.js';
+import { pandocLatexId as pandocDshLatexId } from '../../dsh-plugin-ascend310b-writing/lib/book/checks.js';
 import { resolveRoot } from '../mcp/operations.js';
 
 const plugin = fileURLToPath(new URL('../', import.meta.url));
+
+test('Pandoc 中文和混合锚点与 LaTeX 标签一致', () => {
+  for (const encode of [pandocLatexId, pandocDshLatexId]) {
+    assert.equal(encode('教程定位'), 'ux6559ux7a0bux5b9aux4f4d');
+    assert.equal(encode('_20t-长输出'), '_20t-ux957fux8f93ux51fa');
+    assert.equal(encode('fig:case1-flow'), 'fig:case1-flow');
+  }
+});
 
 test('教材图字号依据成书尺寸和 SVG 渲染缩放核算', () => {
   const svg = '<svg viewBox="0 0 1000 500"><g class="graph" transform="scale(2.5 2.5)"><text font-size="16">节点</text><text font-size="16">消息</text></g></svg>';
@@ -24,6 +34,27 @@ test('教材图字号依据成书尺寸和 SVG 渲染缩放核算', () => {
     const oversized = measure(svg, raster, 180, 'width=100%', layout);
     assert.equal(oversized.maxPt, 16);
     assert.equal(measure(svg, { width: 1000, height: 800 }, 180, '', layout), null);
+    assert.equal(measure(svg, raster, 180, 'fig:broken width=262.5pt', layout), null);
+    assert.equal(measure(svg, raster, 180, '#fig:valid width=262.5pt', layout).minPt, 10.5);
+  }
+});
+
+test('图片标识缺少井号时报告属性错误', () => {
+  const parent = resolve(plugin, '../../tmp');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(join(parent, 'writing-image-attributes-'));
+  try {
+    const dir = join(root, 'src/book');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'chapter.md'), '![图](image.png){fig:bad width=50%}\n![图](image.png){#fig:good width=50%}\n');
+    for (const collect of [collectFigureFindings, collectDshFigureFindings]) {
+      const found = collect({ root, settings: { parts: [{ dir: 'src/book' }] } }).findings
+        .filter(item => item.rule === 'image-attribute-invalid');
+      assert.equal(found.length, 1);
+      assert.equal(found[0].line, 1);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

@@ -183,6 +183,8 @@ function dimensionPt(value, referencePt) {
 
 /** Calculate label sizes after the actual SVG rendering and textbook PDF scaling. */
 export function measurePrintFont(svg, raster, dpi, attributes, layout, format = 'png') {
+	// Pandoc treats a bare fig: identifier as literal text, so its width is not applied.
+	if (/(?:^|\s)fig:[^\s}]+/u.test(attributes)) return null;
 	const box = /\bviewBox="[^"]*?\s+([0-9.]+)\s+([0-9.]+)"/u.exec(svg);
 	const transform = /<g\b[^>]*class="graph"[^>]*transform="scale\(([0-9.]+)[ ,]+([0-9.]+)\)/u.exec(svg);
 	const sizes = [...svg.matchAll(/<text\b[^>]*\bfont-size="([0-9.]+)"/gu)].map(match => Number(match[1]));
@@ -273,6 +275,10 @@ export function collectFigureFindings({ root, settings }) {
 				});
 			}
 			for (const match of line.matchAll(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)(?:\{([^}]*)\})?/gu)) {
+				if (/(?:^|\s)fig:[^\s}]+/u.test(match[2] ?? '')) {
+					findings.push({ rule: 'image-attribute-invalid', severity: 'error', file, line: index + 1,
+						message: '图片属性中的 fig: 标识缺少 #；Pandoc 会把属性输出为正文，宽度也不会生效' });
+				}
 				const target = match[1].replace(/^<|>$/gu, '');
 				if (/^(?:https?:|data:)/iu.test(target)) continue;
 				const absolute = resolve(dirname(join(root, file)), decodeURIComponent(target));

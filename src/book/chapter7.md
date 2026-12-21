@@ -117,7 +117,7 @@ CANN算子库本身包含了丰富的高性能算子，覆盖了大多数常见�
 
 TBE DSL 就是昇腾为**算子开发**这一特定领域设计的 Python 内嵌语言。它运行在 Python 环境中，但提供了一套专用于描述张量计算、调度策略和编译选项的 API。
 
-![TBE DSL 体系结构](img7/dsl_architecture.png){#fig:dsl_architecture width=62% height=75%}
+![TBE DSL 体系结构](img7/dsl_architecture.png){#fig:dsl_architecture width=54%}
 
 *图1　TBE DSL 体系结构*
 
@@ -812,6 +812,8 @@ extern "C" __global__ __aicore__ void add_custom(
 ### 编译与运行 {#src-book-chapter7-h50}
 
 Ascend C 内核通过 TBE 框架的 `compile_op` 接口编译，该接口会自动调用 `ccec` 并设置正确的编译选项。编译命令封装在 Python 算子注册脚本中（参见 `samples/chapter7/add_ascendc/run.py`），最终生成 `kernel_meta/` 目录下的 `.o` 与 `.json` 文件，随后可通过 AscendCL API 加载并执行。
+
+<!-- pdf-needspace: 8 -->
 
 ### Ascend C 与 TBE DSL 的对比回顾 {#src-book-chapter7-h51}
 

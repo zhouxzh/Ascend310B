@@ -1,36 +1,14 @@
-digraph case5modeladmissionflow {
-    // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
-    graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
-    edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
-
-    candidate [pos="62,247!", label="固定权重、ONNX、OM\n记录来源和候选清单", width=1.61, height=0.54, shape=box, fillcolor="#EEF2F6", color="#54697C"];
-    check [pos="191,247!", label="板上核对哈希和输入\n校验数值和 NPU P95", width=1.61, height=0.54, shape=box, fillcolor="#E5EFFA", color="#35516A"];
-    gate [pos="320,247!", label="数值和 P95 通过？", width=1.78, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
-    accepted [pos="449,247!", label="保存 accepted\n模型数值与窗口预算通过", width=1.61, height=0.54, shape=box, fillcolor="#DFF3EA", color="#40745F"];
-    link [pos="524,247!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
-    rejected [pos="320,191!", label="维持候选或标记拒绝\n停止进入实时入口", width=1.5, height=0.5, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
-    next [pos="-13,103!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
-    run [pos="62,103!", label="独立运行真实 RTL-SDR\n保存 CU8 与推理日志", width=1.61, height=0.54, shape=box, fillcolor="#EEF2F6", color="#54697C"];
-    qc [pos="191,103!", label="重算哈希、核对批次\n检查丢批和全流程耗时", width=1.61, height=0.54, shape=box, fillcolor="#E5EFFA", color="#35516A"];
-    joint [pos="320,103!", label="短时流水线通过？", width=1.78, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
-    sibling [pos="449,103!", label="另写 pipeline-verified\n附证据并保留 accepted", width=1.61, height=0.54, shape=box, fillcolor="#DFF3EA", color="#40745F"];
-    limited [pos="320,47!", label="保留 accepted\n短时流水线尚待验证", width=1.5, height=0.5, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
-    t1 [pos="252,281!", label="（a）模型准入", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
-    t2 [pos="252,143!", label="（b）独立验证连续流水线", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
-    y1 [pos="384,258!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    n1 [pos="333,215!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    y2 [pos="384,114!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    n2 [pos="333,71!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-
-    candidate -> check [pos="e,133,247 120,247 120,247 126.6,247 126.6,247"];
-    check -> gate [pos="e,256,247 249,247 249,247 251.59,247 251.59,247"];
-    gate -> accepted [pos="e,391,247 384,247 384,247 386.59,247 386.59,247"];
-    accepted -> link [pos="e,514,247 507,247 507,247 509.59,247 509.59,247"];
-    gate -> rejected [pos="e,320,209 320,226.5 320,226.5 320,215.4 320,215.4"];
-    next -> run [pos="e,4,103 -3,103 -3,103 -0.41,103 -0.41,103"];
-    run -> qc [pos="e,133,103 120,103 120,103 126.6,103 126.6,103"];
-    qc -> joint [pos="e,256,103 249,103 249,103 251.59,103 251.59,103"];
-    joint -> sibling [pos="e,391,103 384,103 384,103 386.59,103 386.59,103"];
-    joint -> limited [pos="e,320,65 320,82.5 320,82.5 320,71.4 320,71.4"];
+digraph model_admission {
+  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.12, ranksep=0.14, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
+  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
+  candidate [label="固定权重、ONNX、OM\n记录来源和候选清单"];
+  gate [label="板上核对哈希、输入、数值与 NPU P95\n数值与窗口预算通过？", fillcolor="#FFF0D9", color="#A47D46"];
+  reject [label="维持候选或标记拒绝\n停止进入实时入口", fillcolor="#FCE5E3", color="#A55A50"];
+  accepted [label="保存 accepted\n独立运行真实 RTL-SDR\n保存 CU8 与推理日志"];
+  joint [label="重算哈希、核对批次\n检查丢批与全流程耗时\n短时流水线通过？", fillcolor="#FFF0D9", color="#A47D46"];
+  limited [label="保留 accepted\n流水线尚待验证", fillcolor="#FCE5E3", color="#A55A50"];
+  verified [label="另写 pipeline-verified\n附证据并保留 accepted", fillcolor="#E7F3E9", color="#518267"];
+  candidate -> gate; gate -> accepted [label="是"]; gate -> reject [label="否"];
+  accepted -> joint; joint -> verified [label="是"]; joint -> limited [label="否"];
 }

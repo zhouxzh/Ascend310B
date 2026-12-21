@@ -6,7 +6,7 @@
 
 ## 下载课堂测试数据
 
-[教材数据集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/90037e3b3450963f0608ac5f31d0777b9e0de82c)按案例保存测试包或抽样索引。下载前请阅读对应目录的 README，了解数据来源和使用条件。人脸演示使用虚构人物，掌纹几何图只用于检查输入。请勿将个人照片或登记模板上传到公共仓库。
+[教材数据集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main)按案例保存测试包或抽样索引。下载前请阅读对应目录的 README，了解数据来源和使用条件。人脸演示使用虚构人物，掌纹几何图只用于检查输入。请勿将个人照片或登记模板上传到公共仓库。
 
 在开发板上激活 `ascend` 环境，进入对应的案例目录。以案例 4 为例，第一条 Python 命令下载练习包，第二条在断网时也能校验文件。
 
@@ -16,24 +16,20 @@ python scripts/download_datasets.py
 python scripts/download_datasets.py --check
 ```
 
-测试文件保存在当前案例的 `datasets/` 中。请保留压缩包和索引，供离线校验使用。需要用电脑浏览器上传测试文件时，先将文件复制到电脑。
+测试文件保存在当前案例的 `data/` 中。请保留压缩包和索引，供离线校验使用。需要用电脑浏览器上传测试文件时，先将文件复制到电脑。九个案例均提供 `scripts/download_datasets.py`，使用 `--list` 可查看该案例提供的子集。
 
-如果案例目录里还没有 `scripts/download_datasets.py`，可使用教材仓库中的公共脚本。例如在 `samples/case3` 目录执行以下命令，文件会保存到 `samples/case3/data/`。
-
-```bash
-python ../download_case_datasets.py --case 3
-python ../download_case_datasets.py --case 3 --check
-```
-
-扩展实验可在 `~/Ascend310B/samples` 目录按需选择以下一条命令。再次执行时在末尾加 `--check` 即可复核。案例 2 的 500 张 COCO 图片单独保存在 `case2/data/coco500/`，与默认的 32 张样本分开。
+扩展实验可在相应案例目录按需选择 `--subset`，再次执行时在末尾加 `--check` 即可复核。案例 2 的 500 张 COCO 图片单独保存在 `case2/data/coco500/`，与默认的 32 张样本分开。
 
 ```bash
-python download_case_datasets.py --case 2 --subset coco500
-python download_case_datasets.py --case 4 --subset palm-test
-python download_case_datasets.py --case 8 --subset rps100
+cd ~/Ascend310B/samples/case2
+python scripts/download_datasets.py --subset coco500
+cd ~/Ascend310B/samples/case4
+python scripts/download_datasets.py --subset palm-test
+cd ~/Ascend310B/samples/case8
+python scripts/download_datasets.py --subset rps100
 ```
 
-脚本默认使用 HF Mirror。镜像未同步时，可执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。案例 7 的 COCO 图库和案例 8 的 HaGRID 照片还需要访问原始图片服务器，脚本只取索引指定的图片。
+脚本统一使用教材数据集仓库的 `main` 分支，默认通过 HF Mirror 获取练习包或抽样索引。镜像未同步时，可执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。案例 2 的 COCO500、案例 4 的掌纹测试分片、案例 7 的 COCO 图库和案例 8 的 HaGRID 照片还需要访问原始数据服务器，脚本只获取索引指定的内容并校验 SHA-256。案例 6 的 `lane-demo` 属于历史道路感知练习，当前 ROS 2 导航实验使用实时传感器数据。
 
 ## 案例列表
 

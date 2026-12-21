@@ -10,7 +10,7 @@
 
 第一次体验手动打卡时，打开样例网页，先在「用户管理」登记一位测试用户，再到「考勤记录」上传或拍摄一张打卡照片。屏幕显示打卡成功后，核对当天记录中的姓名和时间。如果用户已经登记，可以直接打卡。
 
-![考勤机的用户登记、手动打卡与记录核对](img1/flow_simple.png){#fig:case1-flow-simple width=100% .center}
+![考勤机的用户登记、手动打卡与记录核对](img1/flow_simple.png){#fig:case1-flow-simple width=137.6mm .center}
 
 *图1　考勤机的用户登记、手动打卡与记录核对*
 
@@ -48,7 +48,7 @@
 
 **MobileFaceNet怎样描述一张脸。** 特征提取器处理裁剪后的人脸图像。残差块用逐通道卷积处理空间信息，用逐点卷积混合通道，再把局部特征汇成一个512维向量。样例将这个向量交给主机，以余弦相似度查询已登记的人脸。[MobileFaceNets论文](https://arxiv.org/abs/1804.07573)
 
-![人脸特征编码器与残差块结构](img1/face-encoder.png){#fig:case1-face-encoder width=100% .center}
+![人脸特征编码器与残差块结构](img1/face-encoder.png){#fig:case1-face-encoder width=98% .center}
 
 *图2　人脸特征编码器与残差块结构*
 
@@ -141,7 +141,9 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 
 另外记录没有检出人脸的次数，计算整套系统的成功率时保留这些请求。练习包只有一对同人照片，不能由 0.7964 推算识别准确率。
 
-## 系统架构
+<a id="系统架构"></a>
+
+## 系统架构 {#src-experiment-case1-architecture}
 
 板端的`VideoCamera`在采集线程中读帧。最近一帧经JPEG编码后放进缓存，浏览器通过MJPEG连续读取缓存。采集线程也会把画面交给检测模型，并定期检查是否需要写入自动打卡记录。
 
@@ -149,7 +151,7 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 
 从图中的「启动」出发，可以看到摄像头和浏览器提交的任务在哪里进入同一个队列。算出相似度后，程序根据匹配结果和打卡方式，决定是写入记录、返回未匹配，还是先登记新用户再写入记录。
 
-![考勤服务的调度、识别与考勤分支](img1/flow.png){#fig:case1-flow width=100% .center}
+![考勤服务的调度、识别与考勤分支](img1/flow.png){#fig:case1-flow width=84% .center}
 
 *图3　考勤服务的调度、识别与考勤分支*
 
@@ -245,7 +247,7 @@ SQLite保存用户名、人脸特征、头像文件名和考勤事件。BLOB只�
 
 ## 怎样检查考勤机能否运行 {#实验步骤与证据记录}
 
-在独立的教学实例里，用[合成人脸练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case1)中的 `enroll.png` 和虚构姓名登记，再用 `query.png` 手动打卡。比较两次检测框和匹配结果。两张图来自同一虚构人物，不能用这组结果估计真实考勤准确率。
+在独立的教学实例里，用[合成人脸练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case1)中的 `enroll.png` 和虚构姓名登记，再用 `query.png` 手动打卡。比较两次检测框和匹配结果。两张图来自同一虚构人物，不能用这组结果估计真实考勤准确率。
 
 在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
 
@@ -259,7 +261,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case1)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case1) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
@@ -358,7 +360,9 @@ curl -F 'image=@synthetic-face.jpg' \
 
 *图5　20T版考勤机界面（摄像头接入前）*
 
-## 小结
+<a id="小结"></a>
+
+## 小结 {#src-experiment-case1-summary}
 
 打卡后找不到记录时，先看网页有没有收到匹配结果，再查模型是否就绪、摄像头是否读到画面。最后检查SQLite里是否已经写入当天记录。按这个顺序查，一次只验证一个环节。
 

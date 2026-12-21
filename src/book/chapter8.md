@@ -468,12 +468,12 @@ bash tools/profile_with_msprof.sh --name baseline-remote-latest -- \
 
 ## 练习任务 {#src-book-chapter8-h17}
 
-1. 把 `01_baseline_resnet_sync.py` 的 `--runs` 从 100 增加到 1000，对比 p95 是否稳定。
-2. 用 `msprof` 分别采集基线和 Buffer 复用脚本，找出 Timeline 中 Host 空白是否减少。
-3. 修改 `05_pipeline_queue_demo.py --simulate` 中的 `--pre-ms`、`--infer-ms`、`--post-ms`，验证吞吐是否接近最慢阶段。
-4. 将自己的模型接入 `ReuseResNetRunner` 的思路，记录优化前后的 JSON 指标。
-5. 运行 `tools/download_model.py --all` 获取 AIPP OM，或使用 `tools/convert_aipp_resnet18.sh` 重新生成 AIPP OM，再运行 `06_aipp_preprocess_compare.py` 比较 CPU 归一化下沉前后的端到端耗时和输出差异。
+1. 将 `01_baseline_resnet_sync.py` 的 `--runs` 从 100 增至 1000，比较 p95。
+2. 用 `msprof` 采集基线和 Buffer 复用结果，比较 Timeline 的 Host 空白。
+3. 修改 `05_pipeline_queue_demo.py --simulate` 的 `--pre-ms`、`--infer-ms`、`--post-ms`，验证吞吐与最慢阶段的关系。
+4. 参考 `ReuseResNetRunner` 接入自己的模型，记录优化前后的 JSON 指标。
+5. 用 `tools/download_model.py --all` 获取 AIPP OM，或用 `tools/convert_aipp_resnet18.sh` 生成；运行 `06_aipp_preprocess_compare.py`，比较 CPU 归一化下沉前后的端到端耗时与输出。
 
-## 小结 {#src-book-chapter8-h18}
+<a id="src-book-chapter8-h18"></a>
 
-Ascend 310B 性能优化的核心是先定位瓶颈，再把瓶颈映射到合适的硬件或软件策略。小模型场景中，内存申请、同步和 Host 预处理往往比模型执行更值得关注；视频场景中，DVPP、AIPP 和流水线调度决定了端到端吞吐。调优的最终依据不是经验判断，而是可复现的指标、Timeline 和对比报告。
+**小结：** 性能调优先定位瓶颈，再用可复现的指标、Timeline 和对比报告验证。

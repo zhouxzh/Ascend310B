@@ -1,25 +1,25 @@
 digraph palmprintenrollmentflow {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
     edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
 
     entry [pos="192,267!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
-    choose [pos="63,220!", label="选择掌侧和注册方式", width=1.53, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
-    verify [pos="192,220!", label="采集手部画面\n人工核实掌面与掌侧", width=1.5, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    choose [pos="63,220!", label="选择掌侧\n与注册方式", width=1.53, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    verify [pos="192,220!", label="采集手部画面\n核实掌面和掌侧", width=1.5, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     quality [pos="321,220!", label="检查图像质量\n只计入合格样本", width=1.5, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     full [pos="450,220!", label="满 5 张？", width=1.5, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
     redo [pos="450,157!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
     mode [pos="321,151!", label="自助注册？", width=1.5, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
     automatic [pos="195,151!", label="自动提交", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
     manual [pos="321,82!", label="辅助模式\n审阅后确认", width=1.5, height=0.5, shape=box, fillcolor="#FFF0CC", color="#92713A"];
-    save [pos="195,82!", label="提取 5 张样本特征\n保存掌纹模板", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    save [pos="195,82!", label="提取 5 张特征\n保存掌纹模板", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
     redoReview [pos="450,82!", label="A", width=0.28, height=0.28, shape=circle, fillcolor="#EEF2F6", color="#54697C"];
-    more [pos="462,186!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    enough [pos="375,198!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    self [pos="254,161!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    assist [pos="333,114!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    review [pos="405,95!", label="剔除后补采", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
+    more [pos="462,186!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    enough [pos="375,198!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    self [pos="254,174!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    assist [pos="333,114!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    review [pos="405,105!", label="剔除后补采", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     entry -> verify [pos="e,192,238 192,257 192,257 192,244.4 192,244.4"];
     choose -> verify [pos="e,138,220 118,220 118,220 131.6,220 131.6,220"];

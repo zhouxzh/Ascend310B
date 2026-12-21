@@ -2,18 +2,18 @@ digraph chapter8_sample_structure {
     graph [
         rankdir=TB,
         bgcolor="transparent",
-        dpi=300,
+        dpi=180, size="7.2,4.2",
         pad=0.25,
-        nodesep=0.34,
-        ranksep=0.5
+        nodesep=0.14,
+        ranksep=0.18
     ];
 
     node [
         shape=box,
         style="rounded,filled",
-        fontname="Noto Sans CJK SC",
+        fontname="Microsoft YaHei",
         fontsize=15,
-        margin="0.16,0.10",
+        margin="0.10,0.05",
         penwidth=2,
         width=2.1
     ];
@@ -22,8 +22,8 @@ digraph chapter8_sample_structure {
         color="#455A64",
         penwidth=2.0,
         arrowsize=0.75,
-        fontname="Noto Sans CJK SC",
-        fontsize=13
+        fontname="Microsoft YaHei",
+        fontsize=15
     ];
 
     data [
@@ -75,15 +75,12 @@ digraph chapter8_sample_structure {
         fontcolor="#004D40"
     ];
 
-    { rank=same; data; preprocess; runner; }
-    { rank=same; metrics; report; amct; sweep; }
-
     data -> preprocess [label="同一输入"];
-    preprocess -> runner [label="同一 tensor"];
+    preprocess -> runner;
     runner -> metrics [label="输出 + 耗时"];
     metrics -> report [label="可复查证据"];
 
     amct -> runner [label="INT8 OM"];
-    sweep -> amct [label="每个样本数重做"];
+    sweep -> amct [label="逐点重做"];
     sweep -> report [label="追加汇总"];
 }

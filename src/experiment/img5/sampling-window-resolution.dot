@@ -1,14 +1,14 @@
 digraph Case5WindowResolution {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
     edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
 
-    input [pos="77,205!", label="采样率 fs 与样本数 N\n例：1 MS/s，10,000 点", width=1.88, height=0.58, shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    input [pos="77,205!", label="采样率 fs、样本数 N\n例：1 MS/s，1 万点", width=1.88, height=0.58, shape=box, fillcolor="#EEF2F6", color="#54697C"];
     scale [pos="241,205!", label="T = N/fs，Δf = fs/N\n例：10 ms，100 Hz", width=1.82, height=0.58, shape=box, fillcolor="#DFF3EA", color="#40745F"];
     longer [pos="415,235!", label="窗口加倍 → 等待加倍\n频点间隔减半", width=2.01, height=0.58, shape=box, fillcolor="#FFF0CC", color="#92713A"];
     shorter [pos="415,175!", label="窗口减半 → 等待减半\n频点间隔加倍", width=2.01, height=0.58, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
-    note [pos="246,130!", label="采样率固定时，改变 N 会同时改变张量形状、观察尺度和实时预算。", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=11];
+    note [pos="246,130!", label="采样率固定时，改变 N 会同时改变张量形状、观察尺度和实时预算。", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     input -> scale [pos="e,175.5,205 144.5,205 144.5,205 169.1,205 169.1,205"];
     scale -> longer [pos="e,342.5,235 306.5,205 306.5,205 322,205 322,205 322,205 322,235 322,235 322,235 336.1,235 336.1,235"];

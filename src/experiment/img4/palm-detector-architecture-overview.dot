@@ -1,26 +1,26 @@
 digraph palmdetectorarchitectureoverview {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
     edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
 
-    p0 [pos="53,221!", label="416×416 · RGB", width=1.22, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
-    p1 [pos="154,221!", label="ESNet 主干", width=1.22, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    p0 [pos="53,221!", label="416×416\nRGB", width=1.22, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    p1 [pos="154,221!", label="ESNet\n主干", width=1.22, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     p2 [pos="255,221!", label="CSP-PAN\n多尺度融合", width=1.22, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
-    p3 [pos="356,221!", label="四尺度检测头\n分类与框距离", width=1.22, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
-    p4 [pos="457,221!", label="八组独立输出\n4 分类＋4 距离", width=1.22, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
-    n0 [pos="53,152!", label="320×320 · BGR", width=1.22, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
+    p3 [pos="356,221!", label="四尺度检测\n分类与框距离", width=1.22, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    p4 [pos="457,221!", label="8 组输出\n4 分类 / 4 距离", width=1.3, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    n0 [pos="53,152!", label="320×320\nBGR", width=1.22, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
     n1 [pos="154,152!", label="ShuffleNetV2\n主干", width=1.22, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     n2 [pos="255,152!", label="GhostPAN\n多尺度融合", width=1.22, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
-    n3 [pos="356,152!", label="四尺度检测头\n分类与框距离", width=1.22, height=0.5, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
-    n4 [pos="457,152!", label="拼接一个张量\n[1,2125,33]", width=1.22, height=0.5, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
+    n3 [pos="356,152!", label="四尺度检测\n分类与框距离", width=1.22, height=0.5, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
+    n4 [pos="457,152!", label="拼接张量\n[1,2125,33]", width=1.22, height=0.5, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
     pico [pos="255,257!", label="PicoDet-M416", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
     nano [pos="255,188!", label="NanoDet-Plus-M320", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     p0 -> p1 [pos="e,110,221 97,221 97,221 103.6,221 103.6,221"];
     p1 -> p2 [pos="e,211,221 198,221 198,221 204.6,221 204.6,221"];
     p2 -> p3 [pos="e,312,221 299,221 299,221 305.6,221 305.6,221"];
-    p3 -> p4 [pos="e,413,221 400,221 400,221 406.6,221 406.6,221"];
+    p3 -> p4 [pos="e,410.2,221 400,221 400,221 403.8,221 403.8,221"];
     n0 -> n1 [pos="e,110,152 97,152 97,152 103.6,152 103.6,152"];
     n1 -> n2 [pos="e,211,152 198,152 198,152 204.6,152 204.6,152"];
     n2 -> n3 [pos="e,312,152 299,152 299,152 305.6,152 305.6,152"];

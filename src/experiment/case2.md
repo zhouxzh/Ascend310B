@@ -46,7 +46,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case2) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
@@ -231,7 +231,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 ### 在相同图片上比较检测精度
 
-复现图8时，从[目标跟踪检测数据](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case2)选择 `--subset coco500`。默认的 32 张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
+复现图8时，从[目标跟踪检测数据](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case2)选择 `--subset coco500`。默认的 32 张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
 
 从 COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。8T 和 20T 各测了 20 款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50 和 AP75 分别要求预测框与标注框的 IoU 达到 0.50 和 0.75。mAP 则从 0.50 到 0.95 每隔 0.05 取一次 AP 后求平均。
 

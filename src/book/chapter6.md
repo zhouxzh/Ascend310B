@@ -1524,7 +1524,7 @@ TEST_GOP = 1
 vdec_create_channel failed: 507018
 ```
 
-**根因**：VDEC 与 VENC 不同，**不会**自动分配 `channel_id`。必须显式调用 `vdec_set_channel_desc_channel_id(desc, N)`。
+**根因**：VDEC 不会像 VENC 一样自动分配 `channel_id`，必须显式设置。下面的修复命令将其设为 0。
 
 **修复**：
 ```python
@@ -1537,7 +1537,7 @@ media.vdec_set_channel_desc_channel_id(desc, 0)
 
 **现象**：在回调中调用 `dvpp_get_pic_desc_ret_code` 时进程异常终止或返回无效数据。
 
-**根因**：VENC 回调是 `(input_pic_desc, output_stream_desc)`，VDEC 回调是 `(input_stream_desc, output_pic_desc)`。如果按 VENC 习惯写 VDEC 回调，会把 stream_desc 当成 pic_desc 来读。
+**根因**：VENC 回调依次接收 `input_pic_desc`、`output_stream_desc`；VDEC 回调依次接收 `input_stream_desc`、`output_pic_desc`。如果按 VENC 习惯写 VDEC 回调，会把 stream_desc 当成 pic_desc 来读。
 
 **记忆方法**：**第一个参数总是"输入"，第二个参数总是"输出"**。VENC 输入是图片、输出是码流；VDEC 输入是码流、输出是图片。
 
@@ -1817,6 +1817,8 @@ USB Camera YUYV -> [VPC CSC] -> NV12 -> [VENC] -> H.264 -> WebRTC
 | 支持的输出格式 | NV12、NV21、YUV400、YUV422、YUV444 |
 
 ---
+
+<!-- pdf-needspace: 8 -->
 
 ### VPC 与 VENC/VDEC 的关键区别 {#src-book-chapter6-h87}
 
@@ -2693,7 +2695,7 @@ H.265 不能复用 H.264 的 RTP 分包格式。`webrtc_app/hevc.py` 单独实�
 
 封装了 JPEGD 的完整生命周期：DVPP 通道创建 -> JPEG->NV12 解码 -> 输出缓冲区管理。关键设计：
 
-- **按需分配**：首次解码时通过 `dvpp_jpeg_get_image_info` 获取宽高，`dvpp_jpeg_predict_dec_size` 预测输出大小后分配设备缓冲区。后续帧复用已分配的缓冲区，避免每帧 malloc。
+- **按需分配**：用 `dvpp_jpeg_get_image_info` 获取宽高，再用 `dvpp_jpeg_predict_dec_size` 预测输出大小并分配设备缓冲区。后续帧复用缓冲区，避免每帧 malloc。
 - **stride 对齐的 NV12 输出**：JPEGD 输出的 NV12 已按 16 宽度对齐，此 stride 布局与 VENC 的 `pre_padded=True` 路径完全匹配。从 JPEGD 到 VENC，NV12 数据无需 CPU 做任何重排。
 - **线程安全**：`decode()` 入口显式 `set_context(ctx)`，因为此方法在线程池的 executor 线程中被调用。
 

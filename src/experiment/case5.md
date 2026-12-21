@@ -71,7 +71,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case5) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
@@ -94,9 +94,9 @@ python scripts/download_models.py --check
 
 > **安全边界：** 未确认探头量程、接地、隔离、带宽和校准参数之前，禁止接入市电、裸露导体或打开后的市电设备。软件中的量程选择不能弥补错误接线带来的电气风险。
 
-这张图把两条硬件路线放在同一页中，目的是先把接线关系和证据边界分开：左侧的 `CAL -> CH1` 是最小连通检查；Little Bee 只允许接入已确认隔离且适合该探头的单根绝缘导线，并由 CH2 接收；右侧的中心频率、增益和 PPM 只是 RTL-SDR 的运行配置。
+这张图把两条硬件路线放在同一页中，目的是先把接线关系和证据边界分开：Hantek 路线的 `CAL -> CH1` 是最小连通检查；Little Bee 只允许接入已确认隔离且适合该探头的单根绝缘导线，并由 CH2 接收；RTL-SDR 路线的中心频率、增益和 PPM 只是运行配置。
 
-![Hantek 采集与 RTL-SDR 连接和安全边界](img5/hardware-connections-textbook.png){#fig:case5-hardware-connections width=540px .center}
+![Hantek 采集与 RTL-SDR 连接和安全边界](img5/hardware-connections-textbook.png){#fig:case5-hardware-connections width=86% .center}
 
 *图1　两条实验路线的硬件连接与安全边界。这是教学结构图，不是实机验收照片；它特别标出 6022BE 的共地、非隔离输入，以及 `CAL`、接收配置分别能够和不能够证明什么。*
 
@@ -150,7 +150,7 @@ Hantek 主线固定为由驱动读回并与 OM 要求一致的 $f_s=1\,000\,000\
 
 这张图把公式变成一个可操作的设计关系：在采样率固定时，窗口点数同时决定等待时间和频率 bin 的间隔；把点数翻倍不会免费增加信息，而是把每次分析所需的样本和时间一并翻倍。
 
-![采样率、窗口长度、时间跨度和频率分辨率的关系](img5/sampling-window-resolution.png){#fig:case5-sampling-window-resolution width=540px .center}
+![采样率、窗口长度、时间跨度和频率分辨率的关系](img5/sampling-window-resolution.png){#fig:case5-sampling-window-resolution width=138.2mm .center}
 
 *图3　采样窗口的尺度取舍。Hantek 固定 DFT 使用 $f_s=1$ MS/s 和 $N=10\,000$ 固定为 10 ms 与 100 Hz；改变任一量都要求重新审查窗口预算和模型输入和输出要求。*
 
@@ -260,7 +260,7 @@ self.latest_statistics = (
 
 图4区分两种丢弃。帧无法接续时，拼窗器舍弃已有的未满窗口。分析来不及时，队列舍弃最旧的分析任务并保留新窗口。圆形接点A表示继续读帧，分析线程从队列取窗口执行OM。
 
-![Hantek采集帧校验、连续性检查、拼窗与提交分析的流程](img5/hantek-acquisition-textbook.png){#fig:case5-hantek-acquisition width=540px .center}
+![Hantek采集帧校验、连续性检查、拼窗与提交分析的流程](img5/hantek-acquisition-textbook.png){#fig:case5-hantek-acquisition width=143mm .center}
 
 *图4　Hantek采集与分析窗口形成流程。帧校验失败或序号重复、倒退时报告错误。有效帧累计到每通道10,000点后，程序逐通道去直流，形成`[1,2,10000]`并提交分析。*
 
@@ -297,9 +297,9 @@ nodes = [
 
 输入是 `[1,2,10000]`，输出是 `[1,2,201,1]`。权重、频率轴、窗口类型、采样率和输入输出形状同时写入 JSON 元数据。部署程序不依赖 PyTorch、`torch_npu` 或 `torch.onnx`。
 
-图5（a）先在板端用ATC生成OM，再把同一个测试窗口分别交给ONNX和OM，检查输出形状、有限值和误差。接点A表示将已验证的OM交给图5（b）中的`AscendOmRunner`加载。运行时，仪表盘每次只接收形状为`[1,2,201,1]`且全部为有限值的线性功率。
+图5先在板端用ATC生成OM，再把同一个测试窗口分别交给ONNX和OM，检查输出形状、有限值和误差；通过验证的OM由`AscendOmRunner`加载。运行时，仪表盘每次只接收形状为`[1,2,201,1]`且全部为有限值的线性功率。
 
-![Hantek固定DFT的ONNX转OM、数值验证与运行时发布流程](img5/hantek-om-textbook.png){#fig:case5-hantek-om width=540px .center}
+![Hantek固定DFT的ONNX转OM、数值验证与运行时发布流程](img5/hantek-om-textbook.png){#fig:case5-hantek-om width=86% .center .text-flow}
 
 *图5　Hantek固定DFT的板端转换、验证与运行。初始化失败或OM推理报错时显示`NPU unavailable`。运行时发现输出形状有误时，报告形状错误并停止更新频谱和瀑布。开启会话记录时，有效的线性功率也写入`analysis.jsonl`。*
 
@@ -411,7 +411,7 @@ RTL-SDR 的状态语义应单独阅读：初始化或 OM 文件和输入规格�
 
 这张图解决“一个漂亮的频谱图怎样被独立复核”的问题。它从结果记录反向回到原始帧，再让配置与会话完整性证据参与判断。
 
-![Hantek 分析结果到原始证据的追溯流程](img5/session-trace-flow.png){#fig:case5-session-trace-flow width=540px .center}
+![Hantek 分析结果到原始证据的追溯流程](img5/session-trace-flow.png){#fig:case5-session-trace-flow width=142.6mm .center}
 
 *图8　单条 Hantek 分析结果的追溯路径。`analysis.jsonl` 给出窗口范围和 OM 结果，`raw_index.jsonl` 定位原始块；`manifest.json` 约束采样率、探头和模型，`summary.json` 报告会话完整性。缺少任一环节时，不能声称该窗口完全可复核。*
 
@@ -450,13 +450,13 @@ $$
 
 这张对照图解决“为什么两类谱图的横轴范围不同”的问题。单边或双边显示首先由信号表示决定，不是 CPU 与 NPU 的性能选择；Hantek 与 RTL-SDR 的窗函数也分别由各自的模型输入和输出要求锁定。
 
-![实值波形的单边频谱与复数 IQ 的双边频谱对照](img5/real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=540px .center}
+![实值波形的单边频谱与复数 IQ 的双边频谱对照](img5/real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=142.0mm .center}
 
 *图9　实值与复数 IQ 的频谱表示。实值信号的负频率由共轭对称性决定；复数 IQ 保留中心频率两侧的独立频移。*
 
 这张图解决“像素与物理量怎样对应”的问题。它把一个模型图像还原为连续 IQ、时间行和频率 bin；图中的箭头是数据变换，不是神经网络层。
 
-![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](img5/iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=540px .center}
+![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](img5/iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=69% .center}
 
 *图10　IQ 到时频图的映射。2.048 MS/s 下，1024 点的一行覆盖 0.5 ms，频率 bin 间隔为 2 kHz；纵轴经过 `fftshift` 和上下翻转，图像顶端对应中心频率上方约 $f_s/2$。这是当前实现的名义频率坐标，尚不构成射频频率标定。*
 
@@ -551,7 +551,7 @@ $$
 
 这张图解决“`[1,55,21504]` 从哪里来”的问题。它是按输入和输出格式和上游 YOLO11s 架构整理的教学拓扑，而不是由图像生成模型猜测的网络示意。候选模型的输入输出规格见 [`candidate_catalog.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)，工件准入与数值复核过程见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
 
-![TorchSig YOLO11s 时频目标检测网络结构](img5/yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=540px .center}
+![TorchSig YOLO11s 时频目标检测网络结构](img5/yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=141.6mm .center}
 
 *图12　当前 TorchSig YOLO11s 部署图的教学化结构。输入是 CPU 预处理后的时频图；Backbone 提取多尺度特征，FPN/PAN Neck 融合尺度，Detect Head 在 P3、P4、P5 上输出候选。图在 `output0` 处结束；阈值与 NMS 的 CPU 确定性后处理由图13 单独说明。它不是逐节点的可执行 ONNX 报告，也不构成模型准确率证据。*
 
@@ -598,7 +598,7 @@ $$
 
 这张图解决“神经网络输出后还发生了什么”的问题。ONNX 没有嵌入 NMS；OM 输出先在 CPU 上完成确定性的解码和抑制，才成为界面叠加框和 JSONL 记录。
 
-![YOLO11 输出张量到时频检测事件的解码流程](img5/yolo-detection-decode-flow-textbook.png){#fig:case5-yolo-detection-decode-flow width=540px .center}
+![YOLO11 输出张量到时频检测事件的解码流程](img5/yolo-detection-decode-flow-textbook.png){#fig:case5-yolo-detection-decode-flow width=54% .center .text-flow}
 
 *图13　每个候选框有 4 个位置参数和 51 个评分。取其中的最大评分，保留评分至少为 0.25 且宽高为正的框。所有候选框一起做 NMS，IoU 阈值为 0.70，最多保留 300 个框。*
 
@@ -620,7 +620,7 @@ $$
 
 ### 可选练习：用固定 DFT 理解 IQ 频谱 {#src-experiment-case5-rtl-dft-demo}
 
-[频谱练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case5)含两份合成信号。`cal-demo.npy` 的两个通道分别含 1 kHz 方波和 3 kHz 正弦波。`tone-128k.cu8` 采用 2.048 MHz 采样率，检查复数频谱时应在 +128 kHz 附近找到峰值。完成离线练习后，还要用示波器的 CAL 输出检查实际采集。
+[频谱练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case5)含两份合成信号。`cal-demo.npy` 的两个通道分别含 1 kHz 方波和 3 kHz 正弦波。`tone-128k.cu8` 采用 2.048 MHz 采样率，检查复数频谱时应在 +128 kHz 附近找到峰值。完成离线练习后，还要用示波器的 CAL 输出检查实际采集。
 
 正式检测模型包含时频预处理、目标检测和模型准入，第一次接触时不容易判断错误来自哪一层。旧固定复数 DFT Demo 提供了一条更小的教学路径：先生成一个频率已知的复数正弦波，确认 OM 的峰值频点正确，再接入真实接收机。
 
@@ -679,7 +679,7 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 这张图解决“时频图和检测框分别在哪里计算”的问题。CPU 的 FFTW 只构造 manifest 规定的模型输入；神经网络检测必须来自 OM。
 
-![RTL-SDR 实时服务从 CU8 到 OM 检测与 JSONL 的流程](img5/rtl-service-flow-textbook.png){#fig:case5-rtl-service-flow width=540px .center}
+![RTL-SDR 实时服务从 CU8 到 OM 检测与 JSONL 的流程](img5/rtl-service-flow-textbook.png){#fig:case5-rtl-service-flow width=54% .center}
 
 *图15　RTL-SDR 实时服务流程。原始 CU8 先归档并绑定 SHA256；输入队列积压时丢弃最旧待推理批次；FFTW 生成时频图后由 OM 执行检测。初始化失败时入口拒绝 NPU 运行；执行期输出异常则以失败记录终止本次 run，二者都不会改用 CPU 检测器。*
 
@@ -720,7 +720,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 这张图区分“离线准入”与“在线连续运行证据”。前者证明一个固定模型输入和输出要求可部署，后者才说明在明确输入状态下的完整流水线没有超过窗口预算。
 
-![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=540px .center}
+![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=75% .center}
 
 *图18　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
 
@@ -902,6 +902,8 @@ python -m pytest -q tests/test_hardware_capture_and_inference.py
 
 Hantek 与 RTL-SDR 在仪表盘中互斥。切换前必须先停止当前来源，等待采集进程、队列和 NPU runner 完全退出。互斥只证明应用层不会并行分配设备，不自动证明某一 CANN 版本可以在同一 Python 进程中完成任意 OM 的反复重初始化；这项行为仍需按板端环境单独验收。
 
+<!-- pdf-needspace: 8 -->
+
 ### 常见故障 {#src-experiment-case5-troubleshooting}
 
 **设备连接与采集**
@@ -947,7 +949,7 @@ Case 5 的两条实验链面对不同物理信号，却使用了相同的工程�
 
 这套方法比某一个示波器或某一个模型更重要。更换采集设备时，公共处理和存储格式仍然成立；更换模型时，manifest 和固定窗口预算仍然约束运行；增加新分析任务时，读者也能明确回答“输入是什么、谁计算、输出是什么、怎样验证、结果依据在哪里”。
 
-### 外部资料 {#src-experiment-case5-external-references}
+<a id="src-experiment-case5-external-references"></a>
 
 [^1]: Weston Braun. "Little Bee B1 Operating Instructions." 固定审查提交：[9157c50a5d6e](https://github.com/westonb/little-bee-B1/blob/9157c50a5d6e56ba746725cb0de5875efac7d5e7/getting-started/README.md)。
 

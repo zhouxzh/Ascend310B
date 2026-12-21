@@ -651,7 +651,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 ## 课堂练习：把接口故障和回答错误分开
 
-从[对话练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case9)选10道题。每题清空历史，保持生成上限和提问顺序一致。
+从[对话练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case9)选10道题。每题清空历史，保持生成上限和提问顺序一致。
 
 - 先记录是否收到回答、停止原因和实际生成长度。把截断的回答单列。
 - 两位同学分别给相关性、事实性、流畅性和完整性打0、1、2分。

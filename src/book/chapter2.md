@@ -70,7 +70,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=69.8mm}
+![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=91%}
 
 *图5　CANN计算执行层*
 
@@ -152,7 +152,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![ATC框架图](img2/atc.png){#fig:atc .center width=134.7mm}
+![ATC框架图](img2/atc.png){#fig:atc .center width=60%}
 
 *图7　ATC模型转换框架*
 

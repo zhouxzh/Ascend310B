@@ -196,6 +196,8 @@ mkdir -p "$target_dir"
 cp -a config.example.yaml "$target_dir/"
 ~~~
 
+<!-- pdf-needspace: 8 -->
+
 ### 创建、查看和复制
 
 ~~~bash
@@ -833,6 +835,8 @@ sudo umount -t nfs <server-ip>:/srv/ascend310-share /mnt/mount_nfs
 
 若服务端曾经关机，挂载可能变成失效状态，重新挂载前先卸载。不要对正在写入的共享目录执行 `umount -f`，除非已经确认没有进程使用并且接受数据风险。
 
+<!-- pdf-needspace: 7 -->
+
 ### NFS 权限和安全
 
 源文档中的旧配置使用了宽泛权限。下面的命令只作为说明，不建议直接照抄：
@@ -1113,6 +1117,8 @@ python -c 'import acl; print("PyACL import: ok")'
 ~~~
 
 `set_env.sh` 设置 ACL、运行时和工具链相关路径，`import acl` 验证当前解释器能否加载 PyACL。另一个终端中执行 `source` 不会影响当前服务进程。启动 ATC 或 NPU 服务时，Conda 和 CANN 必须在同一个 shell 或同一个包装脚本中加载。
+
+<!-- pdf-needspace: 6 -->
 
 ### NPU 设备状态
 

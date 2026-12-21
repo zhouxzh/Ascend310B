@@ -74,7 +74,7 @@ INT8。
 
 因此量化决策应该按图中的顺序进行：
 
-![量化实验的判断顺序](img9/quantization_decision_order.png){#fig:chapter9_quantization_decision_order width=62% .center}
+![量化实验的判断顺序](img9/quantization_decision_order.png){#fig:chapter9_quantization_decision_order width=63% .center}
 
 *图2　量化实验的判断顺序*
 
@@ -171,7 +171,7 @@ AMCT 校准和报告写入全部塞进一个大脚本。那样虽然第一次能
 更稳妥的写法是先拆出清晰的职责边界。图中每个框都只做一类事情，框与框之间只传递
 必要的数据，而不是互相知道彼此的实现细节。
 
-![量化验证代码的职责边界](img9/chapter9_sample_structure.png){#fig:chapter9_sample_structure width=72% .center}
+![量化验证代码的职责边界](img9/chapter9_sample_structure.png){#fig:chapter9_sample_structure width=75% .center .text-flow}
 
 *图3　量化验证代码的职责边界*
 
@@ -1029,7 +1029,7 @@ ONNX 和 OM 中。
 写报告或比较多轮实验。更好的做法是让每个程序都写结构化报告：输入模型是谁、
 模型 hash 是什么、用了多少样本、Top1/Top5 是多少、推理耗时统计是什么。
 
-![第9章结果文件结构](img9/chapter9_outputs.png){#fig:chapter9_outputs width=88% .center}
+![第9章结果文件结构](img9/chapter9_outputs.png){#fig:chapter9_outputs width=100% .center}
 
 *图7　第9章结果文件结构*
 
@@ -1061,9 +1061,7 @@ ONNX 和 OM 中。
 
 量化失败时不要先调参数。建议按图中的顺序回退检查：
 
-<!-- pdf-page-break -->
-
-![量化失败时的回退检查顺序](img9/quantization_debug_order.png){#fig:chapter9_quantization_debug_order .center width=56.3mm}
+![量化失败时的回退检查顺序](img9/quantization_debug_order.png){#fig:chapter9_quantization_debug_order .center .text-flow width=50.2mm}
 
 *图8　量化失败时的回退检查顺序*
 

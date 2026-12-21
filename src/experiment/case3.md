@@ -109,7 +109,7 @@ x_{wet}[n] = x_{dry}[n] * r[n], \qquad
 y[n] = (1-m)x_{dry}[n] + m x_{wet}[n].
 $$
 
-![DDSP低速控制量、谐波噪声合成与音频输出](img3/ddsp-synthesis-flow-textbook.png){#fig:case3-ddsp-synthesis-flow width=540px .center}
+![DDSP低速控制量、谐波噪声合成与音频输出](img3/ddsp-synthesis-flow-textbook.png){#fig:case3-ddsp-synthesis-flow width=143mm .center}
 
 *图1　DDSP 控制量与音频合成。*
 
@@ -133,7 +133,7 @@ $$
 
 这一分层结构兼顾了复音耦合与逐声部独立性：全局上下文反映踏板和同时发声音符对整体音色的影响，单声部循环状态保持各音符起音、持续和释放阶段的连续性。神经网络只预测声学控制量，谐波振荡、滤波噪声、相位累积与混响卷积由宿主端 DSP 完成，避免在高采样率上直接生成整段波形。
 
-![Piano-DDSP的全局上下文、逐声部状态与CPU音频合成](img3/piano-ddsp-architecture-textbook.png){#fig:case3-piano-ddsp-architecture width=540px .center}
+![Piano-DDSP的全局上下文、逐声部状态与CPU音频合成](img3/piano-ddsp-architecture-textbook.png){#fig:case3-piano-ddsp-architecture width=143mm .center}
 
 *图2　Piano-DDSP 的复音控制网络。*
 
@@ -167,7 +167,7 @@ PyTorch 控制网络按固定批量、单控制帧导出 FP32 ONNX。模型读�
 
 <!-- pdf-figure-here -->
 
-![MIDI-DDSP的符号表情、帧级合成与逐声部混音](img3/midi-ddsp-architecture-textbook.png){#fig:case3-midi-ddsp-architecture width=540px .center}
+![MIDI-DDSP的符号表情、帧级合成与逐声部混音](img3/midi-ddsp-architecture-textbook.png){#fig:case3-midi-ddsp-architecture width=143mm .center}
 
 *图3　MIDI-DDSP 的表情与合成网络。*
 
@@ -185,7 +185,7 @@ DDSP-VST Effect 参考[上游 DDSP-VST 实现][ref-ddsp-vst]。其计算过程�
 \Needspace{.42\textheight}
 ```
 
-![DDSP-VST的Feature与Control网络、GRU回路及音频DSP](img3/ddsp-vst-architecture-textbook.png){#fig:case3-ddsp-vst-architecture width=540px .center}
+![DDSP-VST的Feature与Control网络、GRU回路及音频DSP](img3/ddsp-vst-architecture-textbook.png){#fig:case3-ddsp-vst-architecture width=143mm .center}
 
 *图4　DDSP-VST 的 Feature 和 Control 网络。*
 
@@ -228,7 +228,7 @@ MIDI-DDSP 的转换更为复杂。Expression Generator 与 Synthesis Generator �
 
 ### ONNX 到 OM 的转换与验证 {#src-experiment-case3-atc-pipeline}
 
-![模型来源校验、ONNX验证、板端ATC转换与OM发布](img3/model-deployment-pipeline-textbook.png){#fig:case3-model-deployment-pipeline width=540px .center}
+![模型来源校验、ONNX验证、板端ATC转换与OM发布](img3/model-deployment-pipeline-textbook.png){#fig:case3-model-deployment-pipeline width=143mm .center}
 
 *图5　从 ONNX 验证到 OM 发布。*
 
@@ -314,7 +314,7 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 ### 三条业务链 {#src-experiment-case3-three-flows}
 
-![实时钢琴、MIDI文件渲染和麦克风音色转换](img3/three-workflows-textbook.png){#fig:case3-three-workflows width=540px .center}
+![实时钢琴、MIDI文件渲染和麦克风音色转换](img3/three-workflows-textbook.png){#fig:case3-three-workflows width=143mm .center}
 
 *图10　实时钢琴、离线 MIDI 渲染与麦克风音色转换。*
 
@@ -322,15 +322,17 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 ### 硬件连接 {#src-experiment-case3-hardware-connection}
 
-![Ascend 310B开发板与触摸屏、MIDI和音频设备的接线](img3/hardware-connections-textbook.png){#fig:case3-hardware-connections width=540px .center}
+![Ascend 310B开发板与触摸屏、MIDI和音频设备的接线](img3/hardware-connections-textbook.png){#fig:case3-hardware-connections width=143mm .center}
 
 *图11　智能电子琴的硬件连接。*
 
 应按设备标识选择输入输出。程序不会在摄像头或音箱断开后静默切换到其他设备，也不会把 PulseAudio 输出监听源用作麦克风输入。显式路由可以避免意外回放系统声音、产生反馈或将测试信号发送到错误的音频设备。
 
+<!-- pdf-needspace: 6 -->
+
 ### 开发电脑与开发板的分工 {#src-experiment-case3-runtime-boundary}
 
-![开发电脑和开发板的职责及部署路径](img3/runtime-boundary-textbook.png){#fig:case3-runtime-boundary width=540px .center}
+![开发电脑和开发板的职责及部署路径](img3/runtime-boundary-textbook.png){#fig:case3-runtime-boundary width=143mm .center}
 
 *图12　开发电脑与开发板的职责。*
 
@@ -342,7 +344,7 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 后端以 FastAPI 为服务框架，统一提供静态界面、控制接口、实时事件和文件访问。耗时的 MIDI 渲染交给后台作业，HTTP 请求可以在渲染完成前返回。
 
-![FastAPI后端的控制、互斥、执行、事件与存储](img3/backend-architecture-textbook.png){#fig:case3-backend-architecture width=540px .center}
+![FastAPI后端的控制、互斥、执行、事件与存储](img3/backend-architecture-textbook.png){#fig:case3-backend-architecture width=143mm .center}
 
 *图13　FastAPI 后端与音频资源协调。*
 
@@ -370,7 +372,7 @@ Effect 的固定链路为：`48 kHz 双声道摄像头输入 -> 单声道 -> 16 
 
 噪声门先校准环境底噪，再用开启阈值、迟滞、保持、开启和关闭时间平滑门增益。默认只输出转换后的声音，输出增益为 `-18 dB`。持续过载会进入明确的安全静音，并在状态和 WebSocket 中报告；不会继续输出可能削波的声音。
 
-![DDSP-VST实时效果会话的启动、失败和有序停止](img3/ddsp-vst-sequence-textbook.png){#fig:case3-ddsp-vst-sequence width=540px .center}
+![DDSP-VST实时效果会话的启动、失败和有序停止](img3/ddsp-vst-sequence-textbook.png){#fig:case3-ddsp-vst-sequence width=143mm .center}
 
 *图14　DDSP-VST 会话的启动与停止。*
 
@@ -443,7 +445,7 @@ python scripts/download_models.py && python scripts/download_models.py --check |
 python scripts/download_datasets.py && python scripts/download_datasets.py --check || exit 1
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 数据脚本会解出 `data/ddsp-test.mid`。这首曲子有 30 个音符，后面用它练习渲染。
 
@@ -489,7 +491,7 @@ python scripts/run_webui.py
 
 ### 实时演奏 / 触摸屏 {#src-experiment-case3-ui-touch}
 
-![实时演奏工作区的触摸屏模式](img3/ui-touch-performance.png){width=760px .center}
+![实时演奏工作区的触摸屏模式](img3/ui-touch-performance.png){width=100% .center .text-flow}
 
 *图15　实时演奏工作区的触摸屏模式*
 
@@ -498,7 +500,7 @@ python scripts/run_webui.py
 
 ### 实时演奏 / MIDI 键盘 {#src-experiment-case3-ui-midi-keyboard}
 
-![实时演奏工作区的 MIDI 键盘模式](img3/ui-midi-keyboard.png){width=760px .center}
+![实时演奏工作区的 MIDI 键盘模式](img3/ui-midi-keyboard.png){width=100% .center .text-flow}
 
 *图16　实时演奏工作区的 MIDI 键盘模式*
 
@@ -507,7 +509,7 @@ python scripts/run_webui.py
 
 ### 实时演奏 / 电脑键盘 {#src-experiment-case3-ui-computer-keyboard}
 
-![电脑键盘模式选中当前浏览器，钢琴上显示双排键位和重叠音](img3/ui-computer-keyboard.png){width=760px .center}
+![电脑键盘模式选中当前浏览器，钢琴上显示双排键位和重叠音](img3/ui-computer-keyboard.png){width=100% .center .text-flow}
 
 *图17　电脑键盘模式与浏览器音频输出*
 
@@ -516,6 +518,8 @@ python scripts/run_webui.py
 1. 在电脑浏览器打开开发板的工作台地址。进入「实时演奏」，选择「电脑键盘」。
 2. 将「音频输出」设为「当前浏览器」，低音量起步，点击「开始演奏」。
 3. 按`Z`弹C4。依次按`M`、`,`、`.`、`/`，应听到B4、C5、D5、E5，并看到卷帘上出现四个音符。完成后点「停止」。
+
+<!-- pdf-needspace: 8 -->
 
 **表2　电脑键盘音域与键位**
 
@@ -529,7 +533,7 @@ python scripts/run_webui.py
 
 ### MIDI-DDSP 音频库 {#src-experiment-case3-ui-library}
 
-![MIDI-DDSP 音频库页面](img3/ui-midi-ddsp-library.png){width=760px .center}
+![MIDI-DDSP 音频库页面](img3/ui-midi-ddsp-library.png){width=100% .center .text-flow}
 
 *图18　MIDI-DDSP 音频库页面*
 
@@ -539,20 +543,18 @@ python scripts/run_webui.py
 
 ### MIDI-DDSP 新建渲染 {#src-experiment-case3-ui-render}
 
-没有现成的 MIDI 文件时，可以从[电子琴练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case3)取 `ddsp-test.mid`。这段小提琴旋律只有一个声部，共 30 个音符。包内还有 440 Hz 单音 WAV，可用独立设备播放，供后面的麦克风变声练习使用。
+没有现成的 MIDI 文件时，可以从[电子琴练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case3)取 `ddsp-test.mid`。这段小提琴旋律只有一个声部，共 30 个音符。包内还有 440 Hz 单音 WAV，可用独立设备播放，供后面的麦克风变声练习使用。
 
-![MIDI-DDSP新建渲染页面](img3/ui-midi-ddsp-render.png){width=760px .center}
+![MIDI-DDSP新建渲染页面](img3/ui-midi-ddsp-render.png){width=100% .center .text-flow}
 
 *图19　MIDI-DDSP 新建渲染页面*
 
 1. 打开「新建渲染」，选择 `ddsp-test.mid`，或上传 `.mid`、`.midi` 文件，检查卷帘中的声部分配和每个声部的音色。
 2. 选定模型包后点「开始渲染」。完成后可下载 WAV，也可到「音频库」选择新版本播放。
 
-<!-- pdf-page-break -->
-
 ### DDSP-VST 音色 {#src-experiment-case3-ui-vst-tone}
 
-![DDSP-VST 音色页面](img3/ui-ddsp-vst-tone.png){width=760px .center}
+![DDSP-VST 音色页面](img3/ui-ddsp-vst-tone.png){width=100% .center .text-flow}
 
 *图20　DDSP-VST 音色页面（选择 USB 摄像头麦克风和「当前浏览器」）*
 
@@ -561,7 +563,7 @@ python scripts/run_webui.py
 
 ### DDSP-VST 输入门 {#src-experiment-case3-ui-vst-gate}
 
-![DDSP-VST 输入门页面](img3/ui-ddsp-vst-gate.png){width=760px .center}
+![DDSP-VST 输入门页面](img3/ui-ddsp-vst-gate.png){width=100% .center .text-flow}
 
 *图21　DDSP-VST 输入门页面*
 
@@ -570,35 +572,29 @@ python scripts/run_webui.py
 
 ### DDSP-VST 效果 {#src-experiment-case3-ui-vst-effects}
 
-```{=latex}
-\Needspace{.50\textheight}
-```
-
-![DDSP-VST 效果页面](img3/ui-ddsp-vst-effects.png){width=760px .center}
+![DDSP-VST 效果页面](img3/ui-ddsp-vst-effects.png){width=100% .center .text-flow}
 
 *图22　DDSP-VST 效果页面*
 
 1. 在「效果」从默认的 `-18 dB` 输出增益开始试听。默认混响为 0，可逐步调高并听尾音变化。
 2. 若出现「安全静音」，点「停止」，检查输入电平和增益后再试。
 
-<!-- pdf-page-break -->
-
 ### 设备概览 {#src-experiment-case3-ui-device-overview}
 
-<!-- pdf-figure-here -->
-
-![设备概览页面](img3/ui-devices-overview.png)
+![设备概览页面](img3/ui-devices-overview.png){width=100% .center .text-flow}
 
 *图23　设备概览页面*
-
-<!-- pdf-page-break -->
 
 1. 打开「设备概览」，确认开发板在线、可见 NPU，所需的 OM 模型已列出。
 2. 按实验检查音频输出、实体麦克风或 MIDI 端口。选好设备后，回到对应工作区实际试奏或播放。
 
+<!-- pdf-needspace: 35 -->
+
 ### 音频输出与扬声器测试 {#src-experiment-case3-ui-audio-output}
 
-![音频输出与扬声器测试页面](img3/ui-devices-audio-output.png)
+下图展示音频输出和扬声器测试控件；PDF 中分两幅放大显示，网页版保留完整页面。
+
+![音频输出与扬声器测试页面](img3/ui-devices-audio-output.png){width=100% .center .text-flow pdf-details="1095,255,275,600;1355,255,15,600"}
 
 *图24　音频输出与扬声器测试页面*
 
@@ -607,7 +603,9 @@ python scripts/run_webui.py
 
 ### 音频输入与麦克风测试 {#src-experiment-case3-ui-audio-input}
 
-![音频输入与麦克风测试页面](img3/ui-devices-audio-input.png)
+下图展示音频输入和麦克风测试控件；PDF 中分两幅放大显示，网页版保留完整页面。
+
+![音频输入与麦克风测试页面](img3/ui-devices-audio-input.png){width=100% .center .text-flow pdf-details="1095,255,275,600;1355,255,15,600"}
 
 *图25　音频输入与麦克风测试页面*
 
@@ -616,7 +614,7 @@ python scripts/run_webui.py
 
 ### MIDI 设备 {#src-experiment-case3-ui-midi-device}
 
-![MIDI 设备页面](img3/ui-devices-midi.png)
+![MIDI 设备页面](img3/ui-devices-midi.png){width=100% .center .text-flow}
 
 *图26　MIDI 设备页面*
 
@@ -625,11 +623,9 @@ python scripts/run_webui.py
 
 ### 运行环境 {#src-experiment-case3-ui-runtime}
 
-![运行环境页面](img3/ui-devices-runtime.png)
+![运行环境页面](img3/ui-devices-runtime.png){width=100% .center .text-flow}
 
 *图27　运行环境页面*
-
-<!-- pdf-page-break -->
 
 1. 打开「运行环境」，确认服务使用 `ascend`，Python 版本为 3.9.25，运行依赖已找到。
 2. 核对 OM 资产和目标板型。若显示 NPU 警告，结合模型加载与实际推理结果判断。
@@ -738,23 +734,19 @@ ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成�
 
 ### 继续阅读 {#src-experiment-case3-further-reading}
 
-- [Case3 代码总览](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case3)
-- [系统分层设计](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/01-overview.md)
-- [WebUI、操作与 API](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md)
-- [Piano-DDSP 模型与实时演奏](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)
-- [MIDI-DDSP 与 DDSP-VST 对比](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/13-midi-ddsp-vs-ddsp-vst.md)
-- [MIDI-DDSP 的实时与离线处理](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/05-midi-ddsp-realtime.md)
-- [模型与 OM 部署](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)
-- [音频输出与设备选择](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/06-audio-output.md)
-- [测试故障排查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/11-troubleshooting.md)
+程序与工作台：[代码总览](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case3)、[系统分层设计](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/01-overview.md)、[WebUI、操作与 API](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md)。
+
+模型与部署：[Piano-DDSP 模型与实时演奏](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)、[MIDI-DDSP 与 DDSP-VST 对比](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/13-midi-ddsp-vs-ddsp-vst.md)、[MIDI-DDSP 实时与离线处理](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/05-midi-ddsp-realtime.md)、[模型与 OM 部署](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)。
+
+设备与排查：[音频输出与设备选择](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/06-audio-output.md)、[测试故障排查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/11-troubleshooting.md)。
 
 ### 总结 {#src-experiment-case3-summary}
 
-本案例展示了三类 DDSP 模型在边缘设备上的不同研究路径。Piano-DDSP 由作者基于 PyTorch 实现并在 MAESTRO 数据上训练，通过显式循环状态支持低延迟复音演奏；MIDI-DDSP 与 DDSP-VST 则从 Google 项目的 TFLite 模型出发，在保持分层模型的前后文信息和逐帧状态更新的前提下迁移到 ONNX 与 OM。三者共享“神经网络预测控制量、宿主 DSP 生成波形”的基本范式，却分别对应因果复音控制、完整乐曲建模和实时单音转换三种时间问题。
+Piano-DDSP 基于 PyTorch 和 MAESTRO 数据训练，以显式循环状态支持低延迟复音；MIDI-DDSP 与 DDSP-VST 从 Google 的 TFLite 模型迁移到 ONNX 和 OM，保留上下文与逐帧状态。三者都由神经网络预测控制量、宿主 DSP 生成波形，分别处理复音演奏、完整乐曲和实时单音转换。
 
-排查声音异常时，先用固定输入核对模型输出，再分别查看 NPU 推理耗时、CPU 音频缓冲和声音输出位置。最后用实际演奏或麦克风试听，确认整条流程能正常出声。
+声音异常时，先以固定输入核对模型输出，再检查 NPU 耗时、CPU 音频缓冲和输出位置，最后通过实际演奏或麦克风试听验证。
 
-### 参考资料 {#src-experiment-case3-references}
+<a id="src-experiment-case3-references"></a>
 
 [ref-ddsp-paper]: https://arxiv.org/abs/2001.04643 "DDSP: Differentiable Digital Signal Processing"
 [ref-ddsp-repo]: https://github.com/magenta/ddsp "Magenta DDSP official repository"
@@ -764,7 +756,7 @@ ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成�
 [ref-piano-ddsp]: https://github.com/lrenault/ddsp-piano "DDSP-Piano upstream repository"
 [ref-piano-pytorch]: https://github.com/zhouxzh/piano-ddsp-pytorch/tree/main "Piano-DDSP PyTorch training and ONNX export"
 [ref-maestro]: https://magenta.withgoogle.com/datasets/maestro "MAESTRO paired piano audio and MIDI dataset"
-[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3 "Piano-DDSP model repository"
+[ref-hf-models]: https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3 "Piano-DDSP model repository"
 [ref-onnx]: https://onnx.ai/onnx/ "ONNX official documentation"
 [ref-ascend]: https://www.hiascend.com/document "Ascend CANN official documentation"
 [ref-orange-pi]: https://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-AIpro%288-12t%29.html "Orange Pi AIpro product page"

@@ -2,8 +2,8 @@ digraph Case2Program {
     // 使用 neato -n2 固定坐标。圆形 A 是逐帧循环的接点。
     graph [layout=neato, rankdir=TB, size="7.2,4.2", dpi=160, pad=0.06,
            bgcolor=white, fontname="Microsoft YaHei"];
-    node [fontname="Microsoft YaHei", fontsize=10.5, shape=box, width=1.5,
-          height=0.4444, margin=0, fixedsize=true, style=filled, fillcolor="#E5EFFA",
+    node [fontname="Microsoft YaHei", fontsize=13, shape=box, width=1.5,
+          height=0.5, margin=0, fixedsize=true, style=filled, fillcolor="#E5EFFA",
           color="#35516A", fontcolor="#172B3D", penwidth=0.85];
     edge [fontname="Microsoft YaHei", color="#41536A", penwidth=0.9, arrowsize=0.65];
 
@@ -13,28 +13,28 @@ digraph Case2Program {
     npu [pos="318,248!", label="加载 OM\nAscend ACL"];
     source [pos="446,274!", label="打开摄像头\n或本地视频", shape=parallelogram, width=1.6, fillcolor="#E9F3FB"];
     again [pos="62,199!", label="A", shape=circle, width=0.2778, height=0.2778, fillcolor="#EEF2F6"];
-    read [pos="62,154!", label="读到视频帧？", shape=diamond, fillcolor="#FFF0CC", height=0.5556];
+    read [pos="62,154!", label="读到帧？", shape=diamond, fillcolor="#FFF0CC", height=0.5556];
     pre [pos="190,154!", label="缩放、归一化\n生成 NCHW 张量"];
     infer [pos="318,154!", label="执行 SSD 推理"];
     decode [pos="446,154!", label="解码、阈值筛选\n非极大值抑制"];
-    release [pos="62,91!", label="释放资源并退出", shape=ellipse, fillcolor="#EEF2F6"];
-    output [pos="190,91!", label="绘制框或轨迹编号\n按参数保存或显示", fillcolor="#DFF3EA"];
+    release [pos="62,91!", label="释放并退出", shape=ellipse, fillcolor="#EEF2F6"];
+    output [pos="190,91!", label="绘制框 / 轨迹\n保存或显示", fillcolor="#DFF3EA"];
     track [pos="318,91!", label="筛选跟踪类别\n预测、匹配和更新", fillcolor="#DFF3EA"];
     mode [pos="446,91!", label="跟踪模式？", shape=diamond, fillcolor="#FFF0CC", height=0.5556];
     quit [pos="190,29!", label="按 q 退出？", shape=diamond, fillcolor="#FFF0CC", height=0.5556];
     repeat [pos="318,29!", label="A", shape=circle, width=0.2778, height=0.2778, fillcolor="#EEF2F6"];
 
-    headingA [pos="254,334!", label="（a）加载模型与打开视频源", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=12];
-    headingB [pos="254,207!", label="（b）逐帧检测、跟踪与退出", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=12];
-    cpuLabel [pos="240,310!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    npuLabel [pos="240,237!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    frameYes [pos="126,166!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    frameNo [pos="75,125!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    modeYes [pos="382,103!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    modeNo [pos="420,55!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    quitYes [pos="106,39!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    quitNo [pos="279,41!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    next [pos="375,29!", label="读取下一帧", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
+    headingA [pos="254,334!", label="（a）加载模型与打开视频源", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    headingB [pos="254,207!", label="（b）逐帧检测、跟踪与退出", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    cpuLabel [pos="240,310!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    npuLabel [pos="240,237!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    frameYes [pos="126,166!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    frameNo [pos="75,125!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    modeYes [pos="382,103!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    modeNo [pos="420,55!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    quitYes [pos="106,39!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    quitNo [pos="279,41!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    next [pos="375,29!", label="读取下一帧", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     start -> device [pos="e,136,274 116,274 116,274 129.5,274 129.5,274"];
     device -> cpu [pos="e,264,300 218,284 218,284 230,284 230,284 230,284 230,300 230,300 230,300 257.5,300 257.5,300"];

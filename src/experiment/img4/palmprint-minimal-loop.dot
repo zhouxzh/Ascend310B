@@ -1,27 +1,27 @@
 digraph palmprintminimalloop {
     // 使用 neato -n2 固定节点和直角连线，坐标单位为 pt。
     graph [layout=neato, size="7.2,4.2", dpi=180, pad=0.06, bgcolor=white, fontname="Microsoft YaHei"];
-    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=10.5, fontcolor="#172B3D", penwidth=0.85];
+    node [shape=box, style=filled, fixedsize=true, margin=0, fontname="Microsoft YaHei", fontsize=13, fontcolor="#172B3D", penwidth=0.85];
     edge [color="#41536A", penwidth=0.9, arrowsize=0.65];
 
     input [pos="65,220!", label="输入图像", width=1.5, height=0.5, shape=box, fillcolor="#EEF2F6", color="#54697C"];
-    inspect [pos="192,220!", label="定位手部、判断掌心\n检查掌纹区域（ROI）", width=1.5, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
+    inspect [pos="192,220!", label="检测手部、掌心\n检查掌纹 ROI", width=1.5, height=0.5, shape=box, fillcolor="#E5EFFA", color="#35516A"];
     gate [pos="319,220!", label="ROI 合格？", width=1.5, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
     features [pos="446,220!", label="提取掌纹特征\n查询模板", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
     match [pos="446,135!", label="匹配成功？", width=1.5, height=0.57, shape=diamond, fillcolor="#FFF0CC", color="#92713A"];
-    output [pos="319,135!", label="返回身份与相似度", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
-    bad [pos="319,176!", label="无手、非掌心或低质量\n停止处理", width=1.61, height=0.44, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
+    output [pos="319,135!", label="返回身份\n与相似度", width=1.5, height=0.5, shape=box, fillcolor="#DFF3EA", color="#40745F"];
+    bad [pos="319,176!", label="无手 / 非掌心\n或低质量，停止", width=1.61, height=0.50, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
     none [pos="446,66!", label="无模板或未匹配\n结束查询", width=1.5, height=0.5, shape=box, fillcolor="#FBE7E4", color="#9A514C"];
-    roiYes [pos="383,232!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    roiNo [pos="335,190!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    mYes [pos="382,147!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
-    mNo [pos="459,99!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=10];
+    roiYes [pos="383,232!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    roiNo [pos="380,199!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    mYes [pos="382,147!", label="是", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    mNo [pos="459,99!", label="否", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     input -> inspect [pos="e,138,220 119,220 119,220 131.6,220 131.6,220"];
     inspect -> gate [pos="e,265,220 246,220 246,220 258.6,220 258.6,220"];
     gate -> features [pos="e,392,220 373,220 373,220 385.6,220 385.6,220"];
     features -> match [pos="e,446,155.5 446,202 446,202 446,161.9 446,161.9"];
     match -> output [pos="e,373,135 392,135 392,135 379.4,135 379.4,135"];
-    gate -> bad [pos="e,319,192 319,199.5 319,199.5 319,196.7 319,196.7"];
+    gate -> bad [pos="e,319,194 319,199.5 319,199.5 319,198 319,198"];
     match -> none [pos="e,446,84 446,114.5 446,114.5 446,90.4 446,90.4"];
 }

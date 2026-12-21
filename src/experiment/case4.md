@@ -22,7 +22,7 @@
 
 如果画面里没有手，程序会在哪一步停下来？
 
-![掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较](img4/palmprint-minimal-loop.png){#fig:palmprint-minimal-loop width=500px .center}
+![掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较](img4/palmprint-minimal-loop.png){#fig:palmprint-minimal-loop width=141.3mm .center}
 
 *图2　掌纹识别的最小处理流程*
 
@@ -59,7 +59,7 @@ PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版�
 
 每个网格点用8个值表示到边框一条边的距离分布，四条边共32个值。程序把这些分布解码为边框，再用非极大值抑制（NMS）去掉同一手部的重复候选。本案例只保留分数最高的手部框。
 
-![PicoDet-M416分开输出分类分数和边框距离，NanoDet-Plus-M320将各尺度的结果拼成一个张量](img4/palm-detector-architecture-overview.png){#fig:palm-detector-architecture-overview width=500px .center}
+![PicoDet-M416分开输出分类分数和边框距离，NanoDet-Plus-M320将各尺度的结果拼成一个张量](img4/palm-detector-architecture-overview.png){#fig:palm-detector-architecture-overview width=143mm .center}
 
 *图3　PicoDet-M416与NanoDet-Plus-M320的输出结构*
 
@@ -81,7 +81,7 @@ PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的Pic
 
 手背也可能被检测器框出。开启「执行掌心判断」后，EfficientNet-B0读取框内区域，输出“掌心”和“拒绝”两个原始分数。程序用softmax将分数转换为概率。掌心概率低于掌心阈值时，程序停止处理这个手部区域。
 
-![EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数](img4/palm-reject-efficientnet-b0-architecture.png){#fig:palm-reject-efficientnet-b0-architecture width=500px .center}
+![EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数](img4/palm-reject-efficientnet-b0-architecture.png){#fig:palm-reject-efficientnet-b0-architecture width=143mm .center}
 
 *图5　基于EfficientNet-B0的掌心分类器*
 
@@ -123,7 +123,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
@@ -203,7 +203,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 3. 点击「继续登记右掌」。确认「人员编号」仍是刚才的编号，「手掌侧别」为「右掌」。换成右手掌心，再点一次「开始自动采集」，等到右掌进度达到`5 / 5`并完成保存。
 4. 点击「掌纹模板管理」，确认同一编号下有左、右两份模板。关闭面板并返回「实时识别」，沿用登记时的掌纹特征模型。将左右掌分别移出画面后重新伸入，按下节说明记录查询结果。
 
-![注册流程采集5张合格样本，掌面和左右侧由操作者核实](img4/palmprint-enrollment-flow.png){#fig:palmprint-enrollment-flow width=500px .center}
+![注册流程采集5张合格样本，掌面和左右侧由操作者核实](img4/palmprint-enrollment-flow.png){#fig:palmprint-enrollment-flow width=143mm .center}
 
 *图10　掌纹注册的样本采集与校验流程*
 
@@ -233,7 +233,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 ### 模型测试页怎样区分资产和结果 {#src-experiment-case4-model-testing-page}
 
-[掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case4)默认提供一张 128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和 1,556 条掌心分类样本。复现 Tongji 和 PolyU 身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
+[掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4)默认提供一张 128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和 1,556 条掌心分类样本。复现 Tongji 和 PolyU 身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
 
 ![20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮](img4/palmprint-ui-evaluation-20t.png){width=600px .center}
 
@@ -420,7 +420,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 如果实时预览或检测异常，先保存下方纯色图。在「实时识别」的「采集输入」中选择「上传图像」，再依次点击「选择图像」和「识别图像」。若上传成功且画面中没有检测框，接着检查摄像头能否正常出图。排查完毕后，切回摄像头完成实时实验。
 
-![用于排查上传检测的无手纯色图](img4/palmprint-no-hand.png){width=256px .center}
+![用于排查上传检测的无手纯色图](img4/palmprint-no-hand.png){width=96px .center}
 
 *图28　上传检测排查使用的无手纯色输入*
 
@@ -428,11 +428,13 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 画出识别流程，标出无手、手背、空模板库和低相似度各自的停止位置。用摄像头验证无手时的停止位置，再选一条重新采集的左掌或右掌查询结果，写出它通过了哪些阶段、最终如何判定。
 
-从双板计时、AP和原始张量误差中任选两项，说明各项能用来判断什么。已知NanoDet在检测头入口出现偏差，请在检测头之前再选一层，写出要比较的两组输出，以及看到什么结果时应继续往前查。
+从双板计时、AP和原始张量误差中任选两项，说明各自的用途。已知NanoDet检测头入口有偏差，选择更前一层，说明要比较的两组输出及继续往前排查的条件。
 
 ## 小结 {#src-experiment-case4-summary}
 
 看实时结果时，先确认当前画面里有没有手部框，再看掌心判断是否通过。出现模板候选后，把相似度与身份阈值比较，判断这一次查询是否匹配。
+
+<!-- pdf-needspace: 6 -->
 
 ## 进一步阅读 {#src-experiment-case4-further-reading}
 

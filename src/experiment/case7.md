@@ -198,7 +198,7 @@ Chinese-CLIP RN50[^2] 面向中文语义，图像输入固定为 `1x3x224x224`�
 
 ### 在 500 张照片中能否找到目标
 
-用[智能相册测试索引](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case7)下载原实验的 500 张图片和查询清单。若输出目录为 `coco-cn500`，在 `samples/case7` 中运行 `python scripts/prepare_coco_cn.py verify --manifest coco-cn500/coco_cn_case7_manifest.json`，核对图片和 40 条查询。运行检索评测时使用同一个 `--manifest` 路径。
+在 `samples/case7` 中运行 `python scripts/download_datasets.py`，从[智能相册测试索引](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case7)取得清单并获取原作者的 500 张图片。运行 `python scripts/download_datasets.py --check` 离线校验，再用 `python scripts/prepare_coco_cn.py verify --manifest data/coco_cn_case7_manifest.json` 核对图片和 40 条查询。运行检索评测时使用同一个 `--manifest` 路径。
 
 只有一张照片时，任何查询都无法体现排序能力。使用 COCO-CN 图库[^3] 时，检索就要从 500 张照片中选出最相关的几张。中文和英文各有 20 条查询。评测脚本把前 K 张中至少有一张相关照片记为一次命中，再除以查询总数，得到本例的 Recall@K。
 
@@ -335,7 +335,7 @@ uint8 BGR 合成图；合成图也必须经过生产的 `NpuEmbeddingBackend.pre
 
 下面的架构图展示手机、触摸屏和远程终端如何共享 310B 上的 FastAPI、索引和 NPU 资源。
 
-![智能相册系统架构](img7/album-system.png){#fig:album_system width=500px .center}
+![智能相册系统架构](img7/album-system.png){#fig:album_system width=143mm .center}
 
 *图20　智能相册系统架构*
 
@@ -392,7 +392,7 @@ Case7 保留这条数据流，但替换了不适合 310B 服务器的组件：
 
 手机、触摸屏和PhotoPainter通过FastAPI访问相册服务。智能选图器读取SQLite中的照片信息和显示版本，使用NPU模型做语义排序，并定时刷新天气。按需渲染器为触摸屏和PhotoPainter生成JPEG，为微雪E6保留按需渲染路径。
 
-![局域网相册客户端、FastAPI、索引及NPU的连接关系](img7/network-architecture-textbook.png){#fig:network_architecture width=510px .center}
+![局域网相册客户端、FastAPI、索引及NPU的连接关系](img7/network-architecture-textbook.png){#fig:network_architecture width=143mm .center}
 
 *图23　智能相册的网络结构。*
 
@@ -449,7 +449,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 `embedding_backend.py` 中的 ACL 资源管理器负责管理设备、上下文、执行流和模型。`ModelManager` 按需加载图像或文本 OM。图25以连续两次查询为例，说明第二次查询何时需要切换模型。
 
-![NPU 编码时的模型复用与切换](img7/album-model-lock.png){#fig:album_model_lock width=500px .center}
+![NPU 编码时的模型复用与切换](img7/album-model-lock.png){#fig:album_model_lock width=133.6mm .center}
 
 *图25　NPU 编码时的模型复用与切换*
 
@@ -459,7 +459,7 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 ### 服务启动与请求时序
 
-![NPU 服务启动时序](img7/album-startup.png){#fig:album_startup width=500px .center}
+![NPU 服务启动时序](img7/album-startup.png){#fig:album_startup width=137.1mm .center}
 
 *图26　NPU 服务启动时序*
 
@@ -534,7 +534,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case7) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
@@ -624,7 +624,7 @@ python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
 
 对照下图，找出计算文件摘要和写入向量的位置。如果传输结束时立刻搜索，哪一步可能还在进行？
 
-![上传入库、图像编码和语义搜索](img7/program-flow-textbook-library.png){#fig:program_flow_library width=510px .center}
+![上传入库、图像编码和语义搜索](img7/program-flow-textbook-library.png){#fig:program_flow_library width=143mm .center}
 
 *图32　上传与搜索。上传时校验SHA-256并按文件内容去重，搜索时使用与编码模型对应的FAISS索引。*
 
@@ -706,7 +706,7 @@ PY
 
 先确认当前照片能在浏览器中显示，再接入相框。通过网络取图的 ESP32 设备与开发板直接连接的 E6 使用不同的输出方式。没有相框时，可以沿图中的两条路径比较切换照片和请求图片的区别。
 
-![显示控制与设备按ETag请求图片](img7/program-flow-textbook-display.png){#fig:program_flow_display width=510px .center}
+![显示控制与设备按ETag请求图片](img7/program-flow-textbook-display.png){#fig:program_flow_display width=143mm .center}
 
 *图35　显示控制与设备拉图。ETag未变化时返回`304`，发生变化时才渲染并返回新内容。*
 
@@ -977,7 +977,9 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 - 微雪 E6 驱动板型号和 GPIO/SPI 接线尚未确认，真实实屏刷新是独立后续验收。
 - 通用 ESP-IDF 客户端需要具体 ESP32 变体、显示控制器、总线、GPIO、电源、Flash/PSRAM 和 IDF 版本后才能安全实现；当前先使用 HTTP 协议和上游 PhotoFrame[^6]。
 
-## 小结
+<a id="小结"></a>
+
+## 小结 {#src-experiment-case7-summary}
 
 上传一张照片时，三个图像编码器分别为它建立向量。搜索时，查询内容决定使用哪个模型，筛选条件缩小候选范围，相似度决定排列顺序。遇到“搜不到”时，先看索引进度，再看模型和筛选条件，最后才考虑如何改写查询词。判断体验是否改善，可以同时观察目标照片的排名和等待时间。
 

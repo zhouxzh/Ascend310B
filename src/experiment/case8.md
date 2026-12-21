@@ -117,7 +117,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 ## 神经网络的实测结果
 
-先用六张公开图片检查模型转换，再用[HaGRIDv2 的固定测试子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/ff8d98f3a7ae09218aa086e0526a7a069b9189e6/case8)评估精度，最后换成石头剪刀布图片。三次实验分别回答三个问题：转换后结果变了吗？模型能认出多少手势？换个拍摄场景还能认出来吗？需要复现实测时，按[测试数据下载步骤](#case8-data)选择对应子集。
+先用六张公开图片检查模型转换，再用[HaGRIDv2 的固定测试子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)评估精度，最后换成石头剪刀布图片。三次实验分别回答三个问题：转换后结果变了吗？模型能认出多少手势？换个拍摄场景还能认出来吗？需要复现实测时，按[测试数据下载步骤](#case8-data)选择对应子集。
 
 ### 重叠的两个框为何少了一个
 
@@ -145,9 +145,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 再看六张图通过0.25分数阈值后的框数。两块板上的 `x_hands` 各有7个框，另外三个模型各有6个。统一抑制和按类别抑制都没有改变这组数量。图10中的构造框能稳定展示两种规则的区别，单靠这六张图看不出来。
 
-```{=latex}
-\Needspace{.93\textheight}
-```
+<!-- pdf-needspace: 6 -->
 
 ### 同一只手为什么会留下两个标签 {#case8-hagrid}
 
@@ -161,21 +159,19 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 图12中，n和x分别代表轻量和大型模型。三种方法共用一次推理输出，NMS阈值为0.45。计分要求同类、IoU至少0.50，每个标注只匹配一次。
 
-![双板手势模型在三种后处理下的精度对照](img8/gesture-hagrid-gestures.png){#fig:case8-hg-gestures .center width=143mm}
+![双板手势模型在三种后处理下的精度对照](img8/gesture-hagrid-gestures.png){#fig:case8-hg-gestures .center .text-flow width=143mm}
 
 *图12　HaGRIDv2测试子集上的手势检测精度（340张）*
 
 两板独立计分，结果一致。轻量模型用统一NMS时，精确率（Precision）为406÷413，约98.31%，召回率（Recall）为406÷408，约99.51%。按类别NMS多找回1个，误检也从7个增到8个。
 
-```{=latex}
-\Needspace{.89\textheight}
-```
+<!-- pdf-needspace: 6 -->
 
 ### 双手比心应该算几个框 {#case8-hagrid-hands}
 
 如果要识别“双手比心”这个动作，标注用一个大框圈住两只手。如果要找到每只手的位置，标注会给左右手各一个框。按照[官方标注转换规则](https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/converters/hagrid_to_yolo.py)，同一批图片共有408个手势标注框、478个单手标注框。手势标注还包括画面中未做指定动作的手，因此 `no_gesture` 有78个框。
 
-![双板手部定位模型在三种后处理下的精度对照](img8/gesture-hagrid-hands.png){#fig:case8-hg-hands .center width=143mm}
+![双板手部定位模型在三种后处理下的精度对照](img8/gesture-hagrid-hands.png){#fig:case8-hg-hands .center .text-flow width=143mm}
 
 *图13　HaGRIDv2测试子集上的手部定位精度（340张）*
 
@@ -399,24 +395,24 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 6. 点击「停止」，确认视频停止、控件可以重新选择，再更换模型。需要保留错误信息时先记下首条错误。「清空」只清除网页日志。若服务由自己启动，实验结束后回到终端按 `Ctrl+C` 退出。
 
 ```{=latex}
-\Needspace{.73\textheight}
+\Needspace{.45\textheight}
 ```
 
 ### 怎样读懂运行界面
 
 图19和图20分别来自两块开发板。先看顶部连接状态，再看左侧输入和编码选项。画面下方列出采集、推理、检测目标和画面尺寸。为保护隐私，这里用板端生成的彩条文件 `pattern.avi` 代替真实画面，明确选择CPU libx264。彩条下方的数字随帧变化，可以检查浏览器收到的是连续视频还是静止图。课堂实拍时请把「摄像头」填为实际设备节点。
 
-![8T通过H.264传送合成视频时的运行页面](img8/gesture-8t.jpg){#fig:case8-video-b4 width=470px .center}
+![8T通过H.264传送合成视频时的运行页面](img8/gesture-8t.jpg){#fig:case8-video-b4 width=470px .center .text-flow}
 
 *图19　8T浏览器界面与彩条回放*
 
 彩条中没有手，检测目标为0符合预期。文件解码可以快于摄像头采集，截图中的瞬时FPS也会随浏览器接收情况变化。读图时先分清左侧的请求值和画面下方的实际值，例如选项显示MJPG，而回放文件的实际编码可以是FMP4。
 
 ```{=latex}
-\Needspace{.54\textheight}
+\Needspace{.40\textheight}
 ```
 
-![20T上使用彩条回放核对采集和推理状态](img8/gesture-20t.jpg){#fig:case8-video-b1 width=470px .center}
+![20T上使用彩条回放核对采集和推理状态](img8/gesture-20t.jpg){#fig:case8-video-b1 width=470px .center .text-flow}
 
 *图20　20T浏览器界面与彩条回放*
 
@@ -493,7 +489,7 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case8) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
 本板应校验 12 个文件，四款模型各有 OM、标签和元数据。
 

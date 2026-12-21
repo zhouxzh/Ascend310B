@@ -301,7 +301,7 @@ grep -E '^ASCEND_EDGE_CHAT_(PROFILE|DATA_DIR|MODEL_CATALOG|ACL_CANDIDATE_CATALOG
 
 ### 下载模型并核对文件 {#启动服务}
 
-两块板使用[同一版 Qwen1.5 权重](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)。下载脚本按算力选择其他配套文件。
+两块板使用[同一版 Qwen1.5 权重](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case9)。下载脚本按算力选择其他配套文件。
 
 ![模型文件写入临时文件后校验，通过则原子改名，失败则清理并中止](img9/artifact_verification.png){#fig:case9_artifact_verification .center width=118.8mm}
 
@@ -324,6 +324,8 @@ python -m ascend_edge_chat verify --data-dir "$ASCEND_EDGE_CHAT_DATA_DIR"
 ```
 
 前两行按 `models/manifest.json` 下载并离线校验。最后一行核对默认模型的 `profile` 和 `artifacts`。校验失败时，先检查文件路径、剩余空间和网络连接。课堂测试题可用 `python scripts/download_datasets.py` 下载，运行 `python scripts/download_datasets.py --check` 复核。
+
+<!-- pdf-needspace: 6 -->
 
 ### 启动服务并确认后端
 
@@ -432,7 +434,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 两次板端实验各有 10 次短请求返回了「测试通过」。但在 20T 上，要求模型用中文介绍开发板时，也收到过英文道歉句。可以用下面的练习区分请求故障和内容错误。
 
-从[对话练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/00d1b11533bba4dcdac7439f9191fc5cae1b9128/case9)打开 `prompts.jsonl`，逐条复制 `message` 的内容到聊天框，等上一条回答结束再发送下一条。切换模型后清空对话，保持提示词顺序和生成参数不变。分别记录请求是否完成、回答是否符合要求。
+从[对话练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case9)打开 `prompts.jsonl`，逐条复制 `message` 的内容到聊天框，等上一条回答结束再发送下一条。切换模型后清空对话，保持提示词顺序和生成参数不变。分别记录请求是否完成、回答是否符合要求。
 
 1. **没有收到回答。** 网页打不开时检查地址和 `7865`。网页能打开却无法对话时，核对后端和模型是否就绪。接口返回 401 时检查密钥是否已导入。遇到 429 时等上一轮完全结束再发送。20T 曾因连续请求过密返回 429，拉开间隔后完成了短请求测试。
 2. **回答突然停下。** 先找 `finish_reason`。20T 的 Qwen2-0.5B 在 8、16、32 个 token 时都触及上限，允许 64 个时写到 46 个就正常停止。8T 独立版在另一组测试中，允许 32 或 64 个时都写到 24 个便停止。若没有结束事件，再查进程和超时记录。

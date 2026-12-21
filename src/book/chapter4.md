@@ -52,7 +52,7 @@ PyACL的程序逻辑架构图如下图所示：
 
 理解这三者之间的关系，是掌握 PyACL 资源管理的关键。它们呈现出一种严格的层级归属关系：**Device 包含 Context，而 Context 又包含 Stream**，他们之间的关系图如下图所示：
 
-![Device、Context、Stream之间的关系](img4/device_context_stream.png){fig:device_context_stream .center width=133.8mm}
+![Device、Context、Stream之间的关系](img4/device_context_stream.png){#fig:device_context_stream .center width=133.8mm}
 
 *图2　Device、Context与Stream的层级关系*
 
@@ -141,7 +141,7 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
 
 调用 PyACL 接口开发的 AI 应用通常遵循一套标准化的逻辑流程，涵盖从环境初始化、硬件资源申请、业务计算执行到资源销毁的完整生命周期。开发者可以根据业务需求，将模型推理、媒体数据处理（DVPP）或单算子加速等功能进行独立部署或组合使用，如下图所示：
 
-![PyACL接口调用流程图](img4/interface.png){fig:pyacl_interface width=100% .center}
+![PyACL接口调用流程图](img4/interface.png){#fig:pyacl_interface width=67% .center}
 
 *图3　PyACL接口调用顺序*
 
@@ -167,7 +167,7 @@ PyACL 的资源管理构建在 **Device**、**Context** 与 **Stream** 三个核
 
 开发应用时，应用程序中必须包含运行管理资源申请的代码逻辑，您需要按照Device、Stream的顺序依次申请。其中，创建Stream的方式分为隐式创建和显式创建，其适用场景有所不同，运行资源的申请与释放的流程如下图所示：
 
-![资源申请与释放流程图](img4/stream.png){fig:pyacl_stream width=100% .center}
+![资源申请与释放流程图](img4/stream.png){#fig:pyacl_stream width=90% .center .text-flow}
 
 *图4　PyACL运行资源的申请与释放*
 
@@ -231,7 +231,7 @@ ret = acl.finalize()
 
 由于昇腾 AI 处理器拥有独立的存储单元，应用开发涉及 **Host**（CPU 侧）与 **Device**（NPU 侧）两部分内存。开发者通常面临频繁的数据交互需求：通过 `acl.rt.malloc` 申请 Device 侧内存用于 NPU 计算，或通过 `acl.rt.malloc_host` 申请 Host 内存。数据的流动则依靠 `acl.rt.memcpy` 完成，通过定义传输方向，将采集到的源数据搬运到 NPU 计算单元，或将计算出的结果拉回 Host 进行后处理。内存数据的流动方向一共有四种：Host 到 Host、Host 到 Device、Device 到 Host 以及 Device 到 Device，分别对应 `ACL_MEMCPY_HOST_TO_HOST`、`ACL_MEMCPY_HOST_TO_DEVICE`、`ACL_MEMCPY_DEVICE_TO_HOST` 和 `ACL_MEMCPY_DEVICE_TO_DEVICE`。具体的流程图如下图所示：
 
-![资源申请与释放流程图](img4/memory.png){fig:pyacl_memory width=100% .center}
+![资源申请与释放流程图](img4/memory.png){#fig:pyacl_memory width=80% .center}
 
 *图5　PyACL内存申请与数据拷贝流程*
 
@@ -523,7 +523,7 @@ for image in images:
 
 整个模型推理应用的构建过程可以宏观地分为 **“主流程开发”** 与 **“应用运行逻辑”** 两个层面，如下图所示：
 
-![模型推理应用开发与运行全流程](img4/inference.png){fig:pyacl_inference width=100% .center}
+![模型推理应用开发与运行全流程](img4/inference.png){#fig:pyacl_inference width=46% .center}
 
 *图6　PyACL模型推理应用的开发与运行流程*
 

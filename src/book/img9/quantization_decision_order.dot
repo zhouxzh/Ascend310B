@@ -2,18 +2,18 @@ digraph quantization_decision_order {
     graph [
         rankdir=TB,
         bgcolor="transparent",
-        dpi=300,
+        dpi=180, size="7.2,4.2",
         pad=0.18,
-        nodesep=0.34,
-        ranksep=0.42
+        nodesep=0.16,
+        ranksep=0.16
     ];
 
     node [
         shape=box,
         style="rounded,filled",
-        fontname="Noto Sans CJK SC",
+        fontname="Microsoft YaHei",
         fontsize=15,
-        margin="0.15,0.10",
+        margin="0.12,0.06",
         penwidth=2,
         width=2.25
     ];
@@ -22,8 +22,8 @@ digraph quantization_decision_order {
         color="#455A64",
         penwidth=2.0,
         arrowsize=0.72,
-        fontname="Noto Sans CJK SC",
-        fontsize=12
+        fontname="Microsoft YaHei",
+        fontsize=15
     ];
 
     start [
@@ -83,12 +83,8 @@ digraph quantization_decision_order {
         style="rounded,filled,dashed"
     ];
 
-    { rank=same; not_model; model; }
-    { rank=same; fp16; fp16_check; }
-    { rank=same; int8; int8_check; }
-
-    start -> not_model [label="预处理/拷贝/后处理慢"];
-    start -> model [label="模型执行慢"];
+    start -> not_model;
+    start -> model;
     model -> fp16 -> fp16_check -> int8 -> int8_check;
     int8_check -> sweep [
         label="需要解释时",

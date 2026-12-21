@@ -94,7 +94,7 @@ python scripts/download_models.py --check
 export HF_ENDPOINT=https://huggingface.co
 ```
 
-<div class="source"><a href="../experiment/case5.html#src-experiment-case5-download-dft">教材下载步骤</a> · <a href="https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5">固定版本模型库</a></div>
+<div class="source"><a href="../experiment/case5.html#src-experiment-case5-download-dft">教材下载步骤</a> · <a href="https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case5">教材模型库</a></div>
 
 <!--
 下载脚本固定到 HF 提交 b1a498e2af91da8e44aec6e7569d3c5ac743190f。默认从 HF Mirror 下载，镜像未同步时设置 export HF_ENDPOINT=https://huggingface.co 后重试。先验证清单，再检查每个文件的长度和 SHA-256。--check 不联网。只做 CAL 和频谱实验不必下载 TorchSig。

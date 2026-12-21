@@ -491,7 +491,7 @@ EMSANet 将同步 RGB-D 图像中的像素标记为类别或物体实例，再�
 
 ### 模型转换与单次推理性能 {#case6-npu-conversion-and-profiling}
 
-8T（Ascend310B4）和 20T（Ascend310B1）使用 CANN 8.0.0 将同一 ONNX 分别转换为目标 SoC 对应的 OM。加入 FDCT 后，与当前室内多传感器感知有关的 25 份 OM（8T 12 份、20T 13 份）通过实际推理与 msProf 采集。PointNet++ 的几何采样计算在 CPU 预处理阶段完成，采用 GatherElements 的网络在两档 NPU 上均完成转换。
+8T（Ascend310B4）和 20T（Ascend310B1）使用 CANN 8.0.0 将同一 ONNX 分别转换为目标 SoC 对应的 OM。加入 FDCT 后，与当前室内多传感器感知有关的 23 份 OM（8T 11 份、20T 12 份）通过实际推理与 msProf 采集。另有两份历史 ResNet18 场景分类 OM 的性能采集记录。PointNet++ 的几何采样计算在 CPU 预处理阶段完成，采用 GatherElements 的网络在两档 NPU 上均完成转换。
 
 DFNet 与 FDCT 均采用 320×240 固定输入，FDCT 含约 125 万个参数，接收归一化 RGB 和保留缺失值的米制深度，输出米制深度。FDCT 的 ONNX 导出依据作者权重及论文设计恢复了三个 Shortcut Fusion 模块，原始训练网络的无参数算子配置仍待源码核实。两种 NPU 均通过实际推理与数值一致性检查。
 
@@ -534,6 +534,8 @@ DFNet 与 FDCT 均采用 320×240 固定输入，FDCT 含约 125 万个参数，
 数据协议和模型输出也会影响评价。EMSANet NYUv2 的实例中心与软件参考存在显著数值差异，FP32 转换复测仍未解决。此处使用 SUNRGB-D 模型部署语义感知，其精度和全景质量已有完整数据集评价。DFNet 和 FDCT 的图12、图13采用共同的 0.3～1.0 m 最近邻预填充协议，FDCT 另按原始 0.3～1.5 m 米制深度及缺失值协议进行复验。相关协议、样本级统计、数值一致性和异常详情见文档 15。
 
 共同协议下 FDCT 在 8T、20T 的 TransCG MAE 均为 22.27 mm，DFNet 分别为 12.61 mm 和 14.12 mm；FDCT 的推理时间由 DFNet 的 114.750 ms、86.592 ms 降至 83.900 ms、60.139 ms。ClearGrasp 预填充协议中 FDCT 的 MAE 为 22.49 mm（两档一致），比 DFNet 的 26.65 mm、23.67 mm 更低。对教学选型而言，DFNet 和 FDCT 应结合目标距离、缺失深度输入、误差及延迟共同评价。
+
+FDCT 另在独立的 8T/16 GB 和 20T/24 GB 开发板进行长循环复验，每组预热 50 次，含拷贝和预载执行分别测量 500 次，重复三组。含输入输出拷贝的平均延迟为 83.762 ms 和 58.329 ms，三组 P95 分别处于 83.934～84.079 ms 和 58.987～59.260 ms。该结果用于固定输入性能稳定性的补充评价。
 
 ### 为什么理论算力与模型加速比不同 {#case6-npu-msprof-analysis}
 
@@ -739,7 +741,7 @@ $$
 
 ## 高分辨率三维语义重建与快速实车验证 {#case6-hd-semantic-mesh}
 
-前述八模型快速移动对照采用 320×240 深度和 5 cm OctoMap，占据体素适合观察空间障碍。本节讲解 Open3D 连续表面重建与分辨率优化。历史 1 cm 与 2 cm 网格实测保留在工程文档，统一八模型结果见前文移动对照和后文静态对照。
+前述八模型快速移动对照采用 320×240 深度和 5 cm OctoMap，占据体素适合观察空间障碍。本节讲解另一种实车建图方案，采用 640×480 RGB-D 和 2 cm Open3D TSDF 在电脑端生成连续表面，并介绍从 1 cm 优化至 2 cm 的工程依据。
 
 ### 从深度像素到彩色三角网格
 
@@ -925,7 +927,26 @@ flowchart LR
 
 2 cm 移动复测进一步验证了实际运行开销。ESANet 累计融合 267 帧，完整网格 46452 个三角面，实际融合 1.459 Hz，末次处理耗时 0.625 s；一个观测目标超时，自动返航偏移 12.60 cm。EMSANet 首轮触发位姿更新超时保护。将几何请求由 2 Hz 降至 1 Hz 后，EMSANet 完成两个观测点并自动返航，实际融合 0.785 Hz，完整网格 47145 个三角面，末次处理耗时 0.797 s，返航偏移 11.95 cm。DFNet 在相同 1 Hz 设置下完成两个观测点并返航，实际融合 0.869 Hz，完整网格 42584 个三角面，返航偏移 14.49 cm，超过本案例 12 cm 对照门限，程序暂停等待复位。由于采集频率、路径和有效深度各有差异，这些移动结果适合分析实时性和导航稳定性，不宜以三角面数直接排序几何精度。移动中的板端定位与导航资源竞争仍需监测。
 
-早期 640×480、2 cm TSDF 移动复测的逐模型资源、返航数据及七张 RViz2 截图保存在[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。FDCT 加入后，课堂采用前文完整八模型板端快速移动数据作为统一实验对照。
+### 640×480、2 cm TSDF 移动三维重建实测 {#case6-mobile-tsdf-2cm}
+
+本实验保留高分辨率相机采集，电脑按照 2 cm TSDF 融合连续表面，2 米探索半径内完成观测与返航。采用 `--quick-2m` 快速预设，默认几何请求 0.75 Hz、模型推理请求 0.125 Hz。电脑端按模型切换 RViz2 界面。
+
+```bash
+CASE6_MESH_RESOLUTION=.02 bash ros2/rviz/run_live.sh --quick-2m --profile pointnet user@board
+```
+
+板端通过此前采集的共同原点目录启动对应模型。更换模型时，两端使用相同模型名称。
+
+```bash
+CASE6_MOBILE_DESKTOP_MESH_HZ=.75 CASE6_MOBILE_SEMANTIC_HZ=.125 \
+bash "$demo" --quick-2m --supervised "$r" pointnet
+```
+
+![PointNet 640×480、2 cm TSDF 实车移动三维重建](./img6/r550-mobile-2cm-pointnet.png)
+
+*图27　PointNet 的 2 cm 连续表面实测示例，完整网格包含 39723 个三角面，融合率为 0.669 Hz，独立雷达返航偏移 7.61 cm。*
+
+该配置的原始七模型移动实验均生成实际三角网格，完整网格规模为 39723～71297 个三角面，实际融合率为 0.641～1.459 Hz，电脑容器 CPU 均值为 121.8%～144.0%，内存均值为 397.9～442.6 MiB。六种模型的最终轮次完成两个观测点，ESANet 有一个目标超时，各轮均完成返航。逐模型结果、七张 RViz2 实测截图和故障复测记录保存在[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。FDCT 已完成 5 cm OctoMap 的移动建图，2 cm TSDF 移动结果将在补测通过后纳入该分辨率的模型对照。
 
 ### 动态表面清除与多传感器融合导航
 

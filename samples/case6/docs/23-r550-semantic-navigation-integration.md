@@ -1100,3 +1100,9 @@ FDCT 22 帧预测像素范围 53527–53968，均值 53789.86，每帧最多显�
 ![八模型最终三维占据地图](../../../src/experiment/img6/r550-mobile-eight-octomaps.png)
 
 二维图使用各会话的 `final.pgm`、`final.yaml`、`pose_trace.csv`，三维图使用 `final.bt` 的占据叶节点，颜色表达高度。两幅图均按相同坐标尺度离线绘制。原始文件已经同步至本地案例证据目录。绘图入口为 `scripts/plot_mobile_maps.py`，其中三维数据由 `scripts/export_octomap_voxels.cpp` 调用 OctoMap 官方读图接口导出。编译器需要 OctoMap 开发库（已在 ROS 2 Docker 镜像中验证）。
+
+### FDCT 的 640×480、2 cm TSDF 补测
+
+2026 年 12 月 22 日，沿用早期 2 cm 移动实验的独立原点参考、2 m 快速路线、0.75 Hz 几何请求和 0.125 Hz 推理请求进行 FDCT 补测。OM SHA-256 与发布清单一致。第一轮 `20261222-002042-native` 原点检查通过，独立雷达距共同原点 7.32 cm、航向 0.86°，FDCT 有效发布一帧，ACL 94.21 ms，预测像素 213596；电脑收到 640×480 实测深度并生成 593 个三角面的 2 cm 静态网格。底盘使能服务返回失败，未进入移动阶段。第二轮 `20261222-002313-native` 在使能前的 ROS 2 `/PowerVoltage` 实测 10.742 V，低于驱动要求的 10.8 V 下限，主动停止会话。两次均以零速结束，板卡启动 ID 保持 `03f680dd-a13a-4834-acd0-461360257d2a`。该结果验证了此次补测的静态感知与低压停车行为，移动建图和自动返航尚待底盘电压恢复后重新测试。
+
+会话和独立扫描记录位于 `docs/evidence/8T/driver/nav/fdct-quick2cm-20261222/` 及 `fdct-quick2cm-retry-20261222/`，两次原生会话分别保存于相应的时间戳目录。电脑静态输出位于 `outputs/mesh/fdct-quick2cm-20261222/`。先前已通过的 FDCT 5 cm 板端移动建图仍有效。

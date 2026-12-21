@@ -6,7 +6,6 @@ from bisect import bisect_left
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import os
 from multiprocessing.connection import Client
 from pathlib import Path
 import queue
@@ -30,7 +29,6 @@ from visualization_msgs.msg import Marker, MarkerArray
 from tf2_ros import Buffer, TransformListener
 from surface_geometry import project_surface, merge_surface, box_edges
 from semantic_navigation import person_nearby, speed_limit
-from resource_sample import cpu_ticks
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'rviz'))
 from mesh_protocol import encode_frame, encode_observation
 
@@ -159,10 +157,8 @@ class Bridge(Node):
         mobile_mesh = args.mobile and args.no_http
         self.color_history_period = .12 if mobile_mesh else 0.
         self.depth_history_period = .07 if mobile_mesh else 0.
-        self.adaptive = mobile_mesh and not args.mesh_only
-        # At 3 Hz RGB and 6 Hz depth, two seconds cover delayed map TF.
-        self.colors = deque(maxlen=6 if self.adaptive else (55 if mobile_mesh else 48))
-        self.depths = deque(maxlen=12 if self.adaptive else (90 if mobile_mesh else 48))
+        self.colors = deque(maxlen=55 if mobile_mesh else 48)
+        self.depths = deque(maxlen=90 if mobile_mesh else 48)
         self.scans = deque(maxlen=32)
         self.info = None
         self.last_scan_view = 0.
@@ -171,12 +167,6 @@ class Bridge(Node):
         self.last_stamp = {"rgbd": 0., "radar": 0.}
         # One in-flight request per modality, including legacy dual-model runs.
         self.outbox = queue.Queue(maxsize=2 if args.rgbd_hz and args.radar_hz else 1)
-        if self.adaptive:
-            self.cores = os.sched_getaffinity(0)
-            self.previous_cpu = cpu_ticks(self.cores)
-            self.cpu_percent = None
-            self.overloaded = False
-            self.create_timer(1., self.sample_load)
         self.busy = set()
         self.capture_transforms = {}
         self.map_correction = None
@@ -232,15 +222,6 @@ class Bridge(Node):
         self.static_objects = []
         self.voxels = {}
         self.next_object = 1
-
-    def sample_load(self):
-        # Monitor the CPUs shared with Nav2, excluding the reserved I/O core.
-        total, idle = cpu_ticks(self.cores)
-        previous_total, previous_idle = self.previous_cpu
-        self.previous_cpu = total, idle
-        if total > previous_total:
-            self.cpu_percent = 100 * (1 - (idle - previous_idle) / (total - previous_total))
-            self.overloaded = self.cpu_percent >= (70 if self.overloaded else 80)
 
     def on_color(self, msg):
         self.color_received += 1
@@ -785,17 +766,6 @@ class Bridge(Node):
             hz = self.args.rgbd_hz if mode == "rgbd" else self.args.radar_hz
             if mode in self.busy or hz <= 0 or now-self.last[mode] < 1/hz:
                 continue
-            if self.adaptive:
-                if self.cpu_percent is None:
-                    continue
-                if self.overloaded:
-                    # Skip this sample before TF lookup or image copies. Retry
-                    # with the newest pair, never replay a backlog.
-                    self.last[mode] = now - 1/hz + min(2., 1/hz)
-                    with (self.args.session / 'inference_drops.jsonl').open('a') as log:
-                        print(json.dumps(dict(at=time.time(), mode=mode,
-                                              cpu_percent=self.cpu_percent)), file=log)
-                    continue
             try:
                 capture = self.ready_rgbd() if mode == "rgbd" else self.ready_radar()
             except Exception as exc:

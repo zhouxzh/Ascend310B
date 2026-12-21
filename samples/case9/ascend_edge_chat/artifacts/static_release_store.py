@@ -23,7 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_STATIC_RELEASE_LOCK = PROJECT_ROOT / "configs" / "release-8t-static-kv.lock.json"
 DEFAULT_HF_MIRROR = "https://hf-mirror.com"
 SOURCE_REPOSITORY = "zhouxzh/Ascend310B-Models"
-SOURCE_REVISION = "b1a498e2af91da8e44aec6e7569d3c5ac743190f"
+SOURCE_REVISION = "main"
 BASE_MODEL_REPOSITORY = "Qwen/Qwen2.5-0.5B-Instruct"
 BASE_MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 TARGET = {"soc": "Ascend310B4", "tier": "8T", "cann": "8.0.0", "python": "3.9.25"}
@@ -107,7 +107,7 @@ def load_static_release_lock(lock_path: Path = DEFAULT_STATIC_RELEASE_LOCK) -> S
     if not isinstance(source, Mapping) or not isinstance(base_model, Mapping) or not isinstance(target, Mapping):
         raise StaticReleaseError("static release lock source, base_model, and target must be objects")
     if source.get("repository") != SOURCE_REPOSITORY or source.get("revision") != SOURCE_REVISION:
-        raise StaticReleaseError("static release lock does not use the pinned public artifact source")
+        raise StaticReleaseError("static release lock does not use the textbook model repository main branch")
     if source.get("mirror") != DEFAULT_HF_MIRROR:
         raise StaticReleaseError("static release lock must use the fixed Hugging Face mirror")
     if base_model.get("repository") != BASE_MODEL_REPOSITORY or base_model.get("revision") != BASE_MODEL_REVISION:
@@ -456,7 +456,8 @@ def _offline_manifest_status(source: Path, lock: StaticReleaseLock) -> str:
         raise StaticReleaseError("offline bundle manifest schema_version must be 1")
     if manifest.get("source_kind") != "offline-bundle":
         raise StaticReleaseError("offline bundle manifest source_kind must be offline-bundle")
-    if manifest.get("repository") != lock.source_repository or manifest.get("revision") != lock.source_revision:
+    accepted_revisions = {lock.source_revision, "b1a498e2af91da8e44aec6e7569d3c5ac743190f"}
+    if manifest.get("repository") != lock.source_repository or manifest.get("revision") not in accepted_revisions:
         raise StaticReleaseError("offline bundle manifest source does not match static release lock")
     expected = {(item.name, item.destination, item.expected_bytes, item.sha256) for item in lock.artifacts}
     entries = manifest.get("artifacts")

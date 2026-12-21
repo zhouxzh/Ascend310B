@@ -273,7 +273,7 @@ HF Mirror 的部分小文件采用分块传输，原下载器因没有 Content-L
 
 ### 复测条件
 
-- [程序版本](https://github.com/zhouxzh/Ascend310B/tree/73b2e2178d7c9f720578a9c4ce372c13fa293562/samples/case9)与[模型版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)固定。两板分别核对已有的 45 个模型文件的字节数和 SHA-256。默认模型另从 HF Mirror 下载。校验后仅释放模型文件的可回收读缓存，保留原内存检查。
+- 本次历史复测固定使用[程序版本](https://github.com/zhouxzh/Ascend310B/tree/73b2e2178d7c9f720578a9c4ce372c13fa293562/samples/case9)与[模型版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case9)。两板分别核对已有的 45 个模型文件的字节数和 SHA-256。默认模型另从 HF Mirror 下载。校验后仅释放模型文件的可回收读缓存，保留原内存检查。现行教材下载使用[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case9)，通过 `python scripts/download_models.py` 获取，并用 `--check` 离线校验。
 - 8T 为 Ascend310B4，系统可见内存 15610 MiB。20T 为 Ascend310B1，系统可见内存 23673 MiB。两板均记录 Health Alarm。Python 3.9.25、CANN 8.0.0、MindSpore 2.4.10、MindNLP 0.4.1。
 - 20T 使用原模型配置。8T 除默认模型外，另七款使用独立实验配置调整目标板标识。就绪时检查 Ascend 上下文，未逐算子确认设备放置。范围限于八款 MindSpore 模型，未覆盖静态 KV、OM、麦克风和扬声器。
 - 两板各自保留原始记录，路径为 `~/Documents/Ascend310/workspaces/case9/retest-73b2e21-1214/reports/`。短问答见 `results.jsonl`，异常对照 `batch.log`、`worker1.log`、`worker7.log` 和 `oom-killed.txt`。

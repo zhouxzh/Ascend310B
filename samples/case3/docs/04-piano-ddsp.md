@@ -8,10 +8,10 @@ Piano-DDSP 是 `case3` 中独立于 MIDI-DDSP 和 DDSP-VST 的实时系统。它
 ## 固定来源
 
 - 训练源码提交：`1f7cf65ff9c58968bc3b605ee571db928d1ac37a`
-- 预训练模型见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，固定提交为 `b1a498e2af91da8e44aec6e7569d3c5ac743190f`。
+- 预训练模型见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3)，使用 `main` 分支。
 - 合同：FP32、opset 13、batch 1、16 声部、250 Hz、16 kHz
 
-在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py

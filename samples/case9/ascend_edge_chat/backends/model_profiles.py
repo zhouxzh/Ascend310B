@@ -849,7 +849,11 @@ class ChatModelProfile:
             raise ProfileError(name + " eligible profiles must have admitted status")
         if status == "admitted" and not eligible:
             raise ProfileError(name + " admitted profiles must be eligible")
-        if not pinned and status not in {"blocked", "not-run"}:
+        textbook_main = (
+            repository == "zhouxzh/Ascend310B-Models"
+            and revision == tokenizer_revision == "main"
+        )
+        if not pinned and not textbook_main and status not in {"blocked", "not-run"}:
             raise ProfileError(name + " mutable revisions are only allowed for blocked/not-run profiles")
 
         # Schema v2 metadata is deliberately declarative.  It does not affect

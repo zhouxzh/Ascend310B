@@ -31,4 +31,4 @@
 - 编号文档只维护当前工程合同，不再建立按日期命名的活动指南。
 - 历史测量只保留对当前结论仍有解释价值的内容，并明确标成历史证据。
 - 原始日志、真实掌纹图片、模板、embedding和大模型制品留在受控板端目录，不进入源码包。
-- [教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)的下载与校验见[模型、数据与训练](07-models-data-and-training.md)。
+- [教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4)的下载与校验见[模型、数据与训练](07-models-data-and-training.md)。

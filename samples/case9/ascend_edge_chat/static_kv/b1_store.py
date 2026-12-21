@@ -95,8 +95,8 @@ def load_b1_download_lock(path: Path = DEFAULT_B1_DOWNLOAD_LOCK) -> B1DownloadLo
     revision = source.get("revision")
     if not isinstance(repository, str) or repository != "zhouxzh/Ascend310B-Models":
         raise B1DownloadError("B1 source-download lock repository is invalid")
-    if revision != "b1a498e2af91da8e44aec6e7569d3c5ac743190f":
-        raise B1DownloadError("B1 source-download lock revision must be a 40-character commit")
+    if revision != "main":
+        raise B1DownloadError("B1 source-download lock must use the textbook repository main branch")
     if source.get("mirror") != DEFAULT_HF_MIRROR:
         raise B1DownloadError("B1 source-download lock mirror is invalid")
     if dict(target) != {"soc": "Ascend310B1", "tier": "20T", "cann": "8.0.0", "python": "3.9.25"}:
@@ -207,7 +207,7 @@ def download_b1_candidate(
     *,
     lock_path: Path = DEFAULT_B1_DOWNLOAD_LOCK,
 ) -> dict[str, Any]:
-    """Download and verify all fixed-revision B1 candidate assets atomically."""
+    """Download and verify B1 candidate assets from the textbook repository atomically."""
 
     candidate_root = _root(root)
     lock = load_b1_download_lock(lock_path)

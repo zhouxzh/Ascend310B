@@ -1,4 +1,4 @@
-"""对固定模型清单、双板共存和离线校验做无硬件测试。"""
+"""对教材模型和数据清单、双板共存和离线校验做无硬件测试。"""
 import hashlib
 import io
 import json
@@ -17,6 +17,7 @@ from common.case_assets import detect_tier, om_dir, run_dataset
 class AssetsTest(unittest.TestCase):
     def test_case_catalogs(self):
         self.assertEqual(set(datasets.DEFAULTS), set(range(1, 10)))
+        self.assertEqual(datasets.REVISION, "main")
         self.assertEqual(set(models.MANIFESTS), set(datasets.DEFAULTS))
         for number, subset in datasets.DEFAULTS.items():
             self.assertEqual(datasets.FILES[subset][0], number)
@@ -38,7 +39,7 @@ class AssetsTest(unittest.TestCase):
                 self.assertTrue((case / "scripts" / f"download_{kind}.py").is_file())
             manifest = json.loads((case / "models/manifest.json").read_bytes())
             self.assertEqual(manifest["repo"], models.REPO)
-            self.assertRegex(manifest["revision"], "^[a-f0-9]{40}$")
+            self.assertEqual(manifest["revision"], "main")
             rows = manifest["files"]
             self.assertEqual(len(rows), len({r["path"].lower() for r in rows}))
             self.assertEqual({r["tier"] for r in rows if r["path"].endswith(".om")}, {"8T", "20T"})
@@ -89,6 +90,21 @@ class AssetsTest(unittest.TestCase):
                 datasets.main(["--case", "2", "--subset", "coco500", "--output", folder, "--check"])
                 self.assertEqual(read.call_args.args[0], root / "coco500.json")
 
+    def test_palm_demo_keeps_case4_classroom_readme(self):
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("README.md", b"classroom")
+        raw = payload.getvalue()
+        fixture = (4, "palm-demo.zip", hashlib.sha256(raw).hexdigest())
+        with tempfile.TemporaryDirectory() as folder, patch.dict(datasets.FILES, {"palm-demo": fixture}):
+            case = Path(folder).resolve() / "case4"
+            with patch.object(datasets, "fetch", return_value=raw):
+                run_dataset(case, [])
+            self.assertEqual((case / "data/classroom-data.md").read_bytes(), b"classroom")
+            with patch.object(datasets, "fetch", side_effect=AssertionError):
+                run_dataset(case, ["--check"])
+                run_dataset(Path(folder).resolve() / "case6", ["--list"])
+
     def test_legacy_model_cli_uses_case_manifest(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(downloader, "main") as install:
             root = Path(folder).resolve()
@@ -117,7 +133,7 @@ class AssetsTest(unittest.TestCase):
             case = Path(folder).resolve() / "case1"
             models = case / "models"
             models.mkdir(parents=True)
-            repo, revision = "zhouxzh/Ascend310B-Models", "a" * 40
+            repo, revision = "zhouxzh/Ascend310B-Models", "main"
             rows = []
             for tier in ("8T", "20T"):
                 name = f"om/{tier}/model.om"

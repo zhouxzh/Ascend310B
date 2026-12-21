@@ -8,7 +8,7 @@ _说明三个生产模型的准备、ATC 转换、ACL 校验和准入边界。_
 
 ## 获取预转换模型
 
-在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py &&
@@ -29,9 +29,9 @@ python scripts/download_models.py --check
 
 模型二进制、ONNX、checkpoint、tokenizer 和测试报告默认不进入 Git。`models/om/<算力>/registry.json` 只允许已经完成准入的模型。
 
-## 下载和导出
+## 从上游权重重新导出
 
-Hugging Face 下载使用镜像：
+重新导出的扩展实验从原作者权重获取输入。课堂部署使用前述教材模型。扩展实验的 Hugging Face 下载使用镜像：
 
 ```bash
 export HF_ENDPOINT=https://hf-mirror.com

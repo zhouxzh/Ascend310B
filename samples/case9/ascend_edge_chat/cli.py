@@ -135,7 +135,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     acl_candidate_download = commands.add_parser(
         "acl-candidate-download",
-        help="download one fixed-revision Ascend310B1 offline ACL candidate",
+        help="download one Ascend310B1 offline ACL candidate from the textbook model repository",
     )
     acl_candidate_download.add_argument("--data-dir", type=Path, required=True)
     acl_candidate_download.add_argument("--lock", type=Path, default=DEFAULT_B1_DOWNLOAD_LOCK)

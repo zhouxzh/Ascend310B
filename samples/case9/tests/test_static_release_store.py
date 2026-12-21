@@ -58,7 +58,7 @@ class StaticReleaseLockTests(unittest.TestCase):
     def test_lock_pins_public_source_base_model_target_and_artifact_facts(self) -> None:
         lock = store.load_static_release_lock()
         self.assertEqual(lock.source_repository, "zhouxzh/Ascend310B-Models")
-        self.assertEqual(lock.source_revision, "b1a498e2af91da8e44aec6e7569d3c5ac743190f")
+        self.assertEqual(lock.source_revision, "main")
         self.assertEqual(lock.base_model_repository, "Qwen/Qwen2.5-0.5B-Instruct")
         self.assertEqual(lock.base_model_revision, "7ae557604adf67be50417f59c2c2f167def9a775")
         self.assertEqual(dict(lock.target), {"soc": "Ascend310B4", "tier": "8T", "cann": "8.0.0", "python": "3.9.25"})

@@ -1,63 +1,307 @@
 {
-  "repo": "zhouxzh/Ascend310B-Case6-OM-Experiments",
-  "revision": "15eeab6874066ba90526e4426efafeb687e21d2c",
-  "visibility": "private",
+  "repo": "zhouxzh/Ascend310B-Models",
+  "revision": "main",
+  "visibility": "public",
   "files": [
+    {
+      "path": "om/20T/dfnet.om",
+      "remote": "om/20T/dfnet.om",
+      "bytes": 4782190,
+      "sha256": "66e9c3c854e3048a6a731f46850ff50db51f684c2c5d4452d4e3ecbf699d8612",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/dr_spaam.om",
+      "remote": "om/20T/dr_spaam.om",
+      "bytes": 9257210,
+      "sha256": "366b77cb3921f3eaa08b3d0c06f33375b1bac3efde82d7139c2601f4c23ac703",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/drow3.om",
+      "remote": "om/20T/drow3.om",
+      "bytes": 3369382,
+      "sha256": "155fc5985b179ae2b68eaf6722245b6122019313c4bc1dfbc44aff87bffa586b",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/emsanet_nyuv2_480x640.om",
+      "remote": "om/20T/emsanet_nyuv2_480x640.om",
+      "bytes": 130596098,
+      "sha256": "362b3f710f38eee69d0cfe1199b4bfeeb265cfa3df82daaeee64582dfbe82beb",
+      "role": "experimental",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/emsanet_nyuv2_480x640_force_fp32.om",
+      "remote": "om/20T/emsanet_nyuv2_480x640_force_fp32.om",
+      "bytes": 131737565,
+      "sha256": "58940b78cd9d2a6c9ec8e9678d89c971b389318a656b69d28bec3455d5ec7884",
+      "role": "experimental",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/emsanet_sunrgbd_480x640.om",
+      "remote": "om/20T/emsanet_sunrgbd_480x640.om",
+      "bytes": 130593147,
+      "sha256": "3b0d867ce6eb096e74e942a2b1c25423749ee1c9f3a7b58e285a02b3a211e3b0",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/esanet_nyuv2_480x640.om",
+      "remote": "om/20T/esanet_nyuv2_480x640.om",
+      "bytes": 96473754,
+      "sha256": "f2c6707b037f964d5fda69eba05bd934ffac1310b10bc4a8ea21d02e658bb652",
+      "role": "experimental",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/esanet_sunrgbd_480x640.om",
+      "remote": "om/20T/esanet_sunrgbd_480x640.om",
+      "bytes": 96472772,
+      "sha256": "30d6d4d3040ce7e5a47b7cf6fcb0dda3318d780920abfb442dcdf7874b6288a3",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/fdct.om",
+      "remote": "om/20T/fdct.om",
+      "bytes": 4825447,
+      "sha256": "c08e116683eea3050a228a379b70e2cdf031ab71b629785a16fc3e3201ceafc1",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/pointnet.om",
+      "remote": "om/20T/pointnet.om",
+      "bytes": 7661256,
+      "sha256": "4761f777baa3742badf2cf2f7f9e572c542a46b0291ea8456349111d92e77f89",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/pointnet2_split_elements.om",
+      "remote": "om/20T/pointnet2_split_elements.om",
+      "bytes": 2648413,
+      "sha256": "b2ffc5072847c0476a9c0fb81d5ce31ba3828bcea12845b83160cc0930e50c7a",
+      "role": "runtime",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/pointnet2_split_elements_b6d4ddce8f1b.om",
+      "remote": "om/20T/pointnet2_split_elements_b6d4ddce8f1b.om",
+      "bytes": 2648413,
+      "sha256": "b6d4ddce8f1b7ad5a75cdce6595d2630bedfd2330ce6196ce20bbd1a8b625cf2",
+      "role": "experimental",
+      "tier": "20T"
+    },
+    {
+      "path": "om/20T/resnet18_scene.om",
+      "remote": "om/20T/resnet18_scene.om",
+      "bytes": 22722684,
+      "sha256": "bd41a3834830b37227507b89bf75d6e0ad9a2273aa17462615ccf6171b8a40b7",
+      "role": "experimental",
+      "tier": "20T"
+    },
     {
       "path": "om/8T/dfnet.om",
       "remote": "om/8T/dfnet.om",
       "bytes": 4782157,
       "sha256": "58815a1ac3d484f98c27ee413b034125abd443f5c0545107afdbb78427357de3",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
     },
     {
       "path": "om/8T/dr_spaam.om",
       "remote": "om/8T/dr_spaam.om",
       "bytes": 9257318,
       "sha256": "15f7fe517aec8b2640bb7d7260b0ad43a3cc3efb4b697d9706ae2712d9db13f9",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
     },
     {
       "path": "om/8T/drow3.om",
       "remote": "om/8T/drow3.om",
       "bytes": 3369459,
       "sha256": "b6e2c639e62ab5ff1b26092744c7183b1949d1a0f431c7f82e546a30fd460c17",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/emsanet_nyuv2_480x640.om",
+      "remote": "om/8T/emsanet_nyuv2_480x640.om",
+      "bytes": 130596611,
+      "sha256": "ea8ec2d2530063483dd6c96e0062a6498dee3beee7fd03ca71021c73b382c6be",
+      "role": "experimental",
+      "tier": "8T"
     },
     {
       "path": "om/8T/emsanet_sunrgbd_480x640.om",
       "remote": "om/8T/emsanet_sunrgbd_480x640.om",
       "bytes": 130595277,
       "sha256": "ca9e61a16fbd9fd764108fcbdb6d5772eddeb8925a58339f3a7bea10e7418bf6",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/esanet_nyuv2_320x160.om",
+      "remote": "om/8T/esanet_nyuv2_320x160.om",
+      "bytes": 96275494,
+      "sha256": "274ef45c71804ebf6f17b361f42c8b96a87252683fd2a26315d6e21de12cec5f",
+      "role": "experimental",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/esanet_nyuv2_480x640.om",
+      "remote": "om/8T/esanet_nyuv2_480x640.om",
+      "bytes": 96474133,
+      "sha256": "ed17f14aebf7fb10a088e57376d8e41d0fda50d175ed4a17711a9f13ded509eb",
+      "role": "experimental",
+      "tier": "8T"
     },
     {
       "path": "om/8T/esanet_sunrgbd_480x640.om",
       "remote": "om/8T/esanet_sunrgbd_480x640.om",
       "bytes": 96474438,
       "sha256": "98882516d455587fd6bf1c73885408474eef680e76d010e7ba13eb59b1ca31d5",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/fdct.om",
+      "remote": "om/8T/fdct.om",
+      "bytes": 4825446,
+      "sha256": "5c2237b2ba3a6ae94ad7dc61b713e57147594b3c3bf80fa5726d20da1cb3dc99",
+      "role": "runtime",
+      "tier": "8T"
     },
     {
       "path": "om/8T/pointnet.om",
       "remote": "om/8T/pointnet.om",
       "bytes": 7661255,
       "sha256": "333406e8789c02d0b3414312d892407a12b182b7407de46226b82867cf9ecb9e",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
     },
     {
       "path": "om/8T/pointnet2_split_elements.om",
       "remote": "om/8T/pointnet2_split_elements.om",
       "bytes": 2648412,
       "sha256": "18a58456b8791033a9e72fa7f536791d7f68df3d1d54b72263df9ca7f77b6c1d",
-      "tier": "8T",
-      "role": "runtime"
+      "role": "runtime",
+      "tier": "8T"
+    },
+    {
+      "path": "om/8T/resnet18_scene.om",
+      "remote": "om/8T/resnet18_scene.om",
+      "bytes": 22726502,
+      "sha256": "5b4e080fcc1d294bd894614181aadd8173a06738cd6dbb1f8c76f4d79de5161d",
+      "role": "experimental",
+      "tier": "8T"
+    },
+    {
+      "path": "onnx/dfnet.onnx",
+      "remote": "onnx/dfnet.onnx",
+      "bytes": 5040333,
+      "sha256": "ebec77075972195d53bba1bf205ac4d1e5e608578f683f01edfa43ee7a1703c6",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/dr_spaam.onnx",
+      "remote": "onnx/dr_spaam.onnx",
+      "bytes": 17426329,
+      "sha256": "9db92ba2e2cb0405b2eb1435989c28a013fa8b4528c8af026b99adb5e5309324",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/drow3.onnx",
+      "remote": "onnx/drow3.onnx",
+      "bytes": 6064802,
+      "sha256": "86d5e273c16f33da9a11174c5994f0d1cb86d628b728b148e0962753a61bd2fe",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/emsanet_nyuv2_480x640.onnx",
+      "remote": "onnx/emsanet_nyuv2_480x640.onnx",
+      "bytes": 253818393,
+      "sha256": "94a16ea3dacc104817e64b0144b1c01efb89b513e6072e7f81f70dba7730830e",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/emsanet_sunrgbd_480x640.onnx",
+      "remote": "onnx/emsanet_sunrgbd_480x640.onnx",
+      "bytes": 253804317,
+      "sha256": "3fb1ead5068b49184edb635bfd74ce3f3c90912e48d041f24fa6e56e525289c2",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/esanet_nyuv2_320x160.onnx",
+      "remote": "onnx/esanet_nyuv2_320x160.onnx",
+      "bytes": 187626433,
+      "sha256": "025e7b20cc25c145b1aa10496e5f1627cde1c29c6d830f78956476946671092c",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/esanet_nyuv2_480x640.onnx",
+      "remote": "onnx/esanet_nyuv2_480x640.onnx",
+      "bytes": 187626433,
+      "sha256": "cece5d5aa952e010c048551962439f4954f91331dde8ce0cfc1c58903ace65e1",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/esanet_sunrgbd_480x640.onnx",
+      "remote": "onnx/esanet_sunrgbd_480x640.onnx",
+      "bytes": 187612357,
+      "sha256": "c1336ea556e4e760a53aef869e01ff40ac63612d065d3f780ecd3255e9caa081",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/fdct.onnx",
+      "remote": "onnx/fdct.onnx",
+      "bytes": 5048433,
+      "sha256": "28166bc00b2691bed9c7cc8101c80320d5eaae14846eaa415bc7a88806fc09b1",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/pointnet.onnx",
+      "remote": "onnx/pointnet.onnx",
+      "bytes": 14126291,
+      "sha256": "325a23df03adec1ea2046d95d39a1f71a39093c350746a6c6c27a95d0011be66",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/pointnet2_split.onnx",
+      "remote": "onnx/pointnet2_split.onnx",
+      "bytes": 3856007,
+      "sha256": "dbe21c51440575d1583afe68a226ae6f7659120dced9b9583890654dc61a3de6",
+      "role": "experimental",
+      "warning": "历史 ONNX 导出，ATC 对应路径曾失败；运行使用 pointnet2_split_elements。"
+    },
+    {
+      "path": "onnx/pointnet2_split_axis0.onnx",
+      "remote": "onnx/pointnet2_split_axis0.onnx",
+      "bytes": 3858930,
+      "sha256": "c12b145d56e867f04df6799e31e3ba4abd0235b96b74f652ef7973a70abe21a7",
+      "role": "experimental",
+      "warning": "历史 ONNX 导出，ATC 对应路径曾失败；运行使用 pointnet2_split_elements。"
+    },
+    {
+      "path": "onnx/pointnet2_split_elements.onnx",
+      "remote": "onnx/pointnet2_split_elements.onnx",
+      "bytes": 3862595,
+      "sha256": "96d5fa3a6382494c8c1eb6c0e84b6e1f1263ba5758eb53b97bc52b0c51ce4964",
+      "role": "experimental"
+    },
+    {
+      "path": "onnx/resnet18_scene.onnx",
+      "remote": "onnx/resnet18_scene.onnx",
+      "bytes": 44706783,
+      "sha256": "039a81e6a00465cc2c8ddf261bd7fea2be5e307dc2befdb3c6a5f9bdd840f443",
+      "role": "experimental"
     }
   ]
 }

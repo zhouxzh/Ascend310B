@@ -86,7 +86,17 @@
     "spectrum": "deployment environment; visible and infrared remain separate evidence sets",
     "source": "deployment environment"
   },
+  "model_download": {
+    "repository": "zhouxzh/Ascend310B-Models",
+    "repository_url": "https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4",
+    "revision": "main",
+    "manifest_path": "models/manifest.json",
+    "file_count": 224,
+    "total_bytes": 5969199122,
+    "verification": "224 remote LFS size and SHA-256 metadata entries match the local download manifest"
+  },
   "model_publication": {
+    "record_type": "historical_publication_verification",
     "repository": "zhouxzh/Ascend310B-Models",
     "repository_url": "https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case4",
     "verified_assets_revision": "2e8a601c192a800b09fce590d7edfc1281703e8e",

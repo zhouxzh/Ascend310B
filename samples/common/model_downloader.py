@@ -86,12 +86,14 @@ def select(rows, args, tier):
         yield row
 
 
-def main(case, argv=None):
+def main(case, argv=None, model_catalog=None):
     parser = argparse.ArgumentParser(description=__doc__)
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--tier", type=str.upper, choices=["8T", "20T"])
     scope.add_argument("--onnx", action="store_true", help="仅下载全部 ONNX")
     scope.add_argument("--all", action="store_true", help="含双板、实验版本和权重")
+    if model_catalog is not None:
+        parser.add_argument("--model", choices=model_catalog, help="按模型名称选择对应产物")
     parser.add_argument("--profile", help="Case5 的 torchsig 或 Case9 的 MindSpore 模型目录名")
     parser.add_argument("--check", action="store_true", help="只做离线校验")
     parser.add_argument("--list", action="store_true", help="列出清单，不下载")
@@ -104,11 +106,20 @@ def main(case, argv=None):
         parser.error("--profile 仅适用于 Case5、Case9")
     root = child(case, "models")
     manifest = json.loads(child(root, "manifest.json").read_bytes())
-    revision = manifest["revision"]
-    if not re.fullmatch("[0-9a-f]{40}", revision) or manifest["repo"] != "zhouxzh/Ascend310B-Models":
-        parser.error("模型仓库或固定版本错误")
+    if manifest["repo"] != "zhouxzh/Ascend310B-Models":
+        parser.error("模型仓库错误")
     tier = args.tier
     marker = child(root, ".active-tier")
+    selected = getattr(args, "model", None)
+    selected_stem = None
+    if selected:
+        _, selected_stem, size, digest = model_catalog[selected]
+        runtime_row = next((row for row in manifest["files"]
+                            if row["path"] == f"om/8T/{selected_stem}.om"), None)
+        if runtime_row is None or (runtime_row["bytes"], runtime_row["sha256"]) != (size, digest):
+            parser.error(f"模型清单与运行目录不一致：{selected}")
+        if args.check and not (tier or args.all or args.onnx or args.list or marker.exists()):
+            tier = "8T"
     if not (tier or args.all or args.onnx or args.list):
         if args.check and marker.exists():
             tier = marker.read_text(encoding="ascii").strip()
@@ -122,6 +133,8 @@ def main(case, argv=None):
             except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                 parser.error(f"{exc}，请指定 --tier 8T、--tier 20T 或 --all")
     rows = list(select(manifest["files"], args, tier))
+    if selected_stem is not None:
+        rows = [row for row in rows if Path(row["path"]).stem == selected_stem]
     targets = {}
     for row in rows:
         if row.get("warning"):
@@ -154,7 +167,7 @@ def main(case, argv=None):
         print(f"需下载 {len(missing)} 个文件，共 {required:,} 字节")
         if required > shutil.disk_usage(root).free:
             parser.error("磁盘可用空间不足")
-        base = f"{args.endpoint.rstrip('/')}/{manifest['repo']}/resolve/{revision}/{case.name}/"
+        base = f"{args.endpoint.rstrip('/')}/{manifest['repo']}/resolve/main/{case.name}/"
         for path, row in missing:
             fetch(base + quote(row["remote"]), path, row)
             print("OK", row["path"])

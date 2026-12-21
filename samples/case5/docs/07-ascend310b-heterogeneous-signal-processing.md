@@ -6,7 +6,7 @@
 
 ## 按算力下载教材模型
 
-在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py

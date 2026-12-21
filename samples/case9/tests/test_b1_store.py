@@ -54,7 +54,7 @@ class B1StoreTests(unittest.TestCase):
                     b1_store.download_b1_candidate(candidate)
                 self.assertEqual(destination.read_bytes(), b"unknown descriptor")
 
-    def _document(self, *, revision: str = "b1a498e2af91da8e44aec6e7569d3c5ac743190f") -> dict[str, object]:
+    def _document(self, *, revision: str = "main") -> dict[str, object]:
         entries = []
         names = (
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",
@@ -87,19 +87,19 @@ class B1StoreTests(unittest.TestCase):
             "artifacts": entries,
         }
 
-    def test_source_lock_requires_a_full_commit(self) -> None:
+    def test_source_lock_requires_main(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "b1.json"
-            path.write_text(json.dumps(self._document(revision="main")), encoding="utf-8")
+            path.write_text(json.dumps(self._document(revision="other")), encoding="utf-8")
             with self.assertRaises(B1DownloadError):
                 load_b1_download_lock(path)
 
-    def test_source_lock_accepts_exact_revision_and_all_nine_assets(self) -> None:
+    def test_source_lock_accepts_main_and_all_nine_assets(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "b1.json"
             path.write_text(json.dumps(self._document()), encoding="utf-8")
             lock = load_b1_download_lock(path)
-        self.assertEqual(lock.revision, "b1a498e2af91da8e44aec6e7569d3c5ac743190f")
+        self.assertEqual(lock.revision, "main")
         self.assertEqual(len(lock.artifacts), 9)
         self.assertEqual({artifact.name for artifact in lock.artifacts}, {
             "onnx", "tokenizer", "tokenizer-config", "license", "controller-contract",

@@ -18,7 +18,7 @@
 
 ## 用相同图片比较模型
 
-在 `samples/case2` 目录、板端 `ascend` 环境和 CANN 环境中运行。先按下文下载相同名称的 ONNX 和本板 OM。保留仓库内的 `scripts/download_datasets.py`，首次运行时下载[课堂测试包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/90037e3b3450963f0608ac5f31d0777b9e0de82c/case2)，约 5.3 MB。8T 与 20T 使用相同样本。
+在 `samples/case2` 目录、板端 `ascend` 环境和 CANN 环境中运行。先按下文下载相同名称的 ONNX 和本板 OM。保留仓库内的 `scripts/download_datasets.py`，首次运行时下载[课堂测试包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case2)，约 5.3 MB。8T 与 20T 使用相同样本。
 
 ```bash
 python scripts/download_datasets.py
@@ -153,7 +153,7 @@ NPU 模式不通过 pip 安装 ACL；它由板端 CANN Toolkit 提供。启动�
 
 ### 准备模型
 
-在 `~/Ascend310B/samples/case2` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case2` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case2)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py

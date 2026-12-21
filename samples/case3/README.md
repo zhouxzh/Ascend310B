@@ -94,7 +94,7 @@ Piano-DDSP 使用开发板已有的 CANN 8.0.0 和 Conda `ascend`。在仓库根
 
 ### 已发布模型下载
 
-在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case3` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py
@@ -104,6 +104,8 @@ python scripts/download_models.py --check
 Piano-DDSP 的四份验证记录随本板模型下载。脚本按 `models/manifest.json` 的 `path` 写入文件，逐个核对长度和 SHA-256。
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+需要 MIDI 与单音 WAV 练习时，从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case3)执行 `python scripts/download_datasets.py`，再执行 `python scripts/download_datasets.py --check` 离线校验。
 
 ### Piano-DDSP 模型与板端转换
 

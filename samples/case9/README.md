@@ -35,9 +35,9 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case9)，按芯片选择本板文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case9) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
+需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py` 从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case9)获取对话练习包，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
 
 ## 支持范围
 
@@ -45,7 +45,7 @@ python scripts/download_models.py --check
 | --- | --- |
 | 共享默认路径 | 已实测 24 GB Ascend310B1/20T 与 16 GB Ascend310B4/8T，MindSpore 2.4.10、MindNLP 0.4.1、CANN 8.0.0、Python 3.9.25 |
 | 8 GB Ascend310B4/8T | 默认 MindSpore 在启动前 HBM 门失败；独立 PyACL 静态 KV 完整服务及短答实测通过 |
-| 共享模型 | `configs/release-model.json`中固定revision的Qwen1.5-0.5B-Chat |
+| 共享模型 | `configs/release-model.json` 中登记的 Qwen1.5-0.5B-Chat |
 | 公开模型名称 | `ascend-edge-chat` |
 | API | `GET /v1/models`、`POST /v1/chat/completions`、JSON、SSE |
 | 板级设置 | NPU SoC、实测HBM预检阈值、token预算和独立测试证据 |
@@ -58,7 +58,7 @@ python scripts/download_models.py --check
 
 ## 可选PyACL静态KV后端
 
-MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案，而不是第二个默认应用。该包来自Hugging Face仓库`zhouxzh/Ascend310B-Models`的固定revision`b1a498e2af91da8e44aec6e7569d3c5ac743190f`；锁中记录Qwen基础revision和Apache-2.0许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
+MindSpore在两个板上仍是默认后端。公开B4 static-KV包及其锁保留为经过单独验证的PyACL替代方案。该包来自教材 Hugging Face 仓库 `zhouxzh/Ascend310B-Models` 的 `main` 分支；清单记录文件摘要、Qwen 基础模型来源和 Apache-2.0 许可证。在20T上，监督进程还提供单独的B1 static-KV候选。每个板级候选都有各自的OM、tokenizer、契约和锁。只有当这些产物已安装并验证后，共享UI才会切换到该候选。
 
 16 GB 8T 启动路径与 24 GB 20T 使用同一个固定 MindSpore 模型和启动器；8 GB 8T 使用[独立静态 KV 步骤](docs/10-8t-static-kv-release.md)：
 

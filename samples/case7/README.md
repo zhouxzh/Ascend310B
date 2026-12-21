@@ -6,7 +6,7 @@ Case7 把 Orange Pi AIpro / Ascend 310B 作为局域网相册服务器：手机�
 
 ## 获取预转换模型
 
-在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case7` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case7)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
@@ -16,6 +16,8 @@ python scripts/download_models.py --check
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+需要课堂图库时，执行 `python scripts/download_datasets.py` 从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case7)取得抽样索引，并按索引获取原作者图片；执行 `python scripts/download_datasets.py --check` 离线校验。
 
 当前版本从 `models/` 直接加载，`download-upstream` 仅用于从原作者权重重新导出。
 
@@ -198,7 +200,7 @@ http://<BOARD_IP>:7860/api/devices/<device_id>/photoframe
 
 ## 模型、COCO-CN 和 NPU 准入
 
-生产模型必须先完成 ONNX、ATC、ACL 和 hash 准入：
+课堂运行直接使用本文开头从教材模型仓库下载并校验的 OM。自行重新导出模型的扩展实验才使用下列上游权重获取、ONNX 导出及准入步骤：
 
 ```bash
 export HF_ENDPOINT=https://hf-mirror.com

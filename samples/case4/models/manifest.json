@@ -1,6 +1,6 @@
 {
   "repo": "zhouxzh/Ascend310B-Models",
-  "revision": "542b706cf294ba922dd27fba56888119d9c5ffe4",
+  "revision": "main",
   "files": [
     {
       "path": "om/20T/ccnet-a20685bdc844e153227a0d7bf7b6bdb3d2da4ff6-b1-mixed-fp16/palm_ccnet_mixed_fp16.om",

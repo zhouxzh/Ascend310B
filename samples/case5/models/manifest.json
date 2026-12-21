@@ -1,6 +1,6 @@
 {
   "repo": "zhouxzh/Ascend310B-Models",
-  "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+  "revision": "main",
   "files": [
     {
       "path": "om/20T/npu_dft_1ms_10000_20khz.om",

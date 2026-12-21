@@ -43,14 +43,14 @@ ONNX, TFLite, weights, and reference files are not duplicated in `models/om/`.
 `ecbc733bc9a17516dc00897e64eaae70114aa79ed97e2bbc59dedb334f356058`;
 the Web service rejects playback if this runtime asset changes.
 
-在包含 `samples/download_case_models.py` 的教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)固定到 `2e8a601c192a800b09fce590d7edfc1281703e8e`。在新版本目录中按板卡选择算力。仅检出单个案例时，请从同一源码提交一并取出下载脚本，保持相对路径。
+在完整教材源码中进入 `samples/case3`。[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3)的下载文件清单由 `models/manifest.json` 管理。下载脚本复用 `samples/common/` 的统一下载器，默认使用 `hf-mirror.com`，按板卡选择算力并校验字节数和 SHA-256。
 
 ```bash
 TIER=8T  # 20T 开发板改为 20T
-python ../download_case_models.py --case 3 --tier "$TIER" --output models
-python ../download_case_models.py --case 3 --tier "$TIER" --output models --check
+python scripts/download_models.py --tier "$TIER"
+python scripts/download_models.py --tier "$TIER" --check
 ```
 
-Piano-DDSP 的四份验证记录随对应算力的模型一起下载。脚本按清单中的 `runtime_path` 放置文件，并核对每份记录与模型包内的 SHA-256 是否一致。DDSP-VST 的校验表由已验证的 OM 清单生成。
+Piano-DDSP 的验证记录随对应算力的模型一起准备。脚本按 `models/manifest.json` 中的 `path` 放置文件，并按各条目的字节数和 SHA-256 校验。DDSP-VST 的校验表由已验证的 OM 清单生成。
 
-脚本默认使用 HF Mirror。镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。脚本先核对清单摘要，再逐个核对字节数和 SHA-256。`--check` 可离线复核。若同名文件校验失败，请保留原目录，换用新的空目录。
+镜像不可用时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 可离线复核。若同名文件校验失败，请保留原文件，查明原因后重新准备资产。

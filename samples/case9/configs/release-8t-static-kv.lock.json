@@ -7,7 +7,7 @@
   "license_url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/7ae557604adf67be50417f59c2c2f167def9a775/LICENSE",
   "source": {
     "repository": "zhouxzh/Ascend310B-Models",
-    "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+    "revision": "main",
     "mirror": "https://hf-mirror.com"
   },
   "base_model": {

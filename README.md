@@ -103,7 +103,8 @@ git diff --check
 
 进入具体案例后，始终先阅读该案例的 `README.md`。它只给出当前默认环境、启动命令、部署边界和最短排障路径。需要 API、模型、硬件验收或历史记录时，再从该案例的 `docs/README.md` 进入专题文档。
 
-- 案例发布测试从 GitHub 固定 commit 获取程序、从 Hugging Face 固定 revision 获取模型；不要把作者电脑上的模型、ONNX/OM、数据集或未提交源码复制到板端后当作复现证据。
+- 案例统一从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main)的 `main` 分支下载模型，按案例清单校验文件大小及 SHA-256。发布测试从 GitHub 的固定 commit 获取程序，记录实际使用的模型摘要及来源版本；不要把作者电脑上的模型、ONNX/OM、数据集或未提交源码复制到板端后当作复现证据。
+- 案例课堂数据统一从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main)的 `main` 分支获取练习包或索引，在案例目录运行 `python scripts/download_datasets.py`，添加 `--check` 可离线校验。
 - 模型、数据集、个人照片、数据库、FAISS、OM 和运行报告默认不提交版本库。
 - 文档中的板卡、CANN、驱动、固件、IP 和模型 hash 必须与同一份证据关联。
 - “通过”必须区分语法检查、转换、ACL 数值、任务质量、性能、UI 和硬件验收，不能用一种证据替代另一种。

@@ -6,7 +6,7 @@
 
 ## 下载并核对板端模型
 
-在 `~/Ascend310B/samples/case8` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case8)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case8` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case8)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py
@@ -14,6 +14,8 @@ python scripts/download_models.py --check
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+需要手势测试数据时，执行 `python scripts/download_datasets.py` 从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)取得 HaGRIDv2 索引并按索引获取原作者图片，再执行 `python scripts/download_datasets.py --check` 离线校验。石头剪刀布练习包使用 `--subset rps100`。
 
 ## 目录
 

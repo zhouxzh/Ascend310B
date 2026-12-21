@@ -8,7 +8,7 @@ _区分本地检查、板端验证、设备协议和真实电子纸验收证据�
 
 ## 固定版本的公开下载复验
 
-8T 与 20T 分别从 GitHub 取得提交 `9b7f87594a0bbbc9cd996572abbfe99a1052a860` 的归档，核对提交号后只解出 `samples/case7`。两份源码归档 SHA-256 均为 `ac4dbfcf3ab84756429de1e38122590468f79490f4eadbab2e112fa09b868397`。两板通过 hf-mirror.com 下载 `case7-native-v1.0.0` 对应目录，固定提交 `39aca8ac556fcf4232a4d4222b97c58680239e06`。当前[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case7)的命令及校验步骤见[部署手册](01-deployment-and-operation.md)。
+8T 与 20T 分别从 GitHub 取得提交 `9b7f87594a0bbbc9cd996572abbfe99a1052a860` 的归档，核对提交号后只解出 `samples/case7`。两份源码归档 SHA-256 均为 `ac4dbfcf3ab84756429de1e38122590468f79490f4eadbab2e112fa09b868397`。两板通过 hf-mirror.com 下载 `case7-native-v1.0.0` 对应目录，固定提交 `39aca8ac556fcf4232a4d4222b97c58680239e06`。当前[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case7)的命令及校验步骤见[部署手册](01-deployment-and-operation.md)。
 
 - Ascend310B4 / 8T 的 `8t-ascend310b4-v1.0.0` 清单和 21 个文件校验通过。三条查询首项得分依次为 0.524766、0.284209 和 0.560118。
 - Ascend310B1 / 20T 的 `20t-ascend310b1-v1.0.0` 清单和 21 个文件校验通过。三条查询首项得分依次为 0.524778、0.284268 和 0.560115。公开提交的健康接口只显示 310B，芯片型号以板端 npu-smi 和模型登记表交叉确认。

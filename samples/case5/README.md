@@ -11,7 +11,7 @@
 
 ## 下载并核对板端模型
 
-在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case5` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case5)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 export CASE5_ROOT="$PWD"
@@ -20,6 +20,8 @@ python scripts/download_models.py --check
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+需要合成信号练习时，从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case5)执行 `python scripts/download_datasets.py`，再执行 `python scripts/download_datasets.py --check` 离线校验。
 
 做 RTL-SDR 扩展时，再下载 TorchSig YOLO11s。只做 Hantek 可跳过。
 

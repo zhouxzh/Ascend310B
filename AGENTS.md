@@ -392,8 +392,10 @@ Rules:
    controller. Copy them only on an explicit request, then verify SHA-256 and
    keep them ignored by Git.
 8. Case publication tests must acquire code from a public GitHub repository at
-   an exact commit and models from Hugging Face at an exact revision (using
-   `hf-mirror.com` by default on the board). Do not treat `scp`/`rsync` copies
+   an exact commit and models from the textbook Hugging Face repository's
+   `main` branch (using `hf-mirror.com` by default on the board). Record the
+   model file hashes and observed source revision with the test evidence.
+   Do not treat `scp`/`rsync` copies
    of author-local source, checkpoints, ONNX/OM files, datasets, or tokenizers
    as reproducible release evidence; an explicitly labeled offline bundle must
    carry source, revision, bytes, SHA-256, and license.
@@ -430,7 +432,12 @@ Run each eligible CompNet variant independently. Keep the resulting
   Verify existing entry points and flags before documenting or running them.
 - Detect the board tier for runtime downloads. Support --tier 8T/20T,
   --onnx, --all, --list, --missing-only and offline --check. On the controller
-  use --all for the complete case. Pin HF revisions and verify size and SHA-256.
+  use --all for the complete case. Routine model downloads follow the textbook
+  HF repository's `main` branch and verify size and SHA-256 against the case
+  manifest. Routine classroom dataset downloads likewise follow the textbook
+  HF dataset repository's `main` branch, using published indices for upstream
+  assets where applicable. Record exact revisions only for historical experiment evidence and
+  reproducible publication validation.
 - Download, export, convert and load within the same case. Use models/onnx/,
   models/om/8T/, models/om/20T/, models/checkpoints/, models/tokenizer/,
   models/configs/ and models/manifest.json. Use one `data/` directory for
@@ -495,7 +502,8 @@ ABI: cpython-39-aarch64-linux-gnu
   inspect the origin, worktree, service PID and assets. Use fast-forward only
   for routine updates and never switch a live checkout underneath a service.
 - A reproducible deployment obtains source from a public GitHub fixed commit
-  and models from a fixed Hugging Face revision. A local uncommitted checkout
+  and models from the textbook Hugging Face repository's `main` branch,
+  recording the observed revision and artifact hashes. A local uncommitted checkout
   may be used only as an explicitly labelled offline/debug bundle; it is not
   release evidence.
 - Build the frontend locally before deployment:

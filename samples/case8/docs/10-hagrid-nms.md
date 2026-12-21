@@ -2,11 +2,11 @@
 
 ## 测试子集
 
-在独立工作目录中按[教材数据下载步骤](../../../src/experiment/case8.md#case8-data)取得并核验 `fetch8.py`。两档开发板使用同一份[固定索引和标注](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/ff8d98f3a7ae09218aa086e0526a7a069b9189e6/case8)。脚本默认从 HF Mirror 取索引，再向原作者服务器分段读取选中的 JPEG，约 468 MB。需要能访问两个站点。已有完整数据时直接执行第二条命令即可离线校验。
+在案例目录按[教材数据下载步骤](../../../src/experiment/case8.md#case8-data)获取两档开发板共用的[索引和标注](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)。脚本默认从 HF Mirror 取索引，再向原作者服务器分段读取选中的 JPEG，约 468 MB。需要能访问两个站点。已有完整数据时直接执行第二条命令即可离线校验。
 
 ```bash
-python fetch8.py --case 8 --output hagrid-v1
-python fetch8.py --case 8 --output hagrid-v1 --check
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
 ```
 
 校验通过后可直接使用下文的推理和计分命令。若只想复现实测，可跳过手工抽样和打包过程。
@@ -52,14 +52,14 @@ assert hashlib.sha256(payload).hexdigest() == "ff9acc4280f1e8d4a9eef178bf1283007
 
 两板分别使用[已核验的原生OM与程序](08-native-model-checks.md)。环境为ascend、Python 3.9.25、CANN 8.0.0、OpenCV 4.10.0。8T和20T均记录到Health Alarm。系统快照分别为 `docs/evidence/system-20261213-195457.txt` 和 `docs/evidence/system-20261213-195458.txt`。工作目录为各板的 `~/Documents/Ascend310/workspaces/case8/native-1213`。复跑时用新工作目录，避免覆盖报告。
 
-将校验过的离线包放在工作目录的 `hagrid-v1/`，附带原许可。把本目录上一级的 `scripts/infer_hagrid.py`、`scripts/evaluate_hagrid.py`、`scripts/evaluate_rps.py` 放到同一子目录。最后一个脚本只提供IoU函数。激活ascend、禁用用户站点并加载CANN后，从含有 `models/` 与 `hagrid_yolo/` 的工作目录执行。
+当前下载器将校验过的图片和清单保存在案例的 `data/`，附带原许可。激活 ascend、禁用用户站点并加载 CANN 后，从含有 `models/` 与 `hagrid_yolo/` 的案例目录执行。
 
 ```bash
 set -e
 bash scripts/collect_system_status.sh
 for name in YOLOv10{n,x}_{gestures,hands}; do
-  python -B hagrid-v1/infer_hagrid.py "$name"
-  python -B hagrid-v1/evaluate_hagrid.py "$name"
+  python -B scripts/infer_hagrid.py "$name"
+  python -B scripts/evaluate_hagrid.py "$name"
 done
 ```
 

@@ -194,7 +194,7 @@ pgrep -af 'python -m palmprint_workbench.api' | tee "$BACKUP_ROOT/service-proces
 
 工作台启动时只读取本地模型。首次安装或更新掌心判断模型时，先执行下面的下载和校验命令。
 
-在 `~/Ascend310B/samples/case4` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/542b706cf294ba922dd27fba56888119d9c5ffe4/case4)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case4` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py
@@ -203,6 +203,8 @@ python -m palmprint_workbench.tools.verify_assets --strict
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+课堂合成 ROI 练习包位于[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4)。执行 `python scripts/download_datasets.py` 下载练习包，再执行 `python scripts/download_datasets.py --check` 离线校验；需要测试分片时，两条命令均追加 `--subset palm-test`。
 
 按人工评测结论，当前程序保留8个letterbox检测器，其中新增NanoDet仅供人工测试，数值与任务质量限制见[模型目录](docs/07-models-data-and-training.md)，direct-stretch检测器已从源码清单、转换输入和运行矩阵中删除。
 

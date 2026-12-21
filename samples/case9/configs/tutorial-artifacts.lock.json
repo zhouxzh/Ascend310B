@@ -3,7 +3,7 @@
   "profiles": {
     "qwen1.5-0.5b-chat": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 1239173352, "sha256": "72453a8ccb338811935ab95a3a6ffa86b586807bf5b3dc327f28b5389b5636e6"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7028015, "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8"},
@@ -16,7 +16,7 @@
     },
     "qwen1.5-1.8b-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 3673690696, "sha256": "a38426c7c167d39c4a9fc2e1d71d4bb03b8fdd5f83c80dcbc3b5ceaaf327ef00"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7028015, "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8"},
@@ -29,7 +29,7 @@
     },
     "qwen2-0.5b-instruct-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 988097824, "sha256": "130282af0dfa9fe5840737cc49a0d339d06075f83c5a315c3372c9a0740d0b96"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7028015, "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8"},
@@ -38,7 +38,7 @@
     },
     "qwen2-1.5b-instruct-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 3087467144, "sha256": "302e327795994403cb1e3cb6a3345c76b246b894d14078c936b570c83a4e9057"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7028015, "sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8"},
@@ -47,7 +47,7 @@
     },
     "qwen2.5-0.5b-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 988097824, "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7031645, "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"},
@@ -59,7 +59,7 @@
     },
     "qwen2.5-1.5b-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 3087467144, "sha256": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7031645, "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"},
@@ -72,7 +72,7 @@
     },
     "tinyllama-1.1b-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 2200119864, "sha256": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 1842767, "sha256": "bcd04f0eadf90287bd26e1a183ac487d8a141b09b06aecb7725bbdd343640f2e"},
@@ -85,7 +85,7 @@
     },
     "deepseek-r1-qwen-1.5b-mindspore": {
       "repository": "zhouxzh/Ascend310B-Models",
-      "revision": "b1a498e2af91da8e44aec6e7569d3c5ac743190f",
+      "revision": "main",
       "artifacts": [
         {"name": "model", "kind": "weights", "filename": "model.safetensors", "bytes": 3554214416, "sha256": "706e1bfd7cb0680fbf73df6a2506766e447246e4291d7054c8b395dc3583419c"},
         {"name": "tokenizer", "kind": "tokenizer", "filename": "tokenizer.json", "bytes": 7031660, "sha256": "88145e3c3249adc2546ede277e9819d6e405e19072456e4b521cbc724bd60773"},

@@ -266,6 +266,9 @@ def _verify_offline_bundle_manifest(source: Path, profile: ChatModelProfile) -> 
         "license": profile.license,
     }
     for key, value in expected.items():
+        if key == "revision" and value == "main" and manifest.get(key) == "b1a498e2af91da8e44aec6e7569d3c5ac743190f":
+            # Previously prepared bundles retain their historical source revision.
+            continue
         if manifest.get(key) != value:
             raise ArtifactError("offline bundle manifest %s does not match release profile" % key)
     entries = manifest.get("artifacts")

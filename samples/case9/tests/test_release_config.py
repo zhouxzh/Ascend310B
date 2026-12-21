@@ -13,11 +13,11 @@ from ascend_edge_chat.runtime.config import ConfigurationError, Settings
 
 
 class ReleaseConfigTests(unittest.TestCase):
-    def test_release_lock_and_profile_are_pinned(self) -> None:
+    def test_release_lock_and_profile_use_main(self) -> None:
         verify_release_lock()
         profile = release_profile()
         self.assertEqual(profile.id, "qwen1.5-0.5b-chat")
-        self.assertEqual(profile.revision, "b1a498e2af91da8e44aec6e7569d3c5ac743190f")
+        self.assertEqual(profile.revision, "main")
         self.assertEqual(profile.board_soc, "Ascend310B1")
         self.assertEqual(profile.board_tier, "20T")
         self.assertEqual(

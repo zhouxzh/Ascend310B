@@ -13,7 +13,7 @@ import zipfile
 import zlib
 
 REPO = "zhouxzh/Ascend310B-Datasets"
-REVISION = "90037e3b3450963f0608ac5f31d0777b9e0de82c"
+REVISION = "main"
 DEFAULTS = {
     1: "face-demo", 2: "coco32", 3: "ddsp-demo", 4: "palm-demo",
     5: "signal-demo", 6: "lane-demo", 7: "coco-cn500", 8: "hagrid340", 9: "chat-demo",
@@ -78,13 +78,14 @@ def checked(path, digest, check, producer):
     return data
 
 
-def unpack(root, data, check):
+def unpack(root, data, check, *, classroom_readme=False):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for name in z.namelist():
             if not (root / name).resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"压缩包路径越界 {name}")
             raw = z.read(name)
-            checked(root / name, hashlib.sha256(raw).hexdigest(), check, lambda: raw)
+            destination = root / ("classroom-data.md" if classroom_readme and name == "README.md" else name)
+            checked(destination, hashlib.sha256(raw).hexdigest(), check, lambda: raw)
 
 
 def palm_test(root, data, check, endpoint):
@@ -117,7 +118,13 @@ def gallery(root, data, check, endpoint, subset):
 
     with ThreadPoolExecutor(6) as pool:
         list(pool.map(retrieve, jobs))
-    if subset == "coco-cn500":
+    if subset == "coco500":
+        labels = json.loads((root / "annotations/instances_val2017.json").read_bytes())
+        names = sorted((image["file_name"] for image in labels["images"]),
+                       key=lambda name: hashlib.sha256(("case2-coco500-v1/" + name).encode()).digest())
+        if {"val2017/" + name for name in names[:500]} != set(index) - {"annotations/instances_val2017.json"}:
+            raise ValueError("COCO500 抽样列表不匹配")
+    else:
         payload = json.dumps(index, ensure_ascii=False, indent=2).encode()
         checked(root / "coco_cn_case7_manifest.json", hashlib.sha256(payload).hexdigest(),
                 check, lambda: payload)
@@ -169,7 +176,13 @@ def main(argv=None, *, case_dir=None):
     parser.add_argument("--subset", choices=FILES)
     parser.add_argument("--endpoint", default=os.getenv("HF_ENDPOINT", "https://hf-mirror.com"))
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--list", action="store_true", help="列出本案例可用的课堂数据子集")
     args = parser.parse_args(argv)
+    if args.list:
+        for subset, (case, name, _) in FILES.items():
+            if case == args.case:
+                print(f"{subset}: {name}")
+        return
     subset = args.subset or DEFAULTS[args.case]
     case, name, digest = FILES[subset]
     if case != args.case:
@@ -189,7 +202,7 @@ def main(argv=None, *, case_dir=None):
     elif subset == "palm-test":
         palm_test(args.output, data, args.check, args.endpoint)
     elif name.endswith(".zip"):
-        unpack(args.output, data, args.check)
+        unpack(args.output, data, args.check, classroom_readme=(case == 4))
     else:
         gallery(args.output, data, args.check, args.endpoint, subset)
     print(f"{subset} 已校验")

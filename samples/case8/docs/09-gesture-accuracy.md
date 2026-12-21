@@ -8,11 +8,11 @@
 
 ## 复核步骤
 
-推荐按[教材数据下载步骤](../../../src/experiment/case8.md#case8-data)校验 `fetch8.py`，在工作目录执行以下命令。已有校验过的图片时跳过 Git LFS 下载。
+推荐按[教材数据下载步骤](../../../src/experiment/case8.md#case8-data)在案例目录执行以下命令，从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)取得验证包。
 
 ```bash
-python fetch8.py --case 8 --subset rps100 --output rps-val
-python fetch8.py --case 8 --subset rps100 --output rps-val --check
+python scripts/download_datasets.py --subset rps100
+python scripts/download_datasets.py --subset rps100 --check
 ```
 
 也可以在有Git LFS的电脑上取固定版本。先核对版本、授权和LFS对象。清单按文件名升序先列图片再列标签，使用小写十六进制、两个空格和LF换行。
@@ -28,16 +28,16 @@ LC_ALL=C sha256sum images/val/*.jpg labels/val/*.txt > SHA256SUMS
 echo "cc5dece730a966670f8d964587f5db65f9f0900941c8e7ff7fd375d2d5497f25  SHA256SUMS" | sha256sum -c -
 ```
 
-两板各自在已核实的Case8工作目录下单独准备 `rps-val/`，保留上述两个验证子目录、清单、数据卡及许可。将本仓库的 `scripts/infer_rps.py` 和 `scripts/evaluate_rps.py` 放到该子目录。在工作目录根部、激活ascend和CANN后执行。若复跑，请另用新工作目录保留旧记录。当前工作目录为 `~/Documents/Ascend310/workspaces/case8/native-1213`。
+两板在各自的案例目录下将验证包解压至 `data/`，保留验证子目录、清单、数据卡及许可。在案例目录激活 ascend 和 CANN 后执行。此前的实测记录位于 `~/Documents/Ascend310/workspaces/case8/native-1213`，复跑时保留旧报告。
 
 ```bash
 set -e
-(cd rps-val && sha256sum -c SHA256SUMS --quiet)
+python scripts/download_datasets.py --subset rps100 --check
 bash scripts/collect_system_status.sh
 for n in YOLOv10{n,x}_{gestures,hands}; do
-  python -B rps-val/infer_rps.py "$n"
+  python -B scripts/infer_rps.py "$n"
 done
-python -B rps-val/evaluate_rps.py docs/evidence/rps-YOLOv10*.json > docs/evidence/rps-metrics.jsonl
+python -B scripts/evaluate_rps.py docs/evidence/rps-YOLOv10*.json > docs/evidence/rps-metrics.jsonl
 ```
 
 ## 计分方法

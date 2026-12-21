@@ -504,7 +504,7 @@ Piano-DDSP 统计单帧 NPU 耗时，MIDI-DDSP 同时记录整曲渲染和组件
 - MIDI-DDSP 使用相同的 30 音符 `ddsp-test.mid`、小提琴音色、48 kHz 与随机种子 `1201103`，各板各渲染一次，计时覆盖整曲渲染。两份 WAV 都有非零音频，波形哈希不同。
 - DDSP-VST 以 16 kHz 的 440 Hz 数字单音输入 Feature，将输出传给 Control，再回灌 Control 状态。预热 30 帧后计时 300 帧，两块板的基频中位数均为 440.702 Hz。同帧合计 P95 由每帧两个模型的总耗时直接计算，范围包括 PyACL 输入输出传输。
 
-原始报告分别保留在两块板的 `workspaces/case3/dual-board-20261211/final/`。20T 表列数据对应已验证的兼容调试版。当时的运行包提交为 `bd04b503920860896fbbf504993046ea099b45f8`。当前分板下载见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/2e8a601c192a800b09fce590d7edfc1281703e8e/case3)。
+原始报告分别保留在两块板的 `workspaces/case3/dual-board-20261211/final/`。20T 表列数据对应已验证的兼容调试版。当时的运行包提交为 `bd04b503920860896fbbf504993046ea099b45f8`。当前分板下载见[教材模型库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case3)。
 
 ### 两块开发板的首次启动检查
 

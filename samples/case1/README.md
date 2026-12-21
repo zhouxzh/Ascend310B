@@ -103,7 +103,7 @@ python -c 'import cv2; print(cv2.__version__)'
 
 已有无界面OpenCV且导入失败时，先按[OpenCV排障记录](docs/04-troubleshooting.md#opencv安装冲突)恢复，再继续部署。20T板的公开源码部署记录见[固定提交部署与验收](docs/10-20t-github-deployment.md)。
 
-在 `~/Ascend310B/samples/case1` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[固定版本](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case1)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
+在 `~/Ascend310B/samples/case1` 激活 `ascend` 并加载 CANN。脚本根据本板算力下载[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case1)，默认选择运行所需的文件。另需 ONNX 时执行 `python scripts/download_models.py --onnx`。
 
 ```bash
 python scripts/download_models.py
@@ -111,6 +111,8 @@ python scripts/download_models.py --check
 ```
 
 镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。`--check` 按 `models/manifest.json` 离线校验大小和 SHA-256。
+
+需要课堂人脸演示时，从[教材数据集仓库](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case1)执行 `python scripts/download_datasets.py` 下载合成练习包，再执行 `python scripts/download_datasets.py --check` 离线校验。
 
 若要练习板端转换，在新目录运行 `python scripts/prepare_models.py --tier "$TIER" --download-only`，再按[模型下载与转换指南](docs/08-onnx-to-om.md)生成两份 OM。
 

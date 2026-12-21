@@ -550,7 +550,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 ## 点「下一张」时会重新查询天气吗？
 
-<figure><img src="../experiment/img7/album-next-photo.png" alt="手动切换下一张照片时的候选队列处理" style="width:100%;max-height:407px"></figure>
+<figure><img src="../experiment/img7/album-next-photo.png" alt="手动切换下一张照片时的候选队列处理" style="width:100%;max-height:350px"></figure>
 
 候选可用时从队列取图。队列失效或耗尽时，复用已有天气数据重新排序。
 
@@ -793,7 +793,7 @@ cat models/.active-tier
 
 ## 先唤醒相框，再核对型号和硬件 ID
 
-<figure><img src="../experiment/img7/album-device-pair.png" alt="电子纸相框的唤醒、发现与首次拉图" style="width:100%;max-height:407px"></figure>
+<figure><img src="../experiment/img7/album-device-pair.png" alt="电子纸相框的唤醒、发现与首次拉图" style="width:100%;max-height:350px"></figure>
 
 进「设备」的「发现与配对」，点「发现局域网电子相册」，确认后点「验证并注册设备」。
 

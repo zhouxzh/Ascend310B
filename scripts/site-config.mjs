@@ -1,5 +1,5 @@
 export const sites = {
-  github: { hostname: "https://zhouxzh.github.io", base: "/Ascend310B/", port: 8181 },
+  github: { hostname: "https://310b.asia", base: "/", port: 8181 },
   "310b": { hostname: "https://310b.cn", base: "/", port: 8182 },
 };
 

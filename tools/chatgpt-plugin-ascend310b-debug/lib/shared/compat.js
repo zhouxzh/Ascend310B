@@ -492,6 +492,7 @@ export const UNIFIED_ENV_NAME = 'ascend';
 export const UNIFIED_PYTHON_VERSION = '3.9.25';
 export const UNIFIED_PYTHON_ABI = 'cpython-39-aarch64-linux-gnu';
 export const UNIFIED_REQUIRED_PACKAGES = Object.freeze(['numpy']);
+const CANN_TOOLKIT_PACKAGES = Object.freeze(['decorator', 'absl', 'cloudpickle', 'tornado']);
 export const UNIFIED_OPTIONAL_PACKAGES = Object.freeze([
 	'mindspore',
 	'mindnlp',
@@ -521,28 +522,29 @@ export const UNIFIED_OPTIONAL_PACKAGES = Object.freeze([
 	'huggingface_hub',
 	'periphery',
 	'usb',
-	'rtmidi'
+	'rtmidi', 'uvicorn', 'requests', 'pytest', 'scipy', 'websockets', 'dotenv',
+	'tomli', 'safetensors', 'ais_bench', 'aclruntime'
 ]);
 export const CASE_PACKAGE_GROUPS = Object.freeze({
-	case1: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx']),
-	case2: Object.freeze(['numpy', 'cv2', 'onnxruntime']),
-	case3: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'mido', 'sounddevice', 'onnx', 'onnxruntime']),
-	case4: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'PIL', 'onnxruntime']),
-	case5: Object.freeze(['numpy', 'onnx', 'onnxruntime', 'PySide6', 'pyqtgraph']),
-	case6: Object.freeze(['numpy', 'gradio', 'onnx', 'cv2', 'torch', 'torchvision']),
-	case7: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx', 'onnxruntime', 'torch', 'torchvision', 'faiss', 'periphery', 'usb']),
-	case8: Object.freeze(['numpy', 'onnx', 'torch', 'aiohttp', 'aiortc', 'av']),
-	case9: Object.freeze(['numpy', 'mindspore', 'mindnlp', 'fastapi', 'pydantic', 'aiohttp', 'aiortc', 'av', 'sherpa_onnx', 'pandas', 'tokenizers', 'huggingface_hub'])
+	case1: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx', 'uvicorn', 'httpx', 'requests', 'pytest']),
+	case2: Object.freeze(['numpy', 'cv2', 'onnxruntime', 'scipy', 'fastapi', 'uvicorn']),
+	case3: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'mido', 'sounddevice', 'onnx', 'onnxruntime', 'scipy', 'rtmidi', 'pydantic', 'uvicorn', 'websockets', 'pytest', 'ais_bench', 'aclruntime']),
+	case4: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'PIL', 'onnxruntime', 'uvicorn', 'pandas', 'cryptography', 'pytest', 'httpx', 'tomli']),
+	case5: Object.freeze(['numpy', 'onnx', 'onnxruntime', 'PySide6', 'pyqtgraph', 'usb', 'pytest']),
+	case6: Object.freeze(['numpy', 'gradio', 'onnx', 'cv2', 'torch', 'torchvision', 'PIL', 'pytest']),
+	case7: Object.freeze(['numpy', 'fastapi', 'python_multipart', 'cv2', 'onnx', 'onnxruntime', 'torch', 'torchvision', 'faiss', 'periphery', 'usb', 'PIL', 'tokenizers', 'uvicorn']),
+	case8: Object.freeze(['numpy', 'onnx', 'torch', 'aiohttp', 'aiortc', 'av', 'cv2']),
+	case9: Object.freeze(['numpy', 'mindspore', 'mindnlp', 'fastapi', 'pydantic', 'aiohttp', 'aiortc', 'av', 'sherpa_onnx', 'pandas', 'tokenizers', 'huggingface_hub', 'httpx', 'uvicorn', 'dotenv', 'safetensors'])
 });
 
 /** Packages required by the shared environment and one optional case. */
 export function packagesForCase(caseId = null) {
 	const key = typeof caseId === 'string' ? caseId.trim().toLowerCase() : '';
 	if (caseId === null) return [...UNIFIED_REQUIRED_PACKAGES];
-	if (key === 'all') return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...UNIFIED_OPTIONAL_PACKAGES])];
+	if (key === 'all') return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...CANN_TOOLKIT_PACKAGES, ...UNIFIED_OPTIONAL_PACKAGES])];
 	if (!Object.hasOwn(CASE_PACKAGE_GROUPS, key)) throw new RangeError('案例编号必须为 case1 至 case9 或 all。');
 	const casePackages = CASE_PACKAGE_GROUPS[key];
-	return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...casePackages])];
+	return [...new Set([...UNIFIED_REQUIRED_PACKAGES, ...CANN_TOOLKIT_PACKAGES, ...casePackages])];
 }
 
 /**
@@ -600,7 +602,7 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 	expect('user-site 隔离', isolated, true);
 	expect('CANN 环境', facts?.ascendEnvCannActive?.value, 'true');
 	expect('PyACL', acl, 'ok');
-	expect('aclruntime', aclruntime, 'ok');
+	if (selectedPackages.includes('aclruntime')) expect('aclruntime', aclruntime, 'ok');
 	if (selectedPackages.includes('mindspore')) expect('MindSpore Ascend context', mindsporeContext, 'ok');
 	for (const name of selectedPackages) {
 		expect(name + ' 包', packageState.get(name), 'true');
@@ -620,7 +622,7 @@ export function assessUnifiedEnvironment(facts, { caseId = null } = {}) {
 			evidence: EVIDENCE.OBSERVED_PASS,
 			reasons: [
 				`${UNIFIED_ENV_NAME} 使用 Python ${version}，ABI ${abi}，已禁用 user-site。`,
-				'CANN source 后 PyACL 与 aclruntime 可导入。',
+				selectedPackages.includes('aclruntime') ? 'CANN source 后 PyACL 与 aclruntime 可导入。' : 'CANN source 后 PyACL 可导入。',
 				caseId === 'all' ? '全部登记依赖已检查。' : caseId
 					? `案例 ${caseId} 的按需包检查通过。`
 					: '公共核心包检查通过；案例专用包不纳入公共环境门。'

@@ -18,7 +18,7 @@
       "keywords": ["目标检测", "多目标跟踪", "DeepSORT"],
       "source": "src/experiment/case2.md",
       "sample": "samples/case2",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case3",
@@ -27,7 +27,7 @@
       "keywords": ["Piano-DDSP", "MIDI", "音频合成"],
       "source": "src/experiment/case3.md",
       "sample": "samples/case3",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case4",
@@ -36,7 +36,7 @@
       "keywords": ["掌纹识别", "ROI", "FAISS"],
       "source": "src/experiment/case4.md",
       "sample": "samples/case4",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case5",
@@ -45,7 +45,7 @@
       "keywords": ["数据采集", "DFT", "时频分析"],
       "source": "src/experiment/case5.md",
       "sample": "samples/case5",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case6",
@@ -54,7 +54,7 @@
       "keywords": ["车道线", "场景分类", "视觉感知"],
       "source": "src/experiment/case6.md",
       "sample": "samples/case6",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case7",
@@ -63,7 +63,7 @@
       "keywords": ["语义检索", "图像索引", "FAISS"],
       "source": "src/experiment/case7.md",
       "sample": "samples/case7",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case8",
@@ -72,7 +72,7 @@
       "keywords": ["HaGRID", "YOLO", "WebRTC"],
       "source": "src/experiment/case8.md",
       "sample": "samples/case8",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     },
     {
       "id": "case9",
@@ -81,7 +81,7 @@
       "keywords": ["小智", "OpenAI 兼容", "检索增强"],
       "source": "src/experiment/case9.md",
       "sample": "samples/case9",
-      "layout_status": "planned"
+      "layout_status": "migrated"
     }
   ]
 }

@@ -8,7 +8,7 @@
 
 作者：周贤中（zhouxzh@gdut.edu.cn）
 
-[下载整本教材 PDF](https://github.com/zhouxzh/Ascend310B/releases/download/textbook-pdf-2026-12-08/ascend310-textbook.pdf) · [下载分册 PDF 压缩包](https://github.com/zhouxzh/Ascend310B/releases/download/textbook-pdf-2026-12-08/chapter-pdfs.zip)
+**最新教材电子书（2026-12-21，842 页）**：[下载整本教材 PDF](https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf) · [查看版本与发布说明](https://github.com/zhouxzh/Ascend310B/releases/latest) · [上一版分册 PDF（2026-12-08）](https://github.com/zhouxzh/Ascend310B/releases/download/textbook-pdf-2026-12-08/chapter-pdfs.zip)
 
 ## 先回答“我该看哪里”
 

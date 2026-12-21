@@ -36,7 +36,7 @@ import {
 import { buildPlan, renderPlan } from './plan.js';
 import { AREAS, ENTRIES } from './knowledge.js';
 import { buildAudioProbeScript, buildCameraProbeScript, buildProbeScript, buildSystemProbeScript, parseProbeOutput } from './probe.js';
-import { inventoryPath, inventoryTargets, normalizeMac, observeBoard, pruneInventory, readInventory, systemFromFacts, updateInventory, updateJsonFile } from './inventory.js';
+import { inventoryPath, inventoryTargets, normalizeMac, normalizeMacs, observeBoard, pruneInventory, readInventory, systemFromFacts, updateInventory, updateJsonFile } from './inventory.js';
 import { captureScreenshot, findBrowser } from './capture.js';
 import { loadCaseDependencies } from './dependencies.js';
 import { installAptPackages, validateAptPackages } from './install.js';
@@ -54,8 +54,14 @@ import {
 	peripheralLockKey,
 	withPeripheralLock
 } from './peripherals.js';
-import { discoverNetwork, discoveryOptions, isLocalScanCandidate, parseIPv4, probeCandidate, registerDiscoveryTool, resolveDiscoveryCidrsForScan, sshBannerProbe, tcpProbe } from './discovery.js';
+import { discoverNetwork, discoveryOptions, isLocalScanCandidate, parseIPv4, probeCandidate, registerDiscoveryTool, resolveDiscoveryCidrsForScan, sshBannerProbe } from './discovery.js';
 import { SERIAL_PROBE_COMMANDS, runSerialCommand, runSerialProbe, runSerialSystem, validateSerialSettings } from './serial.js';
+import {
+	connectSerialWifi,
+	detectLocalWifiSsid,
+	normalizeSerialNetworkRequest,
+	scanSerialWifi
+} from './serial-network.js';
 import {
 	appendSerialSessionPhase,
 	clearSerialSessionLogs,
@@ -124,6 +130,7 @@ const MICROPHONE_RECORD_PATH = '/ascend310b-debug/microphone-record';
 const SPEAKER_TEST_PATH = '/ascend310b-debug/speaker-test';
 const PLAY_RECORDING_PATH = '/ascend310b-debug/play-recording';
 const SENSOR_PATH = '/ascend310b-debug/sensor-test';
+const SERIAL_NETWORK_PATH = '/ascend310b-debug/serial-network';
 
 /** Maximum stdout kept in a tool response. */
 const MAX_EXCERPT = 4000;
@@ -459,6 +466,34 @@ function targetTable(config) {
 			table.set(entry.id, entry);
 		}
 	}
+	// A DHCP address can be reassigned to another board after the previous
+	// board was turned off. A configured target that still names that stale IP
+	// must not be reported online just because the new board answers SSH there.
+	// Mark that target as an IP conflict; only MAC/identity matching may merge.
+	const recentByIp = new Map();
+	for (const entry of discovered) {
+		if (entry.recent !== true || typeof entry.host !== 'string' || parseIPv4(entry.host) === null) continue;
+		const entries = recentByIp.get(entry.host) ?? [];
+		entries.push(entry);
+		recentByIp.set(entry.host, entries);
+	}
+	for (const target of table.values()) {
+		if (target.transport !== 'ssh' || typeof target.host !== 'string' || parseIPv4(target.host) === null) continue;
+		const targetAliases = normalizeMacs([target.mac, ...(Array.isArray(target.macs) ? target.macs : [])]);
+		const occupant = (recentByIp.get(target.host) ?? []).find((entry) => {
+			const occupantAliases = normalizeMacs([entry.mac, ...(Array.isArray(entry.macs) ? entry.macs : [])]);
+			return occupantAliases.length > 0 && !occupantAliases.some((mac) => targetAliases.includes(mac));
+		});
+		if (occupant !== undefined) {
+			target.ipConflict = {
+				host: target.host,
+				boardId: occupant.id ?? null,
+				mac: occupant.mac ?? null,
+				hostname: occupant.hostname ?? null,
+				lastSeen: occupant.lastSeen ?? null
+			};
+		}
+	}
 	// Discovered targets are inserted after the configured entries. Apply the
 	// persisted identity preference once more so `ascend_ssh_key_setup` also
 	// makes the newly discovered board immediately usable.
@@ -489,9 +524,15 @@ export function resolveTarget(config, argument) {
 	const requested = typeof argument === 'string' && argument.trim() !== '' ? argument.trim() : null;
 	if (requested !== null) {
 		const named = table.get(requested);
-		if (named !== undefined) return named;
+		if (named !== undefined) {
+			if (named.ipConflict) throw ipConflictError(named);
+			return named;
+		}
 		for (const candidate of table.values()) {
-			if (`${candidate.user ? `${candidate.user}@` : ''}${candidate.host}` === requested) return candidate;
+			if (`${candidate.user ? `${candidate.user}@` : ''}${candidate.host}` === requested) {
+				if (candidate.ipConflict) throw ipConflictError(candidate);
+				return candidate;
+			}
 		}
 		if (requested === 'local') return { id: 'local', label: '本机（无 NPU）', transport: 'local', host: 'localhost' };
 		throw new Error(
@@ -708,6 +749,23 @@ async function checkTargetLiveness(config, { targetIds = null, timeoutMs = 1500 
 		if (target.transport === 'local') {
 			return { id: target.id, host: target.host, port: null, ...identity, online: true, state: 'local', reason: '本机目标。' };
 		}
+		if (target.ipConflict) {
+			const conflict = target.ipConflict;
+			const owner = conflict.hostname || conflict.mac || conflict.boardId || '另一块已发现板';
+			return {
+				id: target.id,
+				host: target.host,
+				port: Number.isInteger(target.port) ? target.port : 22,
+				...identity,
+				remoteAddress: null,
+				tcpOpen: false,
+				sshBanner: null,
+				online: false,
+				state: 'ip-conflict',
+				ipConflict: conflict,
+				reason: `配置的 IP ${target.host} 当前由已发现的另一块板 ${owner}${conflict.mac ? `（${conflict.mac}）` : ''} 使用；这是旧 IP 或地址冲突，不能把 ${target.id} 判定为在线。请按 MAC 重新发现属于该配置的板。`
+			};
+		}
 		if (!isSafeHost(target.host)) {
 			return { id: target.id, host: target.host, port: target.port ?? 22, ...identity, online: false, state: 'invalid', reason: '目标地址无效。' };
 		}
@@ -798,6 +856,16 @@ async function resolveTargetForTool(config, requested, { liveness = checkTargetL
 	throw new Error(
 		`dsh-plugin-ascend310b-debug: 未指定 target，且未检测到在线开发板（SSH 端口不可达）：${candidates.map(label).join('、')}。` +
 			'这不表示芯片不受支持；请检查板卡电源与网络，或先运行 ascend_discover。'
+	);
+}
+
+/** Explain why a configured IP alias may not be used for an explicit target. */
+function ipConflictError(target) {
+	const conflict = target.ipConflict;
+	const owner = conflict?.hostname || conflict?.mac || conflict?.boardId || '另一块已发现板';
+	return new Error(
+		`dsh-plugin-ascend310b-debug: 目标 ${target.id} 配置的 IP ${target.host} 当前由已发现的另一块板 ${owner}` +
+			`${conflict?.mac ? `（${conflict.mac}）` : ''} 使用；不能按旧 IP 访问，请按 MAC 重新发现属于 ${target.id} 的板。`
 	);
 }
 

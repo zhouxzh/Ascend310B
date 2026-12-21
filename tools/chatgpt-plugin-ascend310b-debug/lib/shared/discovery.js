@@ -490,7 +490,7 @@ export async function probeCandidate({
  * @param {number} [options.port] - SSH port.
  * @param {number} [options.scanConcurrency] - TCP scan concurrency.
  * @param {number} [options.probeConcurrency] - SSH probe concurrency.
- * @param {number} [options.scanTimeoutMs] - per-address TCP timeout.
+ * @param {number} [options.scanTimeoutMs] - per-address SSH-identification timeout (minimum 700 ms).
  * @param {number} [options.probeTimeoutMs] - SSH probe timeout.
  * @param {string} [options.path] - inventory file.
  * @param {object} [options.config] - plugin configuration.
@@ -515,8 +515,14 @@ export async function discoverNetwork({
 	throwIfDiscoveryAborted(signal);
 	const targets = expandCidrs(cidrs);
 	const open = [];
+	// A local TUN-mode proxy can accept every address and port. Require the
+	// server's SSH identification line before treating the address as an SSH
+	// candidate; otherwise a whole /24 looks ssh-open and every address is sent
+	// to a slow SSH probe.
+	const sshScanTimeoutMs = Math.max(Number.isInteger(scanTimeoutMs) ? scanTimeoutMs : 350, 700);
 	await mapLimit(targets, scanConcurrency, async (host) => {
-		if (await tcpOpen(host, port, scanTimeoutMs, signal)) open.push(host);
+		const probe = await sshBannerProbe(host, port, sshScanTimeoutMs, signal);
+		if (probe.ssh === true) open.push(host);
 	}, signal);
 	const probed = await mapLimit(open, probeConcurrency, (host) => probeCandidate({
 		host,

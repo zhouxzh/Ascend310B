@@ -659,6 +659,10 @@ PointNet++ 会话 `20261221-170627-native` 以 0.75 Hz 请求完成两个观测�
 
 ### 八种模型 2 cm 移动资源对照
 
+![八模型 2 cm TSDF 移动建图效果对照](../../../src/experiment/img6/r550-mobile-eight-tsdf.png)
+
+教材合图统一使用最终列示的八轮 RViz2 三维显示区域，每幅子图保持原始视角与像素，FDCT 裁取 `fdct-quick2cm-fixed-retry-20261222/rviz-final.png` 的三维区域。DROW3 采用 `quick2cm-seven-lowhz-20261221-drow3/rviz-map.png`，与 59832 个三角面的复测会话一致。
+
 下表选用每种模型在 2 cm TSDF 配置下最后一次列示移动会话。FDCT 采用后文 `20261222-075022-native`。板端 CPU 使用含启动、运动与清理的全会话采样均值，桌面容器 CPU（100% 对应一个逻辑核）及内存为采样均值。ACL 包含实际执行的尝试，发布数还受输入范围和结果新鲜度影响。
 
 | 模型 | 几何请求 Hz | ACL 均值 ms | 发布/请求 | 板端 CPU % | 板端可用内存 MiB | 桌面 CPU % | 桌面内存 MiB |

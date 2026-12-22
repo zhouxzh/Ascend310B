@@ -970,37 +970,9 @@ bash "$demo" --quick-2m --supervised "$r" pointnet
 | PointNet | 0.75/0.669 | 39723 | 53.63 | 17/17 | 92.90 | 7.61 |
 | PointNet++ | 0.75/0.696 | 55234 | 283.86 | 3/12 | 92.52 | 6.14 |
 
-![ESANet 2 cm 移动三维建图](./img6/r550-mobile-2cm-esanet.png)
+![八种模型 2 cm 移动三维建图对照](./img6/r550-mobile-eight-tsdf.png)
 
-*图28　ESANet 的实测类别语义网格。*
-
-![EMSANet 2 cm 移动三维建图](./img6/r550-mobile-2cm-emsanet.png)
-
-*图29　EMSANet 的实测实例语义网格。*
-
-![DFNet 2 cm 移动三维建图](./img6/r550-mobile-2cm-dfnet.png)
-
-*图30　DFNet 的实测连续表面与辅助深度补全。*
-
-![FDCT 2 cm 移动三维建图](../../samples/case6/docs/images/r550-mobile-2cm-fdct.png)
-
-*图31　FDCT 复测完成自动返航后的连续表面，完整网格为 25019 个三角面。*
-
-![DROW3 2 cm 移动三维建图](./img6/r550-mobile-2cm-drow3-retry.png)
-
-*图32　DROW3 的雷达人员候选与连续表面。*
-
-![DR-SPAAM 2 cm 移动三维建图](./img6/r550-mobile-2cm-dr-spaam.png)
-
-*图33　DR-SPAAM 的实际人员候选与连续表面。*
-
-![PointNet 2 cm 移动三维建图](./img6/r550-mobile-2cm-pointnet.png)
-
-*图34　PointNet 的点级语义着色与连续表面。*
-
-![PointNet++ 2 cm 移动三维建图](./img6/r550-mobile-2cm-pointnet2.png)
-
-*图35　PointNet++ 的点级语义着色与连续表面。*
+*图28　八种模型 640×480、2 cm TSDF 移动三维建图效果对照。各子图取自表14对应会话的 RViz2 三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3 的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM 的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。*
 
 表14 的 CPU 采用含启动、观测、返航及清理的全会话平均，ACL 采用实际执行的推理尝试均值。FDCT 复测使用恢复后的固定频率推理调度，16 次执行请求中 11 次有效发布，其余 5 次因实测深度不满足 0.3～1.5 m 输入范围而拒绝，无 CPU 主动负载跳帧。前处理和后处理分别为 34.91 ms、326.65 ms，板端运动阶段 CPU 均值 91.56%、最低可用内存 5199.67 MiB，电脑容器 CPU 均值 156.36%、内存均值 433.32 MiB，完成返航与航向对齐，独立雷达本轮航向差 1.31°，相对共同原点偏移 3.42 cm、航向差 3.00°。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态；统一静态场景与公开数据集用于比较模型性能及任务质量。首轮 FDCT 的航向更新超时记录、完整资源统计及移动中的预测层截图见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
 

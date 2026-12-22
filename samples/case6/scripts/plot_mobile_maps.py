@@ -11,7 +11,7 @@ from PIL import Image
 
 CASE = Path(__file__).resolve().parents[1]
 RUNS = (
-    ("ESANet", "20261221-201846"),
+    ("ESANet", "20261222-082029"),
     ("EMSANet", "20261222-075855"),
     ("DFNet", "20261221-210155"),
     ("FDCT", "20261222-080708"),
@@ -78,14 +78,20 @@ def main():
                     for _, run in RUNS]
         low = np.min([points[:, :3].min(axis=0) for points in occupied], axis=0)
         high = np.max([points[:, :3].max(axis=0) for points in occupied], axis=0)
-        fig, axes = plt.subplots(2, 4, figsize=(13, 7.2),
-                                 subplot_kw={"projection": "3d"}, layout="constrained")
-        for ax, (model, _), points in zip(axes.flat, RUNS, occupied):
+        fig, axes = plt.subplots(2, 4, figsize=(14, 7.2),
+                                 subplot_kw={"projection": "3d"})
+        fig.subplots_adjust(left=.02, right=.95, bottom=.03, top=.95, wspace=.07, hspace=.04)
+        for index, (ax, (model, _), points) in enumerate(zip(axes.flat, RUNS, occupied)):
             ax.scatter(points[:, 0], points[:, 1], points[:, 2], c=points[:, 2],
                        cmap="viridis", vmin=low[2], vmax=high[2], marker="s",
                        s=12 * (points[:, 3] / .05) ** 2, linewidths=0, depthshade=False)
             ax.set(title=model, xlim=(low[0], high[0]), ylim=(low[1], high[1]),
-                   zlim=(low[2], high[2]), xlabel="x (m)", ylabel="y (m)", zlabel="z (m)")
+                   zlim=(low[2], high[2]), xlabel="x (m)", ylabel="y (m)")
+            if index % 4 == 3:
+                ax.set_zlabel("z (m)")
+                ax.set_zticks(np.linspace(low[2], high[2], 4))
+            else:
+                ax.set_zticklabels([])
             ax.set_box_aspect(high - low)
             ax.set_proj_type("ortho")
             ax.view_init(elev=30, azim=-65)

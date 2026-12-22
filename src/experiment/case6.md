@@ -850,7 +850,7 @@ flowchart LR
 | EMSANet | 圆凳 | 808 | 0 | 4012/4574（87.71%） |
 | FDCT | 不透明水杯 | 12 | 0 | 559/572（97.73%） |
 
-![EMSANet 和 FDCT 的真实物体放置前、在场及移除后网格顶点](../../samples/case6/docs/images/r550-dynamic-two-model-comparison.png){width=143mm}
+![EMSANet 和 FDCT 的真实物体放置前、在场及移除后网格顶点](../../samples/case6/docs/images/r550-dynamic-two-model-comparison.png){.case6-textbook-figure width=143mm}
 
 *图18　两种模型的三阶段实体移除验证。蓝色为实测网格顶点，橙色为距背景网格超过 3 cm 的前景候选顶点，放大标记便于观察其消失过程。图形根据各阶段保存的真实 PLY 绘制。*
 

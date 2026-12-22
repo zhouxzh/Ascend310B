@@ -11,14 +11,14 @@ from PIL import Image
 
 CASE = Path(__file__).resolve().parents[1]
 RUNS = (
-    ("ESANet", "201846"),
-    ("EMSANet", "230044"),
-    ("DFNet", "210155"),
-    ("FDCT", "233625"),
-    ("DROW3", "204212"),
-    ("DR-SPAAM", "204752"),
-    ("PointNet", "205208"),
-    ("PointNet++", "205641"),
+    ("ESANet", "20261221-201846"),
+    ("EMSANet", "20261222-075855"),
+    ("DFNet", "20261221-210155"),
+    ("FDCT", "20261222-080708"),
+    ("DROW3", "20261221-204212"),
+    ("DR-SPAAM", "20261221-204752"),
+    ("PointNet", "20261221-205208"),
+    ("PointNet++", "20261221-205641"),
 )
 
 
@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--output", type=Path,
                         default=CASE.parents[1] / "src/experiment/img6/r550-mobile-eight-maps.png")
     parser.add_argument("--occupied-dir", type=Path,
-                        help="directory with occupied-leaf CSV exports named by session suffix")
+                        help="directory with occupied-leaf CSV exports named by session date and time")
     parser.add_argument("--occupied-output", type=Path,
                         default=CASE.parents[1] / "src/experiment/img6/r550-mobile-eight-octomaps.png")
     args = parser.parse_args()
@@ -37,7 +37,7 @@ def main():
     bounds = []
 
     for model, run in RUNS:
-        folder = args.evidence / f"20261221-{run}-native"
+        folder = args.evidence / f"{run}-native"
         metadata = yaml.safe_load((folder / "final.yaml").read_text())
         grid = np.asarray(Image.open(folder / metadata["image"]))
         resolution = float(metadata["resolution"])

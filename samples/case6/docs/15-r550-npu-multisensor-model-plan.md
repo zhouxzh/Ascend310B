@@ -28,6 +28,8 @@ M10P 每帧只有一个水平扫描平面。PointPillars、SECOND 等面向多�
 
 NPU 输出有限和转换退出码属于运行证据，固定张量误差属于数值一致性证据，公开数据集指标才用于任务精度评价。25 份 OM 的成功采集不意味着每个变体都有独立全数据集精度报告，例如未训练的 ResNet18 场景分类头、EMSANet force_fp32 均无对应完整独立场景任务精度；后者已有数值烟测和固定输入 msProf 性能记录。
 
+FDCT 已完成与其余七种室内感知模型一致的离线验收项目，包括 ONNX 参考推理、两档 OM 转换及数值一致性、固定输入性能、完整公开数据集评价和 msProf 算子级分析。深度补全的统一精度对照采用与 DFNet 相同的 TransCG 23524 张和 ClearGrasp real-test 113 张预填充样本。0.3–1.5 m 原始米制深度协议的 104 张复验属于 FDCT 专项补充证据，全量原始协议的论文复现实验暂缓。
+
 ### 公开数据集精度与逐样本推理性能
 
 教程中的模型精度、推理延迟、OM 文件大小及 msProf 对比图由本文件的实测表格生成。开发控制端安装 Matplotlib 和中文字体后，从仓库根目录运行 `python samples/case6/scripts/plot_model_benchmarks.py` 即可重绘图形，图表位于 `src/experiment/img6/`。图中标注按显示精度舍入，本文件保留完整记录。
@@ -133,7 +135,17 @@ EMSANet NYUv2 默认 precision 的 8T 与 20T 实例中心热图余弦相似度�
 | TransCG 原始深度 104 张 | 18.41 / 26.01 / 84.194 | 18.41 / 26.01 / 60.320 | 18.40 / 25.97 / 4.995 |
 | TransCG 原始深度先导 20 张 | 8.71 / 13.50 / 83.859 | 8.71 / 13.50 / 60.961 | 8.72 / 13.51 / 15.212 |
 
-共享 TransCG 协议的 REL 分别为 0.04690、0.04688、0.04700，δ1.05 为 61.77%、61.79%、61.59%。FDCT 在此协议中精度低于 DFNet，但两档 NPU 推理更快；ClearGrasp 预填充协议中 FDCT 的误差更小。完整原始协议的论文结果仍需独立复现。msProf 取末 20 次迭代，8T 为 83.479 ms、20T 为 56.250 ms，实际加速 1.48 倍，20T 的 BARRIER 为 12.448 ms，占 22.1%。
+透明区域相对误差、阈值准确率及数据集推理 P95 如下。每个单元按 8T / 20T / RTX 5090D 的顺序排列。
+
+| 输入协议 | REL | δ1.05（%） | δ1.10（%） | δ1.25（%） | 推理 P95（ms） |
+| --- | --- | --- | --- | --- | --- |
+| TransCG 预填充 23524 张 | 0.04690 / 0.04688 / 0.04700 | 61.77 / 61.79 / 61.59 | 88.93 / 88.94 / 88.86 | 99.74 / 99.74 / 99.74 | 84.158 / 61.755 / 2.674 |
+| ClearGrasp 预填充 113 张 | 0.04213 / 0.04213 / 0.04218 | 70.74 / 70.74 / 70.69 | 91.61 / 91.61 / 91.63 | 99.58 / 99.58 / 99.58 | 84.398 / 61.373 / 2.586 |
+| ClearGrasp 无预填充 113 张 | 0.04637 / 0.04637 / 0.04624 | 63.91 / 63.91 / 64.06 | 88.09 / 88.09 / 88.16 | 99.64 / 99.64 / 99.65 | 84.344 / 61.720 / 2.576 |
+| TransCG 原始深度 104 张 | 0.03243 / 0.03243 / 0.03240 | 77.21 / 77.21 / 77.21 | 91.93 / 91.93 / 91.98 | 99.96 / 99.96 / 99.96 | 84.389 / 61.351 / 2.618 |
+| TransCG 原始深度先导 20 张 | 0.01817 / 0.01817 / 0.01819 | 90.48 / 90.48 / 90.49 | 98.54 / 98.54 / 98.51 | 100.00 / 100.00 / 100.00 | 84.085 / 61.991 / 15.574 |
+
+FDCT 在共享 TransCG 协议中精度低于 DFNet，但两档 NPU 推理更快；ClearGrasp 预填充协议中 FDCT 的误差更小。八模型统一离线评价已完成，原始米制深度全量论文复现作为扩展实验暂缓。msProf 取末 20 次迭代，8T 为 83.479 ms、20T 为 56.250 ms，实际加速 1.48 倍，20T 的 BARRIER 为 12.448 ms，占 22.1%。
 
 | 平台 | 审阅汇总 SHA-256 |
 | --- | --- |
@@ -144,6 +156,28 @@ EMSANet NYUv2 默认 precision 的 8T 与 20T 实例中心热图余弦相似度�
 板端原始记录位于 `docs/evidence/<tier>/npu/fdct/` 下的 `atc.log`、`benchmark.json`、`profile/`、`profile_summary.json`、`transcg_metric/summary.json`、`cleargrasp_metric/summary.json`、`cleargrasp_raw/summary.json`、`transcg_native_scene_sample/summary.json`、`transcg_original_probe/summary.json` 和 `reviewed_summary.json`。GPU 对应目录为 `evidence/fdct/`。转换、数值、性能及数据集评价均为 `observed-pass`（评价过程完整执行），实车为 `untested`。
 
 全部案例 6 的 14 份 ONNX、12 份 8T OM、13 份 20T OM 已汇入 [教材公开模型目录](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/23a1a859daed2b3a4f580e43a325310762c62039/case6)，固定 revision `23a1a859daed2b3a4f580e43a325310762c62039`，39 份生成产物均通过本地和匿名远端摘要验证。`python scripts/download_models.py --model fdct --tier 8T` 已实际完成匿名下载及校验，可供后续实车测试。
+
+### FDCT 长循环性能复验
+
+2026 年 12 月 22 日，复用上述两块独立开发板、同一 OM 和固定输入 `profile_inputs.npz`（SHA-256 `817aa6a351ce7893b27cd83dc1d1f3901870775719ef4f09a35f09d458fb30c6`），在 `ascend` Python 3.9.25、CANN 8.0.0 下使用 `profile_om_fixed.py`。每组分别预热 50 次、含拷贝执行 500 次、预载执行 500 次，重复三组，单线程 OpenMP 和 OpenBLAS。每档共记录 3000 次正式执行，六份报告均通过模型与输入摘要、样本数及输出有限性核验。以下 P95 范围为三个独立组的 P95 最小值和最大值，最大延迟取全部三组最大值。
+
+| 档位 | 测量方式 | 三组均值（ms） | P95 范围（ms） | 最大延迟（ms） |
+| --- | --- | ---: | --- | ---: |
+| Ascend310B4 / 8T / 16 GB | 含输入输出拷贝 | 83.762 | 83.934–84.079 | 85.937 |
+| Ascend310B4 / 8T / 16 GB | 预载输入执行与同步 | 83.192 | 83.381–83.420 | 83.586 |
+| Ascend310B1 / 20T / 24 GB | 含输入输出拷贝 | 58.329 | 58.987–59.260 | 60.524 |
+| Ascend310B1 / 20T / 24 GB | 预载输入执行与同步 | 55.996 | 56.860–56.980 | 58.624 |
+
+| 档位 / 组 | 含拷贝均值（ms） | 预载执行均值（ms） | `repeatN.json` SHA-256 |
+| --- | ---: | ---: | --- |
+| 8T / 1 | 83.792 | 83.198 | `392bc08ca886701224e74a4810ca112af1adec71112f7a7e16142cb0494b50bd` |
+| 8T / 2 | 83.740 | 83.184 | `44a26355e4008636629bafaa0b43f425b69f6cb39fad13a1af132cb48aad9a7a` |
+| 8T / 3 | 83.755 | 83.195 | `3cc2bde339bac01cad8aec72734694b2d6dd141b1678c1d946a27d4f681654f6` |
+| 20T / 1 | 58.329 | 56.007 | `33d30c2baf23251c97d32759bcc9dd2f44cf2b87a70e69c0ddacd2138803915f` |
+| 20T / 2 | 58.329 | 56.004 | `076bfff93987b64db31a7d3b6ebf3fce36be07c9d693f2ce9d06ba82bcdce43e` |
+| 20T / 3 | 58.330 | 55.977 | `904848d6259ca98cc5c3abad78f5031d0b095a859e91b67293a8167da8c9ee7f` |
+
+原始记录保存在两板 `docs/evidence/<tier>/npu/fdct/offline_followup_20261222_001551/`，含 `repeat1.json` 至 `repeat3.json`、对应日志及采集前后系统快照。8T 在第二组完成后 SSH 断开，重连确认前两组报告完整后补跑第三组并取得退出码 0；20T 三组连续执行退出码为 0。两板结束后无测试进程，AICore 利用率回到 0%。NPU 原有 `Alarm` 状态保留在系统快照，长循环性能复验为 `observed-pass`。本次测试为固定张量离线性能，教学图表继续使用各模型统一的 msProf 与数据集评价协议。
 
 ## 开发板分工与历史测试记录
 
@@ -167,6 +201,7 @@ EMSANet NYUv2 默认 precision 的 8T 与 20T 实例中心热图余弦相似度�
 | --- | --- | --- | --- | --- |
 | ESANet、EMSANet / NYUv2 654 张 | 完成 | 完成 | 完成 | 进入实车阶段 |
 | DFNet / TransCG 23524 张 | 完成，MAE 12.61 mm，114.750 ms | 完成，MAE 14.12 mm，86.592 ms | 完成，MAE 12.61 mm，4.281 ms | 实车深度补全 |
+| FDCT / TransCG 23524 张 | 完成，MAE 22.27 mm，83.900 ms | 完成，MAE 22.27 mm，60.139 ms | 完成，MAE 22.32 mm，2.578 ms | 统一离线项目已完成；原始米制协议全量扩展实验暂缓（已有 104 张独立复验） |
 | DROW3 / JRDB 6920 帧 | 完成，AP@0.5 m 82.8639%，363.284 ms | 完成，82.8639%，176.314 ms | 完成，82.8655%，2.115 ms | 实车雷达检测 |
 | DR-SPAAM / JRDB 6920 帧 | 完成，AP@0.5 m 84.8516%，426.279 ms | 完成，84.8516%，255.013 ms | 完成，84.8561%，5.231 ms | 实车连续扫描 |
 | PointNet / Area 5 | 完成，mIoU 43.1756%，42.465 ms | 完成，42.8738%，32.083 ms | 完成，43.1760%，1.186 ms | 实车点云 |
@@ -334,6 +369,7 @@ DROW3 完成该序列，关联半径 0.3 m / 0.5 m 的峰值 F1 分别为 34.633
 | ESANet 640×480 | 483 | 15.1348 | 11.3731 | 0.0000438690 |
 | ESANet 320×160 | 483 | 9.7435 | 8.7294 | 0.0000343323 |
 | DFNet 320×240 | 339 | 4.2474 | 4.1599 | 0.0000005364 |
+| FDCT 320×240 | 213 | 2.5372 | 2.4446 | 0.0000039935 |
 | DROW3 | 31 | 1.8854 | 1.7658 | 0.0000286102（分类），0.0000018775（回归） |
 | DR-SPAAM | 59 | 4.8437 | 2.9694 | 0.00005341（分类）、0.00000296（回归）、0.00003862（下一帧记忆） |
 | PointNet | 63 | 1.1905 | 1.1434 | 0.00013733 |
@@ -350,6 +386,8 @@ DROW3 完成该序列，关联半径 0.3 m / 0.5 m 的峰值 F1 分别为 34.633
 | ESANet 320×160，NYUv2 654 张 | mIoU 20.8841%，像素准确率 53.3214%，平均推理 10.915 ms | 8T NPU mIoU 20.8959%，相差约 0.012 个百分点 |
 | DFNet，ClearGrasp 113 张，无预填充 | MAE 0.41394 m，RMSE 0.43353 m | 20T NPU MAE 0.40705 m |
 | DFNet，ClearGrasp 113 张，有预填充 | MAE 0.02665 m，RMSE 0.03381 m，平均推理 4.250 ms | 8T NPU MAE 0.02665 m、RMSE 0.03381 m；20T NPU MAE 0.02367 m、RMSE 0.03039 m |
+| FDCT，ClearGrasp 113 张，无预填充 | MAE 0.02475 m，RMSE 0.03163 m，平均推理 4.805 ms | 8T、20T NPU MAE 均为 0.02482 m，RMSE 均为 0.03169 m |
+| FDCT，ClearGrasp 113 张，有预填充 | MAE 0.02252 m，RMSE 0.02883 m，平均推理 5.052 ms | 8T、20T NPU MAE 均为 0.02249 m，RMSE 均为 0.02882 m |
 | PointNet，S3DIS Area 5 office_1 | mIoU 51.2538%，点准确率 75.0636%，平均推理 1.579 ms | 8T NPU mIoU 51.2487%，点准确率 75.0714% |
 | PointNet++ CPU 几何 + GatherElements CUDA ONNX，同一 S3DIS 房间 | mIoU 57.0177%，点准确率 80.4905%；GPU 推理平均 1.660 ms，CPU 几何平均 88.032 ms | 8T、20T NPU mIoU 均为 57.0233%、点准确率 80.4892%；模型推理分别为 81.243 ms、85.720 ms |
 | DROW3，同一 JRDB 467 帧 | AP@0.3 m 29.5626%，AP@0.5 m 45.2778%，平均推理 2.324 ms | 8T NPU AP 分别为 29.5242%、45.2971% |
@@ -476,6 +514,9 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | DFNet | 8T/16 GB 8T-C | 23524/23524 张 | 透明目标 MAE 0.01261 m，RMSE 0.01761 m，REL 0.02576 | 114.750 ms | `3d04de9feb3b` |
 | DFNet | 20T/24 GB 20T-B | 23524/23524 张 | 透明目标 MAE 0.01412 m，RMSE 0.01930 m，REL 0.02921 | 86.592 ms | `3d04de9feb3b` |
 | DFNet | 5090D GPU参考机 | 23524/23524 张 | 透明目标 MAE 0.01261 m，RMSE 0.01760 m，REL 0.02576 | 4.281 ms | `3d04de9feb3b` |
+| FDCT | 8T/16 GB | 23524/23524 张 | 透明目标 MAE 0.02227 m，RMSE 0.02747 m，REL 0.04690 | 83.900 ms | `c678d53bf949`（批次索引摘要） |
+| FDCT | 20T/24 GB | 23524/23524 张 | 透明目标 MAE 0.02227 m，RMSE 0.02746 m，REL 0.04688 | 60.139 ms | `c678d53bf949`（批次索引摘要） |
+| FDCT | 5090D GPU参考机 | 23524/23524 张 | 透明目标 MAE 0.02232 m，RMSE 0.02751 m，REL 0.04700 | 2.578 ms | `c678d53bf949`（批次索引摘要） |
 | ESANet SUNRGB-D | 8T/8 GB 8T-A | 5050/5050 张 | 语义 mIoU 48.1761%，像素准确率 81.5990% | 182.959 ms | `7a448764506a` |
 | ESANet SUNRGB-D | 8T/16 GB 8T-C | 暂停，未取得汇总 | — | — | — |
 | ESANet SUNRGB-D | 20T/24 GB 20T-B | 5050/5050 张 | 语义 mIoU 48.1761%，像素准确率 81.5990% | 143.189 ms | `7a448764506a` |
@@ -502,6 +543,8 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | 20T/24 GB 20T-B | EMSANet SUNRGB-D | 184.317 ms | 139.542 ms | 20 / 200 / 3 |
 | 8T/8 GB 8T-B | PointNet | 41.546 ms | 41.375 ms | 20 / 200 / 3 |
 | 8T/8 GB 8T-B | PointNet++ | 81.675 ms | 80.175 ms | 20 / 200 / 3 |
+| 8T/16 GB | FDCT | 83.733 ms | 83.160 ms | 20 / 200 / 3 |
+| 20T/24 GB | FDCT | 58.397 ms | 56.085 ms | 20 / 200 / 3 |
 
 8T-B 的两项基准均返回 0，PointNet 输出余弦相似度 0.99999911、最大绝对差 0.186680；PointNet++ 输出余弦相似度 0.99999934、最大绝对差 0.034504，输出均有限。板端 `docs/evidence/8T/npu/pointnet/benchmark.json` SHA-256 `b4a04275eacbfbc5f9ee454a1162d297f0fcce457244470f2a11bc6ea77bc5a4`；`docs/evidence/8T/npu/pointnet2_split_elements/benchmark.json` SHA-256 `e6ebe816d462d5ba9ab30cb47846a51cf36b55746093c8479875a23e8bd363fb`。固定输入队列已退出，8T-B 释放。
 
@@ -516,6 +559,7 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | PointNet | 68 房间，78589348 点 | 8T/8 GB 8T-B，mIoU 43.1756%，点准确率 78.8917%；42.465 ms | 20T/24 GB 20T-A，mIoU 42.8738%，点准确率 78.4414%；32.083 ms | 5090D GPU参考机，mIoU 43.1760%，点准确率 78.8933%；1.186 ms |
 | PointNet++ | 68 房间，78589348 点 | 8T/8 GB 8T-B，mIoU 52.8827%，点准确率 83.2291%；80.615 ms | 20T/24 GB 20T-B，mIoU 52.8827%，点准确率 83.2291%；86.236 ms | 5090D GPU参考机，mIoU 52.8883%，点准确率 83.2326%；1.394 ms |
 | DFNet | 23524 张 | 8T/16 GB 8T-C，MAE 0.01261 m，RMSE 0.01761 m；114.750 ms | 20T/24 GB 20T-B，MAE 0.01412 m，RMSE 0.01930 m；86.592 ms | 5090D GPU参考机，MAE 0.01261 m，RMSE 0.01760 m；4.281 ms |
+| FDCT | 23524 张 | 8T/16 GB，MAE 0.02227 m，RMSE 0.02747 m；83.900 ms | 20T/24 GB，MAE 0.02227 m，RMSE 0.02746 m；60.139 ms | 5090D GPU参考机，MAE 0.02232 m，RMSE 0.02751 m；2.578 ms |
 | ESANet SUNRGB-D | 5050 张 | 8T/8 GB 8T-A，mIoU 48.1761%；182.959 ms | 20T/24 GB 20T-B，mIoU 48.1761%；143.189 ms | 5090D GPU参考机，mIoU 48.1699%；15.279 ms |
 | EMSANet SUNRGB-D | 5050 张 | 8T/8 GB 8T-A，mIoU 47.9876%，PQ 49.7889%；224.410 ms | 20T/24 GB 20T-B，mIoU 47.9876%，PQ 49.7889%；184.743 ms | 5090D GPU参考机，mIoU 48.3871%，PQ 50.271%；19.418 ms |
 
@@ -610,6 +654,7 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | OM（SHA-256 前缀） | 含拷贝基准（ms） | 预载执行基准（ms） | msProf 迭代均值（ms） | 耗时前三类算子（ms/迭代） | AI_CPU（ms/迭代） |
 | --- | ---: | ---: | ---: | --- | ---: |
 | `dfnet` (`58815a1ac3d4`) | 114.354 | 113.736 | 114.308 | Conv2D 37.496；TransData 32.489；DepthToSpace 24.712 | 0.000 |
+| `fdct` (`5c2237b2ba3a`) | 83.555 | 83.049 | 83.479 | Conv2D 28.531；DepthToSpace 24.724；TransData 23.766 | 0.000 |
 | `dr_spaam` (`15f7fe517aec`) | 428.858 | 419.574 | 422.061 | Conv2D 199.952；TransData 128.775；LeakyRelu 34.819 | 0.000 |
 | `drow3` (`b6e2c639e62a`) | 360.925 | 360.595 | 361.090 | Conv2D 202.276；TransData 108.548；LeakyRelu 32.985 | 0.000 |
 | `emsanet_nyuv2_480x640` (`ea8ec2d25300`) | 265.278 | 203.956 | 217.425 | Conv2D 152.150；TransData 17.009；Cast 15.069 | 0.000 |
@@ -626,6 +671,7 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | OM（SHA-256 前缀） | 含拷贝基准（ms） | 预载执行基准（ms） | msProf 迭代均值（ms） | 耗时前三类算子（ms/迭代） | AI_CPU（ms/迭代） |
 | --- | ---: | ---: | ---: | --- | ---: |
 | `dfnet` (`66e9c3c854e3`) | 87.674 | 83.487 | 83.168 | Conv2D 20.560；TransData 19.941；DepthToSpace 10.163 | 0.000 |
+| `fdct` (`c08e116683ee`) | 58.350 | 56.522 | 56.250 | TransData 14.978；Conv2D 14.785；DepthToSpace 10.128 | 0.000 |
 | `dr_spaam` (`366b77cb3921`) | 249.994 | 233.349 | 230.260 | Conv2D 72.416；TransData 69.072；LeakyRelu 22.861 | 0.000 |
 | `drow3` (`155fc5985b17`) | 173.204 | 173.025 | 170.645 | Conv2D 72.971；TransData 58.401；LeakyRelu 22.154 | 0.000 |
 | `emsanet_nyuv2_480x640` (`362b3f710f38`) | 200.171 | 140.660 | 141.368 | Conv2D 75.965；TransData 10.564；Cast 10.063 | 0.000 |
@@ -638,13 +684,14 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 | `pointnet2_split_elements_b6d4ddce8f1b` (`b6d4ddce8f1b`) | 86.501 | 83.826 | 83.912 | Expand 49.480；GatherElements 17.151；TransData 1.901 | 49.480 |
 | `resnet18_scene` (`bd41a3834830`) | 3.762 | 3.315 | 3.324 | Conv2D 3.052；Cast 0.063；TransData 0.055 | 0.000 |
 
-两份先前 PointNet++ 使用原 20 次预热、200 次×3 组固定基准，其余模型为本轮 5 次预热、20 次基准；所有 msProf 迭代均采用相同 26 次采集。两板同名模型使用同一输入文件。除 PointNet++ 三份独立 OM 外，其余 20 份均未记录 AI_CPU 算子任务；DFNet、雷达检测及视觉模型主要耗时在卷积及张量搬移，PointNet 主要耗时为 TransData 和 Conv2D。20T 的默认精度 EMSANet NYUv2 预载执行为 140.660 ms，force_fp32 则为 382.053 ms，两者是不同实验精度配置。
+两份先前 PointNet++ 使用原 20 次预热、200 次×3 组固定基准，其余模型为 5 次预热、20 次基准；所有 msProf 迭代均采用相同 26 次采集。上述历史 23 份 OM 与后续独立 8T/16 GB、20T/24 GB 板采集的两份 FDCT OM 合计 25 份。两档同名模型使用同一输入文件。除 PointNet++ 三份独立 OM 外，其余 22 份均未记录 AI_CPU 算子任务；DFNet、FDCT、雷达检测及视觉模型主要耗时在卷积及张量搬移，PointNet 主要耗时为 TransData 和 Conv2D。20T 的默认精度 EMSANet NYUv2 预载执行为 140.660 ms，force_fp32 则为 382.053 ms，两者是不同实验精度配置。
 
 #### 固定输入来源与完整性
 
 | 输入模型 | 来源 | 本轮输入文件 SHA-256 |
 | --- | --- | --- |
 | `dfnet` | `dfnet_golden.npz`（原始文件 SHA-256 `daf0963541222beab95f3c5e21645f9c0cd61d3ea48a87ecbe05509897df0f06`） | `c9091405a0aad376734b59340f237926dc559f765048aa6495dcf5f6e85760b6` |
+| `fdct` | `fdct_golden.npz`（原始文件 SHA-256 `0d073063af978df123195bbd71c95f78ec352a05434bc450b4b939295e14c14a`） | `817aa6a351ce7893b27cd83dc1d1f3901870775719ef4f09a35f09d458fb30c6` |
 | `dr_spaam` | `dr_spaam_golden.npz`（原始文件 SHA-256 `72cf30e49c3c5c377ad6c03fb8dfdcd13f55df098dcbc23303e76e3839d968d0`） | `04e3b7991c4f01d00c674ceefbf2cbd7aa6d431b6bfd10930b7793b88d038f55` |
 | `drow3` | `drow3_golden.npz`（原始文件 SHA-256 `85396ad83a9148f6908292559ea9b9aad1fd75a2d4f93d7a6c34437fa6e99e4e`） | `053921c36f40b84d04a1e9e6c99cfdff9c23c8d1567156d0777ee097e6a6c1ce` |
 | `pointnet` | `pointnet_golden.npz`（原始文件 SHA-256 `f2ca62a52550a17994dc228b128fe068311dde03173fa25c4b99babbf73a615d`） | `ce31b55f6af73c1d0e51e89c42ee2d7dd7ccdf24791ca45aee63e5f2c6d246df` |
@@ -660,11 +707,13 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 
 #### 算子报告校验与路径
 
-原始数据留在板端。新采集路径为 `docs/evidence/<tier>/npu/msprof_inventory_archive/<model>_<OM SHA-256 前12位>/profile/PROF_*/mindstudio_profiler_output/`，同目录上级保存无采集的 `baseline.json` 和采集阶段的 `profile_timing.json`。既有 PointNet++ 原始路径见前节。每份算子明细和统计文件 SHA-256 如下。
+原始数据留在板端。历史采集路径为 `docs/evidence/<tier>/npu/msprof_inventory_archive/<model>_<OM SHA-256 前12位>/profile/PROF_*/mindstudio_profiler_output/`，同目录上级保存无采集的 `baseline.json` 和采集阶段的 `profile_timing.json`。既有 PointNet++ 原始路径见前节。FDCT 的独立采集保存在 `docs/evidence/<tier>/npu/fdct/profile/`，时间线复核保存在 `offline_profile_review.json`。每份算子明细和统计文件 SHA-256 如下。
 
 | 档位 / OM（哈希前缀） | op_summary SHA-256 | op_statistic SHA-256 |
 | --- | --- | --- |
 | 8T / `dfnet` (`58815a1ac3d4`) | `2220d53e2fa24b4d1513e4d18340c8ccc6c2c20ab692f36cfd9a0a588210ec6c` | `5d2ce1ad0deeeec174afeca4ca40e2a6ded93f0be657d962d2fa8d7b45e44efc` |
+| 8T / `fdct` (`5c2237b2ba3a`) | `55528656d90a08113e6157b282f3a86deaf631bd5f38b389f1fe26340b288708` | `c535cc547c1f19d36ff5aa4c47872c07fb7f8164236befbf446c53cd6c14838e` |
+| 20T / `fdct` (`c08e116683ee`) | `006de05cefba05e83d4e00f84fb3485425b858805d775c034984a0abe40011e6` | `5e970447aca6ee508f2531109e44bcaaab9d3962a66574ff07df4105bc1a1db9` |
 | 8T / `dr_spaam` (`15f7fe517aec`) | `86f40bec2abececdcf799538fcf1396a1166f6efaf678223f453dd2a5c4a824a` | `5353319f2affa37fa359caa144fec9c517c59305f4a28251db04f778a4346770` |
 | 8T / `drow3` (`b6e2c639e62a`) | `622a427308b735d233fc14594268aca7fc6de74a25ea31b3a82401d9be7127c4` | `173247b6e799ef1f0076afd44e7320c8768ac0f9c7e74104e137995627e746f7` |
 | 8T / `emsanet_nyuv2_480x640` (`ea8ec2d25300`) | `7ff0a0ed8df94978a4fb88c7347cddd6b102903379e324f808f07ccbc11e6e72` | `b74008d197405742a9765c18d985c5d19065df5c4f2e8f44e42b15949482d4de` |
@@ -692,11 +741,12 @@ SUNRGB-D 官方 test 5050 个不同样本、253 个批次全部生成，文件�
 
 #### AI_CPU 算子与两档位延迟汇总结论
 
-23 份 OM 中只有 PointNet++ 的 3 份独立产物实际执行了 AI_CPU 算子，每次迭代均有 8 个 Expand。其余 20 份的算子统计未记录 AI_CPU 任务。10 组具有共同模型配置和固定输入的 8T、20T 对照中，除 PointNet++ 之外的 9 组在 20T 上均取得更短的 msProf 稳态迭代平均耗时，预载执行基准和含拷贝基准也具有相同变化方向。
+25 份 OM 中只有 PointNet++ 的 3 份独立产物实际执行了 AI_CPU 算子，每次迭代均有 8 个 Expand。其余 22 份的算子统计未记录 AI_CPU 任务。11 组具有共同模型配置和固定输入的 8T、20T 对照中，除 PointNet++ 之外的 10 组在 20T 上均取得更短的 msProf 稳态迭代平均耗时，预载执行基准和含拷贝基准也具有相同变化方向。
 
 | 模型及相同配置 | 8T msProf 迭代均值（ms） | 20T msProf 迭代均值（ms） | 20T 延迟变化 |
 | --- | ---: | ---: | ---: |
 | DFNet | 114.308 | 83.168 | -27.2% |
+| FDCT | 83.479 | 56.250 | -32.6% |
 | DR-SPAAM | 422.061 | 230.260 | -45.4% |
 | DROW3 | 361.090 | 170.645 | -52.7% |
 | EMSANet NYUv2 480×640 | 217.425 | 141.368 | -35.0% |
@@ -805,6 +855,7 @@ ESANet NYUv2 320×160 只有 8T 现有 OM，EMSANet NYUv2 force_fp32 只有 20T 
 | 模型 | 20T 相对理想总差额（ms） | AI_CORE 差额（ms） | Vector 差额（ms） | AI_CPU 差额（ms） | BARRIER 差额（ms） |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | DFNet | 37.45 | 5.67 | 10.15 | 0.00 | 21.52 |
+| FDCT | 22.86 | 3.44 | 6.80 | 0.00 | 12.45 |
 | DR-SPAAM | 61.44 | -2.53 | 35.02 | 0.00 | 28.85 |
 | DROW3 | 26.21 | -7.91 | 26.74 | 0.00 | 7.30 |
 | EMSANet NYUv2 | 54.40 | 17.27 | 12.13 | 0.00 | 24.90 |
@@ -834,6 +885,7 @@ ESANet NYUv2 320×160 只有 8T 现有 OM，EMSANet NYUv2 force_fp32 只有 20T 
 | 模型 | BARRIER 次数/迭代（8T/20T） | 8T 单次平均（μs） | 20T 单次平均（μs） | 20T 累计（ms/迭代） | 20T 算子内部间隙（ms/迭代） |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | DFNet | 140 / 140 | 0.097 | 153.751 | 21.525 | 21.576 |
+| FDCT | 49 / 49 | 0.097 | 254.045 | 12.448 | 12.478 |
 | DR-SPAAM | 22 / 22 | 0.098 | 1311.195 | 28.846 | 28.855 |
 | DROW3 | 7 / 7 | 0.095 | 1043.350 | 7.303 | 7.308 |
 | EMSANet NYUv2 | 87 / 87 | 0.102 | 286.233 | 24.902 | 24.952 |
@@ -854,6 +906,7 @@ ESANet NYUv2 320×160 只有 8T 现有 OM，EMSANet NYUv2 force_fp32 只有 20T 
 | 20T 模型 | 无采集执行（ms） | msProf 迭代（ms） | msProf 算子总时间（ms） | 基准－算子近似差额（ms） |
 | --- | ---: | ---: | ---: | ---: |
 | DFNet | 83.487 | NaN | NaN | NaN |
+| FDCT | 56.522 | 56.250 | 43.567 | 12.955 |
 | DR-SPAAM | 233.349 | NaN | NaN | NaN |
 | DROW3 | 173.025 | NaN | NaN | NaN |
 | EMSANet NYUv2 | 140.660 | NaN | NaN | NaN |
@@ -1004,7 +1057,7 @@ EMSANet 扩展 ESANet 双模态特征编码，支持像素语义分类、实例�
 
 模型导出、依赖旧版本 PyTorch 的源码分析以及软件参考推理在电脑隔离的项目专用环境中进行，必要时复用现有 WSL/Docker。新版 ESANet 和 EMSANet 上游依赖的 Python/PyTorch 版本与板端现有 `ascend` 环境不同，控制端环境按各仓库固定版本准备。CANN 的 ATC、PyACL、实际 OM 加载和 NPU 性能检查仅在目标开发板完成。此过程不要求更换板端 PyTorch、conda、CANN、ROS 或运行固件。
 
-沿用仓库统一模型目录，新增候选资产清单时核实来源、版本和许可。初期发布清单仅包含 ResNet18 模型，后续已扩展为八种室内感知模型及历史实验产物。当前下载器按 `models/manifest.json` 固定 revision `23a1a859daed2b3a4f580e43a325310762c62039` 下载，发布审查时 39 个资产的远端字节数及 LFS SHA-256 均与清单一致。新增候选模型采用可追溯的描述性模型 ID，保持下载脚本、视觉程序和 Nav2 入口兼容。
+沿用仓库统一模型目录，新增候选资产清单时核实来源、版本和许可。初期发布清单仅包含 ResNet18 模型，后续已扩展为八种室内感知模型及历史实验产物。课堂下载按 `models/manifest.json` 使用教材模型仓库的 `main` 分支，发布审查观测 revision 为 `23a1a859daed2b3a4f580e43a325310762c62039`，39 个资产的远端字节数及 LFS SHA-256 均与清单一致。新增候选模型采用可追溯的描述性模型 ID，保持下载脚本、视觉程序和 Nav2 入口兼容。
 
 | 路径 | 计划归属 |
 | --- | --- |

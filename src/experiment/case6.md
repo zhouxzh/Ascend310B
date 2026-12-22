@@ -862,41 +862,9 @@ EMSANet 圆凳试验采用 1 cm 网格，FDCT 水杯试验采用 2 cm 网格，�
 
 在小车充电停车状态，将透明瓶与不透明水杯固定摆放在水平 Astra S 前。采用 640×480 RGB-D、1 cm TSDF 和 3 Hz 几何请求，每种模型在首次有效输出后测量 30 s。RGB-D 与点云模型请求 0.25 Hz，雷达模型请求 1 Hz，每轮独立初始化显示地图。共同 RGB 图保留瓶杯区域，八幅三维图保留相同视角的实际渲染区域。早期圆凳和双瓶场景的实测记录见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
 
-![Astra S 瓶杯场景 RGB 图](../../samples/case6/docs/images/r550-static-vessel-hd-rgb.png)
+![共同瓶杯场景 RGB 原图与八模型静态三维建图结果](./img6/r550-static-vessel-eight.png)
 
-*图19　八模型共同瓶杯场景的 Astra S RGB 局部图像。*
-
-![ESANet 同场景类别语义三维图](../../samples/case6/docs/images/r550-static-vessel-hd-esanet.png)
-
-*图20　ESANet 的逐像素类别与实测深度表面。*
-
-![EMSANet 同场景实例语义三维图](../../samples/case6/docs/images/r550-static-vessel-hd-emsanet.png)
-
-*图21　EMSANet 的类别与实例感知结果。*
-
-![DFNet 透明瓶静态建图](../../samples/case6/docs/images/r550-static-vessel-hd-dfnet.png)
-
-*图22　DFNet 的实测深度表面及辅助补全显示，本场景无符合条件的预测像素。*
-
-![FDCT 透明瓶静态深度补全](../../samples/case6/docs/images/r550-static-vessel-hd-fdct.png)
-
-*图23　FDCT 的三维补全结果，黄色区域为预测补全层。*
-
-![DROW3 同场景人员候选三维图](../../samples/case6/docs/images/r550-static-vessel-hd-drow3.png)
-
-*图24　DROW3 的单帧雷达人员候选与真实 RGB-D 几何。*
-
-![DR-SPAAM 同场景人员候选三维图](../../samples/case6/docs/images/r550-static-vessel-hd-dr-spaam.png)
-
-*图25　DR-SPAAM 连续扫描的人员候选显示。*
-
-![PointNet 同场景点云语义三维图](../../samples/case6/docs/images/r550-static-vessel-hd-pointnet.png)
-
-*图26　PointNet 的局部点云类别着色。*
-
-![PointNet++ 同场景点云语义三维图](../../samples/case6/docs/images/r550-static-vessel-hd-pointnet2.png)
-
-*图27　PointNet++ 的层次邻域分割结果。*
+*图19　相同瓶杯场景的 RGB 图与八种模型 640×480、1 cm TSDF 静态三维建图对照。左上为实际相机图像；ESANet、EMSANet 展示类别及实例感知，DFNet、FDCT 展示深度补全，DROW3、DR-SPAAM 展示雷达人员候选与实测几何，PointNet、PointNet++ 展示点云类别。FDCT 的黄色区域为预测补全层，DFNet 本场景无符合条件的预测像素。*
 
 ### 推理、资源与建图规模的联合评价
 
@@ -960,7 +928,7 @@ bash "$demo" --quick-2m --supervised "$r" pointnet
 **表14　八模型 2 cm TSDF 实车移动建图性能**
 
 | 模型 | 几何请求/实际融合 Hz | 完整三角面 | ACL 均值 ms | 发布/请求 | 板端分配核全会话 CPU % | 返航偏移 cm |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | ESANet | 2/1.459 | 46452 | 1074.88 | 20/22 | 94.20 | 12.60 |
 | EMSANet | 1/0.785 | 47145 | 1338.91 | 6/12 | 91.67 | 11.95 |
 | DFNet | 1/0.869 | 42584 | 150.89 | 5/20 | 93.85 | 14.49 |
@@ -972,7 +940,7 @@ bash "$demo" --quick-2m --supervised "$r" pointnet
 
 ![八种模型 2 cm 移动三维建图对照](./img6/r550-mobile-eight-tsdf.png)
 
-*图28　八种模型 640×480、2 cm TSDF 移动三维建图效果对照。各子图取自表14对应会话的 RViz2 三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3 的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM 的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。*
+*图20　八种模型 640×480、2 cm TSDF 移动三维建图效果对照。各子图取自表14对应会话的 RViz2 三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3 的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM 的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。*
 
 表14 的 CPU 采用含启动、观测、返航及清理的全会话平均，ACL 采用实际执行的推理尝试均值。FDCT 复测使用恢复后的固定频率推理调度，16 次执行请求中 11 次有效发布，其余 5 次因实测深度不满足 0.3～1.5 m 输入范围而拒绝，无 CPU 主动负载跳帧。前处理和后处理分别为 34.91 ms、326.65 ms，板端运动阶段 CPU 均值 91.56%、最低可用内存 5199.67 MiB，电脑容器 CPU 均值 156.36%、内存均值 433.32 MiB，完成返航与航向对齐，独立雷达本轮航向差 1.31°，相对共同原点偏移 3.42 cm、航向差 3.00°。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态；统一静态场景与公开数据集用于比较模型性能及任务质量。首轮 FDCT 的航向更新超时记录、完整资源统计及移动中的预测层截图见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
 

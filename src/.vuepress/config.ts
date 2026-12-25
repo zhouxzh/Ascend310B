@@ -6,7 +6,8 @@ import markdownItAttrs from 'markdown-it-attrs';
 import theme from "./theme.js";
 
 import { vuepressSite } from "../../scripts/site-config.mjs";
-const base = vuepressSite().base as `/${string}`;
+const site = vuepressSite();
+const base = site.base as `/${string}`;
 
 export default defineUserConfig({
   base,
@@ -32,6 +33,11 @@ export default defineUserConfig({
 
   bundler: viteBundler({
     viteOptions: {
+      define: {
+        __TEXTBOOK_PDF_DOWNLOAD_URL__: JSON.stringify(site.allowPublicationDownloads
+          ? "https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf"
+          : ""),
+      },
       server: {
         watch: {
           // Atomic writers (and another agent editing case9) create locked

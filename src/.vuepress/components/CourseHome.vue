@@ -34,6 +34,7 @@ const routes = [
 ];
 
 const activeRoute = ref(0);
+const textbookPdfDownloadUrl = __TEXTBOOK_PDF_DOWNLOAD_URL__;
 const directory = [
   ["理论教程", "10 章", "框架迁移、推理、算子与量化", "/book/"],
   ["实践案例", "9 个项目", "从智能电子琴到聊天机器人", "/experiment/"],
@@ -55,7 +56,7 @@ const directory = [
         <div class="actions">
           <RouterLink to="/book/">阅读前言与学习路线　→</RouterLink>
           <RouterLink to="/experiment/">浏览实践案例</RouterLink>
-          <a href="https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf">下载教材 PDF</a>
+          <a v-if="textbookPdfDownloadUrl" :href="textbookPdfDownloadUrl">下载教材 PDF</a>
         </div>
       </div>
       <div class="illustration" aria-hidden="true">

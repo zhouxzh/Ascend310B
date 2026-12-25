@@ -1,6 +1,6 @@
 export const sites = {
-  github: { hostname: "https://310b.asia", base: "/", port: 8181 },
-  "310b": { hostname: "https://310b.cn", base: "/", port: 8182 },
+  github: { hostname: "https://310b.asia", base: "/", port: 8181, allowPublicationDownloads: true },
+  "310b": { hostname: "https://310b.cn", base: "/", port: 8182, allowPublicationDownloads: false },
 };
 
 export function siteConfig(id) {
@@ -14,5 +14,5 @@ export function vuepressSite() {
   if (id) return siteConfig(id);
   const base = process.env.VUEPRESS_BASE || "/";
   const site = base === sites.github.base ? sites.github : sites["310b"];
-  return { hostname: site.hostname, base };
+  return { hostname: site.hostname, base, allowPublicationDownloads: false };
 }

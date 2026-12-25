@@ -186,6 +186,16 @@ The file-to-number mapping is frozen. Appendix 5 covers writing, appendix 6 cove
 
 ## Documentation preview and push policy
 
+- The domestic site `310b.cn` is an online reading site. Its filing does not
+  allow file download services. Do not host downloadable publication files
+  there, serve them through redirects or proxies, or add buttons or direct
+  links to textbook PDF downloads, including historical PDF archives.
+- GitHub Releases is the separate distribution channel for downloadable PDFs.
+  The GitHub repository README and its GitHub Pages site may link to releases.
+  Keep clearly labeled historical versions in the GitHub repository README.
+- Before deploying `310b.cn`, run its normal build and check that its output
+  contains neither publication downloads nor direct PDF download links.
+
 - For site or manuscript-name changes, run `pnpm run docs:dev` and give the user
   the local preview URL. Do not push until the user explicitly confirms that
   the local pages are correct.

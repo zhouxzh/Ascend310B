@@ -55,6 +55,7 @@ const directory = [
         <div class="actions">
           <RouterLink to="/book/">阅读前言与学习路线　→</RouterLink>
           <RouterLink to="/experiment/">浏览实践案例</RouterLink>
+          <a href="https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf">下载教材 PDF</a>
         </div>
       </div>
       <div class="illustration" aria-hidden="true">

@@ -129,11 +129,12 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
   --explore-radius 5 --max-explore-goals 5 --check-seconds 60
 ```
 
-Windows/WSL 端复用统一 RViz2 入口。将 `<board>` 替换为实车当前 SSH 地址，复用已配置的密钥选项。
+Windows/WSL 端复用统一 RViz2 入口。将示例目录和 `BOARD` 地址替换为当前环境的实际值，复用已配置的密钥选项。
 
 ```bash
-cd /mnt/d/Github/Ascend310/samples/case6
-bash ros2/rviz/run_live.sh --semantic HwHiAiUser@<board>
+cd /mnt/d/workspace/Ascend310/samples/case6  # 示例路径，按实际位置替换
+BOARD='HwHiAiUser@192.0.2.10'  # 示例地址，替换为实际目标
+bash ros2/rviz/run_live.sh --semantic "$BOARD"
 ```
 
 RViz2 同时显示实时几何地图、语义点云、模型图像、物体或人员标记。通过现有只读 SSH 转发访问桥接器的本机端口 7866，可观察模型输出、帧数、错误和耗时。DFNet 的预测点云与实测点分别着色，补全图和预测掩膜独立发布 `/perception/depth_completed`、`/perception/depth_completion_mask`。移动模式默认显示当帧模型投影，使用 `--perception-3d` 开启累计三维建图。切换模型时重新开启 RViz2 可清除上一轮保留的显示对象。

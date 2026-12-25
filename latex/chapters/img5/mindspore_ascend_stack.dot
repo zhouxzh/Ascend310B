@@ -1,70 +1,13 @@
-digraph MindSporeAscendStack {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-    graph [fontsize=16,
-        rankdir=TB,
-        bgcolor="transparent",
-        dpi=171,
-        pad=0.25,
-        nodesep=0.45,
-        ranksep=0.55
-    ];
+digraph mindspore_ascend_stack {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.1,3.9",dpi=240,pad=0.07,nodesep=0.21,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.13,0.08",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#536B7D",penwidth=1.15,arrowsize=0.70];
 
-    node [
-        shape=box,
-        style="rounded,filled",
-        fontname="Noto Sans CJK SC",
-        fontsize=16,
-        margin="0.20,0.13",
-        penwidth=2
-    ];
-
-    edge [fontsize=16,
-        color="#455A64",
-        penwidth=2.4,
-        arrowsize=0.8
-    ];
-
-    user_code [
-        label="用户代码\nTensor / Cell / ops / Dataset",
-        fillcolor="#E3F2FD",
-        color="#1565C0",
-        fontcolor="#0D47A1"
-    ];
-
-    mindspore_frontend [
-        label="MindSpore 前端\n自动微分、图编译、优化",
-        fillcolor="#E8F5E9",
-        color="#2E7D32",
-        fontcolor="#1B5E20"
-    ];
-
-    mindir [
-        label="MindIR / 算子图",
-        fillcolor="#FFF8E1",
-        color="#F9A825",
-        fontcolor="#6D4C41"
-    ];
-
-    cann [
-        label="CANN\nGE 图引擎、算子库、Runtime、AscendCL",
-        fillcolor="#FFF3E0",
-        color="#EF6C00",
-        fontcolor="#E65100"
-    ];
-
-    driver [
-        label="NPU 驱动与固件",
-        fillcolor="#FCE4EC",
-        color="#C62828",
-        fontcolor="#B71C1C"
-    ];
-
-    hardware [
-        label="Ascend 310B 硬件\nAI Core、DVPP、内存",
-        fillcolor="#E8EAF6",
-        color="#3949AB",
-        fontcolor="#283593"
-    ];
-
-    user_code -> mindspore_frontend -> mindir -> cann -> driver -> hardware;
+  node [width=3.35];
+  app [label="用户代码：Tensor、Cell、ops、Dataset"];
+  frontend [label="MindSpore：自动微分、图编译与优化"];
+  graph_ir [label="图表示：MindIR 与算子图"];
+  cann [label="CANN：图引擎、算子库、Runtime、AscendCL",fillcolor="#DCECF8"];
+  device [label="驱动与固件 → Ascend 310B 硬件",fillcolor="#E7F3E9",color="#518267"];
+  app -> frontend -> graph_ir -> cann -> device;
 }

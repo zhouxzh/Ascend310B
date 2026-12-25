@@ -1,21 +1,50 @@
 \chapter{案例 6：智能小车}\label{ux6848ux4f8b-6ux667aux80fdux5c0fux8f66}
 
-\section{ROS 2 智能小车系统}\label{src-experiment-case6-h1}
+\section{智能小车的应用背景与技术发展}\label{src-experiment-case6-h1}
 
-本案例在昇腾 310B
-上构建一台室内移动机器人。小车首先要知道自己在哪里、周围哪些区域可以通行，随后才能选择目标、规划路线并控制底盘。R550
-差速底盘提供运动执行与轮式里程计，M10P 激光雷达和 Astra S RGB-D
-相机提供环境观测。ROS 2 Humble 将各功能连接为完整系统，SLAM Toolbox 或
-RTAB-Map 建立地图与估计位姿，Nav2 配合探索程序完成导航。电脑上的 RViz2
-显示实时地图、机器人位姿、点云、局部障碍和语义标记。昇腾 NPU
-则进一步识别地图中的物体和人员。
+在室内巡检、物资配送和服务机器人等场景中，移动机器人需要在没有卫星定位信号的空间里完成自主行动。面对陌生房间，它首先要回答``我在哪里、周围有什么、哪些地方能够通行''，然后才能选择目标、规划路线并控制车轮。桌椅摆放变化、人员走动、传感器遮挡和车轮打滑都会使这个过程变得复杂。
 
-导航实验使用实时 ROS 2 传感器数据。历史道路感知练习包可在
-\passthrough{\lstinline!samples/case6!} 中执行
-\passthrough{\lstinline!python scripts/download\_datasets.py!}
-从\href{https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case6}{教材数据集仓库}获取，再执行
-\passthrough{\lstinline!python scripts/download\_datasets.py --check!}
-离线校验。
+完成这一任务需要把感知、定位、建图、规划和控制连接起来，而不能只让某一个模型识别出图像中的物体。本案例以一台真实室内小车为载体，让学生观察传感器数据如何变成地图，地图和机器人位姿如何支持自主探索，以及边缘计算设备如何在有限资源下增加语义感知。这样的练习既能帮助理解机器人系统，也能帮助分析定位误差、计算负载和运行安全等工程问题。
+
+近年来，与本案例相关的研究主要集中在以下方向：
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{多传感器融合与稳健定位}：结合激光雷达、相机、轮式里程计和惯性测量，利用不同传感器的互补信息减轻遮挡、光照变化或车轮打滑的影响；融合后的效果仍取决于标定、时间同步和环境条件。
+\item
+  \textbf{语义地图与场景理解}：在几何地图中关联物体类别或实例，让机器人不仅知道障碍物在哪里，还能表达观察到的物体是什么。开放环境中的新类别、遮挡和跨帧关联仍是研究难点。参见\href{https://doi.org/10.3390/s25164994}{开放世界语义
+  SLAM 综述}。
+\item
+  \textbf{动态环境中的地图维护与导航}：人员和物体的位置会变化，机器人需要区分短时观测与可长期使用的地图信息，并在运动中处理动态障碍。参见\href{https://doi.org/10.3390/s25113394}{动态环境中移动机器人导航综述}。
+\item
+  \textbf{资源受限设备上的实时协同}：在边缘设备上协调传感器采集、定位、导航和模型推理，权衡地图细节、更新频率、计算开销与系统稳定性。不同任务可以按需分配到车载设备或外部计算机。
+\end{itemize}
+
+这些方向仍在持续发展。本案例选择其中适合教学和实车观察的部分：使用实际传感器和
+ROS 2
+完成建图与导航，按需运行语义模型，并通过实验理解精度、实时性和资源占用之间的关系；它不以解决开放世界识别或长期自主运行等研究问题为目标。
+
+\subsection{实车硬件与案例任务}\label{ux5b9eux8f66ux786cux4ef6ux4e0eux6848ux4f8bux4efbux52a1}
+
+本案例使用轮趣科技 R550 差速底盘，车载香橙派昇腾 310B 8T
+开发板负责运行机器人程序。底盘提供运动执行与轮式里程计，M10P
+激光雷达提供周围障碍的二维扫描，Astra S RGB-D
+相机提供彩色图像与深度观测，惯性测量单元（IMU）补充运动信息。图1展示实车的正面和侧前方，读者可以对照辨认传感器、底盘和开发板。
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=130mm,height=\textheight,keepaspectratio,alt={R550 智能小车实车正面与侧前方}]{cases/img6/r550-chassis-views.png}
+\caption{R550
+智能小车实车外观。左侧展示激光雷达和深度相机，右侧展示车轮、底盘及车载开发板。}\label{fig:case6-r550-chassis}
+\end{figure}
+
+实验使用 ROS 2 Humble 连接各功能节点，利用 SLAM Toolbox 或 RTAB-Map
+建立地图与估计位姿，通过 Nav2 和探索程序规划运动，并在电脑端 RViz2
+中观察地图、位姿与传感器数据。昇腾 NPU
+按需运行语义分割、点云分割或人员检测模型，为地图补充类别、实例或人员候选；可选的
+Open3D 重建在电脑端融合 RGB-D 数据。独立 1 cm
+建图与后续融合导航稳定性测试属于不同实验，结果和限制将在相应章节分别说明。
 
 完成本案例后，学生应能够：
 
@@ -39,7 +68,7 @@ ROS 2 是机器人软件的通信与运行框架，运行在 Ubuntu 22.04
 上。节点通过话题、服务和动作交换消息，分布式通信采用
 DDS（数据分发服务）。各功能共同组成从传感器到运动执行的闭环。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=131.4mm,height=\textheight,keepaspectratio,alt={ROS 2 智能小车整车架构、CPU 导航与 NPU 语义感知支路}]{cases/img6/board-mapping-flow.png}
 \caption{智能小车的板端占据建图控制、NPU 感知与电脑 RViz2
@@ -326,7 +355,7 @@ S 工程文档}。
 相机驱动调试曾比较过两种远程显示方式。SSH
 转发需要额外序列化及重新发布消息，独立的
 \passthrough{\lstinline!astra\_preview!} 实验采用 ROS 2 DDS 单播，让
-Docker 中的 RViz2 直接订阅开发板上的话题。图3和表3记录这一相机预览实验。
+Docker 中的 RViz2 直接订阅开发板上的话题。图4和表3记录这一相机预览实验。
 
 \begin{figure}[htbp]
 \centering
@@ -476,7 +505,7 @@ OctoMap 体素分辨率，以便比较三维地图细节和资源开销。
 
 \subsection{昇腾 310B 的板端几何建图}\label{case6-board-only-mapping}
 
-结合图1，在下面的板端深度记忆配置中，\passthrough{\lstinline!native\_room.py!}
+结合图2，在下面的板端深度记忆配置中，\passthrough{\lstinline!native\_room.py!}
 将相机、SLAM、OctoMap 和 Nav2
 启动在开发板上。桌面网格配置的处理位置不同，不能将此描述套用于所有启动参数。
 
@@ -560,7 +589,7 @@ CPU 的 100\% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加�
 占用由静止实验的 10.48\% 增至
 21.94\%，说明地图规模和持续更新会增加实际开销。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Docker RViz2 显示最终融合二维地图、2.5 cm 三维占用体素、R550 模型及连续运动轨迹}]{cases/img6/r550-fused-25mm-trace-rviz.png}}
 \caption{RViz2 显示的二维融合地图、2.5 cm
@@ -586,7 +615,7 @@ CPU 的 100\% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加�
 小车完成串口、IMU、传感器自检后建立初始地图，探索器选择可达前沿目标，Nav2
 完成规划、控制和碰撞预测。达到设定目标数、没有可达前沿或长时间无进展后，停止探索并返航。程序优先直接规划到原点，受阻时根据本次轨迹选择历史经过点重新规划。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=112.2mm,height=\textheight,keepaspectratio,alt={智能小车自主探索与自动返航程序流程}]{cases/img6/smart-car-navigation-flow.png}
 \caption{智能小车自主探索、自动返航及地图保存流程。}\label{fig:smart-car-navigation-flow}
@@ -594,7 +623,7 @@ CPU 的 100\% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加�
 
 返航位置动作成功表示到达地图中的目标位置。车辆的真实终点偏差还应通过独立定位或停靠传感器验证。故障恢复流程与正常任务流程共用停车、重新规划和停驱保护。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=141.1mm,height=\textheight,keepaspectratio,alt={智能小车驱动保护、任务暂停及自主故障恢复}]{cases/img6/smart-car-fault-recovery-flow.png}
 \caption{智能小车驱动保护、任务暂停与故障恢复流程。}\label{fig:smart-car-fault-recovery-flow}
@@ -606,11 +635,14 @@ m/s，底盘还独立检查速度、传感器时效和控制源。短时故障�
 \subsection{纯深度相机导航}\label{smart-car-depth-navigation}
 
 Astra S 的深度视场约
-58.4°，远小于周向激光扫描，车身转向时未观测的侧后区域仍是未知。用真实深度点云生成前向虚拟扫描，可以为局部避障提供距离观测，但窄视场和缺少重叠特征限制了纯视觉虚拟扫描的二维
-SLAM。此前三轮该配置均未完成首个探索目标。
+58.4°，远小于周向激光扫描，车身转向时未观测的侧后区域仍是未知。SLAM
+Toolbox 接收二维
+\passthrough{\lstinline!LaserScan!}，可以将深度点云投影成前向虚拟扫描再接入。由于窄视场、连续扫描重叠不足以及相机无回波，历史实车试验中该配置的二维建图范围有限，定位和转向不稳定，三轮均未完成首个探索目标。
 
 一种轻量基线使用轮式里程计与 IMU 的 EKF 位姿累积深度点云，生成 OctoMap
-和二维投影。它已完成短距离探索和返航，长期运动中的里程计漂移需要额外定位约束。
+和二维投影。EKF 融合轮速和惯性测量，提供连续位姿，也可以为 SLAM Toolbox
+或 RTAB-Map
+提供运动先验。该轻量基线已完成短距离探索和返航，长期运动中的里程计漂移需要额外定位约束。
 
 \subsection{RGB-D SLAM 与位姿图优化}\label{smart-car-rgbd-slam}
 
@@ -635,35 +667,11 @@ RGB-D 导航过程仍由相机、里程计和 IMU 完成。
 \subsection{三种传感器与两种 SLAM
 框架的实测比较}\label{smart-car-three-sensor-regression}
 
-下表选取各模式已有的代表性实车结果。融合模式的 SLAM Toolbox
-使用独立深度障碍层和 OctoMap，RTAB-Map 使用激光 ICP 与 RGB-D。纯深度
-SLAM Toolbox 对应历史虚拟扫描配置，当前
-\passthrough{\lstinline!wheel-imu!} 纯深度入口实际使用 EKF 与 OctoMap。
-
-\begin{longtable}[]{@{}lrlrr@{}}
-\caption{五目标自主探索和独立返航误差对比}\tabularnewline
-\toprule\noalign{}
-模式及框架 & 探索目标 & 直接返航 & 独立位置（m） & 航向（°） \\
-\midrule\noalign{}
-\endfirsthead
-\toprule\noalign{}
-模式及框架 & 探索目标 & 直接返航 & 独立位置（m） & 航向（°） \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-纯雷达 SLAM Toolbox & 5/5 & 成功 & --- & --- \\
-纯雷达 RTAB-Map & 5/5 & 成功 & 0.101 & 1.69 \\
-融合 SLAM Toolbox & 5/5 & 成功 & --- & --- \\
-融合 RTAB-Map & 5/5 & 成功 & 0.142 & 14.89 \\
-纯深度 SLAM Toolbox & 0/5 & 未开始 & --- & --- \\
-纯深度 RTAB-Map & 5/5 & 成功 & 0.209 & \(-0.07\) \\
-\end{longtable}
-
---- 表示未获得对应的独立测量结果。物理验收阈值为位置偏差不超过 0.25
-m、航向误差绝对值不超过 0.15 rad（约 8.59°）。本次融合 RTAB-Map
-位置动作成功，独立航向仍待改善；纯雷达与优化后的纯 RGB-D RTAB-Map
-两项通过。各轮路线、起点及恢复配置存在差异。
+实车试验中，纯激光雷达及雷达与深度相机融合模式均通过 SLAM Toolbox 和
+RTAB-Map 完成自主探索与返航。纯深度相机使用 RTAB-Map 或轮速与 IMU
+融合定位配合 OctoMap，同样完成探索与返航；历史虚拟扫描接入 SLAM Toolbox
+的试验未完成探索。融合 RTAB-Map
+的返航航向精度仍需改善，各方案的统一返航精度对照留待后续补测。
 
 在同一 8T
 板上，两种框架分别在相同传感器模式下进行了静止禁电联调，采样时间为 45
@@ -968,9 +976,16 @@ TF 变换到地图坐标。实例可以显示类别、位置和空间范围。DR
 \subsection{模型转换与单次推理性能}\label{case6-npu-conversion-and-profiling}
 
 8T（Ascend310B4）和 20T（Ascend310B1）使用 CANN 8.0.0 将同一 ONNX
-分别转换为目标 SoC 对应的 OM。与当前室内多传感器感知有关的 23 份 OM（8T
-11 份、20T 12 份）通过推理与 msProf 采集。PointNet++ 的几何采样计算在
-CPU 预处理阶段完成，采用 GatherElements 的网络在两档 NPU 上均完成转换。
+分别转换为目标 SoC 对应的 OM。加入 FDCT 后，与当前室内多传感器感知有关的
+23 份 OM（8T 11 份、20T 12 份）通过实际推理与 msProf 采集。另有两份历史
+ResNet18 场景分类 OM 的性能采集记录。PointNet++ 的几何采样计算在 CPU
+预处理阶段完成，采用 GatherElements 的网络在两档 NPU 上均完成转换。
+
+DFNet 与 FDCT 均采用 320×240 固定输入，FDCT 含约 125
+万个参数，接收归一化 RGB 和保留缺失值的米制深度，输出米制深度。FDCT 的
+ONNX 导出依据作者权重及论文设计恢复了三个 Shortcut Fusion
+模块，原始训练网络的无参数算子配置仍待源码核实。两种 NPU
+均通过实际推理与数值一致性检查。
 
 固定输入测试分别计量含主机输入输出拷贝的延迟、预载输入后的模型执行与同步延迟，以及
 msProf
@@ -978,7 +993,7 @@ msProf
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={8T 与 20T 的 OM 文件大小及固定输入含拷贝推理延迟}]{cases/img6/npu-conversion-fixed.png}
+\includegraphics[width=130mm,height=\textheight,keepaspectratio,alt={8T 与 20T 的 OM 文件大小及固定输入含拷贝推理延迟}]{cases/img6/npu-conversion-fixed.png}
 \caption{OM
 转换产物大小及固定输入含拷贝平均推理延迟。大小与延迟的色条量程分别为 150
 MB 和 450 ms。}
@@ -986,7 +1001,7 @@ MB 和 450 ms。}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={8T 与 20T 预载输入执行和 msProf 整网迭代延迟}]{cases/img6/npu-resident-msprof.png}
+\includegraphics[width=130mm,height=\textheight,keepaspectratio,alt={8T 与 20T 预载输入执行和 msProf 整网迭代延迟}]{cases/img6/npu-resident-msprof.png}
 \caption{预载输入执行及同步耗时与 msProf 稳态迭代延迟对比。色条量程为
 450 ms。}
 \end{figure}
@@ -1024,19 +1039,34 @@ MB 和 450 ms。}
 在该点云数据集的分割质量比 PointNet 更高，同时需要更长的推理时间与 CPU
 几何预处理。
 
-数据协议和模型输出也会影响评价。DFNet 在 ClearGrasp
-采用最近邻预填充后获得图中的误差；EMSANet NYUv2
+数据协议和模型输出也会影响评价。EMSANet NYUv2
 的实例中心与软件参考存在显著数值差异，FP32 转换复测仍未解决。此处使用
-SUNRGB-D
-模型部署语义感知，其精度和全景质量已有完整数据集评价。相关协议和异常详情见文档
+SUNRGB-D 模型部署语义感知，其精度和全景质量已有完整数据集评价。DFNet 和
+FDCT 的图12、图13采用共同的 0.3～1.0 m 最近邻预填充协议，均完成全部
+23,524 张 TransCG 和 113 张 ClearGrasp real-test 样本的评价。FDCT
+另按原始 0.3～1.5 m 米制深度及缺失值协议复验 104 张 TransCG
+样本，原始协议的全量论文复现作为扩展实验暂缓。相关协议、样本级统计、数值一致性和异常详情见文档
 15。
+
+共同协议下 FDCT 在 8T、20T 的 TransCG MAE 均为 22.27 mm，DFNet 分别为
+12.61 mm 和 14.12 mm；FDCT 的推理时间由 DFNet 的 114.750 ms、86.592 ms
+降至 83.900 ms、60.139 ms。ClearGrasp 预填充协议中 FDCT 的 MAE 为 22.49
+mm（两档一致），比 DFNet 的 26.65 mm、23.67 mm
+更低。对教学选型而言，DFNet 和 FDCT
+应结合目标距离、缺失深度输入、误差及延迟共同评价。
+
+FDCT 另在独立的 8T/16 GB 和 20T/24 GB 开发板进行长循环复验，每组预热 50
+次，含拷贝和预载执行分别测量 500
+次，重复三组。含输入输出拷贝的平均延迟为 83.762 ms 和 58.329 ms，三组
+P95 分别处于 83.934～84.079 ms 和 58.987～59.260
+ms。该结果用于固定输入性能稳定性的补充评价。
 
 \subsection{为什么理论算力与模型加速比不同}\label{case6-npu-msprof-analysis}
 
 20T 与 8T 的标称算力之比为
 2.5，整网执行期间还包含向量计算、片内外数据搬运和任务同步。实际 msProf
-的 8T/20T 对照显示，八组当前感知模型配置在 20T 上加速 1.32～2.12 倍，而
-PointNet++ 的两个 20T OM
+的 8T/20T 对照显示，含 FDCT 在内的九组当前感知模型配置在 20T 上加速
+1.32～2.12 倍，而 PointNet++ 的两个 20T OM
 均略慢。只有在相同模型、输入和任务形态下才能用这些比值讨论硬件效果。
 
 \begin{figure}[H]
@@ -1054,8 +1084,9 @@ ms、30\% 和 2.5 倍，虚线对应理论算力倍率 2.5。}
 
 主要瓶颈有三类。第一，卷积和向量运算的加速比例不同，数据布局转换与搬运同样占用时间。第二，BARRIER
 同步等待在 20T 的多个网络中明显增加，例如 DFNet 的累计等待约 21.5
-ms，占整网延迟约 25.9\%。当前香橙派 20T 固件及 CANN
-调度的具体影响仍需控制变量实验确认。第三，PointNet++ 的 8 个 Expand
+ms，占整网延迟约 25.9\%，FDCT 为 12.45 ms 和
+22.1\%，两者整网实际加速比分别为 1.37 和 1.48。当前香橙派 20T 固件及
+CANN 调度的具体影响仍需控制变量实验确认。第三，PointNet++ 的 8 个 Expand
 任务由 AI CPU 执行，在 20T 上耗时增加，抵消了卷积和向量加速。
 
 分析 msProf
@@ -1070,7 +1101,7 @@ DR-SPAAM，分别验证物体实例与人员感知能力，也检验两个推理
 
 EMSANet 能同时输出类别与实例，适合实物语义建图；DR-SPAAM
 利用时序信息进行人员检测，适合作为轨迹跟踪器的观测来源。只要求类别语义时，可换成
-ESANet；仅需单帧雷达人员检测时，可选择延迟较低的 DROW3。DFNet
+ESANet；仅需单帧雷达人员检测时，可选择延迟较低的 DROW3。DFNet 和 FDCT
 用于近距离深度补全，PointNet 和 PointNet++
 用于三维点级语义与关键帧分析。这些辅助任务按需启用。
 
@@ -1134,8 +1165,8 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview board-user@192.0.2.10
 与
 \passthrough{\lstinline!Astra S live RGB!}。在开发板另一终端使用前面的
 ROS 域配置查询 \passthrough{\lstinline!/perception/semantic\_points!}
-的发布者和频率，并用 \passthrough{\lstinline!npu-smi info!} 观察 NPU
-占用。结束前一会话后，将模型参数改为
+的发布者和频率，通过会话资源记录观察 CPU 和内存占用。NPU
+管理工具安排在独立性能测试阶段使用。结束前一会话后，将模型参数改为
 \passthrough{\lstinline!dr-spaam!}，观察
 \passthrough{\lstinline!Person tracks!} 显示中的逐帧人员候选点。RGB-D
 模型可用
@@ -1161,7 +1192,22 @@ SSH 只读转发观察静态语义结果。此模式采用固定地图坐标系�
 
 教师应指导学生分别记录公开数据集精度、推理延迟以及实车话题频率、资源占用和物体位置误差，并解释为什么显示中的人员候选数不能作为真实人数。完整的模型校验值、各轮实测结果及原始报告索引见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/15-r550-npu-multisensor-model-plan.md}{模型测试与选型记录}和\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/22-r550-semantic-mapping-and-dynamic-tracking.md}{实车语义建图记录}。
 
-\subsection{移动三维建图与七种模型对照}\label{case6-mobile-3d}
+FDCT
+已接入统一模型切换接口。可按以下参数在停车状态开展后续透明物体深度补全实验，先核验本地
+OM 文件，再启动禁电会话。
+
+\begin{lstlisting}[language=bash]
+python scripts/download_models.py --model fdct --tier 8T --check
+python -Bu ros2/src/ascend_r550_navigation/native_room.py \
+  --sensor fusion --localization wheel-imu --depth-width 320 \
+  --semantic-model fdct --semantic-hz .125 --octomap-resolution .05 \
+  --octomap-hz .5 --rgb-preview --check-seconds 90
+\end{lstlisting}
+
+FDCT 仅将缺失测量且预测位于 0.3～1.5 m
+的像素作为辅助补全点，分别记录实测深度和预测来源，物理避障继续使用实测传感器。
+
+\subsection{移动三维建图与八种模型对照}\label{case6-mobile-3d}
 
 本案例先在板端使用 OctoMap 维护占据体素，之后增加电脑端 Open3D
 连续表面重建。两者的运行位置和结果不同：前者由开发板 CPU
@@ -1169,70 +1215,118 @@ SSH 只读转发观察静态语义结果。此模式采用固定地图坐标系�
 和采集时刻位姿传给电脑，融合为三角网格。激光雷达、轮式里程计与 IMU
 仍用于定位和导航，模型在板端 NPU 上按需单独运行。
 
-以下命令是较早的 320×240、5 cm 板端 OctoMap
-对照配置，保留以说明原实验条件，并非图15的 Open3D
-配置。后续融合导航联合运行出现过 SSH 和 ICMP
-同时失联；复现该联合配置前应完成故障排查与稳定性复验，移动任务由教师现场监护：
+复现 320×240、5 cm 板端 OctoMap
+快速路线时，先将小车对齐共同起点，采集独立雷达参考。确认禁电联调、供电及碰撞保护均正常，教师现场监护后依次执行各单模型测试。
 
 \begin{lstlisting}[language=bash]
-python -Bu ros2/src/ascend_r550_navigation/native_room.py \
-  --sensor lidar --perception-rgbd --perception-3d --rgb-preview \
-  --localization wheel-imu --depth-width 320 \
-  --octomap-resolution 0.05 --octomap-hz 0.25 \
-  --semantic-model esanet --semantic-hz 0.25 \
-  --explore-radius 2.5 --max-explore-goals 2 --supervised
+demo=ros2/src/ascend_r550_navigation/semantic_mobile_compare.sh
+run=docs/evidence/8T/driver/nav/board-quick-eight
+bash "$demo" --capture-origin "$run"
+bash "$demo" --board-quick-2m --supervised "$run" esanet
 \end{lstlisting}
 
-依次将 \passthrough{\lstinline!--semantic-model!} 设置为
-\passthrough{\lstinline!esanet!}、\passthrough{\lstinline!emsanet!}、\passthrough{\lstinline!dfnet!}、\passthrough{\lstinline!drow3!}、\passthrough{\lstinline!dr-spaam!}、\passthrough{\lstinline!pointnet!}
+将第二条命令的模型名依次替换为
+\passthrough{\lstinline!emsanet!}、\passthrough{\lstinline!dfnet!}、\passthrough{\lstinline!fdct!}、\passthrough{\lstinline!drow3!}、\passthrough{\lstinline!dr-spaam!}、\passthrough{\lstinline!pointnet!}
 和
-\passthrough{\lstinline!pointnet2!}。每轮独立建图，结束后回到标记原点。RViz2
-中开启
+\passthrough{\lstinline!pointnet2!}。每轮独立建图，通过共同原点复核后再启动下一轮。RViz2
+中按模型选择
 \passthrough{\lstinline!OctoMap 3D occupancy!}、\passthrough{\lstinline!Semantic voxels!}、\passthrough{\lstinline!Semantic objects!}、\passthrough{\lstinline!Person tracks!}
 和图像预览，可从三维视角观察空间结构和模型输出。输出文件
 \passthrough{\lstinline!final.bt!} 是三维占据地图，RGB-D
 与点云模型另外保存 \passthrough{\lstinline!semantic\_map.ply!}
-和体素类别统计。DFNet 将实测与补全预测点分别着色，DROW3 和 DR-SPAAM
-显示逐帧人员候选。
-
-早期 5 cm OctoMap 对照的完整模型数据保留在工程记录中，不对应图15或后文的
-Open3D 网格。8T
-实车各轮采用同一房间、配置和起点标记，但路径可能不同。模型更新率由实际发布时间计算，ACL
-延迟包含主机输入输出拷贝；DROW3 和 DR-SPAAM 输出的是人员候选。
+和体素类别统计。DFNet 和 FDCT 将实测与补全预测点分别着色，DROW3 和
+DR-SPAAM 显示逐帧人员候选。
 
 \begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet 2 cm Open3D 移动网格与点级语义}]{cases/img6/r550-mobile-2cm-pointnet.png}}
-\caption{PointNet 与 Open3D 的 2 cm 移动建图实测：几何表面由 RGB-D
-融合，彩色区域关联局部点云类别预测，青色曲线为运动轨迹。}
+\pandocbounded{\includegraphics[keepaspectratio,alt={八种模型实车二维导航地图及运动轨迹}]{cases/img6/r550-mobile-eight-maps.png}}
+\caption{八模型 2
+米快速移动实测的二维导航地图与轨迹。各面板由本轮保存的地图及位姿记录按相同米制坐标尺度绘制，黑色为占据、白色为空闲、灰色为未知，橙线为
+SLAM 位姿轨迹，绿色星标为起点，红色菱形为终点。}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={R550 实车二维导航地图及运动轨迹}]{cases/img6/r550-semantic-mobile-maps.png}}
-\caption{较早的 5 cm 板端 OctoMap
-七轮实验的二维导航地图与轨迹，与图15并非同一批次。黑色为占据、白色为空闲、灰色为未知，橙线为
-SLAM 位姿轨迹。}
+\pandocbounded{\includegraphics[keepaspectratio,alt={八种模型实车三维占据地图}]{cases/img6/r550-mobile-eight-octomaps.png}}
+\caption{八模型相应的 5 cm OctoMap 三维占据地图。由各轮
+\passthrough{\lstinline!final.bt!}
+的真实占据叶节点离线绘制，相同观察方向和坐标范围，颜色对应高度。}
 \end{figure}
 
-图15来自 2026 年 12 月 21 日 PointNet 移动会话：电脑融合 89 帧，完整网格
-39723 个三角面；17 次 ACL 推理均发布，含拷贝均值 53.63
-ms。灰色表面不代表模型确定的背景类别，着色也不能直接证明类别正确。较早的七模型拼图中，黄色圆柱属于
-DROW3 和 DR-SPAAM 的人员候选显示标记，高度是标记尺寸，并非 PointNet
-生成的物体，也不能作为真实人数。
+图16和图17均来自相同八个实际移动会话。二维激光地图和三维实测占据地图体现传感器几何，模型的语义和辅助预测效果见后文八种
+RViz2 静态实测图。观测范围和占据分布受实际路径与视角影响。
 
-图16
-对应的旧实验中，七轮均完成两个探索目标并返航，但自主探索选择的路径可能不同。PointNet++
-返航时发生一次 SLAM
-坐标修正，程序将前后两阶段点云分别保存，不能直接合并比较。旧实验的 CPU
-接近满载，PointNet++ 几何前处理平均耗时 6.67 s。NPU
-利用率来自离散抽样，短时推理可能落在采样间隔内，因此 0\%
-的均值仍可能伴随有效推理。
+最新板端快速路线采用 320×240 RGB-D、5 cm OctoMap、0.5 Hz 几何更新、0.125
+Hz 模型请求和 2 m 探索范围。下表汇总八种模型最终列示的实车结果，包含新增
+FDCT 的地图与返航记录。
 
-测量采用 Ascend310B4 / 8T / 8 GB 实车及 CANN
-8.0.0。会话索引和完整统计见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{导航集成实测记录}。
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2963}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1481}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1481}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1481}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1481}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1111}}@{}}
+\caption{八模型实车移动建图与返航}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+有效发布帧
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+三核 CPU 均值
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+OctoMap 节点
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+相对本轮起点返航位移
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实测状态
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+有效发布帧
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+三核 CPU 均值
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+OctoMap 节点
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+相对本轮起点返航位移
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+实测状态
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ESANet & 13 & 81.77\% & 24380 & 独立雷达 4.49 cm &
+任务完成，共同原点航向超限 \\
+EMSANet & 13 & 80.40\% & 23063 & 独立雷达 3.04 cm & 完整通过 \\
+DFNet & 7 & 83.20\% & 25855 & 独立雷达 6.32 cm & 完整通过 \\
+FDCT & 14 & 81.67\% & 28275 & 独立雷达 5.38 cm &
+任务完成，共同原点位置略超限 \\
+DROW3 & 23 & 80.94\% & 22514 & 独立雷达 5.56 cm & 完整通过 \\
+DR-SPAAM & 18 & 84.99\% & 27459 & 独立雷达 4.99 cm & 完整通过 \\
+PointNet & 14 & 82.75\% & 25497 & 独立雷达 3.08 cm &
+任务完成，共同原点航向超限 \\
+PointNet++ & 20 & 82.24\% & 19910 & 独立雷达 0.88 cm &
+任务完成，共同原点航向超限 \\
+\end{longtable}
 
-\subsection{七种模型的性能差异与三维建图选型}\label{case6-mobile-model-selection}
+ESANet、EMSANet 与 FDCT
+均采用恢复后的固定频率调度完成两目标、返航、地图保存及正常退出，累计模型体素分别为
+9966、10181 和 13744。独立雷达本轮返航航向差分别为 6.56°、\(-5.23\)° 和
+\(-1.18\)°。ESANet 相对共同原点的累计航向差为 11.90°，超过 8° 门限；FDCT
+相对共同原点偏移 12.22 cm，略超过 12 cm
+门限。其余五种保留各自实测版本。自动选点、路径与图像转发开销存在差异，CPU
+和地图节点数反映实际运行开销及结果规模。测量采用 Ascend310B4 / 8T / 8 GB
+实车及 CANN
+8.0.0。会话索引和完整图像、统计见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{导航集成实测记录}。
+
+\subsection{八种模型的性能差异与三维建图选型}\label{case6-mobile-model-selection}
 
 \subsubsection{推理时间为什么与地图更新速度不同}\label{ux63a8ux7406ux65f6ux95f4ux4e3aux4ec0ux4e48ux4e0eux5730ux56feux66f4ux65b0ux901fux5ea6ux4e0dux540c}
 
@@ -1246,12 +1340,8 @@ T_{\mathrm{total}}=T_{\mathrm{pre}}+T_{\mathrm{ACL}}+T_{\mathrm{post}}+T_{\mathr
 
 其中 \(T_{\mathrm{other}}\)
 包含采集后的等待、进程间传输、桥接和发布等剩余开销。RViz2
-接收并渲染还需要额外时间。早期 5 cm OctoMap 轮次设置 0.25
-Hz，意味着相邻调度请求至少间隔 4
-s。下表只对应该历史轮次，按有效发布帧拆分，不能与 2 cm Open3D
-移动表混用。
+接收并渲染还需要额外时间。下表采用图17及前表对应的八次实际快速导航会话，按有效发布帧统计。主动跳帧及无效输入会降低实际更新频率。
 
-{ % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1304}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
@@ -1259,6 +1349,23 @@ s。下表只对应该历史轮次，按有效发布帧拆分，不能与 2 cm O
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}@{}}
+\caption{八模型移动推理及前后处理时间}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+CPU 前处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ACL 含拷贝 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+CPU 后处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+采集至发布 P95 s
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+运动阶段最低可用 RAM MiB
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模型
@@ -1277,103 +1384,73 @@ CPU 后处理 ms
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-ESANet & 317.4 & 896.2 & 2366.0 & 7.97 & 4965 \\
-EMSANet & 300.8 & 794.2 & 4314.5 & 9.51 & 4886 \\
-DFNet & 187.4 & 155.5 & 281.9 & 3.21 & 5276 \\
-DROW3 & 707.7 & 376.6 & 389.1 & 4.62 & 5264 \\
-DR-SPAAM & 535.5 & 705.7 & 320.8 & 3.92 & 5156 \\
-PointNet & 573.9 & 52.3 & 47.7 & 3.92 & 5283 \\
-PointNet++ & 6673.5 & 257.9 & 55.0 & 11.89 & 5207 \\
+ESANet & 206.05 & 512.48 & 317.49 & 2.496 & 5012.92 \\
+EMSANet & 169.39 & 517.83 & 620.16 & 3.754 & 4927.00 \\
+DFNet & 59.81 & 135.20 & 161.80 & 1.099 & 5301.66 \\
+FDCT & 29.17 & 102.51 & 138.15 & 2.568 & 5268.28 \\
+DROW3 & 180.57 & 352.91 & 65.83 & 1.188 & 5312.32 \\
+DR-SPAAM & 227.16 & 580.84 & 60.98 & 2.449 & 5203.43 \\
+PointNet & 136.80 & 50.33 & 20.26 & 2.152 & 5311.58 \\
+PointNet++ & 1323.32 & 225.02 & 11.92 & 3.418 & 5243.75 \\
 \end{longtable}
-}
 
-前三列为均值，P95 表示已发布帧时延的第 95 百分位。前后处理和 ACL
-计时来自工作进程，P95
-来自桥接节点的采集时间戳与发布时间，二者的统计口径不同。运动 CPU
-均值在七轮中均达到 97.18\%～99.33\%，最低仍有约 4.8～5.2 GiB 可用
-RAM，表明本轮持续计算负荷主要集中在 CPU。相近的 CPU
-使用率也意味着难以仅通过总 CPU
-百分比量化某一网络额外增加的负荷。应结合分阶段计时分析瓶颈。设备侧 NPU
-内存抽样峰值为 4734～5110 MiB，包含运行时及设备已占用内存。NPU
-利用率为离散抽样，较短的执行过程可能没有被采到，动态运行中的 ACL
-时间还包含共享资源等待及主机拷贝。
-
-静态单模型实验中 ESANet、EMSANet 的后处理均值分别约为 0.33 s 和 0.74
-s，移动实验中分别增加到 2.37 s 和 4.31 s。优化后的 PointNet++
-静态前处理为 1.10 s，移动时增加到 6.67
-s。两类实验的调度频率、实际输入和其他 CPU
-任务有差异，这些测量反映了整车运行时的额外处理负荷，无法据此定量分离 ROS
-2、SLAM、OctoMap 或单个模型的竞争开销。
+前三列为均值，P95 表示已发布帧采集至发布时延的第 95 百分位，由会话
+\passthrough{\lstinline!inference.jsonl!} 中的
+\passthrough{\lstinline!age\_ms!} 计算。运动阶段内存余量与前表 CPU
+同属资源采样。PointNet++
+的邻域构造仍占主要计算时间。各轮实际输入、路径及导航共享负荷有所差异，统一静态场景数据用于同任务性能对照。早期高负载及自适应调度的原始统计留在工程文档。
 
 \subsubsection{RGB-D
 分割模型的类别与实例建图取舍}\label{rgb-d-ux5206ux5272ux6a21ux578bux7684ux7c7bux522bux4e0eux5b9eux4f8bux5efaux56feux53d6ux820d}
 
 \textbf{ESANet}
-通过两个编码器分别提取颜色与深度特征，在多尺度层级逐步融合，再由语义解码器恢复像素类别。深度特征有助于区分颜色相近但空间位置不同的墙面、地板和家具。像素分类结果可以直接与有效深度配对并反投影为三维语义点。在早期
-5 cm OctoMap 实验中，墙、地板、柜子等形成类别区域，累计 11203
-个类别体素，更新率为 0.192
-Hz。其优点是输出结构简单，学生容易理解像素到三维语义体素的过程。局限是同类物体共享同一类别，无法获得独立实例编号。SUNRGB-D
+通过双编码器提取颜色与深度特征，进行多尺度融合，再由语义解码器恢复像素类别。有效深度与类别结果配对后可直接反投影为三维语义点。同类物体共享类别，因此适合室内类别地图。SUNRGB-D
 全量评价的 8T mIoU 为 48.18\%，ACL 含拷贝延迟为 182.96
-ms；移动运行中后处理升至 2.37
-s，涉及像素分类、深度投影、采样和预览编码。适合本案例的默认移动类别语义建图。网络结构见\href{https://arxiv.org/abs/2011.06961}{ESANet
+ms；固定频率快速移动复测的 ACL 为 512.48 ms、后处理为 317.49 ms，13
+次执行全部发布。网络结构见\href{https://arxiv.org/abs/2011.06961}{ESANet
 论文}。
 
-\textbf{EMSANet} 延续 RGB-D
-共享特征提取，在语义解码之外增加实例中心、像素偏移、朝向和场景分类等输出。体素仍按语义类别累计，实例输出还需通过中心匹配、分组及三维点统计获得物体范围。在早期
-5 cm OctoMap 实验中可见家具实例框和编号，累计 9787 个类别体素。它在相同
-SUNRGB-D 数据集上的 mIoU 为 47.99\%，与 ESANet 相差约 0.19
-个百分点，同时提供 PQ 49.79\% 的全景分割结果。代价是模型产物由约 96.47
-MB 增至 130.60 MB，数据集含拷贝推理均值由 182.96 ms 增至 224.41
-ms。本轮移动 ACL 均值虽低于 ESANet，后处理却增加到 4.31 s，超过 4 s
-请求周期，实际更新率降至 0.152 Hz，发布时延 P95 达 9.51
-s。两轮自主路径、帧内容与 CPU 竞争情况不同，移动 ACL
-时间的排序与固定输入排序不能直接等同于网络结构的快慢。需要观察同类家具的独立实例或进行物体清单实验时，优先选择
-EMSANet，宜停车观察或低频采集关键帧。网络结构见\href{https://arxiv.org/abs/2207.04526}{EMSANet
+\textbf{EMSANet} 增加实例中心、像素偏移、朝向和场景分类输出，CPU
+还需完成中心匹配、分组及空间统计。SUNRGB-D 的 mIoU 为 47.99\%，同时取得
+PQ 49.79\%；模型产物约 130.60 MB，数据集推理均值 224.41
+ms。固定频率快速移动复测 ACL 为 517.83 ms、后处理为 620.16 ms，13
+次请求全部有效发布，累计 10181
+个语义体素。两种模型的移动会话共享资源与实际路线有所差异。实例结果适合停车或低频关键帧观察，类别和实例投影精度仍需真实标注与相机标定共同验证。网络结构见\href{https://arxiv.org/abs/2207.04526}{EMSANet
 论文}。
-
-两种模型的类别体素总数还受观测路线影响。ESANet 本轮实际路程 4.642
-m，EMSANet 为 2.178
-m，后者的体素数较少无法单独归因于网络精度。两者在小车上均没有真实逐像素标注，RGB-D
-投影误差也受深度有效性、相机标定及定位影响。
 
 \subsubsection{深度补全模型的适用距离}\label{ux6df1ux5ea6ux8865ux5168ux6a21ux578bux7684ux9002ux7528ux8dddux79bb}
 
 \textbf{DFNet} 使用带跳跃连接的 U-Net
-编码解码结构，通过密集卷积块和各尺度的原始深度信息恢复缺失区域。它输出连续深度值，能够帮助补充透明物体等难以直接获得有效深度的表面。8T
-的 TransCG 全量评价 MAE 为 12.61 mm、含拷贝推理均值 114.75 ms；3.21 s
-的实车发布时延 P95 也相对较低。然而本案例的部署适配器限定 0.3～1.0 m
-实测深度，39 次处理请求中仅 7 次有效（17.9\%），其中累计只得到 1
-个预测像素。早期 5 cm OctoMap 实验的 3274 个累计体素含 3273 个实测体素和
-1
-个预测体素，绝大部分来自原相机深度。较快的网络执行无法抵消场景距离与输入合同不匹配的问题。应将
-DFNet
-用于已布置近距离透明或反光目标的独立补全实验，保留测量与预测来源的区别，再通过外部距离量测评价补全误差。网络结构见\href{https://arxiv.org/abs/2202.08471}{TransCG
+编码解码结构，通过密集卷积块与各尺度原始深度恢复缺失区域。8T 的 TransCG
+全量评价 MAE 为 12.61 mm、推理均值 114.75 ms。快速移动轮有效发布 7
+帧，ACL 135.20 ms；0.3～1.0 m
+实测输入范围限制远处目标的补全能力。适合专门布置近距离透明或反光物体的实验，并通过外部距离量测评价补全误差。网络结构见\href{https://arxiv.org/abs/2202.08471}{TransCG
 与 DFNet 论文}。
+
+\textbf{FDCT} 采用 OSA 特征聚合、跨层捷径和像素重排解码，支持 0.3～1.5 m
+的米制深度输入。固定频率 5 cm 快速移动复测的前处理、ACL 和后处理均值为
+29.17、102.51、138.15 ms，17 次请求中 14 次有效发布，每帧预测
+46549～59768
+个缺失像素，其余三次因实测深度范围不满足而拒绝。其静态同场景补全包含大面积背景预测，需结合透明区域真值评价。共同
+TransCG 协议下 DFNet 的 MAE 更低，FDCT 在 ClearGrasp
+预填充协议下误差更低，适合用两种模型对照输入深度范围、预测覆盖和补全精度。
 
 \subsubsection{两种人员检测模型的时序条件}\label{ux4e24ux79cdux4ebaux5458ux68c0ux6d4bux6a21ux578bux7684ux65f6ux5e8fux6761ux4ef6}
 
 \textbf{DROW3}
-将二维距离扫描划分为局部距离窗口，经一维卷积提取特征，回归候选人员中心和置信度。当前适配器统一重采样为
-1091 束，在 CPU 完成窗口构造及候选合并，再把位置投影到地图。旧版 5 cm
-OctoMap
-拼图中的黄色圆柱表示人员候选，圆柱的三维高度来自显示标记的尺寸设置。DROW3
-在 JRDB 全量评价中 AP@0.5 m 为 82.86\%，含拷贝推理 363.28 ms；移动时 ACL
-均值 376.6 ms，发布频率 0.242 Hz，接近设定的 0.25
-Hz。单帧模型无跨帧记忆依赖，适合本轮低频移动人员候选展示，但遮挡与相似家具轮廓可能产生错误候选。网络原理见\href{https://arxiv.org/abs/1804.02463}{DROW
+将二维扫描划分为局部距离窗口，经一维卷积回归人员候选中心和置信度。适配器重采样为
+1091 束，在 CPU 构造窗口并合并候选。JRDB AP@0.5 m 为 82.86\%，推理
+363.28 ms；快速移动轮 ACL 为 352.91
+ms。单帧模型适合低频人员候选显示，遮挡与相似家具轮廓可能造成误识别。网络原理见\href{https://arxiv.org/abs/1804.02463}{DROW
 人员检测论文}。
 
 \textbf{DR-SPAAM}
-在局部扫描特征上增加空间注意力和递归记忆，通过相邻扫描的特征关联增强连续人员检测。JRDB
-AP@0.5 m 为 84.85\%，比 DROW3 高 1.99 个百分点，但含拷贝推理也增至
-426.28 ms。本轮移动 ACL 均值 705.7 ms，发布频率 0.249
-Hz。两轮平均候选数分别为 9.71 和
-8.84，实际人员数量未知，候选数差异须通过标注确定误检、漏检和定位误差。尤其需要注意
-\passthrough{\lstinline!semantic\_static\_worker.py!}
-中的记忆重置条件，扫描间隔达到 2.5 s 时，网络重新初始化记忆。复核本轮 32
-帧日志，31 次相邻扫描间隔为 2.84～5.75 s，中位数 4.00
-s，由此可知每次调用均满足初始化或重置条件。本轮只能观察它的低频人员候选输出，不能由此证明连续时序特征的增益。希望讲解其时序能力时，应优先使用静止雷达模式下实测接近
+增加空间注意力和递归记忆，通过相邻扫描关联增强连续检测。JRDB AP@0.5 m 为
+84.85\%，推理为 426.28 ms；快速移动轮 ACL 为 580.84
+ms。适配器在扫描间隔达到 2.5 s
+时重新初始化记忆，因此低频移动调用容易失去连续时序信息。讲解时序感知宜使用约
 1 Hz
-的设置，检查时间间隔与状态连续性，再评价跟踪效果；移动坐标中的连续人员轨迹仍须专项验证。网络原理见\href{https://arxiv.org/abs/2004.14079}{DR-SPAAM
+的停车扫描设置，结合实际间隔与标注评价。网络原理见\href{https://arxiv.org/abs/2004.14079}{DR-SPAAM
 论文}。
 
 两种雷达网络均只有人员检测结果，蓝色 OctoMap 仍由 Astra S
@@ -1388,44 +1465,41 @@ MB，因此状态处理也增加了计算与数据传输需求。衡量模型速
 
 \subsubsection{点云分割模型的局部几何成本}\label{ux70b9ux4e91ux5206ux5272ux6a21ux578bux7684ux5c40ux90e8ux51e0ux4f55ux6210ux672c}
 
-\textbf{PointNet} 直接对点的
-XYZ、颜色和归一化坐标进行共享逐点网络计算，使用对称最大池化获得一个点块的全局特征，再结合逐点特征预测
-13 类室内语义。没有显式的多层邻域查询，因而 ACL 执行速度较快。本轮 ACL
-均值仅 52.3 ms，更新率 0.226 Hz，累计 5989
-个三维类别体素。其缺点是单次全局池化对细粒度邻域关系的建模有限，当前 CPU
-预处理从有效深度点选取一个 1 m 平面点块并采样至 4096
-点，因此点云模型的着色范围受到采样范围限制。8T 的 S3DIS Area 5 mIoU 为
-43.18\%，含拷贝延迟 42.47
-ms/块。若教学目标是直接理解三维点云分割、体验快速 NPU
-推理和点级类别映射，PointNet
-更适合移动演示。网络原理见\href{https://arxiv.org/abs/1612.00593}{PointNet
+\textbf{PointNet} 使用共享逐点网络和对称最大池化提取点块特征，预测 13
+类室内语义。快速移动轮 ACL 仅 50.33 ms、CPU 前处理 136.80 ms。单次采样
+4096 点，局部覆盖和细粒度邻域关系受限。8T 的 S3DIS Area 5 mIoU 为
+43.18\%，推理为 42.47
+ms/块，适合快速点级语义教学。网络原理见\href{https://arxiv.org/abs/1612.00593}{PointNet
 论文}。
 
-\textbf{PointNet++} 将 PointNet
-扩展为分层局部特征提取网络，按不同尺度采样中心、搜索球形邻域并逐层聚合，再通过邻居插值将特征传播回原始点。局部建模提升了
-S3DIS Area 5 mIoU 至 52.88\%，比 PointNet 提高 9.71
-个百分点。模型在当前移植中需要 CPU 准备四层几何索引、偏移与插值共 16
-路张量，再由 NPU 完成分割网络计算。因此它的 OM 仅约 2.65 MB（PointNet 约
-7.66 MB），实车运行却更慢。移动时 CPU 前处理均值达到 6.67
-s，占前处理、ACL 和后处理三项合计约 95.5\%；实际更新率 0.121
-Hz，为七个模型中最低。在早期 5 cm OctoMap 实验中，SLAM
-坐标修正使累计点云形成两个地图段，前段 3822 个、新段 381
-个体素。分段保护与模型分类精度属于不同现象。PointNet++
-的优势更适合停车采集或离线处理关键帧，学生可在相同点块上与 PointNet
-比较边界细节和
-mIoU。网络原理见\href{https://arxiv.org/abs/1706.02413}{PointNet++
+\textbf{PointNet++}
+通过分层中心采样、邻域聚合和插值传播增强局部结构表达，S3DIS Area 5 mIoU
+达 52.88\%，比 PointNet 高 9.70 个百分点。当前移植需要 CPU
+准备四层几何索引、偏移和插值张量；快速移动轮 ACL 为 225.02 ms、前处理为
+1323.32 ms，前处理约占三项合计的
+85\%。适合停车或低频关键帧精细分割。网络原理见\href{https://arxiv.org/abs/1706.02413}{PointNet++
 论文}。
 
 \subsubsection{按任务启用模型的最终建议}\label{ux6309ux4efbux52a1ux542fux7528ux6a21ux578bux7684ux6700ux7ec8ux5efaux8bae}
 
-以下建议基于早期纯雷达导航与独立 RGB-D OctoMap
-测试，只用于理解各模型的适用任务。后续融合导航联合运行曾发生失联，复现该联合配置需先完成稳定性复验；每次只启动一种模型。
+根据八模型静态和快速移动实测，按任务选择单个网络，默认采用低负载板端 5
+cm OctoMap 方案。
 
-{ % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{八模型教学任务及选型建议}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+教学任务
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+首选模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+选型依据与运行方式
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 教学任务
@@ -1439,35 +1513,36 @@ mIoU。网络原理见\href{https://arxiv.org/abs/1706.02413}{PointNet++
 \bottomrule\noalign{}
 \endlastfoot
 移动室内类别语义地图 & \textbf{ESANet} & SUNRGB-D 类别精度接近
-EMSANet，累计类别地图较直观，按本轮 0.25 Hz 请求启动。 \\
+EMSANet，累计类别地图较直观，按快速路线 0.125 Hz 请求启动。 \\
 家具实例与空间范围展示 & \textbf{EMSANet} &
 可提供实例、朝向与场景信息，优先停车或低频关键帧。 \\
+近距离透明物体深度补全 & \textbf{DFNet} & 在有效深度满足 0.3～1.0 m
+合同时独立启用，验证预测深度误差。 \\
+透明物体深度补全对照 & \textbf{FDCT} & 0.3～1.5 m
+原始米制深度与缺失值协议，透明物体静态补全及实车建图通过。 \\
 低频移动人员候选显示 & \textbf{DROW3} &
-单帧推理更轻，无跨帧状态间隔要求，适合当前 0.25 Hz 移动对照。 \\
+单帧推理更轻，无跨帧状态间隔要求，适合低频移动对照。 \\
 连续人员检测与轨迹教学 & \textbf{DR-SPAAM} &
 在连续扫描下具备时序优势，使用静止雷达约 1 Hz
 的方案，并核查记忆状态连续性。 \\
-近距离透明物体深度补全 & \textbf{DFNet} & 在有效深度满足 0.3～1.0 m
-合同时独立启用，验证预测深度误差。 \\
 移动三维点级语义 & \textbf{PointNet} & ACL
 均值最短，适合稀疏关键点着色与点云分割入门。 \\
 静态或离线精细点云分割 & \textbf{PointNet++} &
 同数据集分割精度更高，接受较大的几何预处理时间。 \\
 \end{longtable}
-}
 
 可先在停车条件下运行 ESANet 观察室内三维类别地图，再切换 PointNet
 比较直接点云分割的运行特点；如果需要完整物体实例信息，增加 EMSANet
-静态观察。人员检测选择 DROW3 或 DR-SPAAM 取决于实际扫描间隔，DFNet 与
-PointNet++ 作为独立专题。由于各单模型移动实验中 CPU 已接近饱和，7
-个网络同时开启的运行能力需要重新实测。复现后续融合导航组合前，还需先完成该组合的稳定性复验。
+静态观察。人员检测选择 DROW3 或 DR-SPAAM 取决于实际扫描间隔，DFNet、FDCT
+与 PointNet++ 可按需独立对照。由于部分单模型移动实验中 CPU
+已接近饱和，每次启用一种网络。
 
 \section{高分辨率三维语义重建与快速实车验证}\label{case6-hd-semantic-mesh}
 
-前述历史对照采用 320×240 深度和 5 cm
-OctoMap，占据体素适合观察空间障碍。图15展示了后来的 2 cm Open3D
-网格。本节先讲解 Open3D 和 1 cm ESANet、EMSANet 独立测试，七模型 2 cm
-移动结果另见后文；这些轮次的采样频率和路线不同，不能混为同一次测试。
+前述八模型快速移动对照采用 320×240 深度和 5 cm
+OctoMap，占据体素适合观察空间障碍。本节讲解另一种实车建图方案，采用
+640×480 RGB-D 和 2 cm Open3D TSDF 在电脑端生成连续表面，并介绍从 1 cm
+优化至 2 cm 的工程依据。
 
 \subsection{从深度像素到彩色三角网格}\label{ux4eceux6df1ux5ea6ux50cfux7d20ux5230ux5f69ux8272ux4e09ux89d2ux7f51ux683c}
 
@@ -1555,9 +1630,7 @@ mm，说明表面自身的平面一致性接近。由于缺少外部三维真值
 
 \subsection{快速移动采集与自动返航}\label{ux5febux901fux79fbux52a8ux91c7ux96c6ux4e0eux81eaux52a8ux8fd4ux822a}
 
-以下命令保留对应历史试验的复现方法，不表示当前组合已通过长时间稳定性验收。后续禁电复验中，联合
-RGB-D、ESANet、RViz2 曾发生 SSH 与 ICMP
-同时中断；原因尚未确定。先排查供电、内核和网络，完成受监护的禁运动稳定性复验，再决定是否重新进行移动任务。
+以下命令用于复现高分辨率连续网格实验。早期联合运行曾发生整板失联，后续供电线对照及板端低负载快速路线验证见本节末尾。高分辨率移动前仍应完成受监护的禁运动检查。
 
 先做停车验证。在电脑 WSL 的案例目录构建网格镜像，然后将
 \passthrough{\lstinline!user@board!} 替换为当前板卡 SSH 地址启动静态
@@ -1604,10 +1677,13 @@ bash "$demo" --capture-origin "$r"
 bash "$demo" --quick-2m --supervised "$r" esanet
 \end{lstlisting}
 
-在另一个板端终端进入相同案例目录并激活环境，可用
-\passthrough{\lstinline!python -B ros2/src/ascend\_r550\_navigation/native\_room.py --return-home!}
-提前结束观测并请求返航。使用 \passthrough{\lstinline!--stop!}
+在另一个板端终端进入相同案例目录并激活环境，运行以下命令提前结束观测并请求返航。使用
+\passthrough{\lstinline!--stop!}
 会终止任务和驱动，紧急情况下直接切断驱动。提前返航仍需要有效定位和可通行路径。
+
+\begin{lstlisting}[language=bash]
+python -B ros2/src/ascend_r550_navigation/native_room.py --return-home
+\end{lstlisting}
 
 小车基于独立雷达拟合后墙，限制探索在墙前 3 m 与起点半径 2 m
 的交集内，左右沿实际自由空间行驶，避开后墙外走廊。程序完成初始转向采集与两个预选观测目标后自动返航。结束后核对零速度、任务状态与独立雷达返航误差。若原点误差超过
@@ -1618,117 +1694,15 @@ bash "$demo" --quick-2m --supervised "$r" esanet
 \passthrough{\lstinline!esanet!} 改为
 \passthrough{\lstinline!emsanet!}，使用同一个参考目录。两轮模型各自累计网格。
 
-\subsection{实车网格、运动与资源测量}\label{ux5b9eux8f66ux7f51ux683cux8fd0ux52a8ux4e0eux8d44ux6e90ux6d4bux91cf}
+\subsection{连续网格的显示开销}\label{ux8fdeux7eedux7f51ux683cux7684ux663eux793aux5f00ux9500}
 
-2026 年 12 月 21 日在 Ascend310B4 / 8T
-实车完成两轮快速验证。以下为各轮保留的真实 RViz2 地图截图。
+早期 640×480、1 cm TSDF 实车试验验证了类别与实例网格的生成，也发现板端
+CPU 接近饱和时会有感知结果过期。电脑端 TSDF 积分单帧约 8
+ms，显示还受到传输、网格提取和简化影响。连续表面面数主要随路径、可见表面及观测密度变化，几何真值需要独立测量。课堂快速路线采用前文八模型板端占据建图方案，静态网格观察使用后文双瓶对照。1
+cm 原始测量、RViz2
+截图及不同统计口径的完整结果见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={ESANet 640×480 移动三维语义地图}]{cases/img6/r550-quick2m-esanet-rviz.png}}
-\caption{ESANet 实车快速探索与返航后的三维地图。完整网格共 241737
-个三角面，RViz2 使用简化网格显示。}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={EMSANet 640×480 移动三维实例地图}]{cases/img6/r550-quick2m-emsanet-rviz.png}}
-\caption{EMSANet 实车快速探索与返航后的三维地图。完整网格共 344799
-个三角面，并累计 4 个关联实例编号。实例编号尚未进行物体真值验证。}
-\end{figure}
-
-{ % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2727}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3636}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3636}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-实测指标
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-ESANet
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-EMSANet
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-导航目标 / 原生会话退出码 & 2/2，0 & 2/2，0 \\
-位姿记录时长 s & 165.3 & 193.0 \\
-实际路径 / 最大径向距离 m & 3.845 / 1.193 & 5.664 / 1.553 \\
-板端几何发布帧 / Hz & 242 / 1.632 & 294 / 1.667 \\
-电脑融合帧 / Hz & 227 / 1.514 & 251 / 1.405 \\
-电脑 TSDF 单帧积分均值 ms & 7.72 & 8.88 \\
-完整网格顶点 / 三角面 & 145665 / 241737 & 209168 / 344799 \\
-独立雷达返航偏移 / 航向差 & 10.08 cm / \(-11.93^\circ\) & 9.51 cm /
-4.98° \\
-\end{longtable}
-}
-
-图17和图18中，灰黑色栅格为二维雷达地图，青色曲线表示小车实际轨迹，彩色立体表面为
-RGB-D 累计网格。ESANet
-在左侧家具周围形成多处类别着色表面，仍可见缺面和碎片。EMSANet
-的轨迹向前延伸更远，后方家具表面覆盖增加，并显示
-\passthrough{\lstinline!chair!}、\passthrough{\lstinline!clothes!}
-等预测类别及实例编号。细长结构、物体背面与遮挡处仍有明显空缺，灰色二维空闲区也不能用于判断三维表面是否完整。
-
-两轮均在约 3
-分钟内完成两目标与自动返航，实际行驶范围符合设定限界。ESANet
-返航航向差超出 8° 门限，现场重新对齐后才启动
-EMSANet。由于自主导航根据每轮激光自由空间选点，EMSANet 路径长约
-47\%，融合帧多约 11\%，完整三角面多约 43\%。TSDF
-几何来源相同，面数主要随路径、可见表面及观测密度变化。当前尚无等轨迹、等帧数的三维真值对照。
-
-{ % do not increment counter
-\begin{longtable}[]{@{}lrr@{}}
-\toprule\noalign{}
-推理与资源指标 & ESANet & EMSANet \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-推理尝试 / 有效发布 / 过期丢弃 & 23 / 22 / 1 & 17 / 6 / 11 \\
-全部尝试 ACL 均值（含拷贝）ms & 1185.6 & 1467.0 \\
-有效发布帧 CPU 前处理均值 ms & 567.6 & 492.7 \\
-有效发布帧 CPU 后处理均值 ms & 3768.9 & 6291.2 \\
-有效语义发布 Hz & 0.144 & 0.030 \\
-板端整机 CPU 均值 \% & 75.29 & 75.29 \\
-板端三可用核 CPU 均值 \% & 99.98 & 99.99 \\
-板端最低可用 RAM MiB & 4592 & 4546 \\
-npu-smi 内存峰值 MiB & 4326 & 4365 \\
-电脑容器 CPU 均值 / 峰值 \% & 165.02 / 231.29 & 172.56 / 276.77 \\
-电脑容器内存均值 / 峰值 MiB & 561 / 761 & 686 / 994 \\
-\end{longtable}
-}
-
-板端整机 CPU 百分比与三可用核 CPU
-使用率采用不同统计分母，导航与感知可用的三个核已基本满载。\passthrough{\lstinline!npu-smi!}
-的内存读数包含共享系统内存占用。电脑容器占用包含 RViz2、数据转发与
-TSDF，100\% 对应一个逻辑核，本轮采用 CPU 渲染。电脑积分单帧仅约 8
-ms，几何实测融合约 1.4～1.5 Hz，显示更新还受到传输、网格提取和简化影响。
-
-\subsection{网络结构、运行瓶颈与教学选型}\label{ux7f51ux7edcux7ed3ux6784ux8fd0ux884cux74f6ux9888ux4e0eux6559ux5b66ux9009ux578b}
-
-ESANet 的双编码器完成 RGB-D
-多尺度特征融合，语义解码输出逐像素类别。EMSANet
-在共享特征基础上增加实例中心、像素偏移、实例朝向和场景分类等任务，CPU
-还需执行实例中心匹配、像素分组、空间投影与实例关联。实测全部推理尝试的
-ACL 均值增加约 24\%，有效帧后处理均值增加约
-67\%。板端三核饱和情况下，EMSANet 的 11 次结果因采集至发布超过 12 s
-被主动丢弃，有效发布比例为 35.3\%，ESANet 为
-95.7\%。有效语义更新率相差约 4.8 倍。若只按成功发布的帧统计 ACL
-均值，EMSANet 为 1086.6 ms，ESANet 为 1160.1
-ms，过期结果筛除会改变样本分布，故这里采用全部尝试均值比较推理成本。
-
-对于快速实车教学，推荐 ESANet 作为默认类别语义重建模型，几何连续性由独立
-TSDF 保证，同时获得较高的有效语义刷新率。需要辨别同类家具实例时选用
-EMSANet，宜降低语义请求负荷，在停车观测点补充关键帧，后续可验证将实例分组等
-CPU 后处理移至电脑的收益。两种模型都可保留相同的 640×480、1 cm
-几何配置。若要评价网络对三维语义正确率的影响，可记录同一序列 RGB-D
-和位姿，离线重放给两种模型，再使用真实类别和实例标注评价。详细会话、静态测量与故障诊断见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
-
-\section{同一场景七模型静态对照与动态表面清理}\label{case6-dynamic-seven-models}
+\section{同一场景八模型静态对照与动态表面清理}\label{case6-dynamic-seven-models}
 
 \subsection{用新的深度观测清理动态表面}\label{ux7528ux65b0ux7684ux6df1ux5ea6ux89c2ux6d4bux6e05ux7406ux52a8ux6001ux8868ux9762}
 
@@ -1753,7 +1727,7 @@ Mapping}。
 \item
   将历史网格顶点投影到近期相机视角，比较顶点深度与原始实测深度。最近三帧中至少两帧的实测距离比顶点深度大
   5
-  cm，且最近一次有效证据为空闲时，记录自由空间并清理对应历史表面。缺失深度一般保持未知；仅对已确认清理区域附近、满足近场条件的缺测碎片执行有限扩展。七种模型均共享此处理。
+  cm，且最近一次有效证据为空闲时，记录自由空间并清理对应历史表面。缺失深度一般保持未知；仅对已确认清理区域附近、满足近场条件的缺测碎片执行有限扩展。八种模型共享实测几何入口。
 \item
   停车模式保留最近 8 个 RGB-D
   关键帧。固定相机像素在最新三帧中至少两次有效测量接近时，获得当前背景深度。每次刷新重新融合近期一致的像素，避免短时前景在静止场景持续积累。移动模式仍使用全局累计
@@ -1761,235 +1735,140 @@ Mapping}。
   的体素直接清除尚未完成。
 \end{itemize}
 
-\begin{lstlisting}
-flowchart LR
-    A[配准 RGB-D 与位姿] --> B[连续深度变化检测]
-    A --> C[昇腾单模型推理]
-    C --> D[类别、实例或人员候选]
-    B --> E[三维表面更新]
-    D --> E
-    E --> F[Open3D 网格与 RViz2]
-\end{lstlisting}
+\begin{figure}[H]
+\centering
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={动态表面检测与网格更新流程}]{cases/img6/dynamic-surface-flow.png}
+\caption{深度变化检测与模型候选共同更新三维表面。}
+\end{figure}
 
-学生可以在小车停车、底盘驱动关闭时重复观察一个可移动物体。先记录背景，然后在相机前放置圆凳，待网格稳定后将其移出画面。实际
-EMSANet 三阶段试验中，圆凳放置时新增 808 个距原背景最近邻超过 3 cm
-的网格顶点，移除后这 808 个顶点均无 3 cm 内的匹配点。原背景 4574
-个顶点中有 4012 个在移除后重新匹配（87.7\%），有效深度比例由圆凳在场的
-18.79\% 恢复至
-9.50\%。本次固定视角验证证明当前显示和导出的网格能够更新移物后的表面，背景覆盖仍受测量噪声、遮挡与近期观测变化影响。
+学生可以在小车停车、底盘驱动关闭时重复观察一个可移动物体。先记录背景，然后在相机前放置物体，待网格稳定后将其移出画面。实车采用
+EMSANet 进行圆凳移除试验，采用 FDCT
+进行水杯移除试验，透明瓶在后一轮保持原位。两轮均比较放置前、物体在场及移除后的真实网格顶点。
 
-{ % do not increment counter
-\begin{longtable}[]{@{}lrrr@{}}
+\begin{longtable}[]{@{}llrrr@{}}
+\caption{两种模型的真实物体移除验证}\tabularnewline
 \toprule\noalign{}
-EMSANet 停车阶段 & 原累计网格 & 自由空间过滤 & 短时背景重建 \\
+模型 & 移除物体 & 前景候选顶点 & 移除后残留顶点 & 背景恢复率 \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+模型 & 移除物体 & 前景候选顶点 & 移除后残留顶点 & 背景恢复率 \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-板端整机 CPU 均值 \% & 59.65 & 59.72 & 60.45 \\
-板端最低可用 RAM MiB & 5047.5 & 5047.4 & 5045.8 \\
-电脑容器 CPU 均值 \% & 186.67 & 173.03 & 160.65 \\
-电脑容器内存均值 MiB & 474.08 & 431.54 & 428.86 \\
-实际融合 Hz & 2.441 & 2.117 & 2.345 \\
-电脑端单帧积分均值 ms & 7.11 & 9.19 & 9.53 \\
+EMSANet & 圆凳 & 808 & 0 & 4012/4574（87.71\%） \\
+FDCT & 不透明水杯 & 12 & 0 & 559/572（97.73\%） \\
 \end{longtable}
-}
-
-动态几何处理主要在电脑端完成，板端 CPU 仅增加约 0.8
-个百分点。三阶段网格复杂度和场景有所变化，电脑容器的
-CPU、内存下降包含观测范围及地图规模变化的影响。为了验证其余五种模型的共用入口，又在隔离
-ROS 2
-环境中输入同一段合成深度序列。DFNet、DROW3、DR-SPAAM、PointNet、PointNet++
-五种配置均在前景存在时生成 1079 个近距离顶点，在前景移走后降至 0
-个。这里的五项为几何处理回放验证，真实动态物体移除目前仅 EMSANet
-完成现场专项验证。
-
-\subsection{相同圆凳场景的七种模型实测图}\label{ux76f8ux540cux5706ux51f3ux573aux666fux7684ux4e03ux79cdux6a21ux578bux5b9eux6d4bux56fe}
-
-2026 年 12 月 21 日，将圆凳放在水平 Astra S
-正前方的近距离有效测量范围内，保持小车停车和物体位置固定。七种模型依次单独运行，底盘驱动和
-Nav2 均未启动。采用 640×480 RGB-D、1 cm TSDF、3 Hz 几何采集目标与 6 s
-网格刷新间隔。RGB-D 模型语义请求为 0.25 Hz，两种雷达模型请求为 1
-Hz，每轮首次有效输出后测量 30 s。
-
-以下七张图片均来自实际 RViz2
-地图视窗。红色扫描点线来自实测激光，立体表面由 RGB-D
-数据融合得到。每轮使用相同启动视角配置，各截图缩放略有差异。本场景圆凳保持不动，因此可观察不同模型在同一背景上的感知区别。
 
 \begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DFNet 同场景静态深度补全}]{cases/014dc90b1d9e2b50d1d1f68b1a384e59f6bb5197.png}}
-\caption{DFNet 的实测 RGB-D
-表面。近距离圆凳使深度补全模型满足输入范围，当前没有产生符合条件的预测补全像素。}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={EMSANet 和 FDCT 的真实物体放置前、在场及移除后网格顶点}]{cases/fbf6018487251863bd0785ff591932008f25e539.png}
+\caption{两种模型的三阶段实体移除验证。蓝色为实测网格顶点，橙色为距背景网格超过
+3 cm
+的前景候选顶点，放大标记便于观察其消失过程。图形根据各阶段保存的真实 PLY
+绘制。}
 \end{figure}
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DROW3 同场景静态人员候选}]{cases/f9335e0e1b4a9f0ec11decaf881f71b615ccb95e.png}}
-\caption{DROW3
-的人员候选与实测表面。圆环、编号和速度属于雷达预测结果，黄色表面表示候选附近的测量几何。}
-\end{figure}
+EMSANet 圆凳试验采用 1 cm 网格，FDCT 水杯试验采用 2 cm
+网格，并在指定水杯区域统计前景候选顶点。FDCT
+从获取水杯消失的深度观测至网格确认清除的采样时延约 4.63
+s。两种场景的物体尺寸、采样范围、有效深度和网格分辨率有差异，背景恢复率用于观察各自的几何更新效果。
+
+动态几何处理主要在电脑端完成。EMSANet 移物试验中板端 CPU 仅增加约 0.8
+个百分点。八种模型配置均通过相同实测深度及合成序列回放，前景候选顶点分别由
+353 个和 356 个清除至
+0。专项实验的三阶段截图与完整测量详情见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
+
+\subsection{相同瓶杯场景的八种模型实测图}\label{case6-static-eight-models}
+
+在小车充电停车状态，将透明瓶与不透明水杯固定摆放在水平 Astra S 前。采用
+640×480 RGB-D、1 cm TSDF 和 3 Hz 几何请求，每种模型在首次有效输出后测量
+30 s。RGB-D 与点云模型请求 0.25 Hz，雷达模型请求 1
+Hz，每轮独立初始化显示地图。共同 RGB
+图保留瓶杯区域，八幅三维图保留相同视角的实际渲染区域。早期圆凳和双瓶场景的实测记录见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
 
 \begin{figure}[htbp]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DR-SPAAM 同场景静态人员候选}]{cases/e8d4b62caba1cc292fa9ef68265aa4e701ac26d6.png}}
-\caption{DR-SPAAM
-的时序雷达感知结果。当前仍存在家具附近的候选，人员检测正确率需要真实位置标注。}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet 同场景静态点云类别}]{cases/8e4d34b8239a2f30aa44754127494ecdb6541d10.png}}
-\caption{PointNet
-局部点云分割的类别着色。可见同一家具表面上的绿色、紫色预测区域和灰色未充分标注区域。}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet++ 同场景静态点云类别}]{cases/5fda17620eebce5b974aab5edf5b5d5b9498eece.png}}
-\caption{PointNet++ 的类别着色。其层次邻域特征与 PointNet
-产生不同的类别边界及着色范围。}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={ESANet 同场景静态语义重建}]{cases/4ba5512a31edb4998a88fec96c0783a38d22a04a.png}}
-\caption{ESANet
-的逐像素语义与三维背景融合。部分表面被人员语义证据和深度变化过滤。}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={EMSANet 同场景静态实例重建}]{cases/987d517d98f17558d13294e0d32a95d9d3bfa75c.png}}
-\caption{EMSANet 的三维实例结果，可见
-\protect\passthrough{\lstinline!chair!} 预测类别以及独立的实例编号 \#1
-和 \#2。}
+\pandocbounded{\includegraphics[keepaspectratio,alt={共同瓶杯场景 RGB 原图与八模型静态三维建图结果}]{cases/img6/r550-static-vessel-eight.png}}
+\caption{相同瓶杯场景的 RGB 图与八种模型 640×480、1 cm TSDF
+静态三维建图对照。左上为实际相机图像；ESANet、EMSANet
+展示类别及实例感知，DFNet、FDCT 展示深度补全，DROW3、DR-SPAAM
+展示雷达人员候选与实测几何，PointNet、PointNet++ 展示点云类别。FDCT
+的黄色区域为预测补全层，DFNet 本场景无符合条件的预测像素。}
 \end{figure}
 
 \subsection{推理、资源与建图规模的联合评价}\label{ux63a8ux7406ux8d44ux6e90ux4e0eux5efaux56feux89c4ux6a21ux7684ux8054ux5408ux8bc4ux4ef7}
 
-\begin{longtable}[]{@{}lrrr@{}}
-\caption{七模型静态感知的推理和处理时间}\tabularnewline
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2500}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}@{}}
+\caption{八模型同场景静态感知的推理与资源开销}\tabularnewline
 \toprule\noalign{}
-模型 & 发布/尝试 & ACL 均值 ms & CPU 前/后处理均值 ms \\
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+有效发布
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+前处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ACL ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+后处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+板端全核 CPU 均值
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+最低可用内存 MiB
+\end{minipage} \\
 \midrule\noalign{}
 \endfirsthead
 \toprule\noalign{}
-模型 & 发布/尝试 & ACL 均值 ms & CPU 前/后处理均值 ms \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-DFNet & 7/7 & 119.1 & 32.7/157.9 \\
-DROW3 & 30/30 & 363.1 & 129.5/71.8 \\
-DR-SPAAM & 31/31 & 484.1 & 125.2/72.1 \\
-PointNet & 8/8 & 44.2 & 614.7/40.1 \\
-PointNet++ & 7/7 & 219.9 & 1865.7/37.9 \\
-ESANet & 8/8 & 338.7 & 86.2/657.0 \\
-EMSANet & 8/8 & 349.7 & 96.1/1147.9 \\
-\end{longtable}
-
-此轮板端整机 CPU 均值为 53.74\%～63.83\%，电脑容器 CPU 均值为
-140.78\%～206.10\%，实际融合率为 1.834～2.531
-Hz。逐模型内存、网格面数和过滤顶点等详细数据见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
-
-七轮 99 次尝试均有效发布。板端 CPU 使用率以整机为分母，电脑容器的 100\%
-为一个逻辑核，包含 ROS 转发、TSDF 和 RViz2 显示。最低可用 RAM
-描述整机内存余量，RSS
-峰值描述工作进程驻留内存，其中可能包含共享页。模型请求频率因模态而异，应结合单帧
-ACL
-和前后处理时间比较开销。网格统计及动态剔除数同时取决于相机观测、实时分割结果、近期帧与体素清理，无法直接作为三维几何精度或分类精度。
-
-\subsection{七种模型在动态三维建图中的取舍}\label{ux4e03ux79cdux6a21ux578bux5728ux52a8ux6001ux4e09ux7ef4ux5efaux56feux4e2dux7684ux53d6ux820d}
-
-\textbf{DFNet} 的深度补全网络可根据 RGB
-与不完整的近距离深度恢复缺失测量。本轮 ACL 为 119.1 ms，整机 CPU
-53.74\%，是七轮中整机负载最低的配置。它不输出类别或实例，本轮有效推理 7
-次，预测点始终为零，该轮 DFNet 静态网格的 10205
-个三角面来自真实传感器几何。适合专门布置透明、反光物体的深度补全课程。普通客厅移动建图采用实测深度作为共同几何输入，DFNet
-的预测结果独立显示。
-
-\textbf{DROW3} 对二维激光局部窗口执行卷积和单帧候选回归，ACL 均值 363.1
-ms，模型前后处理合计约 201 ms。在 1 Hz 请求下正常完成 30 次发布。DROW3
-静态图中的五个候选可能包含家具误识别，候选位置本身也不能给出真实人体三维表面。它对时序状态要求较低，适合低频人员检测演示。动态表面清理由公共
-RGB-D 几何模块完成。
-
-\textbf{DR-SPAAM}
-增加空间注意力和递归记忆，能够利用相邻扫描的时序关联。ACL 484.1 ms，比
-DROW3 高约 33\%，整机 CPU 60.64\%，电脑容器约占两个逻辑核。本轮 31
-次发布均有效，DR-SPAAM
-静态图最终有八个人员候选。较多候选并不代表较高检测准确率。具有连续扫描条件时更适合讲解时序感知；之前
-0.25 Hz 移动实验中状态频繁重置，需以实际扫描间隔验证时序优势。
-
-\textbf{PointNet} 通过共享逐点特征与最大池化计算全局特征，ACL 仅 44.2
-ms，为七轮最快。CPU 前处理约 615 ms，占模型三个计时阶段合计约
-88\%，选取局部点块和坐标归一化仍占主要耗时。PointNet
-静态图中点块的预测结果可映射至连续网格。适合三维点云分割的快速演示，缺点是局部邻域关系表达有限，单次采样覆盖受限制。
-
-\textbf{PointNet++}
-通过分层采样、邻域查询和特征传播支持局部结构表达，前述 S3DIS 实测 mIoU
-比 PointNet 高 9.7 个百分点。本轮 ACL 219.9 ms，CPU 邻域准备耗时 1865.7
-ms，约为 PointNet 前处理的三倍，整机 CPU 63.83\% 为七轮最高。PointNet++
-静态图中所见类别分布变化尚需三维类别真值评估。在移动导航共享 CPU
-时开销进一步增大，适合静止或离线关键帧精细分割教学。
-
-\textbf{ESANet} 的 RGB-D 双编码器与多尺度语义解码可提供连续像素类别，ACL
-338.7 ms，CPU 后处理 657 ms。ESANet
-静态图以类别区域展示家具与环境，同时使用人员类别证据过滤历史网格。本轮剔除
-1198
-个顶点，明显高于其他五种非像素人员掩码模型。语义误判可能造成固定家具缺面，未来可结合跨帧几何一致性约束动态掩码。结合前面的移动试验中有效更新率、较低后处理开销及与
-EMSANet 接近的 SUNRGB-D mIoU，ESANet 适宜作为默认移动语义重建模型。
-
-\textbf{EMSANet} 在共享 RGB-D
-特征基础上增加实例中心、像素偏移、朝向与场景任务，EMSANet
-静态图中有两个关联实例编号。ACL 349.7 ms，与 ESANet 接近，而后处理
-1147.9 ms，比 ESANet 多约 75\%；模型 RSS 峰值 712.8
-MiB，也是七轮最高。停车状态下可连续正常推理，移动状态中 CPU
-竞争曾造成大量结果过期。需要独立识别同类家具、理解实例匹配或开展动态对象地图教学时，优先在停车观测点运行
-EMSANet。
-
-\subsection{最终模型选型建议}\label{ux6700ux7ec8ux6a21ux578bux9009ux578bux5efaux8bae}
-
-{ % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
-教学目标
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-推荐模型
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-运行方式
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+有效发布
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+前处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ACL ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+后处理 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+板端全核 CPU 均值
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+最低可用内存 MiB
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-默认快速移动三维语义地图 & \textbf{ESANet} & 纯激光导航、640×480
-RGB-D、2 cm TSDF、单模型低频感知 \\
-室内家具实例及动态物体变化 & \textbf{EMSANet} &
-优先停车观察，演示独立实例与实际移物前后表面更新 \\
-快速三维点云语义分割 & \textbf{PointNet} & 比较低 ACL 时间及 CPU
-点块采样成本 \\
-局部几何和精细点云分割 & \textbf{PointNet++} &
-停车或离线关键帧，接受邻域准备耗时 \\
-低频移动人员候选 & \textbf{DROW3} &
-单帧低频感知，并保留物理雷达碰撞保护 \\
-连续扫描人员检测 & \textbf{DR-SPAAM} & 约 1 Hz
-的连续扫描，核对状态间隔与候选正确性 \\
-近距离透明物体补全 & \textbf{DFNet} & 专门的 0.3～1.0 m
-场景，单独验证补全精度 \\
+ESANet & 7/7 & 70.14 & 275.37 & 486.09 & 39.34\% & 5101.86 \\
+EMSANet & 7/7 & 52.05 & 276.62 & 606.64 & 38.29\% & 5036.11 \\
+DFNet & 7/7 & 19.18 & 118.17 & 119.48 & 35.35\% & 5358.79 \\
+FDCT & 7/7 & 10.67 & 87.36 & 125.59 & 35.73\% & 5366.99 \\
+DROW3 & 29/29 & 80.26 & 363.48 & 18.97 & 42.38\% & 5366.63 \\
+DR-SPAAM & 29/29 & 62.82 & 465.58 & 17.09 & 39.56\% & 5275.43 \\
+PointNet & 7/7 & 147.97 & 44.07 & 13.17 & 34.51\% & 5370.57 \\
+PointNet++ & 7/7 & 711.13 & 170.73 & 12.64 & 40.51\% & 5313.04 \\
 \end{longtable}
-}
 
-可先在停车状态运行 ESANet，观察激光地图与三维语义地图，再切换 EMSANet
-检查实例关系和静态动态物体移除。PointNet 与 PointNet++
-用于比较特征提取与前处理的实际成本，两个雷达模型及 DFNet
-按各自任务独立开展。相机保持 640×480，课堂快速界面采用 2 cm
-TSDF，复现前述实测时使用 1 cm，并按需选择 RViz2
-模型界面。后续融合导航组合的稳定性、优化版移动动态清理、长期地图一致性和七模型同时运行仍需要单独验证。七轮原始结果、完整网格、动态移除证据及测试方式详见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{同场景七模型工程记录}。
+八种模型的 100 次推理均有效发布，各 RGB-D 与点云模型更新约 0.245～0.248
+Hz，两种雷达模型约 0.94 Hz。真实几何网格融合频率为 2.451～2.511
+Hz，完整网格包含 3744～3827 个三角面。瓶杯场景中 DFNet
+的预测像素为零，FDCT 每帧平均预测 217318 个缺失像素，RViz2
+以黄色单独展示最多 4096 个预测点。FDCT
+较宽输入范围和不同网络输出也会补全大面积未知背景，实际补全准确性需依据独立真值验证。雷达候选和点云类别也需真实标注评价。八种模型共享实测
+RGB-D 几何链路。
+
+瓶杯静态场景中 EMSANet 的 ACL 略高于 ESANet，FDCT 比 DFNet 低约
+26\%，DR-SPAAM 比 DROW3 高约 28\%，PointNet++ 的 CPU 前处理约为 PointNet
+的 4.8
+倍。结合\hyperref[case6-mobile-model-selection]{八模型选型建议}，课堂按任务选择单模型。完整网格、资源及动态清理回放记录见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{八模型工程实测}。
 
 \subsection{发布候选的实车回归与网格刷新开销}\label{ux53d1ux5e03ux5019ux9009ux7684ux5b9eux8f66ux56deux5f52ux4e0eux7f51ux683cux5237ux65b0ux5f00ux9500}
 
@@ -2001,14 +1880,6 @@ TSDF，复现前述实测时使用 1 cm，并按需选择 RViz2
 Hz，并限制快速初始转向角。最终会话完成两个观测点并自动返航，退出码
 0，独立雷达测得距当轮起点 8.95 cm、航向差 1.89°，距共同原点 9.75
 cm、航向差 2.11°。
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={ESANet 优化后实车自动返航网格}]{cases/img6/r550-review-esanet-rviz.png}}
-\caption{降低几何与语义请求频率后，ESANet
-的实际移动三维地图。小车完成两个观测目标并回到起点附近，完整网格由
-143852 个顶点和 237945 个三角面构成。}
-\end{figure}
 
 本轮实际轨迹 5.36 m、最大径向距离 1.55 m，位姿记录时长约 170 s。板端发布
 241 个几何帧，电脑融合 207 帧，实际融合率 1.304 Hz，平均单帧积分 8.70
@@ -2030,8 +1901,12 @@ CPU 均值约 176\%，内存均值 664 MiB。地图清理后保留 237945
 mm，第 95 百分位为 4.43
 mm。该测量反映当前场景深度重复性，绝对测距误差仍需外部参考。随后采用同一序列的最近八帧及一致性过滤，分别构建四种体素分辨率的网格。
 
-{ % do not increment counter
 \begin{longtable}[]{@{}lrrr@{}}
+\caption{同一深度序列的体素尺寸与网格开销}\tabularnewline
+\toprule\noalign{}
+体素边长 & 完整三角面 & 八帧积分耗时 ms & 提取与准备耗时 ms \\
+\midrule\noalign{}
+\endfirsthead
 \toprule\noalign{}
 体素边长 & 完整三角面 & 八帧积分耗时 ms & 提取与准备耗时 ms \\
 \midrule\noalign{}
@@ -2043,7 +1918,6 @@ mm。该测量反映当前场景深度重复性，绝对测距误差仍需外部
 2 cm & 470 & 36.17 & 1.17 \\
 3 cm & 162 & 30.50 & 0.34 \\
 \end{longtable}
-}
 
 2 cm 体素的三角面数量比 1 cm 减少 83.5\%，3 cm
 在这一有限视角下进一步减少至 162
@@ -2063,23 +1937,39 @@ s；一个观测目标超时，自动返航偏移 12.60 cm。EMSANet
 个三角面，返航偏移 14.49 cm，超过本案例 12 cm
 对照门限，程序暂停等待复位。由于采集频率、路径和有效深度各有差异，这些移动结果适合分析实时性和导航稳定性，不宜以三角面数直接排序几何精度。移动中的板端定位与导航资源竞争仍需监测。
 
-\subsection{七种模型的 2 cm
-移动建图对照}\label{ux4e03ux79cdux6a21ux578bux7684-2-cm-ux79fbux52a8ux5efaux56feux5bf9ux7167}
+\subsection{640×480、2 cm TSDF
+移动三维重建实测}\label{case6-mobile-tsdf-2cm}
 
-DROW3 首轮定位超时停车，复位后进一步将几何请求频率降至 0.75
-Hz。此配置完成了 DROW3、DR-SPAAM、PointNet 和 PointNet++
-的两个观测点以及自动返航。以下列出七种模型各自最后一次移动会话的实测数据。所有会话保持
-640×480 相机输入、2 cm 体素、2 m 探索半径和 0.125 Hz 模型请求频率。
+本实验保留高分辨率相机采集，电脑按照 2 cm TSDF 融合连续表面，2
+米探索半径内完成观测与返航。采用 \passthrough{\lstinline!--quick-2m!}
+快速预设，默认几何请求 0.75 Hz、模型推理请求 0.125 Hz。电脑端按模型切换
+RViz2 界面。
 
-{ % do not increment counter
+\begin{lstlisting}[language=bash]
+CASE6_MESH_RESOLUTION=.02 bash ros2/rviz/run_live.sh --quick-2m --profile pointnet user@board
+\end{lstlisting}
+
+板端通过此前采集的共同原点目录启动对应模型。更换模型时，两端使用相同模型名称。
+
+\begin{lstlisting}[language=bash]
+CASE6_MOBILE_DESKTOP_MESH_HZ=.75 CASE6_MOBILE_SEMANTIC_HZ=.125 \
+bash "$demo" --quick-2m --supervised "$r" pointnet
+\end{lstlisting}
+
+八种模型均已获得 640×480、2 cm TSDF
+实车移动网格。为保留实际运行条件，下表列出几何请求频率和实测融合频率。各轮采用
+2 m 快速路线和 0.125 Hz 模型请求。ESANet
+有一个观测点超时，其余模型的最终列示轮次完成两个观测点并返航。
+
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1111}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2500}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}@{}}
+\caption{八模型 2 cm TSDF 实车移动建图性能}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 模型
@@ -2092,7 +1982,25 @@ ACL 均值 ms
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
 发布/请求
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-板端分配核 CPU \%
+板端分配核全会话 CPU \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+返航偏移 cm
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+模型
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+几何请求/实际融合 Hz
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+完整三角面
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+ACL 均值 ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+发布/请求
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+板端分配核全会话 CPU \%
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
 返航偏移 cm
 \end{minipage} \\
@@ -2103,65 +2011,34 @@ ACL 均值 ms
 ESANet & 2/1.459 & 46452 & 1074.88 & 20/22 & 94.20 & 12.60 \\
 EMSANet & 1/0.785 & 47145 & 1338.91 & 6/12 & 91.67 & 11.95 \\
 DFNet & 1/0.869 & 42584 & 150.89 & 5/20 & 93.85 & 14.49 \\
+FDCT & 0.75/0.648 & 25019 & 99.34 & 11/16 & 82.68 & 5.73 \\
 DROW3 & 0.75/0.662 & 59832 & 379.12 & 11/11 & 94.80 & 9.91 \\
 DR-SPAAM & 0.75/0.641 & 71297 & 843.64 & 24/24 & 95.27 & 11.99 \\
 PointNet & 0.75/0.669 & 39723 & 53.63 & 17/17 & 92.90 & 7.61 \\
 PointNet++ & 0.75/0.696 & 55234 & 283.86 & 3/12 & 92.52 & 6.14 \\
 \end{longtable}
-}
 
-返航偏移由独立雷达估计相对本轮起点的距离。DR-SPAAM
-相对共同原点的累计偏移为 16.58 cm，因此虽完成返航仍需要人工复位。电脑
-RViz2 和 Open3D 容器的 CPU 采样均值为 121.8\%～144.0\%（100\%
-对应一个逻辑核），内存均值为 397.9～442.6 MiB。与此前 1 cm ESANet
-的容器资源测量相比，2 cm
-对课堂移动显示更合适；实际运行频率也有变化，应结合前面的同输入体素试验理解精度与开销的关系。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={ESANet（2 cm）}]{cases/img6/r550-mobile-2cm-esanet.png}}
-\caption{ESANet（2 cm）}
+\includegraphics[width=100mm,height=\textheight,keepaspectratio,alt={八种模型 2 cm 移动三维建图对照}]{cases/img6/r550-mobile-eight-tsdf.png}
+\caption{八种模型 640×480、2 cm TSDF
+移动三维建图效果对照。各子图取自表14对应会话的 RViz2
+三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3
+的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM
+的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。}
 \end{figure}
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={EMSANet（2 cm）}]{cases/img6/r550-mobile-2cm-emsanet.png}}
-\caption{EMSANet（2 cm）}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DFNet（2 cm）}]{cases/img6/r550-mobile-2cm-dfnet.png}}
-\caption{DFNet（2 cm）}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DROW3 重试（2 cm）}]{cases/img6/r550-mobile-2cm-drow3-retry.png}}
-\caption{DROW3 重试（2 cm）}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DR-SPAAM（2 cm）}]{cases/img6/r550-mobile-2cm-dr-spaam.png}}
-\caption{DR-SPAAM（2 cm）}
-\end{figure}
-
-PointNet 的移动网格见图15。
-
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet++（2 cm）}]{cases/img6/r550-mobile-2cm-pointnet2.png}}
-\caption{PointNet++（2 cm）}
-\end{figure}
-
-早期移动测试可用于理解 ESANet 的 RGB-D 场景语义、EMSANet 的实例结构和
-PointNet
-的点云分割；近期联合链路失联后不能据此认定当前配置已稳定。PointNet++
-的局部邻域构建与采样在板端负载竞争时增加端到端延迟，本轮 12 次推理仅 3
-次及时发布；DFNet 的输入距离限制导致 20 次请求中仅 5
-次成功，适合近距离补全演示。DROW3 与 DR-SPAAM
-可用于激光人员候选对照，其检测结果通过关联表面和候选环展示。教学移动模式必须关注有效模型发布、位置新鲜度和返航复核，保留前述静态同场景测量用于严格模型比较。
+表14 的 CPU 采用含启动、观测、返航及清理的全会话平均，ACL
+采用实际执行的推理尝试均值。FDCT 复测使用恢复后的固定频率推理调度，16
+次执行请求中 11 次有效发布，其余 5 次因实测深度不满足 0.3～1.5 m
+输入范围而拒绝，无 CPU 主动负载跳帧。前处理和后处理分别为 34.91
+ms、326.65 ms，板端运动阶段 CPU 均值 91.56\%、最低可用内存 5199.67
+MiB，电脑容器 CPU 均值 156.36\%、内存均值 433.32
+MiB，完成返航与航向对齐，独立雷达本轮航向差 1.31°，相对共同原点偏移 3.42
+cm、航向差
+3.00°。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态；统一静态场景与公开数据集用于比较模型性能及任务质量。首轮
+FDCT
+的航向更新超时记录、完整资源统计及移动中的预测层截图见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{工程实测记录}。
 
 \subsection{动态表面清除与多传感器融合导航}\label{ux52a8ux6001ux8868ux9762ux6e05ux9664ux4e0eux591aux4f20ux611fux5668ux878dux5408ux5bfcux822a}
 
@@ -2172,163 +2049,83 @@ PointNet
 且持续缺失深度的无占用证据碎片，进一步执行局部网格清理。已清理表面的类别与实例投票同步删除，实测占用可恢复对应表面。
 
 保存的五帧真实移除后深度回放中，仅使用直接自由空间证据时剩余 193
-个候选点，启用补充规则后剩余 0 个。七种模型配置共用的 Open3D 累计 TSDF
-合成回放也分别将 315 个前景顶点清理至
-0。该结果验证清理算法，最终版本的移动场景实时清理延迟仍需独立实测。
+个候选点，启用补充规则后剩余 0
+个。最新八种模型配置的共同几何回放均将实测序列中的 353 个和合成序列中的
+356 个前景候选顶点清理至
+0。该结果验证公共清理算法，移动场景实时清理延迟仍需独立实测。
 
 融合导航采用激光雷达与 RGB-D 实测障碍观测，沿用轮编码器与 IMU 的
-EKF、激光 SLAM、Nav2 路径规划、碰撞监控和自动返航。电脑端运行 640×480、2
-cm TSDF 三维重建。神经网络对满足近距离条件且年龄不超过 3 s
+EKF、激光 SLAM、Nav2
+路径规划、碰撞监控和自动返航。可选的电脑端连续网格使用 2 cm
+TSDF。神经网络对满足近距离条件且年龄不超过 3 s
 的人员观测提供额外限速输入。ESANet 与 EMSANet
 使用有实测深度的人体语义点，DROW3 与 DR-SPAAM
-使用激光人员候选，其他三种模型继续提供对应建图感知结果。
+使用激光人员候选，DFNet、FDCT、PointNet 和 PointNet++
+提供对应建图感知结果。
 
-\begin{lstlisting}
-flowchart LR
-    L[激光雷达] --> S[激光 SLAM]
-    I[编码器与 IMU] --> E[EKF 位姿]
-    S --> N[Nav2 规划和控制]
-    E --> N
-    L --> C[实测障碍层与碰撞监控]
-    D[RGB-D 相机] --> C
-    C --> N
-    D --> M[NPU 模型]
-    L --> M
-    M --> A[新鲜人员观测限速]
-    A --> N
-    D --> T[电脑 Open3D TSDF]
-    M --> T
-    E --> T
-    S --> T
-    T --> R[RViz2 动态语义网格]
-    N --> H[探索与返航]
-\end{lstlisting}
-
-停车充电期间，ESANet 和 DROW3 分别完成禁电融合连接验证。ESANet 首轮融合
-130 帧，实际 0.925 Hz，板端分配核 CPU 均值 90.57\%，模型发布平均年龄为
-7.31 s，因此未触发 3 s 新鲜度门限内的限速。采用 0.75 Hz 几何与 0.125 Hz
-模型请求的复验完整退出，实际融合 0.716 Hz，板端 CPU 均值
-83.58\%，模型平均发布年龄仍为 5.99 s。DROW3 融合 35 帧，实际 0.722
-Hz，板端分配核 CPU 均值 81.62\%，实际发布了 75\%
-限速并在结果过期后释放。三轮底盘串口均未发送非零速度命令。上述融合模式的运动、避障和返航尚无该配置下的通过证据。
-
-\subsection{七种模型统一融合静态验证}\label{ux4e03ux79cdux6a21ux578bux7edfux4e00ux878dux5408ux9759ux6001ux9a8cux8bc1}
-
-保持小车充电停车，完成剩余五种模型的真实融合静态导航检查。桌面仍采用 2
-cm TSDF、640×480 RGB-D、0.75 Hz 几何请求；模型请求为 0.125 Hz。DFNet
-首次八次请求都因实际深度超出 0.3～1.0 m
-范围而拒绝，放置近距离物体后补测通过。PointNet、PointNet++ 与 DFNet
-补测场景增加了近距离物体，DROW3 则沿用此前 0.25 Hz
-模型请求实验，表中数据用于统一入口和实际运行能力验证。
-
-{ % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1304}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}
-  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1739}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-模型
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-ACL 均值 ms
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-成功发布/请求
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-实际融合 Hz
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-板端分配核 CPU \%
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
-最低可用内存 MiB
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-ESANet & 954.2 & 6/6 & 0.716 & 83.58 & 4785 \\
-EMSANet & 1152.5 & 7/7 & 0.704 & 85.79 & 4697 \\
-DFNet（近距离补测） & 149.8 & 8/8 & 0.692 & 84.40 & 5040 \\
-DROW3 & 369.5 & 10/10 & 0.722 & 81.62 & 5031 \\
-DR-SPAAM & 900.6 & 7/7 & 0.694 & 84.95 & 4941 \\
-PointNet & 61.7 & 8/8 & 0.726 & 84.13 & 5045 \\
-PointNet++ & 290.5 & 2/5 & 0.718 & 84.38 & 4956 \\
-\end{longtable}
-}
-
-五种补测的桌面容器平均内存为 371.2～420.6 MiB。EMSANet
-的实例后处理与模型渲染开销较大；PointNet 的 ACL
-推理耗时最低，但其几何前处理仍需要 CPU 时间；PointNet++
-的邻域计算使三次输出超过显示期限。DR-SPAAM 本轮平均发布年龄 4.41
-s，人员候选用于显示，附加导航限速未触发。DFNet
-的补全结果保持独立，激光雷达与实测深度负责障碍观测。
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={ESANet 融合静态建图}]{cases/img6/r550-fusion-static-esanet.png}}
-\caption{ESANet 融合静态建图}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={多传感器融合导航与人员观测限速}]{cases/img6/fusion-navigation-flow.png}
+\caption{激光、里程计、深度观测与人员候选共同参与导航。}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={EMSANet 融合静态建图}]{cases/img6/r550-fusion-static-emsanet.png}}
-\caption{EMSANet 融合静态建图}
+\includegraphics[width=100mm,height=\textheight,keepaspectratio,alt={多传感器观测与电脑端语义网格}]{cases/img6/fusion-mesh-flow.png}
+\caption{深度、模型结果和位姿共同更新电脑端动态语义网格。}
 \end{figure}
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DFNet 近距离融合静态建图}]{cases/img6/r550-fusion-static-dfnet-near.png}}
-\caption{DFNet 近距离融合静态建图}
-\end{figure}
+禁电融合连接验证确认，新鲜人员观察可以触发附加限速，超过新鲜度门限的预测会被丢弃并释放附加限速，底盘始终保持零速。后续实际移动采用前文八模型低负载板端快速路线，连续网格配置的长期移动稳定性仍待进一步验证。
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DROW3 融合静态建图}]{cases/img6/r550-fusion-static-drow3.png}}
-\caption{DROW3 融合静态建图}
-\end{figure}
+FDCT 充电停车状态的 640×480、2 cm TSDF 禁电融合复测取得 496
+个新鲜非空深度帧，5 次模型推理全部有效发布，ACL 平均延迟为 99.710
+ms，桌面融合率为 0.715 Hz，完整网格 1021 个三角面。Nav2
+规划后正常取消目标，底盘发送速度和实测里程计速度始终为零，检查退出码为
+0。该结果完成 FDCT 高分辨率静态融合连接验证。2 cm TSDF
+移动重建及返航须独立开展。
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={DR-SPAAM 融合静态建图}]{cases/img6/r550-fusion-static-dr-spaam.png}}
-\caption{DR-SPAAM 融合静态建图}
-\end{figure}
+历史 640×480
+融合静态导航连通性试验及其资源数据、图片均保留在工程文档。八种模型在同一双瓶场景的静态对照见\hyperref[case6-static-eight-models]{统一静态感知}，动态清理的回放数据按实际参与验证的模型配置记录。
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet 融合静态建图}]{cases/img6/r550-fusion-static-pointnet.png}}
-\caption{PointNet 融合静态建图}
-\end{figure}
+\subsection{板端模型最终实测与故障排查}\label{ux677fux7aefux6a21ux578bux6700ux7ec8ux5b9eux6d4bux4e0eux6545ux969cux6392ux67e5}
 
-\begin{figure}[htbp]
-\centering
-\pandocbounded{\includegraphics[keepaspectratio,alt={PointNet++ 融合静态建图}]{cases/img6/r550-fusion-static-pointnet2.png}}
-\caption{PointNet++ 融合静态建图}
-\end{figure}
+板端演示统一采用 320×240 RGB-D、5 cm OctoMap、0.5 Hz 几何更新、0.125 Hz
+模型请求与 2 m
+快速路线。几何障碍观测仍来自激光雷达和实测深度。神经网络提供类别、实例、深度补全或人员候选，点云几何与语义信息按各模型的任务契约结合。
 
-使用同一个桌面 \passthrough{\lstinline!MeshFusion!}
-节点依次切换七种模型，对此前实物移除后保存的五帧真实深度进行回放。每种配置重新初始化地图状态，原物体在场网格的
-353 个前景候选点均清除至 0。合成累计 TSDF 回放中，每种配置也将 315
-个前景顶点清除至
-0。公共动态清除算法和统一模型切换通过验证；真实连续移动时的残影清除速度、定位稳定性及自动返航仍需实车确认。所有静态会话均未向底盘发送非零运动命令。
+EMSANet 并发融合导航时曾发生整板重启。独立实景输出检查共 31
+帧，五个输出张量形状、有限数值、类别索引和实例几何均符合检查条件，推理进程
+RSS 从约 677 MiB 升至约 683 MiB
+后趋于稳定。完整融合导航禁用神经网络的实车对照顺利完成两处观测及自动返航，独立雷达测得返航偏移
+2.02 cm。排查期间曾采用 CPU 80\% 暂停、70\%
+以下恢复的推理调度。供电链路故障得到独立复测证据后，为进一步统一各模型测试条件，恢复按配置频率请求及原有
+RGB-D 缓存，保留单模型结果队列容量为
+1、忙时使用最新观测及过期处理。导航运行期间 CPU
+和内存由已有资源采样器统一记录，移除周期性 NPU
+管理命令调用。ESANet、EMSANet 和 FDCT 的 5 cm
+固定频率复测均完成两目标、返航并正常退出，FDCT 的 2 cm
+复测也完成任务。表8、表9及图16、图17采用三种模型的最新复测会话和其余五种模型的实测会话。各轮共同原点验收状态见表8，早期自适应调度与退出异常记录保存在工程文档。
 
-\subsection{后续板端 5 cm
-融合导航复验}\label{ux540eux7eedux677fux7aef-5-cm-ux878dux5408ux5bfcux822aux590dux9a8c}
+保持相同软件和导航参数，使用安克充电宝独立为香橙派供电。用户将原绿联
+PD60 供电线更换为绿联 PD100 供电线后，完成实车任务；换回原 PD60
+线后在返航起始阶段再次失联；重新使用 PD100
+后完成地图保存和正常退出。这三轮对照表明原供电线或供电链路与故障具有明显相关性，具体瞬时电压、电流和
+PD 协商情况尚未测量。PD100 首次返航位置误差 3.53 cm、航向差
+\(-6.43\)°；第二次返航位置误差 5.92 cm、航向差 24.82°，后者超出 8°
+对照门限。日志显示 SLAM 在第二次返航过程中产生约 \(-21.6\)°
+的地图与里程计航向修正，因此将实体车头对齐改为使用轮速与 IMU
+融合的连续里程计坐标系初始航向，并以独立雷达进行最终复核。修正后使用
+PD100 完成两目标、返航和地图保存，独立雷达测得本轮返航偏移 8.03
+cm、航向差 \(-4.87\)°，相对共同原点偏移 6.76 cm、航向差
+\(-2.65\)°，均通过门限。板卡重启时，开机停车服务发送零速度并核对串口反馈，实车过程仍需现场独立急停。
 
-在电脑 Open3D 方案之后，还单独测试了 320×240、5 cm 板端 OctoMap
-与融合导航。ESANet 移动轮完成两目标、返航并保存地图，但 OctoMap
-在清理阶段异常退出，会话退出码为
-1；这是地图与运动完成、完整程序收尾失败的混合结果。EMSANet
-后续静态复验正常退出，但移动轮返航阶段再次失联，最终停车和地图保存未确认。DROW3
-与 DR-SPAAM 各自的后续移动轮完成两目标与返航，退出码为 0。
+八种模型的最终实车数据见前文\hyperref[case6-mobile-3d]{移动三维建图与八种模型对照}。几何和识别精度应结合\hyperref[case6-static-eight-models]{同场景静态对照}及公开数据集的测量进行评价。
 
-后续 PointNet 和 PointNet++
-轮次也分别完成两目标、返航并正常退出；相对各自起点的独立雷达位移分别为
-3.08 cm 和 0.88 cm。但相对共同原点的航向偏差分别为 \(-11.39^\circ\) 和
-10.15°，均超过 8°
-比较门限，因此程序暂停后续对照并要求复位。这些偏差不是点云模型分类精度。各轮条件、输出与故障记录见\href{https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md}{导航集成实测记录}。这些结果属于板端
-5 cm 融合导航，不能替代前面的 1 cm Open3D
-建图结果，也不能据个别成功轮次认定所有模型和完整链路已通过长期稳定性验收。
+使用另一台充电宝及同一 PD100 供电线再次运行
+EMSANet，板卡全程稳定，完成建图、正常退出并保存 25749 个 OctoMap 节点和
+7803 个语义体素。相对起点的独立雷达返航位移 7.18 cm、航向差
+6.84°。共同原点累计位置偏移 14.18 cm 超出 12 cm
+门限，批次自动暂停。充电宝品牌型号待补充。
 
 \section{实验总结与迁移练习}\label{src-experiment-case6-h34}
 

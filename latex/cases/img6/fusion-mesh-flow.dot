@@ -1,0 +1,17 @@
+digraph fusion_mesh {
+  graph [rankdir=LR, fontname="Noto Sans CJK SC", size="7.2,4.2", dpi=180, pad=0.12, nodesep=0.35, ranksep=0.45, splines=ortho, bgcolor="white"];
+  node [fontname="Noto Sans CJK SC", fontsize=16, shape=box, style="rounded,filled", fillcolor="#EAF2F8", color="#607D8B", margin="0.10,0.07"];
+  edge [fontname="Noto Sans CJK SC", fontsize=13, color="#546E7A", arrowsize=0.75];
+  camera [label="RGB-D 相机"];
+  model [label="NPU 模型"];
+  ekf [label="EKF 位姿"];
+  slam [label="激光 SLAM"];
+  mesh [label="电脑 Open3D\nTSDF", fillcolor="#E8F4EA"];
+  view [label="RViz2 动态\n语义网格", fillcolor="#E8F4EA"];
+  { rank=same; camera; model; ekf; slam; }
+  camera -> mesh;
+  model -> mesh;
+  ekf -> mesh;
+  slam -> mesh;
+  mesh -> view;
+}

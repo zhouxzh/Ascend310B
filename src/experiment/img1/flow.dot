@@ -1,23 +1,20 @@
-digraph attendance_flow {
-  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.06, nodesep=0.12, ranksep=0.14, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.10,0.06"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
-  init [label="启动 FastAPI，初始化数据库与 NPU"];
-  ready [label="NPU 就绪？", fillcolor="#FFF0D9", color="#A47D46"];
-  unavailable [label="页面可用\n推理返回 503", fillcolor="#FCE5E3", color="#A55A50"];
-  input [label="启动摄像头，缓存 JPEG / MJPEG 预览\nReact 注册、抓拍、打卡；FastAPI 校验请求\n摄像头帧和有效请求进入单一硬件队列"];
-  detect [label="检测 OM：640×640\n自动考勤无人脸则跳过并取下一帧\n裁剪最大人脸并检查坐标边界"];
-  feature [label="特征 OM：112×112\n注册：保存头像和特征，写入并返回用户"];
-  compare [label="与 SQLite 用户向量比较余弦相似度\n最高相似度超过阈值？", fillcolor="#FFF0D9", color="#A47D46"];
-  unmatched [label="未匹配：自动考勤？\n是：教学自动登记并保存用户与向量\n否：手动打卡返回 match=false", fillcolor="#FCE5E3", color="#A55A50"];
-  write [label="写入 SQLite 考勤\n自动考勤继续取帧；手动请求返回结果", fillcolor="#E7F3E9", color="#518267"];
-  reply [label="JSON 响应：结果或错误"];
-  cleanup [label="退出：停止任务、采集和视频流\n释放模型、缓冲区与 ACL"];
-  init -> ready; ready -> input [label="是"]; ready -> unavailable [label="否"];
-  init -> cleanup [label="退出信号", style=dashed];
-  input -> detect -> feature;
-  feature -> compare [label="打卡"];
-  compare -> write [label="是"]; compare -> unmatched [label="否"];
-  unmatched -> write [label="自动登记"]; unmatched -> reply [label="手动"];
-  write -> reply;
+digraph flow {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.1,3.9",dpi=240,pad=0.07,nodesep=0.21,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.13,0.08",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#536B7D",penwidth=1.15,arrowsize=0.70];
+
+  graph [splines=polyline];
+  start [label="启动服务与数据库\n检查 NPU 可用性"];
+  unavailable [label="页面仍可访问\n推理请求返回 503",fillcolor="#FCE5E3",color="#A55A50"];
+  inference [label="单队列处理有效帧\n检测人脸并提取特征"];
+  registration [label="注册\n保存头像和特征"];
+  attendance [label="打卡\n与 SQLite 用户特征匹配"];
+  matched [label="匹配成功：写入考勤\n自动模式继续取帧",fillcolor="#E7F3E9",color="#518267"];
+  unmatched [label="未匹配：按模式处理\n手动返回失败，教学自动模式登记后记考勤",fillcolor="#FFF0D9",color="#A47D46"];
+  start -> unavailable [label="未就绪"];
+  start -> inference [label="已就绪"];
+  inference -> {registration attendance};
+  attendance -> {matched unmatched};
+  {rank=same; inference; unavailable;}
+  {rank=same; registration; attendance;}
 }

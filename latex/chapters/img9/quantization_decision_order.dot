@@ -1,95 +1,19 @@
 digraph quantization_decision_order {
-    graph [
-        rankdir=TB,
-        bgcolor="transparent",
-        dpi=180, size="7.2,4.2",
-        pad=0.18,
-        nodesep=0.16,
-        ranksep=0.16
-    ];
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.1,3.9",dpi=240,pad=0.07,nodesep=0.21,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.13,0.08",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#536B7D",penwidth=1.15,arrowsize=0.70];
 
-    node [
-        shape=box,
-        style="rounded,filled",
-        fontname="Microsoft YaHei",
-        fontsize=15,
-        margin="0.12,0.06",
-        penwidth=2,
-        width=2.25
-    ];
-
-    edge [
-        color="#455A64",
-        penwidth=2.0,
-        arrowsize=0.72,
-        fontname="Microsoft YaHei",
-        fontsize=15
-    ];
-
-    start [
-        label="先拆解端到端耗时\n采集 / 预处理 / 拷贝\n模型执行 / 后处理 / 传输",
-        fillcolor="#E8EAF6",
-        color="#3949AB",
-        fontcolor="#1A237E"
-    ];
-
-    not_model [
-        label="瓶颈不在模型执行\n先优化对应环节",
-        fillcolor="#ECEFF1",
-        color="#546E7A",
-        fontcolor="#263238"
-    ];
-
-    model [
-        label="模型执行占主要耗时\n量化才值得进入",
-        fillcolor="#E3F2FD",
-        color="#1976D2",
-        fontcolor="#0D47A1"
-    ];
-
-    fp16 [
-        label="先尝试 FP16\n不需要校准\n风险较低",
-        fillcolor="#E8F5E9",
-        color="#2E7D32",
-        fontcolor="#1B5E20"
-    ];
-
-    fp16_check [
-        label="验证 FP16\n输出是否对齐\n速度是否提升",
-        fillcolor="#E8F5E9",
-        color="#2E7D32",
-        fontcolor="#1B5E20"
-    ];
-
-    int8 [
-        label="仍需更高吞吐\n再做 INT8 PTQ",
-        fillcolor="#FFF8E1",
-        color="#F9A825",
-        fontcolor="#E65100"
-    ];
-
-    int8_check [
-        label="验证 INT8\n输出 / 性能 / 完整精度",
-        fillcolor="#FCE4EC",
-        color="#C62828",
-        fontcolor="#B71C1C"
-    ];
-
-    sweep [
-        label="可选\n精度波动时\n做校准样本数 sweep",
-        fillcolor="#F3E5F5",
-        color="#8E24AA",
-        fontcolor="#4A148C",
-        style="rounded,filled,dashed"
-    ];
-
-    start -> not_model;
-    start -> model;
-    model -> fp16 -> fp16_check -> int8 -> int8_check;
-    int8_check -> sweep [
-        label="需要解释时",
-        style=dashed,
-        color="#8E24AA",
-        fontcolor="#4A148C"
-    ];
+  graph [splines=polyline];
+  measure [label="拆解端到端耗时\n采集、预处理、拷贝、执行、后处理、传输"];
+  bottleneck [label="主要瓶颈是模型执行？",fillcolor="#FFF0D9",color="#A47D46"];
+  other [label="先优化实际瓶颈"];
+  fp16 [label="尝试 FP16\n比较模型输出与速度"];
+  int8 [label="输出对齐但吞吐仍不足：做 INT8 PTQ\n验证输出、性能和任务精度",fillcolor="#E7F3E9",color="#518267"];
+  sweep [label="若精度波动，比较不同校准样本数",style="rounded,filled,dashed"];
+  measure -> bottleneck;
+  {rank=same; other; fp16;}
+  bottleneck -> other [label="否"];
+  bottleneck -> fp16 [label="是"];
+  fp16 -> int8 -> sweep;
+  other -> fp16 [style=invis];
 }

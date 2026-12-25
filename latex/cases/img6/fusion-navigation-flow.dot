@@ -1,0 +1,29 @@
+digraph fusion_navigation {
+  graph [rankdir=LR, fontname="Noto Sans CJK SC", size="7.2,4.2", dpi=180, pad=0.12, nodesep=0.32, ranksep=0.42, splines=ortho, bgcolor="white"];
+  node [fontname="Noto Sans CJK SC", fontsize=16, shape=box, style="rounded,filled", fillcolor="#EAF2F8", color="#607D8B", margin="0.10,0.07"];
+  edge [fontname="Noto Sans CJK SC", fontsize=13, color="#546E7A", arrowsize=0.75];
+  lidar [label="激光雷达"];
+  odom [label="编码器与 IMU"];
+  camera [label="RGB-D 相机"];
+  slam [label="激光 SLAM"];
+  ekf [label="EKF 位姿"];
+  obstacle [label="实测障碍层\n与碰撞监控"];
+  model [label="NPU 模型"];
+  limit [label="新鲜人员\n观测限速"];
+  nav [label="Nav2 规划\n和控制", fillcolor="#E8F4EA"];
+  goal [label="探索与返航", fillcolor="#E8F4EA"];
+  { rank=same; lidar; odom; camera; }
+  { rank=same; slam; ekf; obstacle; model; }
+  lidar -> slam;
+  odom -> ekf;
+  lidar -> obstacle;
+  camera -> obstacle;
+  camera -> model;
+  lidar -> model;
+  model -> limit;
+  slam -> nav;
+  ekf -> nav;
+  obstacle -> nav;
+  limit -> nav;
+  nav -> goal;
+}

@@ -32,8 +32,6 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 
 ---
 
-### 开发板硬件规格 {#src-appendix-appendix1-h3}
-
 ## 配件准备 {#src-appendix-appendix1-h4}
 
 为了顺利进行开发，请准备以下配件：
@@ -41,32 +39,32 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 1. **TF卡**
    建议使用容量64GB及以上、速率为Class10级以上的闪迪（SanDisk）品牌TF卡。虽然最小支持32GB，但为了避免开发过程中出现磁盘空间不足的问题，推荐使用更大容量。
 
-   ![tf卡](img1/tf.jpg){#fig:tf width=30% .center}
+   ![tf卡](img1/tf.jpg){#fig:tf width=30% .center .text-flow}
 
    *图5　用于启动开发板的TF卡*
 
 2. **TF卡读卡器**
    用于在电脑上读写TF卡以刷写系统镜像。建议选择USB 3.0速率的读卡器，以减少系统刷写的等待时间。
 
-   ![读卡器](img1/reader.jpg){#fig:reader width=30% .center}
+   ![读卡器](img1/reader.jpg){#fig:reader width=30% .center .text-flow}
 
    *图6　写入系统镜像用的TF卡读卡器*
 
 3. **HDMI线**
    开发板配备标准HDMI接口。请根据您的显示器接口类型，准备标准的HDMI线或HDMI转Mini-HDMI/Micro-HDMI线。
 
-   ![HDMI](img1/hdmi.jpg){#fig:hdmi width=30% .center}
+   ![HDMI](img1/hdmi.jpg){#fig:hdmi width=30% .center .text-flow}
 
    *图7　连接显示器的HDMI线*
 
-   ![Mini HDMI](img1/minihdmi.jpg){#fig:minihdmi width=30% .center}
+   ![Mini HDMI](img1/minihdmi.jpg){#fig:minihdmi width=30% .center .text-flow}
 
    *图8　Mini HDMI转接线*
 
 4. **电源适配器**
    开发板采用PD协议供电（20V挡位），功率需求为65W。请务必使用支持PD协议20V输出的65W Type-C电源适配器。
 
-   ![PD电源](img1/power.png){#fig:power width=30% .center}
+   ![PD电源](img1/power.png){#fig:power width=30% .center .text-flow}
 
    *图9　开发板USB-C PD电源*
 
@@ -76,53 +74,53 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 6. **金属外壳**
    用于保护开发板硬件，防止意外短路或物理损伤。
 
-   ![外壳](img1/cover.png){#fig:cover width=70% .center}
+   ![外壳](img1/cover.png){#fig:cover width=70% .center .text-flow}
 
    *图10　开发板保护外壳*
 
 7. **散热风扇及散热鳍片**
    由于昇腾310B处理器在高负载下发热量较大，强烈建议安装主动散热设备。开发板提供2pin风扇接口（12V），支持PWM调速。
 
-   ![风扇](img1/fan.png){#fig:fan width=40% .center}
+   ![风扇](img1/fan.png){#fig:fan width=40% .center .text-flow}
 
    *图11　开发板散热风扇与散热片*
 
 8. **Type-C转USB 3.0转接线（可选）**
    开发板的一个Type-C接口支持USB 3.0协议（不兼容USB 2.0），可通过转接线连接USB 3.0外设。
 
-   ![转接线](img1/otg.png){#fig:otg width=30% .center}
+   ![转接线](img1/otg.png){#fig:otg width=30% .center .text-flow}
 
    *图12　USB OTG转接线*
 
 9. **M.2 NVMe SSD（可选）**
    开发板背部的M.2接口支持PCIe协议（2280规格），可安装NVMe SSD作为系统盘或扩展存储。
 
-   ![nvme ssd](img1/nvme.png){#fig:nvme width=40% .center}
+   ![nvme ssd](img1/nvme.png){#fig:nvme width=40% .center .text-flow}
 
    *图13　NVMe固态硬盘*
 
 10. **M.2 SATA SSD（可选）**
     该M.2接口同时也支持SATA协议，因此也可以使用M.2 SATA（NGFF）接口的SSD。
 
-    ![ngff ssd](img1/ngff.png){#fig:ngff width=40% .center}
+    ![ngff ssd](img1/ngff.png){#fig:ngff width=40% .center .text-flow}
 
     *图14　NGFF固态硬盘*
 
 11. **eMMC模块（可选）**
     eMMC是一种高性能、低功耗的嵌入式存储方案。相比TF卡，eMMC读写速度更快（100-400MB/s）且更稳定。开发板预留了eMMC接口，需额外购买香橙派专用eMMC模块。
 
-    ![emmc正面](img1/emmc1.png){#fig:emmc1 width=30% .center}
+    ![emmc正面](img1/emmc1.png){#fig:emmc1 width=30% .center .text-flow}
 
     *图15　eMMC模块正面*
 
-    ![emmc背面](img1/emmc2.png){#fig:emmc2 width=30% .center}
+    ![emmc背面](img1/emmc2.png){#fig:emmc2 width=30% .center .text-flow}
 
     *图16　eMMC模块背面*
 
 12. **USB摄像头（可选）**
     用于图像识别、视频通话等应用开发。
 
-    ![摄像头](img1/camera.png){#fig:camera width=40% .center}
+    ![摄像头](img1/camera.png){#fig:camera width=40% .center .text-flow}
 
     *图17　用于图像采集的USB摄像头*
 
@@ -132,21 +130,21 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 14. **树莓派IMX219摄像头（MIPI-CSI）（可选）**
     开发板提供两个MIPI-CSI接口，兼容树莓派IMX219摄像头，可直接连接而无需占用USB接口。
 
-    ![MIPI-CSI摄像头](img1/csi.png){#fig:csi width=30% .center}
+    ![MIPI-CSI摄像头](img1/csi.png){#fig:csi width=30% .center .text-flow}
 
     *图18　MIPI-CSI摄像头*
 
 15. **MIPI LCD显示屏（可选）**
     开发板配备MIPI-DSI显示接口，可直接驱动兼容的MIPI显示屏（如树莓派5寸屏），无需外接HDMI显示器。
 
-    ![MIPI显示器](img1/dsi.png){#fig:dsi width=40% .center}
+    ![MIPI显示器](img1/dsi.png){#fig:dsi width=40% .center .text-flow}
 
     *图19　MIPI显示器*
 
 16. **Micro USB数据线（可选）**
     开发板板载CH343P芯片，将UART调试串口转换为Micro USB接口。使用Micro USB数据线连接电脑，即可进行串口调试。
 
-    ![Micro USB数据线](img1/microusb.png){#fig:microusb width=30% .center}
+    ![Micro USB数据线](img1/microusb.png){#fig:microusb width=30% .center .text-flow}
 
     *图20　用于串口调试的Micro USB数据线*
 
@@ -273,19 +271,19 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 1. 将TF卡插入读卡器，连接至电脑。
 2. 打开 **SD Card Formatter** 软件。
 
-   ![TF卡格式化](img1/SDFmt.png){#fig:SDFmt width=50% .center}
+   ![TF卡格式化](img1/SDFmt.png){#fig:SDFmt width=44% .center .text-flow}
 
    *图29　启动SD Card Formatter*
 
 3. 确认选中了正确的盘符，点击右下角的 **Format** 按钮。
 
-   ![格式化](img1/fmt.png){#fig:fmt width=50% .center}
+   ![格式化](img1/fmt.png){#fig:fmt width=44% .center .text-flow}
 
    *图30　选择TF卡并执行格式化*
 
    *警告：格式化将清除TF卡上所有数据，请确认无误后点击“是”。*
 
-   ![warning](img1/warning.png){#fig:warning width=50% .center}
+   ![TF 卡格式化确认对话框](img1/warning.png){#fig:warning width=44% .center .text-flow}
 
    *图31　TF卡格式化前的确认提示*
 
@@ -405,14 +403,14 @@ OrangePi AIpro(8T)拥有丰富的接口资源，包括两个HDMI输出、GPIO接
 
 如果暂时没有显示器、键盘和鼠标，也可以通过串口登录开发板。建议初学者使用开发板自带的Micro USB接口，该方法不需要额外接线，只需要一根Micro USB数据线，接入电脑后打开设备管理器查询对应的串口，然后使用PUTTY进行连接即可。
 
-![MicroUSB串口](img1/microusbser.png){#fig:microusbser width=70% .center}
+![红色箭头标出开发板的 Micro USB 调试串口](img1/microusbser.png){#fig:microusbser width=65% .center .text-flow}
 
 *图43　开发板Micro USB调试串口*
 
 1. **使用Micro USB数据线连接开发板和电脑，此时请不要给开发板上电。**
 2. **打开电脑的设备管理器，选择端口，寻找开发板对应的串口端口号**
 
-   ![端口号](img1/ttl.png){#fig:ttl width=70% .center}
+   ![在设备管理器的端口列表中读取串口号](img1/ttl.png){#fig:ttl width=65% .center .text-flow}
 
    *图44　Windows设备管理器中的串口号*
 

@@ -32,7 +32,7 @@ PyACL 封装了底层 C语言接口，主要包含以下模块：
 
 PyACL的程序逻辑架构图如下图所示：
 
-![PyACL逻辑架构图](img4/logic_arch.png){#fig:pyacl_logic .center width=98.9mm}
+![Python 应用经 PyACL 和 AscendCL 调用 CANN 执行服务及昇腾设备](img4/logic_arch.png){#fig:pyacl_logic .center width=75mm}
 
 *图1　PyACL逻辑架构*
 
@@ -40,7 +40,7 @@ PyACL的程序逻辑架构图如下图所示：
 
 最顶层是 **应用层（Application Layer）**，即开发者编写的应用程序入口（如 `main.py`）。在此层，开发者专注于处理顶层业务逻辑，例如视频流读取或图像预处理，并通过 Python 语法调用 PyACL 提供的功能接口。紧接着是 **PyACL 桥接层**，它位于应用层与 C++ 库之间，充当了一个轻量级的封装层。其核心职能是利用 CPython 机制，将上层的 Python 函数调用“翻译”为底层 C 语言的 AscendCL 接口调用。这种设计巧妙地屏蔽了底层 C++ 指针操作与内存管理的复杂性，让开发者在享受 Python 语法便捷性的同时，依然能够直接操控底层的系统资源。
 
-向下深入，便是 **AscendCL 接口层**。它向 PyACL 开放了三大核心能力：负责 Context、Stream 等基础资源管理的 **Runtime 接口**，负责加载离线模型（.om）的 **模型加载接口**，以及支持单独执行某个算子（如 MatMul）的 **算子调用接口**。当指令穿过接口层进入 **执行控制层** 时，数据流根据任务类型分化为两条路径：如果是标准的 **模型推理流**，由于 .om 模型已在 ATC 阶段编译完成，指令直接由 **Runtime**（运行管理器）接管并执行，由此构成了效率最高的“捷径”；如果是 **单算子调用流**，请求则需先经过 **GE（Graph Engine）执行器** 进行算子匹配和图构建，随后才下发给 Runtime。
+**AscendCL 接口层**提供资源和内存管理、模型加载与执行、单算子调用及媒体处理等接口。下方的 **CANN 执行服务**负责图执行和 Runtime 任务调度。图 1 展示应用可见的接口和底层职责，各项业务在设备上的执行路径取决于调用的接口和任务类型。
 
 无论走哪条路径，所有任务最终都会汇聚于 **Runtime**。作为任务调度的核心枢纽，Runtime 将经过调度的任务流提交给底层的 **驱动层（Driver）**。驱动层负责与硬件进行物理交互，将计算指令最终发送给昇腾处理器的 **AI Core**（执行大规模矩阵/向量计算）或 **AI CPU**（执行复杂逻辑控制），从而在物理层面处理数据。
 
@@ -52,7 +52,7 @@ PyACL的程序逻辑架构图如下图所示：
 
 理解这三者之间的关系，是掌握 PyACL 资源管理的关键。它们呈现出一种严格的层级归属关系：**Device 包含 Context，而 Context 又包含 Stream**，他们之间的关系图如下图所示：
 
-![Device、Context、Stream之间的关系](img4/device_context_stream.png){#fig:device_context_stream .center width=133.8mm}
+![Device、Context、Stream 的包含关系与同一流中的任务次序](img4/device_context_stream.png){#fig:device_context_stream .center .text-flow width=98%}
 
 *图2　Device、Context与Stream的层级关系*
 
@@ -141,7 +141,7 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
 
 调用 PyACL 接口开发的 AI 应用通常遵循一套标准化的逻辑流程，涵盖从环境初始化、硬件资源申请、业务计算执行到资源销毁的完整生命周期。开发者可以根据业务需求，将模型推理、媒体数据处理（DVPP）或单算子加速等功能进行独立部署或组合使用，如下图所示：
 
-![PyACL接口调用流程图](img4/interface.png){#fig:pyacl_interface width=67% .center}
+![PyACL 的公共初始化、三类业务路径与资源释放](img4/interface.png){#fig:pyacl_interface width=100% .center}
 
 *图3　PyACL接口调用顺序*
 
@@ -153,13 +153,13 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
 2.  **核心功能执行**
     在资源就绪后，开发者根据具体业务需求选择相应的执行路径：
     *   **模型推理链路（左侧分支）**：这是最典型的 AI 应用场景。开发者首先调用接口加载离线模型（.om），随后在业务循环中对每一帧图像或数据进行必要的预处理（如使用 DVPP 硬件进行解码与缩放）将其转化为模型所需格式，接着调用模型执行接口完成推理，并在获取推理结果后执行解析分类标签或画框等后处理逻辑，最后在任务完成后及时卸载模型以释放内存资源。
-    *   **媒体数据处理链路（中间分支）**：如果应用仅涉及图像编解码或视频处理而无需推理，可以直接初始化媒体系统，调用 DVPP 接口进行处理，随后去初始化。
-    *   **单算子调用链路（右侧分支）**：适用于不需要加载完整网络模型，仅需执行特定矩阵运算或数学函数的场景。流程简化为加载特定算子描述并直接执行算子。
+    *   **单算子调用链路（中间分支）**：准备算子的输入、输出和参数，执行特定矩阵运算或数学函数。
+    *   **媒体数据处理链路（右侧分支）**：例如创建 DVPP 通道进行图像编解码或视频处理，处理结束后销毁通道。
 
 3.  **资源释放与去初始化**
     当业务逻辑执行完毕后，必须严格按照逆序释放资源：先销毁 Stream 和 Context，再重置 Device，最后调用 `acl.finalize` 完成 PyACL 的去初始化。这一步对于防止内存泄漏和保证系统稳定性至关重要。
 
-此流程图清晰地界定了必选步骤（蓝色）与可选的业务逻辑步骤（绿色），帮助开发者建立规范的编程思维。
+图中的三个分支可以按应用需要独立使用或组合使用。组合时，在进入公共资源释放阶段前完成所有已启动的业务。
 
 ### 运行管理资源生命周期 {#src-book-chapter4-h9}
 
@@ -523,7 +523,7 @@ for image in images:
 
 整个模型推理应用的构建过程可以宏观地分为 **“主流程开发”** 与 **“应用运行逻辑”** 两个层面，如下图所示：
 
-![模型推理应用开发与运行全流程](img4/inference.png){#fig:pyacl_inference width=46% .center}
+![PyACL 从准备离线模型到执行推理、取回输出和释放资源的流程](img4/inference.png){#fig:pyacl_inference width=94% .center}
 
 *图6　PyACL模型推理应用的开发与运行流程*
 
@@ -536,11 +536,11 @@ for image in images:
 
 1.  **导入依赖**：`import acl` 引入 pyACL 库。
 2.  **系统初始化**：调用 `acl.init()` 进行全局配置初始化，这是一切操作的起点。
-3.  **资源申请**：创建 Device 连接，配置 Context（上下文）与 Stream（执行流），为后续计算搭建“舞台”。
+3.  **资源申请与模型加载**：设置 Device，按需创建 Context（上下文）与 Stream（执行流），调用 `acl.mdl.load_from_file` 加载 OM 模型。
 4.  **数据传输（Host -> Device）**：在执行推理前，必须将待处理的图片或矩阵数据从 CPU 侧（Host）搬运至 NPU 侧（Device）。这通常涉及 `acl.rt.malloc` 申请 Device 内存以及 `acl.rt.memcpy` 执行搬运。
 5.  **模型推理（Inference）**：这是流程的核心。调用 `acl.mdl.execute` 接口，指示 AI Core 利用加载的 `.om` 模型对 Device 内存中的数据进行计算。
 6.  **数据后处理**：将推理产生的结果（通常在 Device 侧）回传至 Host 侧（或直接在 Device 侧处理），通过 Python 代码解析概率向量（Softmax）、筛选置信度或进行坐标转换。
-7.  **资源释放**：业务完成后，必须按 **“先释放 Stream，再释放 Context，最后重置 Device”** 的逆序释放资源。
+7.  **资源释放**：卸载模型并释放数据集、缓冲区等业务资源，再释放已创建的 Stream 和 Context，最后重置 Device。
 8.  **系统去初始化**：最后调用 `acl.finalize()`，通知系统回收全局资源，结束进程。
 
 ### 实例分析（ResNet-18）  {#src-book-chapter4-h24}
@@ -1466,7 +1466,7 @@ MobileNetV1 和 MobileNetV2 的中等宽度版本处于中等精度区间。`mob
 **表5　按目标视频帧率选择检测方案**
 
 | 目标视频帧率 | 当前 320×320 SSDLite320 是否支持逐帧检测 | 推荐模型与策略 | 说明 |
-|---|---|---|---|
+| ---- | ------------ | ------------------------- | ------------------------ |
 | 30 FPS | 按推理循环吞吐可接近或达到；按完整 Python 评估流程仍需优化 | 首选 `mobilenetv4_conv_medium`；若必须更轻，可选 `mobilenetv1_100` | `mobilenetv4_conv_medium` 是 30 FPS 档的最佳精度选择；实际工程需优化预处理、后处理和异步流水线 |
 | 60 FPS | 不支持逐帧检测 | `mobilenetv4_conv_medium` 每 2 帧检测一次，配合跟踪；极限速度可试 `mobilenetv3_small_050` | 当前 SSDLite320 路径无法真实逐帧 60 FPS；用 30 Hz 检测 + 60 Hz 跟踪/显示更现实 |
 | 90 FPS | 不支持逐帧检测 | `mobilenetv4_conv_medium` 每 3 帧检测一次；若目标较简单可试 `mobilenetv3_small_100` | 90 FPS 视频流可保持约 30 Hz 检测频率，其余帧由跟踪器或上一帧检测结果补齐 |

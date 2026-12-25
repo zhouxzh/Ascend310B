@@ -228,7 +228,7 @@ SMA-BNC 连接线 & 把 Little Bee 输出连接到 CH2 \\
 \includegraphics[width=0.86\linewidth,height=\textheight,keepaspectratio,alt={Hantek 采集与 RTL-SDR 连接和安全边界}]{cases/img5/hardware-connections-textbook.png}
 \caption{两条实验路线的硬件连接与安全边界。这是教学结构图，不是实机验收照片；它特别标出
 6022BE 的共地、非隔离输入，以及
-\protect\passthrough{\lstinline!CAL!}、接收配置分别能够和不能够证明什么。}\label{fig:case5-hardware-connections}
+\passthrough{\lstinline!CAL!}、接收配置分别能够和不能够证明什么。}\label{fig:case5-hardware-connections}
 \end{figure}
 
 下图来自探头接触 6022BE \passthrough{\lstinline!CAL!}
@@ -239,8 +239,7 @@ SMA-BNC 连接线 & 把 Little Bee 输出连接到 CH2 \\
 \begin{figure}[htbp]
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Hantek 6022BE 在 PulseView 中采集 CAL 方波}]{cases/img5/hantek6022be_pulseview_calibration.png}}
-\caption{\protect\passthrough{\lstinline!CAL!} 连通时的 PulseView
-界面示例；CH2
+\caption{\passthrough{\lstinline!CAL!} 连通时的 PulseView 界面示例；CH2
 当时没有作为已标定电流通道使用。该图只说明最小采集基线，不能替代会话记录或计量标定。}
 \end{figure}
 
@@ -455,7 +454,7 @@ self.latest_statistics = (
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={Hantek采集帧校验、连续性检查、拼窗与提交分析的流程}]{cases/img5/hantek-acquisition-textbook.png}
-\caption{Hantek采集与分析窗口形成流程。帧校验失败或序号重复、倒退时报告错误。有效帧累计到每通道10,000点后，程序逐通道去直流，形成\protect\passthrough{\lstinline![1,2,10000]!}并提交分析。}\label{fig:case5-hantek-acquisition}
+\caption{Hantek采集与分析窗口形成流程。帧校验失败或序号重复、倒退时报告错误。有效帧累计到每通道10,000点后，程序逐通道去直流，形成\passthrough{\lstinline![1,2,10000]!}并提交分析。}\label{fig:case5-hantek-acquisition}
 \end{figure}
 
 \subsection{扩展任务：Little Bee B1
@@ -510,7 +509,7 @@ PyTorch、\passthrough{\lstinline!torch\_npu!} 或
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.86\linewidth,height=\textheight,keepaspectratio,alt={Hantek固定DFT的ONNX转OM、数值验证与运行时发布流程}]{cases/img5/hantek-om-textbook.png}
-\caption{Hantek固定DFT的板端转换、验证与运行。初始化失败或OM推理报错时显示\protect\texttt{NPU\ unavailable}。运行时发现输出形状有误时，报告形状错误并停止更新频谱和瀑布。开启会话记录时，有效的线性功率也写入\protect\texttt{analysis.jsonl}。}\label{fig:case5-hantek-om}
+\caption{Hantek固定DFT的板端转换、验证与运行。初始化失败或OM推理报错时显示\texttt{NPU\ unavailable}。运行时发现输出形状有误时，报告形状错误并停止更新频谱和瀑布。开启会话记录时，有效的线性功率也写入\texttt{analysis.jsonl}。}\label{fig:case5-hantek-om}
 \end{figure}
 
 \subsection{在开发板验证 DFT
@@ -558,7 +557,8 @@ OM，再将所有输出复制回主机。
 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM
 最大绝对误差均为 0.000292122，满足原数值门槛。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1579}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2105}}
@@ -585,7 +585,8 @@ PyACL P95 (ms)
 16 GB / 8T & 1.605 & 1.480 & 1.869 & 1.522 \\
 24 GB / 20T & 1.262 & 1.152 & 1.316 & 1.184 \\
 \end{longtable}
-}
+
+\endgroup
 
 三板各完成 257 项软件测试和三个实际 NPU 分析窗口，真实仪器测试均跳过。8
 GB 板仍观测到个别长尾耗时；16 GB 与 24 GB 板的可选 TorchSig YOLO11
@@ -611,10 +612,9 @@ bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={Hantek CAL 方波在 Case 5 仪表盘中的实时显示}]{cases/img5/hantek-dashboard-1920x1080.png}}
 \caption{Hantek 波形工作区，绿色状态块证明本次频谱后端为真实
-\protect\passthrough{\lstinline!NPU (Ascend 310B)!}；底部给出帧、USB
+\passthrough{\lstinline!NPU (Ascend 310B)!}；底部给出帧、USB
 块、丢弃计数、延迟和会话目录。波形来自 CH1 的
-\protect\passthrough{\lstinline!CAL!}，不代表 Little Bee 的 CH2
-幅相已标定。}
+\passthrough{\lstinline!CAL!}，不代表 Little Bee 的 CH2 幅相已标定。}
 \end{figure}
 
 \begin{figure}[htbp]
@@ -752,11 +752,10 @@ JSON 使用 \passthrough{\lstinline!allow\_nan=False!}，因此 NaN 或 Inf
 \centering
 \includegraphics[width=142.6mm,height=\textheight,keepaspectratio,alt={Hantek 分析结果到原始证据的追溯流程}]{cases/img5/session-trace-flow.png}
 \caption{单条 Hantek
-分析结果的追溯路径。\protect\passthrough{\lstinline!analysis.jsonl!}
-给出窗口范围和 OM
-结果，\protect\passthrough{\lstinline!raw\_index.jsonl!}
-定位原始块；\protect\passthrough{\lstinline!manifest.json!}
-约束采样率、探头和模型，\protect\passthrough{\lstinline!summary.json!}
+分析结果的追溯路径。\passthrough{\lstinline!analysis.jsonl!}
+给出窗口范围和 OM 结果，\passthrough{\lstinline!raw\_index.jsonl!}
+定位原始块；\passthrough{\lstinline!manifest.json!}
+约束采样率、探头和模型，\passthrough{\lstinline!summary.json!}
 报告会话完整性。缺少任一环节时，不能声称该窗口完全可复核。}\label{fig:case5-session-trace-flow}
 \end{figure}
 
@@ -820,7 +819,7 @@ z[n]=\frac{I_{u8}[n]-127.5}{127.5}+j\frac{Q_{u8}[n]-127.5}{127.5}
 CPU 与 NPU 的性能选择；Hantek 与 RTL-SDR
 的窗函数也分别由各自的模型输入和输出要求锁定。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=142mm,height=\textheight,keepaspectratio,alt={实值波形的单边频谱与复数 IQ 的双边频谱对照}]{cases/img5/real-vs-iq-spectrum.png}
 \caption{实值与复数 IQ
@@ -831,12 +830,11 @@ CPU 与 NPU 的性能选择；Hantek 与 RTL-SDR
 这张图解决``像素与物理量怎样对应''的问题。它把一个模型图像还原为连续
 IQ、时间行和频率 bin；图中的箭头是数据变换，不是神经网络层。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.69\linewidth,height=\textheight,keepaspectratio,alt={RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射}]{cases/img5/iq-to-spectrogram-mapping-textbook.png}
 \caption{IQ 到时频图的映射。2.048 MS/s 下，1024 点的一行覆盖 0.5
-ms，频率 bin 间隔为 2 kHz；纵轴经过
-\protect\passthrough{\lstinline!fftshift!}
+ms，频率 bin 间隔为 2 kHz；纵轴经过 \texttt{fftshift}
 和上下翻转，图像顶端对应中心频率上方约
 \(f_s/2\)。这是当前实现的名义频率坐标，尚不构成射频频率标定。}\label{fig:case5-iq-to-spectrogram-mapping}
 \end{figure}
@@ -851,7 +849,7 @@ ms，频率 bin 间隔为 2 kHz；纵轴经过
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=136.5mm,height=\textheight,keepaspectratio,alt={固定DFT与YOLO11s的输入、CPU预处理、NPU运算及输出对照}]{cases/img5/computation-boundary.png}
-\caption{固定DFT与YOLO11s的计算流程。OM成功运行后，程序才显示NPU结果。初始化不可用时报告\protect\passthrough{\lstinline!NPU unavailable!}，运行中出现推理错误时报告失败。}
+\caption{固定DFT与YOLO11s的计算流程。OM成功运行后，程序才显示NPU结果。初始化不可用时报告\passthrough{\lstinline!NPU unavailable!}，运行中出现推理错误时报告失败。}
 \end{figure}
 
 NPU 是执行位置，不是算法类别。把固定 DFT 编译为 ONNX/OM
@@ -1070,9 +1068,9 @@ checkpoint
 \includegraphics[width=141.6mm,height=\textheight,keepaspectratio,alt={TorchSig YOLO11s 时频目标检测网络结构}]{cases/img5/yolo11s-architecture-textbook.png}
 \caption{当前 TorchSig YOLO11s 部署图的教学化结构。输入是 CPU
 预处理后的时频图；Backbone 提取多尺度特征，FPN/PAN Neck 融合尺度，Detect
-Head 在 P3、P4、P5 上输出候选。图在
-\protect\passthrough{\lstinline!output0!} 处结束；阈值与 NMS 的 CPU
-确定性后处理由图13 单独说明。它不是逐节点的可执行 ONNX
+Head 在 P3、P4、P5 上输出候选。图在 \passthrough{\lstinline!output0!}
+处结束；阈值与 NMS 的 CPU 确定性后处理由图13
+单独说明。它不是逐节点的可执行 ONNX
 报告，也不构成模型准确率证据。}\label{fig:case5-yolo11s-architecture}
 \end{figure}
 
@@ -1378,17 +1376,17 @@ ms。该记录证明数据流与后端，不构成天线、频率轴、信号类
 \caption{RTL-SDR I/Q 与星座页，中间两图是已归档 CU8 解码后的未校准 I/Q
 和显示用星座，右侧表是 OM
 输出经确定性解码后的最近候选。顶部绿色块明确给出
-\protect\passthrough{\lstinline!NPU (Ascend 310B)!}；表中省略的长时间和频率值可由悬浮提示读取。}
+\passthrough{\lstinline!NPU (Ascend 310B)!}；表中省略的长时间和频率值可由悬浮提示读取。}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
 \pandocbounded{\includegraphics[keepaspectratio,alt={RTL-SDR 真实时频检测工作区}]{cases/img5/sdr-detection-1920x1080.png}}
 \caption{RTL-SDR 时频检测页。灰度图是 CPU FFTW/Blackman 预处理后实际送入
-OM 的 \protect\passthrough{\lstinline![1,3,1024,1024]!} 图像；绿色框来自
-OM 神经网络输出的 CPU
+OM 的 \passthrough{\lstinline![1,3,1024,1024]!} 图像；绿色框来自 OM
+神经网络输出的 CPU
 确定性解码。为保证触摸屏可读性，界面保留全部框和结果表，但只标注一组不重叠的高置信度框。截图中的
-\protect\passthrough{\lstinline!bpsk!}
+\passthrough{\lstinline!bpsk!}
 是旧版界面显示的通道名称，新版统一显示``信号候选区域''。旧标签，不能解释为已验证的
 BPSK 识别或 51 类调制识别。名义 RF 轴尚未校准。}
 \end{figure}
@@ -1428,12 +1426,12 @@ Case 5 用版本化 manifest
 
 这张图区分``离线准入''与``在线连续运行证据''。前者证明一个固定模型输入和输出要求可部署，后者才说明在明确输入状态下的完整流水线没有超过窗口预算。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.75\linewidth,height=\textheight,keepaspectratio,alt={模型准入与连续流水线证据的流程}]{cases/img5/model-admission-flow.png}
 \caption{模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定
-\protect\passthrough{\lstinline!accepted!}；真实运行的 CU8、JSONL 和只读
-QC 形成新的 sibling manifest 证据，而不是改写原始
+\texttt{accepted}；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling
+manifest 证据，而不是改写原始
 manifest。}\label{fig:case5-model-admission-flow}
 \end{figure}
 
@@ -1752,7 +1750,6 @@ runner 完全退出。互斥只证明应用层不会并行分配设备，不自�
 \textbf{设备连接与采集}
 
 \begin{itemize}
-\tightlist
 \item
   \textbf{6022BE 提示 \passthrough{\lstinline!Resource busy!} 或
   \passthrough{\lstinline!LIBUSB\_ERROR\_BUSY!}}。先关闭占用设备的
@@ -1764,9 +1761,12 @@ runner 完全退出。互斥只证明应用层不会并行分配设备，不自�
   udev 规则。不要用 \passthrough{\lstinline!sudo!} 启动仪表盘。
 \item
   \textbf{提示
-  \passthrough{\lstinline!sigrok capture bridge not found!}}。在项目根目录运行
-  \passthrough{\lstinline!bash scripts/build\_sigrok\_capture\_bridge.sh!}，确认生成了
+  \passthrough{\lstinline!sigrok capture bridge not found!}}。在项目根目录运行以下命令，确认生成了
   \passthrough{\lstinline!build/sigrok\_capture\_bridge!}。
+
+\begin{lstlisting}[language=bash]
+bash scripts/build_sigrok_capture_bridge.sh
+\end{lstlisting}
 \end{itemize}
 
 \textbf{Hantek 波形与频谱}

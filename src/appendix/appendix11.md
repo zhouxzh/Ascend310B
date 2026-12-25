@@ -121,7 +121,7 @@ lang: zh-cn
 
 表中FPS由20T模型执行路径的P50延迟换算而来，不包含预处理、解码、NMS和COCO评测。该表是代表性协议示例，不是全量模型排名，也不能单独形成生产选型结论。
 
-![20T代表模型的FP32与mixed FP16性能对照](img9/coco-precision-representatives.png)
+![20T代表模型的FP32与mixed FP16性能对照](img9/coco-precision-representatives.png){.text-flow}
 
 *图2　20T代表模型在FP32与混合精度下的性能*
 
@@ -129,7 +129,7 @@ lang: zh-cn
 
 8T与20T不能合并成一个“310B平均速度”。下图把同一模型的OM来源和执行档位分开，展示三种代表模型在两个算力档位和两种精度模式下的模型执行差异。它用于确定下一轮任务质量评测的候选，不用于推导跨板兼容性或端到端帧率。
 
-![8T与20T代表模型的性能对照](img9/coco-tier-representatives.png)
+![8T与20T代表模型的性能对照](img9/coco-tier-representatives.png){.text-flow}
 
 *图3　8T与20T代表模型的性能*
 

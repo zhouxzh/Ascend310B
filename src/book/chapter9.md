@@ -74,7 +74,7 @@ INT8。
 
 因此量化决策应该按图中的顺序进行：
 
-![量化实验的判断顺序](img9/quantization_decision_order.png){#fig:chapter9_quantization_decision_order width=63% .center}
+![量化实验的判断顺序](img9/quantization_decision_order.png){#fig:chapter9_quantization_decision_order width=96% .center .text-flow}
 
 *图2　量化实验的判断顺序*
 
@@ -171,7 +171,7 @@ AMCT 校准和报告写入全部塞进一个大脚本。那样虽然第一次能
 更稳妥的写法是先拆出清晰的职责边界。图中每个框都只做一类事情，框与框之间只传递
 必要的数据，而不是互相知道彼此的实现细节。
 
-![量化验证代码的职责边界](img9/chapter9_sample_structure.png){#fig:chapter9_sample_structure width=75% .center .text-flow}
+![量化验证代码的职责边界](img9/chapter9_sample_structure.png){#fig:chapter9_sample_structure width=95% .center .text-flow}
 
 *图3　量化验证代码的职责边界*
 
@@ -341,9 +341,12 @@ input_tensor = image_chw[None, ...]
 3. 从 `uint8` 转成 `float32`，并缩放到 `[0, 1]`。
 4. 使用 ImageNet mean/std 做归一化，再增加 batch 维度。
 
-`01_compare_outputs.py`、`02_perf_compare.py`、`04_calibrate_quantization.py` 和
-`05_validate_accuracy.py` 都调用这套预处理。这是本章代码设计中最重要的复用点：
-校准、快速对齐、性能测试和完整验证必须共享同一条输入路径。
+以下脚本都调用这套预处理。校准、快速对齐、性能测试和完整验证必须共享同一条输入路径。
+
+- `01_compare_outputs.py`
+- `02_perf_compare.py`
+- `04_calibrate_quantization.py`
+- `05_validate_accuracy.py`
 
 这段预处理也体现了本章的几个设计取舍：
 
@@ -553,7 +556,7 @@ FP16 的输出对齐很好，但端到端收益比较温和。这提示我们：
 INT8 不能只靠 ATC 参数完成。本章采用 AMCT PTQ 生成 deploy ONNX，再交给 ATC
 转换为 INT8 OM。
 
-![INT8 PTQ 量化流程](img9/int8_ptq_pipeline.png){#fig:chapter9_int8_ptq_pipeline .center width=69.0mm}
+![INT8 PTQ 量化流程](img9/int8_ptq_pipeline.png){#fig:chapter9_int8_ptq_pipeline .center .text-flow width=69.0mm}
 
 *图4　INT8 PTQ 量化流程*
 
@@ -948,7 +951,7 @@ bash tools/sweep_calibration_samples.sh 20 50 100 200 400
 
 sweep 程序会为每个样本数单独执行图中的流程：
 
-![校准样本数 sweep 流程](img9/calibration_sweep_flow.png){#fig:chapter9_calibration_sweep_flow .center width=64.0mm}
+![校准样本数 sweep 流程](img9/calibration_sweep_flow.png){#fig:chapter9_calibration_sweep_flow .center .text-flow width=64.0mm}
 
 *图6　校准样本数 sweep 流程*
 

@@ -300,7 +300,7 @@ LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该�
 
 | 网络 | 迁移适配 | 精度与资源边界 |
 |---|---|---|
-| AlexNet | 输入改为 CIFAR-10 的 32×32，池化改为 AvgPool | FP16 可在 8 GB 记录中运行；FP32 对内存更敏感 |
+| AlexNet | CIFAR-10 图像缩放至 224×224，池化改为 AvgPool | FP16 可在 8 GB 记录中运行；FP32 对内存更敏感 |
 | VGG16 | 配置驱动堆叠 3×3 卷积，缩减全连接头 | 教材实验只记录 FP32 |
 | ResNet18 | 残差块与 shortcut；CIFAR 版改为 3×3 初始卷积 | 教材实验只记录 FP32 |
 

@@ -16,13 +16,13 @@
 
 摄像头拍到的是整幅画面，其中可能有手背、背景和模糊的手部区域。识别程序先定位手部，再从合格的掌心裁出感兴趣区域（Region of Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板负责取帧、运行模型并查询模板库。
 
-![浏览器发起识别请求，开发板获取图像、调用模型并查询模板库](img4/palmprint-system-overview.png){#fig:palmprint-system-overview .center width=135.7mm}
+![浏览器发起识别请求，开发板获取图像、调用模型并查询模板库](img4/palmprint-system-overview.png){#fig:palmprint-system-overview .center .text-flow width=135.7mm}
 
 *图1　掌纹识别工作台的请求路径与模块分工*
 
 如果画面里没有手，程序会在哪一步停下来？
 
-![掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较](img4/palmprint-minimal-loop.png){#fig:palmprint-minimal-loop width=141.3mm .center}
+![掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较](img4/palmprint-minimal-loop.png){#fig:palmprint-minimal-loop width=141.3mm .center .text-flow}
 
 *图2　掌纹识别的最小处理流程*
 
@@ -32,7 +32,7 @@
 
 ## 三个模型分别做什么 {#src-experiment-case4-model-contracts}
 
-**表2　掌纹识别所用模型的输入和输出**
+**表1　掌纹识别所用模型的输入和输出**
 
 | 模型 | 读取什么 | 给出什么 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版网络用ShuffleNetV2作主干、GhostPAN作颈部。本案例的两个单类别模型都在四个尺度上预测手部位置，输入的尺寸、通道顺序和输出张量的排列各有不同。 [PicoDet架构](https://arxiv.org/html/2111.00902) · [NanoDet-Plus配置](https://raw.githubusercontent.com/RangiLyu/nanodet/main/config/nanodet-plus-m_320.yml)
 
-**表3　PicoDet与NanoDet的手部检测接口**
+**表2　PicoDet与NanoDet的手部检测接口**
 
 | 检测器 | 送入模型的图像 | 模型输出 |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版�
 
 PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放到416×312，再在上下各补52像素，就能保留原图的宽高比。这个过程称为LetterBox。绘制检测框时，先减去填充偏移，再除以缩放比例，框才能落回原图中的正确位置。
 
-![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox .center width=74.7mm}
+![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox .center .text-flow width=108mm}
 
 *图4　LetterBox预处理与检测框坐标恢复*
 
@@ -81,7 +81,7 @@ PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的Pic
 
 手背也可能被检测器框出。开启「执行掌心判断」后，EfficientNet-B0读取框内区域，输出“掌心”和“拒绝”两个原始分数。程序用softmax将分数转换为概率。掌心概率低于掌心阈值时，程序停止处理这个手部区域。
 
-![EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数](img4/palm-reject-efficientnet-b0-architecture.png){#fig:palm-reject-efficientnet-b0-architecture width=143mm .center}
+![EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数](img4/palm-reject-efficientnet-b0-architecture.png){#fig:palm-reject-efficientnet-b0-architecture width=143mm .center .text-flow}
 
 *图5　基于EfficientNet-B0的掌心分类器*
 
@@ -131,11 +131,11 @@ python scripts/download_models.py --check
 
 工作台在浏览器中打开，服务运行在开发板上。页面顶部显示设备连接和服务状态。左侧有「实时识别」「掌纹注册」「模型测试」「系统状态」四个入口，右侧显示当前页面。界面图来自一台Ascend310B1（20T）开发板。图8使用合成手形和模拟检测结果说明如何读界面，图9使用合成预览。服务状态和模型清单来自板端接口。
 
-![20T工作台实时识别页，合成手形上有手部检测框，预览上方显示本帧状态](img4/palmprint-ui-live-20t.png){width=600px .center}
+![20T工作台实时识别页，合成手形上有手部检测框，预览上方显示本帧状态](img4/palmprint-ui-live-20t.png){width=600px .center .text-flow}
 
 *图8　20T掌纹工作台的合成手形、检测框与本帧状态*
 
-**表1　掌纹工作台各页面的用途**
+**表3　掌纹工作台各页面的用途**
 
 | 页面 | 什么时候使用 | 进入后先检查什么 |
 | --- | --- | --- |
@@ -235,7 +235,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 [掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4)默认提供一张 128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和 1,556 条掌心分类样本。复现 Tongji 和 PolyU 身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
 
-![20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮](img4/palmprint-ui-evaluation-20t.png){width=600px .center}
+![20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮](img4/palmprint-ui-evaluation-20t.png){width=600px .center .text-flow}
 
 *图11　20T掌纹工作台模型测试页*
 

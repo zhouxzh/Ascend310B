@@ -1,12 +1,20 @@
 \section{章节总览}\label{src-book-chapter10-h1}
 
 本章以``基于 COCO SSD300
-的实验室实时检测告警系统''为贯穿案例，建立从需求澄清-\textgreater 指标体系-\textgreater 评测集-\textgreater 迭代节奏-\textgreater 资产沉淀-\textgreater 交付与回归的一套闭环方法论，让技术决策基于指标与风险敞口，而非经验臆测。核心理念：可量化、可比较、可复用、可追溯。
+的实验室实时检测告警系统''为贯穿案例，建立从需求澄清、指标体系、评测集、迭代节奏和资产沉淀到交付与回归的一套闭环方法论，让技术决策基于指标与风险敞口，而非经验臆测。核心理念：可量化、可比较、可复用、可追溯。
 
 案例默认使用 Hugging Face 仓库 \passthrough{\lstinline!zhouxzh/SSD300!}
-中的 \passthrough{\lstinline!ssd300\_resnet50.onnx!} /
-\passthrough{\lstinline!ssd300\_resnet50.om!}。其中
-\passthrough{\lstinline!ssd300\_!} 表示输入尺寸为 300×300，和后续
+中的模型。对应的模型文件如下：
+
+\begin{itemize}
+\tightlist
+\item
+  ONNX 文件：\passthrough{\lstinline!ssd300\_resnet50.onnx!}
+\item
+  OM 文件：\passthrough{\lstinline!ssd300\_resnet50.om!}
+\end{itemize}
+
+其中 \passthrough{\lstinline!ssd300\_!} 表示输入尺寸为 300×300，和后续
 \passthrough{\lstinline!ssd320\_!} SSDLite320
 模型区分。实验室告警逻辑只基于 COCO 检测结果做后处理，例如 ROI
 闯入、人数统计、背包/电脑/水杯等物品遗留提醒，不重新训练模型，也不额外构建专用数据集。

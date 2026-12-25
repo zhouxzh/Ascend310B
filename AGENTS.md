@@ -18,7 +18,7 @@ documentation, generated material, or board assets.
 | `docs/` | Repository governance, release policy, environment matrix, and cross-project audits only | Markdown |
 | `docs/` in a sample | Numbered case-specific engineering plans, troubleshooting, and validation records | Markdown |
 | `src/.vuepress/` | Site navigation and presentation configuration | TypeScript/config |
-| `latex/` | Generated LaTeX/PDF outputs | Generated; do not hand-edit |
+| `latex/` | PDF assembly and generated outputs | `book.tex` and `manual-*.tex` are maintained source files |
 | `notebook/` | Auxiliary learning materials | Source notebooks/scripts |
 | `tools/dsh-plugin-ascend310b-debug/` | DSH plugin for Ascend 310B board diagnosis and controlled execution | Node ESM source; machine-local helpers stay outside this repository |
 | `tools/dsh-plugin-ascend310b-writing/` | DSH native writing plugin for Ascend 310B | Node ESM Host tools and shared writing skills; no MCP server |
@@ -604,6 +604,10 @@ images in screenshots, issue reports, or source control.
 - Markdown under `src/book/`, `src/experiment/`, and `src/appendix/` is the
   source of truth. `latex/chapters/`, `latex/cases/`, `latex/appendices/`, and
   PDFs are generated outputs; never hand-edit them.
+- The PDF preface and the practice and appendix reading guides are maintained
+  in `latex/manual-preface.tex`, `latex/manual-cases-guide.tex`, and
+  `latex/manual-appendices-guide.tex`. `latex/book.tex` includes these files
+  directly. The corresponding section READMEs are independent web guides.
 - Use `./convert-vuepress.sh` only when the user requests generated LaTeX/PDF
   output. After a requested build, inspect `latex/book.log` and fix source
   Markdown rather than generated LaTeX.

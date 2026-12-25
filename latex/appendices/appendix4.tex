@@ -196,12 +196,17 @@ print("平均时长:", float(minutes.mean()), "分钟")
 print("最大时长:", int(minutes.max()), "分钟")
 print("最小时长:", int(minutes.min()), "分钟")
 
-plt.bar(days, minutes)
-plt.xlabel("Day")
-plt.ylabel("Minutes")
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Microsoft YaHei", "DejaVu Sans"]
+plt.figure(figsize=(6.0, 3.8))
+plt.bar(days, minutes, color="#28678b")
+plt.xlabel("天数")
+plt.ylabel("学习时长（分钟）")
 plt.xticks(days)
+plt.ylim(0, 58)
+for day, value in zip(days, minutes):
+    plt.text(day, value + 0.8, str(value), ha="center", va="bottom")
 plt.tight_layout()
-plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
+plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=250)
 \end{lstlisting}
 
 \passthrough{\lstinline!Agg!}
@@ -225,7 +230,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.82\linewidth,height=\textheight,keepaspectratio,alt={五天学习时长，第四天最高，第一天最低}]{appendices/img4/study-minutes-local-intel.png}
-\caption{电脑上运行学习时长程序得到的柱状图}
+\caption{学习时长程序生成的五天学习时长柱状图}
 \end{figure}
 
 \subsection{根据运行结果修改程序}\label{ux6839ux636eux8fd0ux884cux7ed3ux679cux4feeux6539ux7a0bux5e8f}

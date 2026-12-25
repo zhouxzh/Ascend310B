@@ -41,8 +41,14 @@ export const DEFAULT_LAYOUT = {
 	agentsFile: 'AGENTS.md',
 	/** The VuePress sidebar the coverage rule reads. */
 	sidebarFile: 'src/.vuepress/sidebar.ts',
-	/** A file that is not numbered but is generated (the book's preface). */
-	preface: { source: 'src/book/README.md', generated: 'latex/chapters/preface.tex' },
+	/** A separately converted preface, when configured by another layout. */
+	preface: null,
+	latexSources: [
+		'latex/book.tex',
+		'latex/manual-preface.tex',
+		'latex/manual-cases-guide.tex',
+		'latex/manual-appendices-guide.tex'
+	],
 	/** The converter's output directory per part key. */
 	generatedDirs: { book: 'latex/chapters', experiment: 'latex/cases', appendix: 'latex/appendices' },
 	/** The build log and PDF the render check reads. */

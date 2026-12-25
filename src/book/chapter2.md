@@ -268,7 +268,7 @@ V2还提供`mixed_bfloat16`、`mixed_hif8`和`cube_hif8`等取值，但BF16和HI
 
 <!-- pdf-figure-here -->
 
-![ATC流程图](img2/atc_flow.png){#fig:atc_flow .center width=87.2mm}
+![模型与转换参数经 ATC 编译生成 OM 文件](img2/atc_flow.png){#fig:atc_flow .center width=96%}
 
 *图8　ATC模型转换流程*
 
@@ -404,11 +404,14 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
 由于 msame 工具不具备图像预处理能力，输入必须是已转换好的 `.bin` 文件。因为之前在模型转换时未显式指定精度，ResNet50 默认接受 FP32 格式的输入；同样地，未设置输入内存布局时 ATC 会采用默认的 NCHW。NCHW 表示批次 N、通道 C、空间高度 H 与宽度 W，意味着同一张图片的三个颜色通道会按通道优先的顺序依次排布，再展开到空间维度。这与 TensorFlow 常见的 NHWC（通道在最后）相对。`sampleResnetQuickStart.py` 中的 `image_rgb.transpose([2, 0, 1])` 正是将 OpenCV 读取的 HWC 布局转换为 CHW，并配合外层批次维得到符合要求的 NCHW。是否必须使用 NCHW 取决于模型导出时的约定。PyTorch 与 CANN 默认使用 NCHW，因此常见的 `resnet50.onnx`/`resnet50.om` 都在此布局下训练与推理。只要导出模型为 NCHW，推理阶段同样必须以 NCHW 喂入数据，否则通道错位会导致结果异常。当然，也可以导出为 NHWC，只需在模型与预处理两端同时调整即可。
 由于刚才我们从华为云哪里获取的测试图片“dog1_1024_683.jpg”如下：
 
+<!-- pdf-figure-here -->
+
 ![resnet测试图片](img2/dog1_1024_683.jpg){#fig:dog width=50% .center}
 
 *图9　ResNet推理测试的输入图像*
 
 由于这个图片是jpg格式的，因此为了可以利用这个图片推理，我们第一步需要对图片进行预处理，具体过程如何：
+
 1. 在src文件目录创建一个预处理的python文件“make_bin_resnet224_float32.py”如下：
 
   ```python
@@ -804,6 +807,12 @@ msprof \
 
 `run_om.py`直接写出的是`run_summary.json`、原始输出BIN以及`msprof`生成的`PROF_XXX`目录；下表不是程序直接打印的结果。每轮采集后，从`msprof`导出的`step_trace_*.csv`读取设备迭代时间，剔除前10次预热，再对剩余100次计算中位数、P95和最大值：
 
+```{=latex}
+\begingroup
+\setlength{\LTleft}{0pt plus 1fil}
+\setlength{\LTright}{0pt plus 1fil}
+```
+
 **表4　msprof板端采样的迭代耗时**
 
 | 轮次 | 设备迭代中位数 | 设备迭代P95 | 最大值 |
@@ -811,6 +820,10 @@ msprof \
 | 1 | 12.974ms | 13.048ms | 32.163ms |
 | 2 | 12.984ms | 13.038ms | 13.105ms |
 | 3 | 12.995ms | 13.072ms | 13.127ms |
+
+```{=latex}
+\endgroup
+```
 
 三轮设备迭代中位数集中在12.974～12.995ms，P95集中在13.038～13.072ms。第一轮出现一次约32.163ms的离群迭代，后两轮未复现。应用侧`run_summary.json`只统计`acl.mdl.execute`同步调用区间，三轮中位数分别为13.078ms、13.085ms和13.099ms，P95分别为13.173ms、13.163ms和13.205ms。三轮输出均为4000字节，包含1000个有限float32值，且输出SHA-256一致。
 

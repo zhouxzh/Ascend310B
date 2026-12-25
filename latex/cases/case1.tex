@@ -85,7 +85,8 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 检测模型的ONNX文件有九个输出。步幅8、16、32各有一个分数张量、一个边界框距离张量和一个五点坐标张量。当前\passthrough{\lstinline!decode\_bbox!}只读取前六个输出，即三组分数和三组框距离。如果换用另一个导出的ONNX文件，先使用\passthrough{\lstinline!check\_onnx.py!}和\passthrough{\lstinline!check\_onnx\_out.py!}核对输出张量的数量、形状和顺序，再用板端样本验证解码结果。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}llrl@{}}
 \toprule\noalign{}
 步幅 & 特征图网格 & 候选数 & 每个候选的输出 \\
@@ -97,7 +98,8 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 16 & 40 × 40 & 3200 & 1个分数、4个框距离、10个关键点坐标值 \\
 32 & 20 × 20 & 800 & 1个分数、4个框距离、10个关键点坐标值 \\
 \end{longtable}
-}
+
+\endgroup
 
 以步幅8为例，输入边长640除以步幅8得到80个网格位置，每个位置预测两个候选，因此共有12800个分数。用这条关系可以检查导出模型是否符合后处理预期。
 
@@ -237,9 +239,9 @@ Ascend 310B1 / 20T & 8.0 & 9.314 & 11.451 & 3.816 \\
 
 从图中的「启动」出发，可以看到摄像头和浏览器提交的任务在哪里进入同一个队列。算出相似度后，程序根据匹配结果和打卡方式，决定是写入记录、返回未匹配，还是先登记新用户再写入记录。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.84\linewidth,height=\textheight,keepaspectratio,alt={考勤服务的调度、识别与考勤分支}]{cases/img1/flow.png}
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={考勤服务的调度、识别与考勤分支}]{cases/img1/flow.png}
 \caption{考勤服务的调度、识别与考勤分支}\label{fig:case1-flow}
 \end{figure}
 

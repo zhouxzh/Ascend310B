@@ -158,12 +158,17 @@ print("平均时长:", float(minutes.mean()), "分钟")
 print("最大时长:", int(minutes.max()), "分钟")
 print("最小时长:", int(minutes.min()), "分钟")
 
-plt.bar(days, minutes)
-plt.xlabel("Day")
-plt.ylabel("Minutes")
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Microsoft YaHei", "DejaVu Sans"]
+plt.figure(figsize=(6.0, 3.8))
+plt.bar(days, minutes, color="#28678b")
+plt.xlabel("天数")
+plt.ylabel("学习时长（分钟）")
 plt.xticks(days)
+plt.ylim(0, 58)
+for day, value in zip(days, minutes):
+    plt.text(day, value + 0.8, str(value), ha="center", va="bottom")
 plt.tight_layout()
-plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
+plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=250)
 ```
 
 `Agg` 允许程序在没有图形窗口的环境中保存图片。最后一行通过脚本自己的路径确定保存位置，所以要将程序保存为文件后运行。若逐行粘贴到交互式解释器中，`__file__` 可能没有定义。
@@ -183,7 +188,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"), dpi=160)
 
 ![五天学习时长，第四天最高，第一天最低](img4/study-minutes-local-intel.png){width=82% .center style="width:min(100%,32rem);height:auto"}
 
-*图3　电脑上运行学习时长程序得到的柱状图*
+*图3　学习时长程序生成的五天学习时长柱状图*
 
 ### 根据运行结果修改程序
 

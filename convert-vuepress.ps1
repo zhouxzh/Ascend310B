@@ -156,6 +156,7 @@ function Convert-Markdown {
         '-f', $PandocFrom,
         $InputPath,
         '--top-level-division=chapter',
+        '--lua-filter=textbook-captions.lua',
         '--lua-filter=local-md-links.lua'
     )
 
@@ -174,13 +175,13 @@ function Convert-Markdown {
     Invoke-CheckedNativeCommand 'pandoc' $arguments
 }
 
-function Remove-LongTableCapType {
+function Set-UntitledTableCounter {
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     $texFiles = Get-ChildItem -Path 'chapters', 'cases', 'appendices' -Filter '*.tex' -File -Recurse
 
     foreach ($texFile in $texFiles) {
         $content = [System.IO.File]::ReadAllText($texFile.FullName)
-        $updated = $content -replace '\\def\\LTcaptype\{none\}', ''
+        $updated = $content -replace '\\def\\LTcaptype\{none\}', '\def\LTcaptype{unnumberedtable}'
 
         if ($updated -ne $content) {
             [System.IO.File]::WriteAllText($texFile.FullName, $updated, $utf8NoBom)
@@ -195,22 +196,9 @@ try {
     New-Item -ItemType Directory -Force -Path 'chapters', 'cases' | Out-Null
     Remove-Item -LiteralPath 'appendices', 'cases/img0' -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path 'appendices' | Out-Null
-    Remove-Item -LiteralPath 'chapters/appendix.tex', 'cases/case0.tex' -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath 'chapters/appendix.tex', 'cases/case0.tex', 'chapters/preface.tex', 'cases/guide.tex' -Force -ErrorAction SilentlyContinue
 
-    Invoke-CheckedNativeCommand 'pandoc' @(
-        '-f', $PandocFrom,
-        '../src/book/README.md',
-        '--top-level-division=chapter',
-        '--lua-filter=remove-numbering.lua',
-        '--lua-filter=local-md-links.lua',
-        '--syntax-highlighting=idiomatic',
-        '-t', 'latex',
-        '--extract-media=chapters/',
-        '--resource-path=../src/book',
-        '-o', 'chapters/preface.tex'
-    )
-
-    foreach ($chapter in 1..9) {
+    foreach ($chapter in 1..10) {
         Convert-Markdown `
             -InputPath "../src/book/chapter$chapter.md" `
             -OutputPath "chapters/chapter$chapter.tex" `
@@ -259,7 +247,7 @@ try {
         -Command $python['Command'] `
         -Arguments @($python['Arguments'] + @('replace_block.py', 'chapters/chapter3.tex'))
 
-    Remove-LongTableCapType
+    Set-UntitledTableCounter
 
     Invoke-CheckedNativeCommand 'latexmk' @(
         '-xelatex',

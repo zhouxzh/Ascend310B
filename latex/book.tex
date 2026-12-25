@@ -97,8 +97,10 @@
 \usepackage{array}
 \usepackage{calc} % 提供增强的计算功能
 \renewcommand{\arraystretch}{1.15}
-\setlength{\LTleft}{0pt}
-\setlength{\LTright}{0pt}
+\setlength{\LTleft}{0pt plus 1fil}
+\setlength{\LTright}{0pt plus 1fil}
+% Pandoc's untitled tables use a separate counter from captioned tables.
+\newcounter{unnumberedtable}
 \AtBeginEnvironment{longtable}{%
     \small
     \setstretch{1.12}%
@@ -215,14 +217,15 @@
 \frontmatter
 \hypersetup{pageanchor=true}
 \chapter*{前言}
-\input{chapters/preface.tex}
+\input{manual-preface.tex}
 
-% 目录设置：正式教材显示到二级标题，便于检索章节结构
-\setcounter{tocdepth}{2}
+% 纸书目录只显示章和节，正文标题和 PDF 书签继续保留原有层级。
+\setcounter{tocdepth}{1}
 \renewcommand{\contentsname}{目录} % 目录标题为“目录”
 
 % 目录
 \tableofcontents
+\setcounter{tocdepth}{2}
 
 % 主内容开始
 \mainmatter
@@ -269,6 +272,7 @@
 \chapter{AI项目交付闭环}
 \input{chapters/chapter10.tex}
 
+\setpartpreamble[uc][0.88\textwidth]{\vspace{2em}\raggedright\input{manual-cases-guide.tex}\par}
 \part{实践案例}
 
 \setcounter{chapter}{0}
@@ -308,6 +312,7 @@
 % 案例9
 \input{cases/case9.tex}
 
+\setpartpreamble[uc][0.88\textwidth]{\vspace{2em}\raggedright\input{manual-appendices-guide.tex}\par}
 \addpart{附录}
 
 \setcounter{chapter}{0}

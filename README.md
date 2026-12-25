@@ -8,7 +8,7 @@
 
 作者：周贤中（zhouxzh@gdut.edu.cn）
 
-**最新教材电子书（2026-12-21，842 页）**：[下载整本教材 PDF](https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf) · [查看版本与发布说明](https://github.com/zhouxzh/Ascend310B/releases/latest) · [上一版分册 PDF（2026-12-08）](https://github.com/zhouxzh/Ascend310B/releases/download/textbook-pdf-2026-12-08/chapter-pdfs.zip)
+**教材电子书**：[下载整本教材 PDF](https://github.com/zhouxzh/Ascend310B/releases/latest/download/ascend310-textbook.pdf) · [查看版本与发布说明](https://github.com/zhouxzh/Ascend310B/releases/latest) · [2026-12-08 版分册 PDF](https://github.com/zhouxzh/Ascend310B/releases/download/textbook-pdf-2026-12-08/chapter-pdfs.zip)
 
 ## 先回答“我该看哪里”
 
@@ -39,7 +39,7 @@ Ascend310/
 ├── tools/                    # DSH 插件源码、插件安装和 skill 同步入口
 ├── scripts/                  # 教材课件、网页和证据处理脚本
 ├── tmp/                      # 唯一仓库内临时工作区；内容忽略，README 跟踪
-├── latex/                    # 生成的 LaTeX/PDF，不手工编辑
+├── latex/                    # PDF 主文件、手写前言与导读、生成产物
 └── .github/                  # CI 和仓库自动化
 ```
 
@@ -84,7 +84,7 @@ git diff --check
 
 ## 生成 PDF 和课件
 
-正式电子书的 Markdown 到 LaTeX/PDF 转换入口是 `convert-vuepress.sh`；生成文件位于 `latex/`，不要直接编辑生成的 `.tex` 或 PDF。
+正式电子书的 Markdown 到 LaTeX/PDF 转换入口是 `convert-vuepress.sh`。在 `latex/` 中维护排版主文件 `book.tex` 和三份 `manual-*.tex` 源稿。章节、案例、附录的正文从 Markdown 生成，修改正文时请编辑对应的 Markdown 源稿。
 
 教学演示的源文件和目录清单在 [`src/presentation/README.md`](src/presentation/README.md)。构建前运行 `pnpm docs:slides:check`，完整放映页由 `pnpm docs:slides` 生成；只重建一份课件可用 `node scripts/build_presentation.mjs --only=<slug>`。
 
@@ -112,4 +112,4 @@ git diff --check
 
 ## 许可证
 
-教材内容和仓库代码采用 [Apache 2.0](LICENSE) 许可证；第三方模型、数据集和固件遵循各自许可证。
+仓库的许可文件为 [CC0 1.0](LICENSE)。第三方模型、数据集和固件遵循各自的许可说明。

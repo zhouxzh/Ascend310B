@@ -592,9 +592,9 @@ python scripts/run_webui.py
 
 ### 音频输出与扬声器测试 {#src-experiment-case3-ui-audio-output}
 
-下图展示音频输出和扬声器测试控件；PDF 中分两幅放大显示，网页版保留完整页面。
+下图展示音频输出和扬声器测试控件。PDF 展示完整操作区，网页版保留整个页面。
 
-![音频输出与扬声器测试页面](img3/ui-devices-audio-output.png){width=100% .center .text-flow pdf-details="1095,255,275,600;1355,255,15,600"}
+![音频输出与扬声器测试页面](img3/ui-devices-audio-output.png){width=100% .center .text-flow pdf-details="1095,255,15,600"}
 
 *图24　音频输出与扬声器测试页面*
 
@@ -603,9 +603,9 @@ python scripts/run_webui.py
 
 ### 音频输入与麦克风测试 {#src-experiment-case3-ui-audio-input}
 
-下图展示音频输入和麦克风测试控件；PDF 中分两幅放大显示，网页版保留完整页面。
+下图展示音频输入和麦克风测试控件。PDF 展示完整操作区，网页版保留整个页面。
 
-![音频输入与麦克风测试页面](img3/ui-devices-audio-input.png){width=100% .center .text-flow pdf-details="1095,255,275,600;1355,255,15,600"}
+![音频输入与麦克风测试页面](img3/ui-devices-audio-input.png){width=100% .center .text-flow pdf-details="1095,255,15,600"}
 
 *图25　音频输入与麦克风测试页面*
 

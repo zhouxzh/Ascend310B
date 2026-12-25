@@ -1,9 +1,18 @@
-digraph pyacl_inference {
-  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, ranksep=0.18, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.07"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
-  prepare [label="应用开发\n准备开发 / 运行环境\n创建 App/：model/、data/、*.py\n转换模型并编写脚本\n运行、调试和验证"];
-  runtime1 [label="应用运行：准备与传输\n导入依赖 → acl.init\n申请 Context / Stream\n数据从 Host 传输至 Device", fillcolor="#E7F3E9", color="#518267"];
-  runtime2 [label="应用运行：推理与释放\n执行模型 → 结果后处理\n释放 Stream / Context\n调用 acl.finalize", fillcolor="#FFF0D9", color="#A47D46"];
-  prepare -> runtime1 -> runtime2;
+digraph inference {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=18,size="6.15,3.9",dpi=240,pad=0.08,nodesep=0.23,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.15,0.09",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=13,color="#536B7D",penwidth=1.2,arrowsize=0.72];
+
+  node [width=1.62];
+  develop [label="开发与部署\n准备 CANN、OM 模型和推理脚本",color="#A47D46",fillcolor="#FFF0D9"];
+  setup [label="初始化、申请资源并加载 OM"];
+  upload [label="准备输入\nHost → Device"];
+  execute [label="执行模型\nacl.mdl.execute",fillcolor="#DCECF8"];
+  download [label="取回输出\nDevice → Host"];
+  interpret [label="处理推理结果\n按任务解析或筛选"];
+  cleanup [label="卸载模型并释放资源\n最后调用 acl.finalize",color="#518267",fillcolor="#E7F3E9"];
+
+  develop -> setup -> upload -> execute;
+  execute -> download -> interpret -> cleanup;
+  { rank=same; upload; execute; download; }
 }

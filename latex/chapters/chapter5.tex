@@ -137,9 +137,9 @@ ATC、算子、运行时如何支撑框架 \\
 
 一次 MindSpore 推理或训练，自上而下经过这些层次：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=85.2mm,height=\textheight,keepaspectratio,alt={MindSpore 与 Ascend 310B 软件栈关系图}]{chapters/img5/mindspore_ascend_stack.png}
+\includegraphics[width=100mm,height=\textheight,keepaspectratio,alt={MindSpore 与 Ascend 310B 软件栈关系图}]{chapters/img5/mindspore_ascend_stack.png}
 \caption{MindSpore 与 Ascend 310B
 软件栈关系图}\label{fig:mindspore_ascend_stack}
 \end{figure}
@@ -877,8 +877,14 @@ python 05_autograd_train.py --steps 200 --lr 0.05
 自动微分对 dtype 比前向更严格。同一个脚本把
 \passthrough{\lstinline!nn.Dense!} 的 \passthrough{\lstinline!fp32!}
 参数送进 \passthrough{\lstinline!value\_and\_grad!} 时，多次探测都以
-\passthrough{\lstinline!EZ1001!}（\passthrough{\lstinline!The soc version does not support bf16 / fp32 for calculations!}）结束（\passthrough{\lstinline!observed-fail!}）；也出现过超过
-\passthrough{\lstinline!120 s!}
+\passthrough{\lstinline!EZ1001!}
+结束（\passthrough{\lstinline!observed-fail!}）。错误内容如下：
+
+\begin{lstlisting}
+The soc version does not support bf16 / fp32 for calculations
+\end{lstlisting}
+
+也出现过超过 \passthrough{\lstinline!120 s!}
 探测预算没有回包的情况（\passthrough{\lstinline!blocked!}）。两者指向同一个结论：\textbf{本板上可训练路径必须显式使用
 fp16}，不要先写完标准 fp32 训练脚本再指望它跑通。
 

@@ -1,68 +1,17 @@
-digraph hardware_hierarchy {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-    rankdir=TB; // 从上到下的布局
-    node [fontsize=16,shape=box, style=filled, color=lightblue];
-    
-    // 顶级设备节点
-    subgraph cluster_device {
-        label="Device (NPU)";
-        style=filled;
-        color=lightgrey;
-        fillcolor="#f0f0f0";
-        
-        // 上下文节点
-        subgraph cluster_context {
-            label="Context 1";
-            style=filled;
-            color=lightyellow;
-            fillcolor="#ffffe0";
-            
-            // 流节点
-            subgraph cluster_stream {
-                label="Stream 1";
-                style=filled;
-                color=lightgreen;
-                fillcolor="#f0fff0";
-                
-                // 任务/内核
-                kernel1 [label="Task/Kernel 1", shape=ellipse, color=orange];
-                kernel2 [label="Task/Kernel 2", shape=ellipse, color=orange];
-                kernel3 [label="Task/Kernel 3", shape=ellipse, color=orange];
-                
-                // 流内的连接（可选）
-                kernel1 -> kernel2 [style=dashed];
-                kernel2 -> kernel3 [style=dashed];
-            }
-            
-            // 多个流的情况
-            subgraph cluster_stream2 {
-                label="Stream 2";
-                style=filled;
-                color=lightgreen;
-                fillcolor="#f0fff0";
-                
-                kernel4 [label="Task/Kernel 4", shape=ellipse, color=orange];
-                kernel5 [label="Task/Kernel 5", shape=ellipse, color=orange];
-                
-                kernel4 -> kernel5 [style=dashed];
-            }
-        }
-        
-        // 可以有多个上下文
-        subgraph cluster_context2 {
-            label="Context 2";
-            style=filled;
-            color=lightyellow;
-            fillcolor="#ffffe0";
-            
-            subgraph cluster_stream3 {
-                label="Stream 3";
-                style=filled;
-                color=lightgreen;
-                fillcolor="#f0fff0";
-                
-                kernel6 [label="Task/Kernel 6", shape=ellipse, color=orange];
-            }
-        }
-    }
+digraph device_context_stream {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.1,3.9",dpi=240,pad=0.07,nodesep=0.21,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.13,0.08",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#536B7D",penwidth=1.15,arrowsize=0.70];
+
+  device [shape=plain, label=<
+    <TABLE BORDER="1" CELLBORDER="1" CELLSPACING="5" CELLPADDING="8" COLOR="#7894A7" BGCOLOR="#F3F7FB">
+      <TR><TD COLSPAN="3" BGCOLOR="#DCECF8"><B>Device（NPU）</B></TD></TR>
+      <TR><TD COLSPAN="2" BGCOLOR="#E7F3E9"><B>Context 1</B></TD><TD BGCOLOR="#E7F3E9"><B>Context 2</B></TD></TR>
+      <TR>
+        <TD BGCOLOR="white">Stream 1<BR/>任务 1 → 任务 2</TD>
+        <TD BGCOLOR="white">Stream 2<BR/>任务 3 → 任务 4</TD>
+        <TD BGCOLOR="white">Stream 3<BR/>任务 5 → 任务 6</TD>
+      </TR>
+    </TABLE>
+  >];
 }

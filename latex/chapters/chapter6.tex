@@ -750,7 +750,7 @@ H.264/H.265 编码。硬件编码器具有：
 CANN（Compute Architecture for Neural
 Networks）是华为昇腾芯片的全栈软件栈，其层级结构如下：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=61.5mm,height=\textheight,keepaspectratio,alt={CANN/ACL 与 DVPP 的调用层次}]{chapters/img6/cann_acl_dvpp_stack.png}
 \caption{CANN/ACL 与 DVPP 的调用层次}\label{fig:cann_acl_dvpp_stack}
@@ -3392,9 +3392,9 @@ acl.rt.synchronize_stream(stream)
 
 \subsubsection{CSC --- 色彩空间转换（310B 不可用）}\label{vpc-csc}
 
-\textbf{结论}：310B (CANN 8.3.RC1)
-上，\passthrough{\lstinline!dvpp\_vpc\_convert\_color\_async!} 返回
-\passthrough{\lstinline!ACL\_ERROR\_INVALID\_PARAM!}（100000），\passthrough{\lstinline!himpi.vpc\_convert\_color!}
+\textbf{结论}：310B (CANN 8.3.RC1) 上调用
+\passthrough{\lstinline!dvpp\_vpc\_convert\_color\_async!} 会返回错误码
+100000（\passthrough{\lstinline!ACL\_ERROR\_INVALID\_PARAM!}）。\passthrough{\lstinline!himpi.vpc\_convert\_color!}
 需要 himpi 通道预配置（Python 接口不支持）。CSC 在 310B
 上\textbf{目前不可用}。
 
@@ -4284,9 +4284,9 @@ actual\_size。
 \subsubsection{WebRTC 推流参数速查}\label{src-book-chapter6-h144}
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.6364}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1818}}@{}}
 \caption{JPEGE编码步骤与接口}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -4326,9 +4326,9 @@ API
 \end{longtable}
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3529}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.6364}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1818}}@{}}
 \caption{JPEGD解码步骤与接口}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright

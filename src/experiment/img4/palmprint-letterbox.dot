@@ -1,21 +1,13 @@
 digraph palmprint_letterbox {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [rankdir=TB, fontname="Microsoft YaHei", fontsize=16, size="7.2,4.2", ratio="compress", dpi=180, pad="0.06", nodesep="0.25", ranksep="0.35", splines=line, bgcolor=white];
-  node [fontname="Microsoft YaHei", fontsize=16, margin="0.12,0.10", height="0.5", shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#607D8B"];
-  edge [fontname="Microsoft YaHei", fontsize=16, color="#546E7A", arrowsize="0.7"];
-  source [label="原始帧\n640×480", width="1.7", height="1.27", fillcolor="#EAF2FF"];
-  resized [label="缩放后\n416×312\ns＝416/640＝0.65", width="2.0", height="1.5", fillcolor="#EAF6EE"];
-  padded [shape=plain, label=<
-    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" COLOR="#607D8B">
-      <TR><TD BGCOLOR="#DEE3E8" HEIGHT="32">上补52像素</TD></TR>
-      <TR><TD BGCOLOR="#EAF6EE" HEIGHT="120" WIDTH="190">416×312图像<BR/>放入416×416画布</TD></TR>
-      <TR><TD BGCOLOR="#DEE3E8" HEIGHT="32">下补52像素</TD></TR>
-    </TABLE>>];
-  inverse [label="检测框坐标逆变换\nx＝x′/0.65\ny＝(y′−52)/0.65", fillcolor="#FFF4E5"];
-  clip [label="框坐标限制在\n原图范围", fillcolor="#EAF2FF"];
-  source -> resized [label="等比例缩放"];
-  resized -> padded [label="居中补边"];
-  padded -> inverse [label="检测框(x′, y′)"];
-  inverse -> clip;
-  { rank=same; inverse; clip; }
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.1,3.9",dpi=240,pad=0.07,nodesep=0.21,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.13,0.08",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#536B7D",penwidth=1.15,arrowsize=0.70];
+
+  frame [label="原图 640×480"];
+  resize [label="等比例缩放至 416×312\n比例 s = 0.65"];
+  pad [label="上下各补 52 像素\n模型输入 416×416"];
+  mapping [label="框角点还原\nx原 = x模 / s\n y原 = (y模 − 52) / s",fillcolor="#FFF0D9",color="#A47D46"];
+  clip [label="裁到原图边界",fillcolor="#E7F3E9",color="#518267"];
+  {rank=same; frame; resize; pad;}
+  frame -> resize -> pad -> mapping -> clip;
 }

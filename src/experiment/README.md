@@ -1,8 +1,8 @@
 # 实践案例
 
-本项目包含一系列基于昇腾310B的简单、有趣且可复现的实战项目。各案例按实际需要提供源代码、数据集预处理脚本以及模型训练与部署指南，旨在强化您的动手实践能力。
+第一次上板可从[案例 2 的视频文件实验](./case2.md)开始。按[运行说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md)准备模型和视频，观察检测框和跟踪 ID，并核对实际使用的模型与推理后端。
 
-教程正文在本目录；案例运行入口和工程文档分别在 [samples/README.md](https://github.com/zhouxzh/Ascend310B/blob/main/samples/README.md) 及对应 `samples/caseN/docs/`；仓库治理、发布流程和环境矩阵在 [docs/README.md](https://github.com/zhouxzh/Ascend310B/blob/main/docs/README.md)。案例的 `samples/caseN/README.md` 是可执行入口；案例 `docs/` 中的专题不需要按编号顺序通读。
+从下方列表进入案例教程。需要运行代码或查看部署记录时，可从[样例索引](https://github.com/zhouxzh/Ascend310B/blob/main/samples/README.md)进入对应案例的运行说明和工程文档。涉及摄像头、雷达或麦克风时，先核对教程列出的外设要求。
 
 ## 下载课堂测试数据
 
@@ -67,7 +67,7 @@ python scripts/download_datasets.py --subset rps100
 
 ### 案例 9：智能聊天机器人
 [查看案例](case9.md)
-在昇腾 20T 上把 MindSpore/MindNLP 聊天模型运行成 OpenAI 兼容的 JSON/SSE 文本服务，经网关和文字页面访问；2026-10-18 以 Qwen2 0.5B 教学 profile 完成 20T 机器验收，正式发布仍使用锁定的 Qwen1.5 基础模型。质量、8T、音频、ASR/TTS 和设备链路本轮不作为已通过结论。
+在开发板上运行小型语言模型，通过网页比较一次返回和流式返回。默认 MindSpore/MindNLP 路线使用 Qwen1.5-0.5B-Chat。不同板型和内存容量的运行条件，以及可选的 PyACL 静态 KV 实验，见案例正文。
 
 ---
 

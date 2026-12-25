@@ -25,7 +25,7 @@
 of
 Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板负责取帧、运行模型并查询模板库。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=135.7mm,height=\textheight,keepaspectratio,alt={浏览器发起识别请求，开发板获取图像、调用模型并查询模板库}]{cases/img4/palmprint-system-overview.png}
 \caption{掌纹识别工作台的请求路径与模块分工}\label{fig:palmprint-system-overview}
@@ -33,7 +33,7 @@ Interest，ROI）。浏览器负责发起分析请求和显示结果，开发板
 
 如果画面里没有手，程序会在哪一步停下来？
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=141.3mm,height=\textheight,keepaspectratio,alt={掌纹识别依次执行手部检测、掌心判断、ROI检查、特征提取和模板比较}]{cases/img4/palmprint-minimal-loop.png}
 \caption{掌纹识别的最小处理流程}\label{fig:palmprint-minimal-loop}
@@ -128,9 +128,9 @@ NanoDet-Plus-M320 & 320×320，BGR &
 
 PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放到416×312，再在上下各补52像素，就能保留原图的宽高比。这个过程称为LetterBox。绘制检测框时，先减去填充偏移，再除以缩放比例，框才能落回原图中的正确位置。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=74.7mm,height=\textheight,keepaspectratio,alt={LetterBox等比例缩放画面并填充，检测框再映射回原图}]{cases/img4/palmprint-letterbox.png}
+\includegraphics[width=108mm,height=\textheight,keepaspectratio,alt={LetterBox等比例缩放画面并填充，检测框再映射回原图}]{cases/img4/palmprint-letterbox.png}
 \caption{LetterBox预处理与检测框坐标恢复}\label{fig:palmprint-letterbox}
 \end{figure}
 
@@ -148,7 +148,7 @@ PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的Pic
 
 手背也可能被检测器框出。开启「执行掌心判断」后，EfficientNet-B0读取框内区域，输出``掌心''和``拒绝''两个原始分数。程序用softmax将分数转换为概率。掌心概率低于掌心阈值时，程序停止处理这个手部区域。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={EfficientNet-B0由主干提取手部特征，再由分类头输出掌心与拒绝两类分数}]{cases/img4/palm-reject-efficientnet-b0-architecture.png}
 \caption{基于EfficientNet-B0的掌心分类器}\label{fig:palm-reject-efficientnet-b0-architecture}
@@ -217,9 +217,9 @@ python scripts/download_models.py --check
 
 工作台在浏览器中打开，服务运行在开发板上。页面顶部显示设备连接和服务状态。左侧有「实时识别」「掌纹注册」「模型测试」「系统状态」四个入口，右侧显示当前页面。界面图来自一台Ascend310B1（20T）开发板。图8使用合成手形和模拟检测结果说明如何读界面，图9使用合成预览。服务状态和模型清单来自板端接口。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=6.25in,height=\textheight,keepaspectratio,alt={20T工作台实时识别页，合成手形上有手部检测框，预览上方显示本帧状态}]{cases/img4/palmprint-ui-live-20t.png}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T工作台实时识别页，合成手形上有手部检测框，预览上方显示本帧状态}]{cases/img4/palmprint-ui-live-20t.png}
 \caption{20T掌纹工作台的合成手形、检测框与本帧状态}
 \end{figure}
 
@@ -364,7 +364,8 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 工作台可以完成左右掌登记和查询，但已登记的掌心仍可能被拒绝。一次8T板上的查询用CCNet登记一名参与者的左右掌，每侧保存5张样本，再用未参与登记的图像查询。身份阈值设为0.60。右掌对右模板得0.74623，通过。左掌对左模板得0.57685，虽高于对右模板的0.53736，仍因低于阈值被拒绝。这组结果说明\textbf{正确模板排第一也可能未匹配}。单人测试只能说明这种失败确实发生过，课堂摄像头下的总体识别率仍需用更多独立样本测量。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
@@ -394,7 +395,8 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 &
 掌心通过后，核对登记与查询使用相同特征模型和精度，记录候选掌侧、相似度与身份阈值。若正确候选已经排第一但分数不够，应记为阈值拒绝。 \\
 \end{longtable}
-}
+
+\endgroup
 
 模型选择的影响已有对照证据。在\hyperref[src-experiment-case4-tongji-20t]{同一批Tongji子集的800次查询}中，CCNet的正确模板排第一的比例为20.63\%，CompNet
 Tongji
@@ -413,9 +415,9 @@ Tongji
 身份匹配实验时，请先核实使用授权，再按包内
 \passthrough{\lstinline!external-sources.json!} 从上游获取并校验原数据。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=6.25in,height=\textheight,keepaspectratio,alt={20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮}]{cases/img4/palmprint-ui-evaluation-20t.png}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮}]{cases/img4/palmprint-ui-evaluation-20t.png}
 \caption{20T掌纹工作台模型测试页}
 \end{figure}
 

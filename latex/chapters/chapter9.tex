@@ -87,9 +87,9 @@ sweep。
 
 因此量化决策应该按图中的顺序进行：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.63\linewidth,height=\textheight,keepaspectratio,alt={量化实验的判断顺序}]{chapters/img9/quantization_decision_order.png}
+\includegraphics[width=0.96\linewidth,height=\textheight,keepaspectratio,alt={量化实验的判断顺序}]{chapters/img9/quantization_decision_order.png}
 \caption{量化实验的判断顺序}\label{fig:chapter9_quantization_decision_order}
 \end{figure}
 
@@ -219,7 +219,7 @@ Training），也就是训练时模拟 量化误差并重新微调模型。
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.75\linewidth,height=\textheight,keepaspectratio,alt={量化验证代码的职责边界}]{chapters/img9/chapter9_sample_structure.png}
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={量化验证代码的职责边界}]{chapters/img9/chapter9_sample_structure.png}
 \caption{量化验证代码的职责边界}\label{fig:chapter9_sample_structure}
 \end{figure}
 
@@ -442,10 +442,19 @@ input_tensor = image_chw[None, ...]
   使用 ImageNet mean/std 做归一化，再增加 batch 维度。
 \end{enumerate}
 
-\passthrough{\lstinline!01\_compare\_outputs.py!}、\passthrough{\lstinline!02\_perf\_compare.py!}、\passthrough{\lstinline!04\_calibrate\_quantization.py!}
-和 \passthrough{\lstinline!05\_validate\_accuracy.py!}
-都调用这套预处理。这是本章代码设计中最重要的复用点：
-校准、快速对齐、性能测试和完整验证必须共享同一条输入路径。
+以下脚本都调用这套预处理。校准、快速对齐、性能测试和完整验证必须共享同一条输入路径。
+
+\begin{itemize}
+\tightlist
+\item
+  \passthrough{\lstinline!01\_compare\_outputs.py!}
+\item
+  \passthrough{\lstinline!02\_perf\_compare.py!}
+\item
+  \passthrough{\lstinline!04\_calibrate\_quantization.py!}
+\item
+  \passthrough{\lstinline!05\_validate\_accuracy.py!}
+\end{itemize}
 
 这段预处理也体现了本章的几个设计取舍：
 
@@ -756,7 +765,7 @@ FP16
 INT8 不能只靠 ATC 参数完成。本章采用 AMCT PTQ 生成 deploy ONNX，再交给
 ATC 转换为 INT8 OM。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=69mm,height=\textheight,keepaspectratio,alt={INT8 PTQ 量化流程}]{chapters/img9/int8_ptq_pipeline.png}
 \caption{INT8 PTQ 量化流程}\label{fig:chapter9_int8_ptq_pipeline}
@@ -1402,7 +1411,7 @@ bash tools/sweep_calibration_samples.sh 20 50 100 200 400
 
 sweep 程序会为每个样本数单独执行图中的流程：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=64mm,height=\textheight,keepaspectratio,alt={校准样本数 sweep 流程}]{chapters/img9/calibration_sweep_flow.png}
 \caption{校准样本数 sweep

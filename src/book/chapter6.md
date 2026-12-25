@@ -289,7 +289,7 @@ H.264 视频编码是计算密集型任务。一块 640×480@30fps 的视频流�
 
 CANN（Compute Architecture for Neural Networks）是华为昇腾芯片的全栈软件栈，其层级结构如下：
 
-![CANN/ACL 与 DVPP 的调用层次](img6/cann_acl_dvpp_stack.png){#fig:cann_acl_dvpp_stack .center width=61.5mm}
+![CANN/ACL 与 DVPP 的调用层次](img6/cann_acl_dvpp_stack.png){#fig:cann_acl_dvpp_stack .center .text-flow width=61.5mm}
 
 *图1　CANN/ACL 与 DVPP 的调用层次*
 
@@ -1942,7 +1942,7 @@ acl.rt.synchronize_stream(stream)
 
 #### CSC — 色彩空间转换（310B 不可用） {#vpc-csc}
 
-**结论**：310B (CANN 8.3.RC1) 上，`dvpp_vpc_convert_color_async` 返回 `ACL_ERROR_INVALID_PARAM`（100000），`himpi.vpc_convert_color` 需要 himpi 通道预配置（Python 接口不支持）。CSC 在 310B 上**目前不可用**。
+**结论**：310B (CANN 8.3.RC1) 上调用 `dvpp_vpc_convert_color_async` 会返回错误码 100000（`ACL_ERROR_INVALID_PARAM`）。`himpi.vpc_convert_color` 需要 himpi 通道预配置（Python 接口不支持）。CSC 在 310B 上**目前不可用**。
 
 **替代方案**：YUYV->NV12 转换使用 CPU（`cv2.cvtColor + bgr_to_nv12`），resize 可卸载到 VPC：
 
@@ -2530,7 +2530,7 @@ WebRTC NV12 帧 -> VPC resize(320×240) -> JPEGE(quality=80) -> JPEG 文件
 **表50　JPEGE编码步骤与接口**
 
 | 步骤 | API | 说明 |
-|------|-----|------|
+|------|---------------------|------|
 | 创建配置 | `dvpp_create_jpege_config()` | — |
 | 设置质量 | `dvpp_set_jpege_config_level(cfg, 1-100)` | 越大画质越好 |
 | 预测输出最大大小 | `dvpp_jpeg_predict_enc_size(pic, cfg)` | 最坏情况 |
@@ -2540,11 +2540,11 @@ WebRTC NV12 帧 -> VPC resize(320×240) -> JPEGE(quality=80) -> JPEG 文件
 **表51　JPEGD解码步骤与接口**
 
 | 步骤 | API | 说明 |
-|------|-----|------|
+|------|---------------------|------|
 | 获取图像信息 | `dvpp_jpeg_get_image_info(ptr, size)` | 宽度/高度 |
 | 预测输出大小 | `dvpp_jpeg_predict_dec_size(ptr, sz, fmt)` | NV12 |
 | 异步解码 | `dvpp_jpeg_decode_async(ch, ptr, sz, pic_desc, stream)` | — |
-| 同步等待 | `acl.rt.synchronize_stream(stream)` | —
+| 同步等待 | `acl.rt.synchronize_stream(stream)` | — |
 
 ---
 

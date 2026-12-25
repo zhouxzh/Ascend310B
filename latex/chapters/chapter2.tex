@@ -458,7 +458,7 @@ Core实现，仍可能采用其他受支持的实现或直接编译失败；反�
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=87.2mm,height=\textheight,keepaspectratio,alt={ATC流程图}]{chapters/img2/atc_flow.png}
+\includegraphics[width=0.96\linewidth,height=\textheight,keepaspectratio,alt={模型与转换参数经 ATC 编译生成 OM 文件}]{chapters/img2/atc_flow.png}
 \caption{ATC模型转换流程}\label{fig:atc_flow}
 \end{figure}
 
@@ -785,15 +785,20 @@ NCHW，因此常见的
 NHWC，只需在模型与预处理两端同时调整即可。
 由于刚才我们从华为云哪里获取的测试图片``dog1\_1024\_683.jpg''如下：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={resnet测试图片}]{chapters/img2/dog1_1024_683.jpg}
 \caption{ResNet推理测试的输入图像}\label{fig:dog}
 \end{figure}
 
 由于这个图片是jpg格式的，因此为了可以利用这个图片推理，我们第一步需要对图片进行预处理，具体过程如何：
-1.
-在src文件目录创建一个预处理的python文件``make\_bin\_resnet224\_float32.py''如下：
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  在src文件目录创建一个预处理的python文件``make\_bin\_resnet224\_float32.py''如下：
+\end{enumerate}
 
 \begin{lstlisting}[language=Python]
 from PIL import Image
@@ -1279,6 +1284,10 @@ OM，每次采集包含10次预热和100次测量。
 
 \passthrough{\lstinline!run\_om.py!}直接写出的是\passthrough{\lstinline!run\_summary.json!}、原始输出BIN以及\passthrough{\lstinline!msprof!}生成的\passthrough{\lstinline!PROF\_XXX!}目录；下表不是程序直接打印的结果。每轮采集后，从\passthrough{\lstinline!msprof!}导出的\passthrough{\lstinline!step\_trace\_*.csv!}读取设备迭代时间，剔除前10次预热，再对剩余100次计算中位数、P95和最大值：
 
+\begingroup
+\setlength{\LTleft}{0pt plus 1fil}
+\setlength{\LTright}{0pt plus 1fil}
+
 \begin{longtable}[]{@{}lrrr@{}}
 \caption{msprof板端采样的迭代耗时}\tabularnewline
 \toprule\noalign{}
@@ -1295,6 +1304,8 @@ OM，每次采集包含10次预热和100次测量。
 2 & 12.984ms & 13.038ms & 13.105ms \\
 3 & 12.995ms & 13.072ms & 13.127ms \\
 \end{longtable}
+
+\endgroup
 
 三轮设备迭代中位数集中在12.974～12.995ms，P95集中在13.038～13.072ms。第一轮出现一次约32.163ms的离群迭代，后两轮未复现。应用侧\passthrough{\lstinline!run\_summary.json!}只统计\passthrough{\lstinline!acl.mdl.execute!}同步调用区间，三轮中位数分别为13.078ms、13.085ms和13.099ms，P95分别为13.173ms、13.163ms和13.205ms。三轮输出均为4000字节，包含1000个有限float32值，且输出SHA-256一致。
 

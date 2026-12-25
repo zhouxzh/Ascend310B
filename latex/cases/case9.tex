@@ -205,7 +205,8 @@ KV 缓存也需要空间。
 模型，其他候选沿用已归档的历史实测。权重包体积包含同一配置的分词器及配置文件，PyACL
 一行记录 B4 OM 文件体积。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1579}}
   >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2105}}
@@ -256,7 +257,8 @@ Qwen2.5-0.5B-Instruct / PyACL 静态 KV & 1.18 & 实测通过，worker
 与完整网页服务短答 & 实测通过，独立长生成 & 实测通过，B1 专用 OM & 8
 GB，B4 专用短生成 \\
 \end{longtable}
-}
+
+\endgroup
 
 「实测失败」（\passthrough{\lstinline!observed-fail!}）表示已执行相应操作并观察到失败。「未测试」（\passthrough{\lstinline!untested!}）表示尚未独立执行该模型的加载和生成。8
 GB 板只有默认 MindSpore
@@ -264,7 +266,8 @@ GB 板只有默认 MindSpore
 
 \subsubsection{模型实际内存占用与启动余量}\label{ux6a21ux578bux5b9eux9645ux5185ux5b58ux5360ux7528ux4e0eux542fux52a8ux4f59ux91cf}
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}lrrr@{}}
 \toprule\noalign{}
 内存指标 & 8 GB / 8T & 16 GB / 8T & 24 GB / 20T \\
@@ -275,13 +278,15 @@ GB 板只有默认 MindSpore
 NPU 记账总量 & 7,546 MB & 15,610 MB & 23,673 MB \\
 MindSpore 启动最低记账空闲要求 & 6,144 MB & 6,144 MB & 8,192 MB \\
 \end{longtable}
-}
+
+\endgroup
 
 下表记录已完成的独立内存采样实验。「最高采样占用」是
 \passthrough{\lstinline!npu-smi!}
 在相应运行中记录的整板使用量，包含系统及其他记账内存。各模型缺少的独立峰值仍为未测量。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
@@ -311,7 +316,8 @@ MindSpore 启动最低记账空闲要求 & 6,144 MB & 6,144 MB & 8,192 MB \\
 24 GB，MindSpore 历史长文本实验 & 生成 850 token 时 NPU 峰值 14,444
 MB，进程 RSS 约 4.01 GiB & 生成通过，临时长输出实验配置 \\
 \end{longtable}
-}
+
+\endgroup
 
 本轮统一环境复测中，16 GB 板的前两次 MindSpore 启动预检分别仅余 2,498 MB
 和 5,680 MB，均低于 6,144 MB
@@ -761,13 +767,13 @@ ssh -N -L 7865:127.0.0.1:7865 board-user@192.0.2.10
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=6.45833in,height=\textheight,keepaspectratio,alt={20T 版 Ascend Edge Chat 前端页面}]{cases/img9/board-20t-ui.png}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={20T 版 Ascend Edge Chat 前端页面}]{cases/img9/board-20t-ui.png}
 \caption{20T 上运行 Qwen2-0.5B-Instruct 的网页示例}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=6.45833in,height=\textheight,keepaspectratio,alt={8T 版 Ascend Edge Chat 固定 ACL 后端页面}]{cases/img9/board-8t-ui.png}
+\includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={8T 版 Ascend Edge Chat 固定 ACL 后端页面}]{cases/img9/board-8t-ui.png}
 \caption{8T 上单独运行 Qwen2.5 静态 KV 模型的网页示例}
 \end{figure}
 

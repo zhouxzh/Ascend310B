@@ -53,7 +53,7 @@ lang: zh-cn
 
 一次 MindSpore 推理或训练，自上而下经过这些层次：
 
-![MindSpore 与 Ascend 310B 软件栈关系图](img5/mindspore_ascend_stack.png){#fig:mindspore_ascend_stack .center width=85.2mm}
+![MindSpore 与 Ascend 310B 软件栈关系图](img5/mindspore_ascend_stack.png){#fig:mindspore_ascend_stack .center .text-flow width=100mm}
 
 *图1　MindSpore 与 Ascend 310B 软件栈关系图*
 
@@ -410,7 +410,13 @@ python 05_autograd_train.py --steps 200 --lr 0.05
 
 本板三轮实测的 loss 都从 `4.644531` 降到约 `7e-06`，`200` 步耗时分别为 `74.68 s`、`33.46 s` 与 `30.28 s`。同样的代码在不同轮次之间有一倍以上差异，与会话中板卡温度从 `80 ℃` 升到 `95 ℃`、`npu-smi` 持续显示 `Health: Alarm` 的状态一致。因此这条基线适合用来确认“自动微分—优化器—设备执行”整条链路是通的，**不适合当作性能数字引用**。
 
-自动微分对 dtype 比前向更严格。同一个脚本把 `nn.Dense` 的 `fp32` 参数送进 `value_and_grad` 时，多次探测都以 `EZ1001`（`The soc version does not support bf16 / fp32 for calculations`）结束（`observed-fail`）；也出现过超过 `120 s` 探测预算没有回包的情况（`blocked`）。两者指向同一个结论：**本板上可训练路径必须显式使用 fp16**，不要先写完标准 fp32 训练脚本再指望它跑通。
+自动微分对 dtype 比前向更严格。同一个脚本把 `nn.Dense` 的 `fp32` 参数送进 `value_and_grad` 时，多次探测都以 `EZ1001` 结束（`observed-fail`）。错误内容如下：
+
+```text
+The soc version does not support bf16 / fp32 for calculations
+```
+
+也出现过超过 `120 s` 探测预算没有回包的情况（`blocked`）。两者指向同一个结论：**本板上可训练路径必须显式使用 fp16**，不要先写完标准 fp32 训练脚本再指望它跑通。
 
 ## 保存与加载：CKPT 与 MindIR {#src-book-chapter5-h22}
 

@@ -82,19 +82,7 @@ cd "$LATEX_DIR"
 mkdir -p chapters cases
 rm -rf appendices cases/img0
 mkdir -p appendices
-rm -f chapters/appendix.tex cases/case0.tex
-
-# 使用 --syntax-highlighting=idiomatic 替代已废弃的 --idiomatic
-pandoc_to_file "chapters/preface.tex" \
-    -f "$PANDOC_FROM" \
-    ../src/book/README.md \
-    --top-level-division=chapter \
-    --lua-filter=remove-numbering.lua \
-    --lua-filter=local-md-links.lua \
-    --syntax-highlighting=idiomatic \
-    -t latex \
-    --extract-media=chapters/ \
-    --resource-path=../src/book
+rm -f chapters/appendix.tex cases/case0.tex chapters/preface.tex cases/guide.tex
 
 for chapter in {1..10}; do
     convert_markdown \
@@ -152,8 +140,8 @@ rm -f chapters/chapter3.tex
 cp "$replace_temp" chapters/chapter3.tex
 rm -f "$replace_temp"
 
-# 修复 Pandoc 生成无标题 longtable 时引入的错误代码
-find chapters cases appendices -name '*.tex' -type f -exec sed -i 's/\\def\\LTcaptype{none}//g' {} +
+# 无标题表使用独立计数器，保持正文表号连续。
+find chapters cases appendices -name '*.tex' -type f -exec sed -i 's/\\def\\LTcaptype{none}/\\def\\LTcaptype{unnumberedtable}/g' {} +
 
 # 章节文件从 latex/book.tex 的目录被 \input，图片路径必须相对 latex/ 根目录。
 find chapters -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{chapters/img\1/#g' {} +

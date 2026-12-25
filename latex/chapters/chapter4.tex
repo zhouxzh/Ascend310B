@@ -61,7 +61,7 @@ PyACL的程序逻辑架构图如下图所示：
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=98.9mm,height=\textheight,keepaspectratio,alt={PyACL逻辑架构图}]{chapters/img4/logic_arch.png}
+\includegraphics[width=75mm,height=\textheight,keepaspectratio,alt={Python 应用经 PyACL 和 AscendCL 调用 CANN 执行服务及昇腾设备}]{chapters/img4/logic_arch.png}
 \caption{PyACL逻辑架构}\label{fig:pyacl_logic}
 \end{figure}
 
@@ -80,16 +80,10 @@ Python 语法调用 PyACL 提供的功能接口。紧接着是 \textbf{PyACL
 指针操作与内存管理的复杂性，让开发者在享受 Python
 语法便捷性的同时，依然能够直接操控底层的系统资源。
 
-向下深入，便是 \textbf{AscendCL 接口层}。它向 PyACL
-开放了三大核心能力：负责 Context、Stream 等基础资源管理的
-\textbf{Runtime 接口}，负责加载离线模型（.om）的
-\textbf{模型加载接口}，以及支持单独执行某个算子（如 MatMul）的
-\textbf{算子调用接口}。当指令穿过接口层进入 \textbf{执行控制层}
-时，数据流根据任务类型分化为两条路径：如果是标准的
-\textbf{模型推理流}，由于 .om 模型已在 ATC 阶段编译完成，指令直接由
-\textbf{Runtime}（运行管理器）接管并执行，由此构成了效率最高的``捷径''；如果是
-\textbf{单算子调用流}，请求则需先经过 \textbf{GE（Graph Engine）执行器}
-进行算子匹配和图构建，随后才下发给 Runtime。
+\textbf{AscendCL
+接口层}提供资源和内存管理、模型加载与执行、单算子调用及媒体处理等接口。下方的
+\textbf{CANN 执行服务}负责图执行和 Runtime 任务调度。图 1
+展示应用可见的接口和底层职责，各项业务在设备上的执行路径取决于调用的接口和任务类型。
 
 无论走哪条路径，所有任务最终都会汇聚于
 \textbf{Runtime}。作为任务调度的核心枢纽，Runtime
@@ -126,9 +120,9 @@ Context 之间的资源隔离。\textbf{Stream（执行流）}
 资源管理的关键。它们呈现出一种严格的层级归属关系：\textbf{Device 包含
 Context，而 Context 又包含 Stream}，他们之间的关系图如下图所示：
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=133.8mm,height=\textheight,keepaspectratio,alt={Device、Context、Stream之间的关系}]{chapters/img4/device_context_stream.png}
+\includegraphics[width=0.98\linewidth,height=\textheight,keepaspectratio,alt={Device、Context、Stream 的包含关系与同一流中的任务次序}]{chapters/img4/device_context_stream.png}
 \caption{Device、Context与Stream的层级关系}\label{fig:device_context_stream}
 \end{figure}
 
@@ -288,7 +282,7 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.67\linewidth,height=\textheight,keepaspectratio,alt={PyACL接口调用流程图}]{chapters/img4/interface.png}
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={PyACL 的公共初始化、三类业务路径与资源释放}]{chapters/img4/interface.png}
 \caption{PyACL接口调用顺序}\label{fig:pyacl_interface}
 \end{figure}
 
@@ -315,10 +309,10 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
     DVPP
     硬件进行解码与缩放）将其转化为模型所需格式，接着调用模型执行接口完成推理，并在获取推理结果后执行解析分类标签或画框等后处理逻辑，最后在任务完成后及时卸载模型以释放内存资源。
   \item
-    \textbf{媒体数据处理链路（中间分支）}：如果应用仅涉及图像编解码或视频处理而无需推理，可以直接初始化媒体系统，调用
-    DVPP 接口进行处理，随后去初始化。
+    \textbf{单算子调用链路（中间分支）}：准备算子的输入、输出和参数，执行特定矩阵运算或数学函数。
   \item
-    \textbf{单算子调用链路（右侧分支）}：适用于不需要加载完整网络模型，仅需执行特定矩阵运算或数学函数的场景。流程简化为加载特定算子描述并直接执行算子。
+    \textbf{媒体数据处理链路（右侧分支）}：例如创建 DVPP
+    通道进行图像编解码或视频处理，处理结束后销毁通道。
   \end{itemize}
 \item
   \textbf{资源释放与去初始化}
@@ -328,7 +322,7 @@ python -c "import acl; print(f'Found {acl.rt.get_device_count()[0]} Ascend devic
   的去初始化。这一步对于防止内存泄漏和保证系统稳定性至关重要。
 \end{enumerate}
 
-此流程图清晰地界定了必选步骤（蓝色）与可选的业务逻辑步骤（绿色），帮助开发者建立规范的编程思维。
+图中的三个分支可以按应用需要独立使用或组合使用。组合时，在进入公共资源释放阶段前完成所有已启动的业务。
 
 \subsection{运行管理资源生命周期}\label{src-book-chapter4-h9}
 
@@ -1012,7 +1006,7 @@ Event 编排好各 Stream 的协作顺序后便抽身而去，留给 NPU
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.46\linewidth,height=\textheight,keepaspectratio,alt={模型推理应用开发与运行全流程}]{chapters/img4/inference.png}
+\includegraphics[width=0.94\linewidth,height=\textheight,keepaspectratio,alt={PyACL 从准备离线模型到执行推理、取回输出和释放资源的流程}]{chapters/img4/inference.png}
 \caption{PyACL模型推理应用的开发与运行流程}\label{fig:pyacl_inference}
 \end{figure}
 
@@ -1045,8 +1039,9 @@ Logic）}\label{src-book-chapter4-h23}
   \textbf{系统初始化}：调用 \passthrough{\lstinline!acl.init()!}
   进行全局配置初始化，这是一切操作的起点。
 \item
-  \textbf{资源申请}：创建 Device 连接，配置 Context（上下文）与
-  Stream（执行流），为后续计算搭建``舞台''。
+  \textbf{资源申请与模型加载}：设置 Device，按需创建 Context（上下文）与
+  Stream（执行流），调用
+  \passthrough{\lstinline!acl.mdl.load\_from\_file!} 加载 OM 模型。
 \item
   \textbf{数据传输（Host -\textgreater{}
   Device）}：在执行推理前，必须将待处理的图片或矩阵数据从 CPU
@@ -1063,8 +1058,8 @@ Logic）}\label{src-book-chapter4-h23}
   侧（或直接在 Device 侧处理），通过 Python
   代码解析概率向量（Softmax）、筛选置信度或进行坐标转换。
 \item
-  \textbf{资源释放}：业务完成后，必须按 \textbf{``先释放 Stream，再释放
-  Context，最后重置 Device''} 的逆序释放资源。
+  \textbf{资源释放}：卸载模型并释放数据集、缓冲区等业务资源，再释放已创建的
+  Stream 和 Context，最后重置 Device。
 \item
   \textbf{系统去初始化}：最后调用
   \passthrough{\lstinline!acl.finalize()!}，通知系统回收全局资源，结束进程。
@@ -2305,10 +2300,10 @@ AP50
 \passthrough{\lstinline!mobilenetv3\_small\_100!}；但从通用目标检测效果看，它们更适合作为速度上限参考，而不是推荐默认模型。
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0615}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1846}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3846}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3692}}@{}}
 \caption{按目标视频帧率选择检测方案}\tabularnewline
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright

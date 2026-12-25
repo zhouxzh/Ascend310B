@@ -700,9 +700,9 @@ NPU 资源。
 
 沿着图中的两条路径读。上传时，服务器先把照片转换成特征向量（embedding）并保存。查询时，服务器只需计算查询内容的向量，就能和已有的照片向量比较。自动轮播还会考虑拍摄时间、天气和最近显示过的照片。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=69.9mm,height=\textheight,keepaspectratio,alt={相册数据处理流程}]{cases/img7/album-data.png}
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={相册数据处理流程}]{cases/img7/album-data.png}
 \caption{相册数据处理流程}\label{fig:album_data}
 \end{figure}
 
@@ -938,10 +938,13 @@ OM。图25以连续两次查询为例，说明第二次查询何时需要切换�
 
 \subsection{服务启动与请求时序}\label{ux670dux52a1ux542fux52a8ux4e0eux8bf7ux6c42ux65f6ux5e8f}
 
-\begin{figure}[htbp]
+应用启动时读取设置、打开索引并恢复本地显示状态。收到检索请求后，服务才按所选模型准备编码路径。PyACL
+后端通过 \passthrough{\lstinline!acl.init()!} 初始化运行时。
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=137.1mm,height=\textheight,keepaspectratio,alt={NPU 服务启动时序}]{cases/img7/album-startup.png}
-\caption{NPU 服务启动时序}\label{fig:album_startup}
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={服务启动准备和检索请求的处理阶段}]{cases/img7/album-startup.png}
+\caption{相册服务启动与检索请求流程}\label{fig:album_startup}
 \end{figure}
 
 \subsection{智能选图怎样利用日期和天气}\label{ux667aux80fdux9009ux56feux600eux6837ux5229ux7528ux65e5ux671fux548cux5929ux6c14}
@@ -950,7 +953,7 @@ OM。图25以连续两次查询为例，说明第二次查询何时需要切换�
 60\%，日期、月份、星期和时段的匹配程度占
 25\%，天气与已有标签的匹配程度占 15\%。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=134.9mm,height=\textheight,keepaspectratio,alt={智能轮播的三项评分与默认权重}]{cases/img7/album-selection-score.png}
 \caption{智能轮播的三项评分与默认权重}\label{fig:album_selection_score}
@@ -1168,8 +1171,7 @@ NPU，报告服务地址和索引状态。不要停止已有服务或改动照�
 \centering
 \includegraphics[width=93mm,height=\textheight,keepaspectratio,alt={服务启动、模型与索引检查以及请求分流}]{cases/img7/program-flow-textbook-start.png}
 \caption{服务启动与请求分流。服务恢复 SQLite、FAISS 和显示状态后，在
-\protect\passthrough{\lstinline!7860!}
-端口接收请求。}\label{fig:program_flow}
+\passthrough{\lstinline!7860!} 端口接收请求。}\label{fig:program_flow}
 \end{figure}
 
 \textbf{使用 ChatGPT 时}，在浏览器中保留相册网址的主机和端口，分别打开
@@ -1399,7 +1401,7 @@ PY
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=143mm,height=\textheight,keepaspectratio,alt={显示控制与设备按ETag请求图片}]{cases/img7/program-flow-textbook-display.png}
-\caption{显示控制与设备拉图。ETag未变化时返回\protect\passthrough{\lstinline!304!}，发生变化时才渲染并返回新内容。}\label{fig:program_flow_display}
+\caption{显示控制与设备拉图。ETag未变化时返回\passthrough{\lstinline!304!}，发生变化时才渲染并返回新内容。}\label{fig:program_flow_display}
 \end{figure}
 
 \subsection{在设备面板查看相框}\label{ux5728ux8bbeux5907ux9762ux677fux67e5ux770bux76f8ux6846}

@@ -1,4 +1,10 @@
 // place your custom styles here
+
+// Align group children past the parent label, which starts after its icon.
+.vp-sidebar > .vp-sidebar-links > li > .vp-sidebar-group > .vp-sidebar-links {
+  margin-inline-start: 2rem;
+}
+
 .center {
   display: block;
   margin-left: auto;

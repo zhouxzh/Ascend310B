@@ -1,6 +1,8 @@
 # 附录
 
-附录按学习任务编排。初次使用开发板可从环境配置、Ubuntu 和 Python 读起。需要助手参与开发时，从附录 4 开始。
+第一次上板可从[开发板环境](./appendix1.md)开始，按需补读 [Ubuntu 教程](./appendix2.md)和 [Python 基础](./appendix3.md)。用助手编程、写作或调试时，可查 [Vibe Coding 基础](./appendix4.md)、[写作插件](./appendix5.md)和[调试插件](./appendix6.md)。做智能小车案例前，可先读 [ROS 2 基础](./appendix7.md)。
+
+遇到模型转换或运行故障时，可查[工具箱与 FAQ](./appendix8.md)和[实验异常解析](./appendix10.md)。需要更新板端环境时，查阅 [CANN 升级](./appendix9.md)。需要比较目标检测器时，查阅 [COCO 目标检测器基准与选型](./appendix11.md)。
 
 ## 附录列表
 
@@ -20,7 +22,7 @@
 
 [阅读附录](appendix3.md)
 
-公选课补充材料，从具体数据问题出发介绍 Python 标准库读取 CSV、变量、容器、条件、循环、函数、异常和调试。
+从模型配置、清单和结果数据入手，练习变量、容器、条件、循环和函数，再用 Python 标准库读写文件、解析 JSON 和排查异常。
 
 ### 附录 4：Vibe Coding 基础
 

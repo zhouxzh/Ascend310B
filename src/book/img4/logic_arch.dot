@@ -1,42 +1,14 @@
-digraph LogicArchitecture {
-  graph [fontsize=16, fontname="Noto Serif SC"]; node [fontsize=16]; edge [fontsize=16];
-    rankdir=TB;
-    node [fontsize=16,shape=box, style=filled, fontname="Noto Serif SC"];
-    edge [fontsize=16,fontname="Noto Serif SC"];
+digraph logic_arch {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=18,size="6.15,3.9",dpi=240,pad=0.08,nodesep=0.23,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.15,0.09",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=13,color="#536B7D",penwidth=1.2,arrowsize=0.72];
 
-    // 应用层
-    "应用程序（APPs）" [color="#c7bfff", fontcolor=black];
-    "pyACL" [color="#ffd9b3", fontcolor=black];
+  node [width=4.25];
+  app [label="Python 应用"];
+  pyacl [label="PyACL（acl 模块）\n将 Python 调用转交给 AscendCL"];
+  api [label="AscendCL 接口\n资源与内存管理 · 模型 · 单算子 · 媒体",fillcolor="#DCECF8"];
+  runtime [label="CANN 执行服务\n图执行与 Runtime 任务调度"];
+  device [label="驱动与昇腾设备\nAI Core · AI CPU · 媒体处理单元",color="#518267",fillcolor="#E7F3E9"];
 
-    subgraph cluster_0 {
-        label = "软件栈架构（Software Stack Architecture）";
-        labelloc = "b";
-        color = black;
-        style=filled;
-        fillcolor="#f2f2f2";
-
-        subgraph cluster_1 {
-            label = "AscendCL (Ascend Computing Language)";
-            color = gray;
-            style=filled;
-            fillcolor="#fff7cc";
-            "模型加载" [label="模型加载接口", color="#72bfde", fontcolor=black, fontname="Noto Serif SC"];
-            "算子能力开放" [label="算子调用接口", color="#72bfde", fontcolor=black, fontname="Noto Serif SC"];
-            "Runtime开放" [label="Runtime接口", color="#72bfde", fontcolor=black, fontname="Noto Serif SC"];
-        }
-
-        "GE执行器（Graph Engine Executor）" [label="GE执行器\n(Graph Engine Executor)", color="#d6f5d6", fontcolor=black, fontname="Noto Serif SC"];
-        "运行管理器（Runtime）" [label="运行管理器\n(Runtime)", color="#d6f5d6", fontcolor=black, fontname="Noto Serif SC"];
-        "驱动（Driver）" [label="驱动\n(Driver)", color="#d6f5d6", fontcolor=black, fontname="Noto Serif SC"];
-        "计算资源（AI Core/AI CPU）" [label="计算资源\n(AI Core/AI CPU)", color="#f0bebe", fontcolor=black, fontname="Noto Serif SC"];
-
-        "模型加载" -> "运行管理器（Runtime）";
-        "算子能力开放" -> "GE执行器（Graph Engine Executor）";
-        "GE执行器（Graph Engine Executor）" -> "运行管理器（Runtime）";
-        "运行管理器（Runtime）" -> "驱动（Driver）";
-        "驱动（Driver）" -> "计算资源（AI Core/AI CPU）";
-    }
-
-    "应用程序（APPs）" -> "pyACL";
-    "pyACL" -> {"模型加载","算子能力开放", "Runtime开放"};
+  app -> pyacl -> api -> runtime -> device;
 }

@@ -1,10 +1,32 @@
-digraph AlexNet {
-  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, ranksep=0.20, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.07"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
-  input [label="输入：32×32", fillcolor="#FFF0D9", color="#A47D46"];
-  conv [label="卷积特征提取\n第 1 层：模块 A，11×11，96\n第 2 层：模块 A，5×5，256\n第 3 层：卷积 + ReLU，3×3，384\n第 4 层：卷积 + ReLU，3×3，384\n第 5 层：模块 A，3×3，256\n模块 A：卷积 → ReLU → 平均池化"];
-  fc [label="展平与分类\n第 6、7 层：模块 B，4096\n第 8 层：全连接 + Softmax，10\n模块 B：全连接 → ReLU → Dropout", fillcolor="#E7F3E9", color="#518267"];
-  output [label="输出", fillcolor="#FFF0D9", color="#A47D46"];
-  input -> conv -> fc -> output;
+digraph alexnet {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=18,size="6.15,3.9",dpi=240,pad=0.08,nodesep=0.23,ranksep=0.28,splines=ortho,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.15,0.09",color="#58788F",fillcolor="#EDF4F8"];
+  edge [fontname="Microsoft YaHei",fontsize=13,color="#536B7D",penwidth=1.2,arrowsize=0.72];
+
+  input [label="CIFAR-10：32×32 彩色图像\n缩放后输入：3×224×224"];
+  features [shape=plain,label=<
+    <TABLE BORDER="1" COLOR="#58788F" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7">
+      <TR><TD BGCOLOR="#DCECF8"><B>卷积特征提取</B></TD></TR>
+      <TR><TD ALIGN="LEFT">卷积 1：96 通道 + ReLU + 平均池化</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#EDF4F8">卷积 2：256 通道 + ReLU + 平均池化</TD></TR>
+      <TR><TD ALIGN="LEFT">卷积 3：384 通道 + ReLU</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#EDF4F8">卷积 4：384 通道 + ReLU</TD></TR>
+      <TR><TD ALIGN="LEFT">卷积 5：256 通道 + ReLU + 平均池化</TD></TR>
+    </TABLE>
+  >];
+  classifier [shape=plain,label=<
+    <TABLE BORDER="1" COLOR="#518267" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7">
+      <TR><TD BGCOLOR="#DCEDE1"><B>全连接分类</B></TD></TR>
+      <TR><TD ALIGN="LEFT">展平：256×5×5 → 6400</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#EEF6F0">全连接 6：4096 + ReLU + Dropout</TD></TR>
+      <TR><TD ALIGN="LEFT">全连接 7：4096 + ReLU + Dropout</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#EEF6F0">全连接 8：10</TD></TR>
+    </TABLE>
+  >];
+  output [label="10 个类别的 logits",color="#518267",fillcolor="#E7F3E9"];
+
+  { rank=same; features; classifier; }
+  input -> features;
+  features:e -> classifier:w;
+  classifier -> output;
 }

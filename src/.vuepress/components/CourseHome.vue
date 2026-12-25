@@ -6,24 +6,29 @@ const routes = [
     label: "第一次使用开发板",
     steps: [
       ["配置开发板环境", "检查系统、驱动和软件环境，为首次推理做好准备。", "/appendix/appendix1.html"],
+      ["认识昇腾 310B", "了解边缘计算场景和开发板的基本能力。", "/book/chapter1.html"],
       ["认识 CANN 软件栈", "了解模型转换、执行和性能分析工具如何配合。", "/book/chapter2.html"],
-      ["动手做智能考勤机", "把图像采集、模型推理和识别结果连成一个应用。", "/experiment/case1.html"],
+      ["用视频文件做目标跟踪", "观察检测框和跟踪 ID，核对实际使用的模型与推理后端。", "/experiment/case2.html"],
     ],
   },
   {
-    label: "部署已有模型",
+    label: "迁移已有模型",
     steps: [
+      ["了解模型转换与执行", "梳理从训练框架到板端推理的工具链。", "/book/chapter2.html"],
       ["迁移 PyTorch 模型", "检查设备、算子和数据类型，定位迁移中的差异。", "/book/chapter3.html"],
+      ["走 MindSpore 路线", "核对模型交付格式与目标环境的条件。", "/book/chapter5.html"],
       ["用 PyACL 执行推理", "加载模型，准备输入输出，管理设备内存。", "/book/chapter4.html"],
-      ["分析性能瓶颈", "分段测量处理耗时，找出影响响应速度的环节。", "/book/chapter8.html"],
+      ["比较模型精度模式", "用相同样本比较转换前后的输出。", "/book/chapter9.html"],
     ],
   },
   {
-    label: "做实时视觉应用",
+    label: "优化已有应用",
     steps: [
-      ["处理视频帧", "用 DVPP 完成解码、裁剪与缩放。", "/book/chapter6.html"],
-      ["跟踪画面中的目标", "结合目标检测和跟踪，观察连续帧中的目标变化。", "/experiment/case2.html"],
-      ["识别实时手势", "接入摄像头，检查识别结果和端到端延迟。", "/experiment/case8.html"],
+      ["分段测量耗时", "先定位影响响应速度的环节。", "/book/chapter8.html"],
+      ["排查媒体处理瓶颈", "查看 DVPP 解码、裁剪和缩放的处理路径。", "/book/chapter6.html"],
+      ["排查算子瓶颈", "查阅算子开发流程及其适用条件。", "/book/chapter7.html"],
+      ["比较精度与性能", "判断改变精度模式是否改善了当前应用。", "/book/chapter9.html"],
+      ["记录优化和验收结果", "保留改动前后的输入、测量条件和结果。", "/book/chapter10.html"],
     ],
   },
 ];
@@ -46,9 +51,9 @@ const directory = [
           <span>一切始于行动。—— 歌德《浮士德》第一部</span>
         </div>
         <h1 id="course-title">昇腾<span>310B</span>实战<span class="subtitle">——从入门到精通边缘计算</span></h1>
-        <p>跟着实例把模型部署到开发板上，接入摄像头、处理视频流，再用实测数据找出推理瓶颈。</p>
+        <p>从一次板端推理开始，跟踪数据怎样变成结果，再用可重复的实验检查模型输出、定位性能瓶颈。</p>
         <div class="actions">
-          <RouterLink to="/book/chapter1.html">阅读第一章　→</RouterLink>
+          <RouterLink to="/book/">阅读前言与学习路线　→</RouterLink>
           <RouterLink to="/experiment/">浏览实践案例</RouterLink>
         </div>
       </div>

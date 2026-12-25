@@ -209,7 +209,9 @@ SSD在一次前向计算中得到类别分数和位置偏移。读检测头代�
 
 ### 样例默认的MobileNetV3-Large与SSDLite320 {#case2-ssdlite320-architecture}
 
-两个入口脚本默认选择`mobilenetv3_large_100`。图6依据样例的`ssd320_mobilenetv3_large_100.onnx`绘制，尺寸写作「通道数×高度×宽度」。主干提供`112×20×20`和`960×10×10`两张特征图，后者继续经过四个下采样块，得到边长分别为5、3、2、1的特征图。每一级都有位置回归和类别预测两个检测头，每个头先做`3×3`逐通道卷积，再用`1×1`逐点卷积生成预测值。[SSDLite检测头参考实现](https://github.com/pytorch/vision/blob/main/torchvision/models/detection/ssdlite.py)
+两个入口脚本默认选择`mobilenetv3_large_100`。
+
+图6依据样例的`ssd320_mobilenetv3_large_100.onnx`绘制，尺寸写作「通道数×高度×宽度」。主干提供`112×20×20`和`960×10×10`两张特征图，后者继续经过四个下采样块，得到边长分别为5、3、2、1的特征图。每一级都有位置回归和类别预测两个检测头，每个头先做`3×3`逐通道卷积，再用`1×1`逐点卷积生成预测值。[SSDLite检测头参考实现](https://github.com/pytorch/vision/blob/main/torchvision/models/detection/ssdlite.py)
 
 ![默认SSDLite320模型的主干、六级特征图与双检测头](img2/ssdlite320-architecture.png){#fig:case2-ssdlite320 width=100% .center}
 

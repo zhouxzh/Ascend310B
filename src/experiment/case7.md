@@ -353,7 +353,7 @@ uint8 BGR 合成图；合成图也必须经过生产的 `NpuEmbeddingBackend.pre
 
 沿着图中的两条路径读。上传时，服务器先把照片转换成特征向量（embedding）并保存。查询时，服务器只需计算查询内容的向量，就能和已有的照片向量比较。自动轮播还会考虑拍摄时间、天气和最近显示过的照片。
 
-![相册数据处理流程](img7/album-data.png){#fig:album_data .center width=69.9mm}
+![相册数据处理流程](img7/album-data.png){#fig:album_data .center .text-flow width=100%}
 
 *图21　相册数据处理流程*
 
@@ -459,15 +459,17 @@ ESP32 与 310B 是两个不同的 HTTP 服务：ESP32 自身的控制页面为
 
 ### 服务启动与请求时序
 
-![NPU 服务启动时序](img7/album-startup.png){#fig:album_startup width=137.1mm .center}
+应用启动时读取设置、打开索引并恢复本地显示状态。收到检索请求后，服务才按所选模型准备编码路径。PyACL 后端通过 `acl.init()` 初始化运行时。
 
-*图26　NPU 服务启动时序*
+![服务启动准备和检索请求的处理阶段](img7/album-startup.png){#fig:album_startup width=100% .center .text-flow}
+
+*图26　相册服务启动与检索请求流程*
 
 ### 智能选图怎样利用日期和天气
 
 智能轮播先从图库中找出可用且未删除的照片，再按图27计算每张照片的总分。默认情况下，语义相似度占 60%，日期、月份、星期和时段的匹配程度占 25%，天气与已有标签的匹配程度占 15%。
 
-![智能轮播的三项评分与默认权重](img7/album-selection-score.png){#fig:album_selection_score .center width=134.9mm}
+![智能轮播的三项评分与默认权重](img7/album-selection-score.png){#fig:album_selection_score .center .text-flow width=134.9mm}
 
 *图27　智能轮播的三项评分与默认权重*
 

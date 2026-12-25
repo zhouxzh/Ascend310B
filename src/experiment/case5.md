@@ -450,13 +450,13 @@ $$
 
 这张对照图解决“为什么两类谱图的横轴范围不同”的问题。单边或双边显示首先由信号表示决定，不是 CPU 与 NPU 的性能选择；Hantek 与 RTL-SDR 的窗函数也分别由各自的模型输入和输出要求锁定。
 
-![实值波形的单边频谱与复数 IQ 的双边频谱对照](img5/real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=142.0mm .center}
+![实值波形的单边频谱与复数 IQ 的双边频谱对照](img5/real-vs-iq-spectrum.png){#fig:case5-real-vs-iq-spectrum width=142.0mm .center .text-flow}
 
 *图9　实值与复数 IQ 的频谱表示。实值信号的负频率由共轭对称性决定；复数 IQ 保留中心频率两侧的独立频移。*
 
 这张图解决“像素与物理量怎样对应”的问题。它把一个模型图像还原为连续 IQ、时间行和频率 bin；图中的箭头是数据变换，不是神经网络层。
 
-![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](img5/iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=69% .center}
+![RTL-SDR IQ 到 1024 乘 1024 时频图和物理坐标的映射](img5/iq-to-spectrogram-mapping-textbook.png){#fig:case5-iq-to-spectrogram-mapping width=69% .center .text-flow}
 
 *图10　IQ 到时频图的映射。2.048 MS/s 下，1024 点的一行覆盖 0.5 ms，频率 bin 间隔为 2 kHz；纵轴经过 `fftshift` 和上下翻转，图像顶端对应中心频率上方约 $f_s/2$。这是当前实现的名义频率坐标，尚不构成射频频率标定。*
 
@@ -720,7 +720,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 这张图区分“离线准入”与“在线连续运行证据”。前者证明一个固定模型输入和输出要求可部署，后者才说明在明确输入状态下的完整流水线没有超过窗口预算。
 
-![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=75% .center}
+![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=75% .center .text-flow}
 
 *图18　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
 
@@ -910,7 +910,11 @@ Hantek 与 RTL-SDR 在仪表盘中互斥。切换前必须先停止当前来源�
 
 - **6022BE 提示 `Resource busy` 或 `LIBUSB_ERROR_BUSY`**。先关闭占用设备的 PulseView、`sigrok-cli` 或旧仪表盘。设备仍被占用时，拔下 USB 线再接回。
 - **USB 诊断显示 `writable=False`**。当前用户没有写权限，按项目说明安装 udev 规则。不要用 `sudo` 启动仪表盘。
-- **提示 `sigrok capture bridge not found`**。在项目根目录运行 `bash scripts/build_sigrok_capture_bridge.sh`，确认生成了 `build/sigrok_capture_bridge`。
+- **提示 `sigrok capture bridge not found`**。在项目根目录运行以下命令，确认生成了 `build/sigrok_capture_bridge`。
+
+  ```bash
+  bash scripts/build_sigrok_capture_bridge.sh
+  ```
 
 **Hantek 波形与频谱**
 

@@ -44,8 +44,6 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\subsection{开发板硬件规格}\label{src-appendix-appendix1-h3}
-
 \section{配件准备}\label{src-appendix-appendix1-h4}
 
 为了顺利进行开发，请准备以下配件：
@@ -56,7 +54,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{TF卡}
   建议使用容量64GB及以上、速率为Class10级以上的闪迪（SanDisk）品牌TF卡。虽然最小支持32GB，但为了避免开发过程中出现磁盘空间不足的问题，推荐使用更大容量。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={tf卡}]{appendices/img1/tf.jpg}
   \caption{用于启动开发板的TF卡}\label{fig:tf}
@@ -65,7 +63,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{TF卡读卡器} 用于在电脑上读写TF卡以刷写系统镜像。建议选择USB
   3.0速率的读卡器，以减少系统刷写的等待时间。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={读卡器}]{appendices/img1/reader.jpg}
   \caption{写入系统镜像用的TF卡读卡器}\label{fig:reader}
@@ -74,13 +72,13 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{HDMI线}
   开发板配备标准HDMI接口。请根据您的显示器接口类型，准备标准的HDMI线或HDMI转Mini-HDMI/Micro-HDMI线。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={HDMI}]{appendices/img1/hdmi.jpg}
   \caption{连接显示器的HDMI线}\label{fig:hdmi}
   \end{figure}
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={Mini HDMI}]{appendices/img1/minihdmi.jpg}
   \caption{Mini HDMI转接线}\label{fig:minihdmi}
@@ -90,7 +88,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   开发板采用PD协议供电（20V挡位），功率需求为65W。请务必使用支持PD协议20V输出的65W
   Type-C电源适配器。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={PD电源}]{appendices/img1/power.png}
   \caption{开发板USB-C PD电源}\label{fig:power}
@@ -100,7 +98,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
 \item
   \textbf{金属外壳} 用于保护开发板硬件，防止意外短路或物理损伤。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={外壳}]{appendices/img1/cover.png}
   \caption{开发板保护外壳}\label{fig:cover}
@@ -109,7 +107,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{散热风扇及散热鳍片}
   由于昇腾310B处理器在高负载下发热量较大，强烈建议安装主动散热设备。开发板提供2pin风扇接口（12V），支持PWM调速。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={风扇}]{appendices/img1/fan.png}
   \caption{开发板散热风扇与散热片}\label{fig:fan}
@@ -118,7 +116,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{Type-C转USB 3.0转接线（可选）} 开发板的一个Type-C接口支持USB
   3.0协议（不兼容USB 2.0），可通过转接线连接USB 3.0外设。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={转接线}]{appendices/img1/otg.png}
   \caption{USB OTG转接线}\label{fig:otg}
@@ -128,7 +126,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   开发板背部的M.2接口支持PCIe协议（2280规格），可安装NVMe
   SSD作为系统盘或扩展存储。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={nvme ssd}]{appendices/img1/nvme.png}
   \caption{NVMe固态硬盘}\label{fig:nvme}
@@ -137,7 +135,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{M.2 SATA SSD（可选）}
   该M.2接口同时也支持SATA协议，因此也可以使用M.2 SATA（NGFF）接口的SSD。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={ngff ssd}]{appendices/img1/ngff.png}
   \caption{NGFF固态硬盘}\label{fig:ngff}
@@ -146,13 +144,13 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{eMMC模块（可选）}
   eMMC是一种高性能、低功耗的嵌入式存储方案。相比TF卡，eMMC读写速度更快（100-400MB/s）且更稳定。开发板预留了eMMC接口，需额外购买香橙派专用eMMC模块。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={emmc正面}]{appendices/img1/emmc1.png}
   \caption{eMMC模块正面}\label{fig:emmc1}
   \end{figure}
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={emmc背面}]{appendices/img1/emmc2.png}
   \caption{eMMC模块背面}\label{fig:emmc2}
@@ -160,7 +158,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
 \item
   \textbf{USB摄像头（可选）} 用于图像识别、视频通话等应用开发。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={摄像头}]{appendices/img1/camera.png}
   \caption{用于图像采集的USB摄像头}\label{fig:camera}
@@ -172,7 +170,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{树莓派IMX219摄像头（MIPI-CSI）（可选）}
   开发板提供两个MIPI-CSI接口，兼容树莓派IMX219摄像头，可直接连接而无需占用USB接口。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={MIPI-CSI摄像头}]{appendices/img1/csi.png}
   \caption{MIPI-CSI摄像头}\label{fig:csi}
@@ -181,7 +179,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   \textbf{MIPI LCD显示屏（可选）}
   开发板配备MIPI-DSI显示接口，可直接驱动兼容的MIPI显示屏（如树莓派5寸屏），无需外接HDMI显示器。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.4\linewidth,height=\textheight,keepaspectratio,alt={MIPI显示器}]{appendices/img1/dsi.png}
   \caption{MIPI显示器}\label{fig:dsi}
@@ -191,7 +189,7 @@ AIpro(8T)支持Ubuntu和openEuler操作系统，能够满足大多数AI算法原
   开发板板载CH343P芯片，将UART调试串口转换为Micro USB接口。使用Micro
   USB数据线连接电脑，即可进行串口调试。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
   \includegraphics[width=0.3\linewidth,height=\textheight,keepaspectratio,alt={Micro USB数据线}]{appendices/img1/microusb.png}
   \caption{用于串口调试的Micro USB数据线}\label{fig:microusb}
@@ -356,25 +354,25 @@ md5 <filename>
 \item
   打开 \textbf{SD Card Formatter} 软件。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={TF卡格式化}]{appendices/img1/SDFmt.png}
+  \includegraphics[width=0.44\linewidth,height=\textheight,keepaspectratio,alt={TF卡格式化}]{appendices/img1/SDFmt.png}
   \caption{启动SD Card Formatter}\label{fig:SDFmt}
   \end{figure}
 \item
   确认选中了正确的盘符，点击右下角的 \textbf{Format} 按钮。
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={格式化}]{appendices/img1/fmt.png}
+  \includegraphics[width=0.44\linewidth,height=\textheight,keepaspectratio,alt={格式化}]{appendices/img1/fmt.png}
   \caption{选择TF卡并执行格式化}\label{fig:fmt}
   \end{figure}
 
   \emph{警告：格式化将清除TF卡上所有数据，请确认无误后点击``是''。}
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\linewidth,height=\textheight,keepaspectratio,alt={warning}]{appendices/img1/warning.png}
+  \includegraphics[width=0.44\linewidth,height=\textheight,keepaspectratio,alt={TF 卡格式化确认对话框}]{appendices/img1/warning.png}
   \caption{TF卡格式化前的确认提示}\label{fig:warning}
   \end{figure}
 \item
@@ -575,9 +573,9 @@ Boot1 & Boot2 & 启动设备 \\
 USB接口，该方法不需要额外接线，只需要一根Micro
 USB数据线，接入电脑后打开设备管理器查询对应的串口，然后使用PUTTY进行连接即可。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={MicroUSB串口}]{appendices/img1/microusbser.png}
+\includegraphics[width=0.65\linewidth,height=\textheight,keepaspectratio,alt={红色箭头标出开发板的 Micro USB 调试串口}]{appendices/img1/microusbser.png}
 \caption{开发板Micro USB调试串口}\label{fig:microusbser}
 \end{figure}
 
@@ -588,9 +586,9 @@ USB数据线，接入电脑后打开设备管理器查询对应的串口，然�
 \item
   \textbf{打开电脑的设备管理器，选择端口，寻找开发板对应的串口端口号}
 
-  \begin{figure}
+  \begin{figure}[H]
   \centering
-  \includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={端口号}]{appendices/img1/ttl.png}
+  \includegraphics[width=0.65\linewidth,height=\textheight,keepaspectratio,alt={在设备管理器的端口列表中读取串口号}]{appendices/img1/ttl.png}
   \caption{Windows设备管理器中的串口号}\label{fig:ttl}
   \end{figure}
 \item
@@ -912,7 +910,8 @@ cd ~/Ascend310B
 bash dependencies/setup_ascend.sh --check
 \end{lstlisting}
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
@@ -939,7 +938,8 @@ bash dependencies/setup_ascend.sh --check
 \passthrough{\lstinline!--system-install!} &
 模拟查看系统依赖变更，再由管理员交互确认安装 \\
 \end{longtable}
-}
+
+\endgroup
 
 \begin{lstlisting}[language=bash]
 # 尚未创建 ascend 时
@@ -1005,7 +1005,8 @@ NPU、Web、音频与外设的运行验证在各案例中完成。
 \passthrough{\lstinline!93f6ac160ad69cbdf0be38a9d188fec2e71c4b80!} 完成
 8T、20T 各自的九案例复测。表格使用匿名板卡编号区分同容量的实际设备。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
   >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
@@ -1041,7 +1042,8 @@ NPU 记账总量 & 7,546 MB & 7,546 MB & 7,546 MB & 15,610 MB & 23,673 MB \\
 已同步源码；旧环境保留，候选环境未验收 & 45 项直接依赖通过 & 45
 项直接依赖通过 \\
 \end{longtable}
-}
+
+\endgroup
 
 已完成验收的四块板均采用 CANN 8.0.0、NPU 驱动 25.2.0、Python
 3.9.25，使用 \passthrough{\lstinline!ascend!} 环境并关闭用户站点包，11
@@ -1066,7 +1068,8 @@ C（20T）在同一公开提交上重新执行全部九个案例，案例 1 至�
 及合计仍为历史已完成验收记录。随后以同规格的 测试板 B进行独立复测，案例
 9 的目录契约、21 个模型文件、数据校验、CLI 和 206 项软件测试均通过。
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
   >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
@@ -1118,7 +1121,8 @@ MindSpore 默认模型短生成 \\
 通过、1 跳过 & 1,384 通过、1 跳过 & 8T 与 20T 均完成九案例实际 NPU
 验证 \\
 \end{longtable}
-}
+
+\endgroup
 
 案例 5
 的跳过项是尚未接入真实仪器的集成测试。本轮采用有限的合成输入和模型冒烟验证，真实摄像头、音频监听、运动控制、真人生物识别与完整精度等按各案例另行验收。
@@ -1132,7 +1136,8 @@ MindSpore 默认模型短生成 \\
 
 \subsection{实测失败与修复记录}\label{ux5b9eux6d4bux5931ux8d25ux4e0eux4feeux590dux8bb0ux5f55}
 
-{ % do not increment counter
+\begingroup\def\LTcaptype{unnumberedtable}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
@@ -1195,7 +1200,8 @@ worker 后日志出现 multiprocessing 连接拒绝与 EOF 异常 &
 \passthrough{\lstinline!ascend!}
 保留，候选环境未验收，九案例均保持未测试 \\
 \end{longtable}
-}
+
+\endgroup
 
 对于案例 1 至案例 8，两块已验收的 8 GB
 板均已完成代表性推理验证；对于聊天模型，两块 8 GB 板都有静态 KV

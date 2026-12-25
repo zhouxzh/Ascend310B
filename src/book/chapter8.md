@@ -364,7 +364,7 @@ python3 05_pipeline_queue_demo.py --frames 100
 **表7　各推理变体的耗时与帧率**
 
 | 案例 | 变体 | 平均耗时(ms) | p95(ms) | FPS |
-| --- | --- | --- | --- | --- |
+| :----------- | :------------------------ | ---------: | -------: | ---------: |
 | ResNet18 同步推理 | `naive_alloc_each_frame` | 4.5088 | 4.712 | 221.791 |
 | ResNet18 Buffer 复用 | `naive_alloc_each_frame` | 4.6047 | 6.8023 | 217.1708 |
 | ResNet18 Buffer 复用 | `reuse_acl_buffers` | 3.2072 | 3.3509 | 311.7963 |
@@ -458,7 +458,7 @@ bash tools/profile_with_msprof.sh --name baseline-remote-latest -- \
 **表9　性能问题与调优措施**
 
 | 现象 | 优先检查 | 常见优化 |
-|---|---|---|
+| :---------- | :---------------- | :------------------- |
 | NPU Timeline 有大量空白 | Host 是否慢、是否同步等待 | 预处理下沉、异步流水线、减少全局同步 |
 | H2D/D2H 占比高 | 输入输出大小和拷贝次数 | 合并 Buffer、复用内存、减少回传输出 |
 | 每帧耗时抖动大 | 是否每帧 malloc/free | 预分配 Buffer、固定 Dataset |

@@ -199,6 +199,7 @@ R\leftarrow R-\eta\,g_R,\quad b\leftarrow b-\eta\,g_b
 $$
 
 实践流程（单位统一为 A、V，建议 float32，NPU 上双精度会自动降为 float32）：
+
 - 采集多组 ($I_i$, $V_i$)，若存在接触电势选用含偏置模型。
 - 初始化参数（启发式：$R \approx (\sum I_i V_i)/(\sum I_i^2), b \approx 0$）。
 - 随机抽取小批量，计算 $g_R, g_b$，按学习率迭代至收敛。
@@ -287,17 +288,18 @@ pip install tqdm matplotlib
 
 示例运行后可见如下输出：
 ```bash
-Epochs: 100%|█████████████████████████████████████████████████████████| 50/50 [00:28<00:00,  1.77it/s, loss=0.173204]
+Epochs: 100%|██████████| 50/50 [00:28<00:00,  1.77it/s, loss=0.173204]
 device = npu:0
 R(Ω) = 118.63302612304688  b(V) = 0.7558640241622925
 ```
 同时给出训练结果的可视化：下图展示训练损失（MSE）随 epoch 变化的曲线。
 
-![线性回归的损失函数关系图](img3/linear_regression_training_loss.png){#fig:linear_regression_training_loss width=70%}
+![线性回归的损失函数关系图](img3/linear_regression_training_loss.png){#fig:linear_regression_training_loss width=88% .center}
 
 *图1　线性回归的损失函数*
 
 提示
+
 - 数据需统一单位（A、V），使用 float32 更稳妥。
 - 无明显偏置时可将偏置项置为 0；存在测量/接触偏差时保留偏置并做鲁棒处理（如剔除离群点）。
 - 拟合优劣可用 MSE 或 R² 评估，必要时清理异常样本。
@@ -590,7 +592,7 @@ RMSE: $0.77
 ```
 同时，我们可以得到训练过程的损失收敛及评估指标图如下图所示：
 
-![线性神经网络训练结果图](img3/california_housing_linear_network_results.png){#fig:california_housing_linear_network_results width=70%}
+![线性神经网络训练结果图](img3/california_housing_linear_network_results.png){#fig:california_housing_linear_network_results width=100% .center}
 
 *图3　加州房价线性网络的训练结果*
 
@@ -811,7 +813,7 @@ plt.savefig('california_housing_mlp_results.png')
 ```
 在昇腾310B开发板上运行以上代码，可以得到以下的结果：
 ```bash
-Epochs: 100%|█████████████████████████████████████████████| 50/50 [02:39<00:00,  3.19s/it, lr=0.000100, train_loss=0.4509, val_loss=0.4563]
+Epochs: 100%|██████████| 50/50 [02:39<00:00,  3.19s/it, lr=0.000100, train_loss=0.4509, val_loss=0.4563]
                                                                                                                                            
 Validation Loss: 0.4563
 
@@ -822,7 +824,7 @@ RMSE: $0.78
 ```
 同时，我们可以得到训练过程的损失收敛及评估指标图如下图所示：
 
-![多层神经网络训练结果图](img3/california_housing_mlp_results.png){#fig:california_housing_mlp_results width=70%}
+![多层神经网络训练结果图](img3/california_housing_mlp_results.png){#fig:california_housing_mlp_results width=100% .center}
 
 *图5　加州房价多层感知机的训练结果*
 
@@ -1025,18 +1027,18 @@ if __name__ == "__main__":
 
 **注意：** 运行此代码前，请确保已安装 `torchvision` 库。安装时必须严格注意 `torchvision` 与 `PyTorch` 的版本对应关系，版本不匹配可能导致无法导入或运行时错误。
 
-以下是昇腾 PyTorch 插件支持的 PyTorch 版本与其对应的 TorchVision 版本对照表：
+下表列出 PyTorch 上游发行版与 TorchVision 的配套版本。板端还需按实际 CANN 版本核对 PyTorch 扩展的兼容条件。[PyTorch 历史版本](https://pytorch.org/get-started/previous-versions/)
 
-**表1　LeNet-5实验的PyTorch与TorchVision版本**
+**表1　LeNet-5实验所用框架的上游版本配对**
 
 | PyTorch 版本 | TorchVision 版本 |
 | :--- | :--- |
 | 2.1.0 | 0.16.0 |
 | 2.6.0 | 0.21.0 |
-| 2.7.1 | 0.22.0 |
+| 2.7.1 | 0.22.1 |
 | 2.8.0 | 0.23.0 |
 
-例如，若当前环境安装的是 PyTorch 2.8.0，则需安装 TorchVision 0.19.0：
+例如，PyTorch 2.8.0 配套的 TorchVision 版本是 0.23.0。
 ```bash
 pip install torchvision==0.23.0
 ```
@@ -1044,7 +1046,7 @@ pip install torchvision==0.23.0
 在昇腾310B开发板上运行以上代码，可以得到以下的结果：
 ```bash
   warnings.warn(f"Warning: The {path} owner does not match the current owner.")
-Epochs: 100%|█████████████████████████████| 10/10 [01:51<00:00, 11.15s/it, lr=0.010000, train_acc=0.9782, val_loss=0.9800]
+Epochs: 100%|██████████| 10/10 [01:51<00:00, 11.15s/it, lr=0.010000, train_acc=0.9782, val_loss=0.9800]
 Saved accuracy & loss curve to: ~/Documents/samples/chapter3/LeNet/accuracy_loss_curve.png
 ```
 图6记录了训练过程中准确率和损失的变化。
@@ -1097,11 +1099,13 @@ FP16（半精度浮点数）在表示范围和精度上存在显著限制，这�
 **3. 神经网络层测试 (`test_nn_layers_float16.py` / `test_nn_layers_float32.py`)**
 
 这是测试套件的核心，旨在全面验证常用深度学习算子在昇腾 NPU 上的表现。测试覆盖了特征提取与分类的关键组件：
+
 *   **核心层**：`nn.Linear` 和 `nn.Conv2d` 的测试用例涵盖了 LeNet、AlexNet、VGG 及 ResNet 等经典架构的典型参数配置（输入尺寸、卷积核大小、步长及填充）。
 *   **激活与归一化**：囊括 `ReLU`、`Sigmoid`、`Tanh`、`LeakyReLU`、`GELU`、`Softmax` 等激活函数及 `BatchNorm2d`，确保非线性变换与数据分布调整的准确性。
 *   **池化与辅助层**：验证 `AvgPool2d` 和 `MaxPool2d` 的基本功能及 `count_include_pad`、`ceil_mode` 等特定参数，同时包含 `Dropout` 和 `Flatten` 的行为验证。
 
 为了适应不同场景，套件提供了双重验证策略：
+
 *   **`test_nn_layers_float32.py`**：侧重高精度数值一致性，要求 NPU 结果与 CPU 基准误差极小（1e-3），确保推理精确度。
 *   **`test_nn_layers_float16.py`**：模拟混合精度推理，输入和模型转为半精度在 NPU 执行，结果转回 FP32 对比。考虑到量化损失，容差适度放宽（1e-2 至 1e-1），重点验证低精度模式下的逻辑正确性与功能完备性。
 此外，为防止嵌入式设备内存溢出（OOM），每个测试类均实现了 `teardown_method`，在用例执行后自动清理 NPU 缓存。
@@ -1155,6 +1159,7 @@ AlexNet 是由 Alex Krizhevsky、Ilya Sutskever 和 Geoffrey Hinton 在 2012 年
 
 #### AlexNet网络结构 {#src-book-chapter3-h21}
 AlexNet 的网络结构比之前的 LeNet 更深、更宽。AlexNet主要包含以下特点：
+
 1.  **层数**：包含 8 层神经网络，其中前 5 层是卷积层，后 3 层是全连接层。
 2.  **激活函数**：首次在 CNN 中成功使用了 ReLU（Rectified Linear Unit）激活函数，解决了深层网络训练时的梯度消失问题，并加速了收敛。
 3.  **Dropout**：在全连接层引入了 Dropout 技术，随机忽略一部分神经元，有效防止了过拟合。
@@ -1164,11 +1169,13 @@ AlexNet 的网络结构比之前的 LeNet 更深、更宽。AlexNet主要包含�
 
 原始的 AlexNet 是为 ImageNet 数据集设计的，但在昇腾 310B 开发板上使用庞大的 ImageNet 训练会消耗大量时间与算力。ImageNet 是一个庞大的视觉数据库，包含超过 1400 万张标注图片，涵盖 2 万多个类别，其常用的 ILSVRC 子集也有 1000 个类别和 128 万张训练图片，且图片分辨率较高（通常裁剪为 $224 \times 224$）。相比之下，CIFAR-10 数据集规模较小，仅包含 60000 张 $32 \times 32$ 的彩色图像，分为 10 个类别（如飞机、汽车、鸟类等），每类 6000 张。虽然 CIFAR-10 的图像分辨率和类别数远小于 ImageNet，但它保留了自然图像的复杂性，适合用于快速验证模型结构与硬件移植的可行性。为了更高效地验证 AlexNet 在昇腾 310B 上的迁移性能，本节改用 CIFAR-10 数据集进行实验。
 
-为此，我们需要对 AlexNet 的结构进行适配性修改：首先，将网络输入尺寸从 $3 \times 224 \times 224$ 调整为 $3 \times 32 \times 32$，并将全连接层的输出类别数从 1000 改为 10。
+配套实现读取 CIFAR-10 的 $32 \times 32$ 彩色图像，预处理时缩放为 $224 \times 224$，网络接收的单张张量为 $3 \times 224 \times 224$。最后一层全连接输出 10 个类别的 logits，训练时直接传给交叉熵损失函数。
 
-此外，在上一节的测试中我们发现，昇腾 310B 的 PyTorch 插件目前尚未支持 `MaxPool2d` 算子，因此我们将该算子替换为 `AvgPool2d`。这一改动虽然是为了适配硬件限制，但也会对模型特性产生一定影响：**最大池化（Max Pooling）** 倾向于提取图像中最显著的特征（如纹理、边缘），具有一定的平移不变性，通常能保留较强的特征响应；而 **平均池化（Average Pooling）** 则是计算区域内的平均值，倾向于保留背景信息和平滑图像，可能会模糊掉一些尖锐的特征细节。在 CIFAR-10 这种低分辨率数据集上，使用平均池化可能会导致模型对关键特征的捕捉能力略微下降，从而轻微影响最终的分类准确率，但它能保证模型在当前硬件环境下的顺利运行。修改后的 AlexNet 网络结构如下图所示：
+前述测试在所用环境中观察到部分最大池化配置的 FP32 用例失败。本例在第 1、2、5 个卷积块中采用平均池化，每次使用 $3 \times 3$ 的窗口和步长 2。卷积特征的输出为 $256 \times 5 \times 5$，展平为 6400 个元素后依次送入三层全连接层。图 7 按配套代码展示这条前向路径。
 
-![AlexNet](img3/alexnet.png){#fig:alexnet width=48%}
+<!-- pdf-figure-here -->
+
+![CIFAR-10 版 AlexNet 的输入预处理、五个卷积块和三层全连接层](img3/alexnet.png){#fig:alexnet .center width=100%}
 
 *图7　AlexNet网络结构*
 
@@ -1355,7 +1362,7 @@ if __name__ == "__main__":
 
 在前面章节创建的 `npu` 虚拟环境中运行上述代码，昇腾 310B 开发板将输出如下执行结果：
 ```bash
-Epochs: 100%|█████████████████████████████████████████████████████| 10/10 [2:26:50<00:00, 881.05s/it, lr=0.010000, train_acc=0.8195, val_acc=0.7798, val_loss=0.6680]
+Epochs: 100%|██████████| 10/10 [2:26:50<00:00, 881.05s/it, lr=0.010000, train_acc=0.8195, val_acc=0.7798, val_loss=0.6680]
 ```
 
 
@@ -1374,7 +1381,7 @@ Epochs: 100%|██████████████████████�
     Epochs: 100%|████████| 20/20 [4:00:05<00:00, 720.29s/it, lr=0.010000, train_acc=0.8770, val_acc=0.8044, val_loss=0.6110]
     ```
 
-    ![昇腾310B上FP16训练的准确率与损失](img3/training_metrics.png){#fig:training_metrics width=100%}
+    ![昇腾310B上FP16训练的准确率与损失](img3/training_metrics.png){#fig:training_metrics .text-flow width=100%}
 
     *图8　昇腾310B FP16训练曲线*
 
@@ -1386,20 +1393,20 @@ Epochs: 100%|██████████████████████�
 - **GeForce 5090D (FP16)**
 
     ```bash
-    Epochs: 100%|███████████| 20/20 [08:38<00:00, 25.93s/it, lr=0.010000, train_acc=0.8787, val_acc=0.7988, val_loss=0.6389]
+    Epochs: 100%|██████████| 20/20 [08:38<00:00, 25.93s/it, lr=0.010000, train_acc=0.8787, val_acc=0.7988, val_loss=0.6389]
     ```
 
-    ![GeForce 5090D上FP16训练的准确率与损失](img3/training_metrics_cuda_fp16.png){#fig:training_metrics_cuda_fp16 width=100%}
+    ![GeForce 5090D上FP16训练的准确率与损失](img3/training_metrics_cuda_fp16.png){#fig:training_metrics_cuda_fp16 .text-flow width=100%}
 
     *图9　GeForce 5090D FP16训练曲线*
 
 - **GeForce 5090D (FP32)**
 
     ```bash
-    Epochs: 100%|███████████| 20/20 [11:01<00:00, 33.08s/it, lr=0.010000, train_acc=0.9688, val_acc=0.8252, val_loss=0.7670]
+    Epochs: 100%|██████████| 20/20 [11:01<00:00, 33.08s/it, lr=0.010000, train_acc=0.9688, val_acc=0.8252, val_loss=0.7670]
     ```
 
-    ![GeForce 5090D上FP32训练的准确率与损失](img3/training_metrics_cuda_fp32.png){#fig:training_metrics_cuda_fp32 width=100%}
+    ![GeForce 5090D上FP32训练的准确率与损失](img3/training_metrics_cuda_fp32.png){#fig:training_metrics_cuda_fp32 .text-flow width=100%}
 
     *图10　GeForce 5090D FP32训练曲线*
 
@@ -1432,6 +1439,7 @@ VGG（Visual Geometry Group）网络是由牛津大学的 Karen Simonyan 和 And
 #### VGG的网络结构 {#src-book-chapter3-h25}
 
 VGG 的基本结构特点简洁：
+
 1.  **统一的小卷积核**：整个网络全部使用 $3 \times 3$ 的卷积核和 $2 \times 2$ 的最大池化层。通过堆叠多个 $3 \times 3$ 卷积层来获得与大卷积核相同的感受野（例如 2 个 $3 \times 3$ 相当于 1 个 $5 \times 5$），同时减少了参数量并增加了非线性变换。
 2.  **深度结构**：相比 AlexNet，VGG 的层数大幅增加，常用的配置包括 VGG-16 和 VGG-19，分别拥有 16 层和 19 层带权重的层。
 3.  **通道数翻倍**：在每个池化层之后，特征图的通道数通常会翻倍，直到达到 512。
@@ -1631,7 +1639,7 @@ Epochs: 100%|███████| 10/10 [6:12:02<00:00, 2232.28s/it, lr=0.0100
 - **GeForce 5090D (FP32)**
 
 ```bash
-Epochs: 100%|███████████| 10/10 [03:25<00:00, 20.60s/it, lr=0.010000, train_acc=0.9631, val_acc=0.8421, val_loss=0.5745]
+Epochs: 100%|██████████| 10/10 [03:25<00:00, 20.60s/it, lr=0.010000, train_acc=0.9631, val_acc=0.8421, val_loss=0.5745]
 ```
 
 上述实验数据直观地展示了边缘计算芯片与旗舰级训练显卡在 VGG 网络训练任务上的巨大性能鸿沟与功能同质性。首先在**训练效率**方面，GeForce 5090D 凭借其惊人的算力与显存带宽，仅耗时 **3 分 25 秒** 便完成了 10 个 Epoch 的训练，平均每轮约 20 秒，对于 CIFAR-10 规模的数据集几乎实现了“立等可取”的体验。相比之下，昇腾 310B 的总耗时长达 **6 小时 12 分**，平均每轮约 37 分钟，两者的训练速度差距超过 **100 倍**。这一悬殊差距主要源于昇腾 310B 的硬件定位——它是一款专为低功耗推理设计的 NPU，FP32 算力相对有限，且 VGG 网络本身参数量巨大（VGG16 约包含 1.38 亿参数），计算密度极高，这对边缘端芯片的显存带宽和计算单元构成了极大的压力。
@@ -1645,6 +1653,7 @@ ResNet（Residual Network）由何恺明、张祥雨、任少卿和孙剑在 201
 #### ResNet的网络结构 {#src-book-chapter3-h29}
 
 ResNet 的基本结构引入了“残差块”（Residual Block）：
+
 1.  **残差学习**：传统的网络试图直接学习目标映射 $H(x)$，而 ResNet 试图学习残差映射 $F(x) = H(x) - x$。最终的输出变为 $F(x) + x$。如果恒等映射是最优的，网络只需将残差推向零即可，这比学习恒等映射要容易得多。
 2.  **跳跃连接（Shortcut Connection）**：通过恒等映射将输入直接加到卷积层的输出上。这种连接既不增加额外的参数，也不增加计算复杂度，却能让梯度在反向传播时更顺畅地流动，有效缓解了梯度消失问题。
 3.  **极深的网络**：得益于残差结构，ResNet 可以构建很深的网络，常见的版本包括 ResNet-18, ResNet-34, ResNet-50, ResNet-101 和 ResNet-152。
@@ -1899,7 +1908,7 @@ Epochs: 100%|███████| 10/10 [5:16:18<00:00, 1897.83s/it, lr=0.0100
 - **GeForce 5090D (FP32)**
 
 ```bash
-Epochs: 100%|███████████| 10/10 [05:22<00:00, 32.30s/it, lr=0.010000, train_acc=0.9811, val_acc=0.8122, val_loss=0.7805]
+Epochs: 100%|██████████| 10/10 [05:22<00:00, 32.30s/it, lr=0.010000, train_acc=0.9811, val_acc=0.8122, val_loss=0.7805]
 ```
 
 上述实验数据直观地揭示了边缘端 AI 处理器（昇腾 310B）与顶尖桌面级 GPU（GeForce 5090D）在全精度训练任务上的显著差异。首先是**训练效率**方面存在巨大鸿沟。得益于庞大的 CUDA 核心数量和极高的显存带宽，GeForce 5090D 完成 10 个 Epoch 的训练仅耗时约 **5 分 22 秒**，单轮平均耗时约 **32.3 秒**，其并行计算能力使小规模数据集的训练接近即时。相比之下，作为一款面向推理优化的低功耗芯片（TDP 仅为桌面 GPU 的几十分之一），昇腾 310B 完成同样任务总耗时约 **5 小时 16 分**，单轮平均耗时约 **1898 秒**，两者速度相差约 **60 倍**。造成这一巨大差距的原因除了原始算力（FP32 TFLOPS）的悬殊外，还在于 ResNet 的计算深度较深，导致图编译优化、算子调度以及数据在 CPU 与 NPU 之间的搬运开销在总耗时中占据了较大比例。这进一步印证了在实际工程链路中，昇腾 310B 更适合执行“一次训练（服务器端），到处推理（边缘端）”的部署模式，而非直接用于从零开始的模型训练。

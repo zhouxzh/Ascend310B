@@ -431,9 +431,11 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 两块板都在合成视频上建立了WebRTC连接，使用CPU libx264时浏览器收到640×480画面。换用CANN VENC，两块板在本次CANN 8.0.0、驱动25.2.0环境中均在创建编码通道时返回 `507018`。图21中，即使日志先出现 `connected`，编码器仍可能在随后初始化时报告错误，连接随之停止。
 
-![硬件视频编码通道初始化失败时的网页日志](img8/gesture-venc.jpg){#fig:case8-venc width=525px .center}
+![网页日志中连接已建立、随后出现 VENC 初始化失败](img8/gesture-venc.jpg){#fig:case8-venc width=100% .center .text-flow}
 
 *图21　WebRTC连接建立后出现的VENC通道错误*
+
+核对日志时，依次找 `PeerConnection: connected`、`VENC initialization failed` 和错误码 `507018`。这三个信号分别对应连接状态、失败环节和可供检索的错误码。
 
 遇到这种情况，记下首条错误码、板型、驱动和CANN版本，保留设备日志。若要定位问题，点击「停止」后手动选择「CPU libx264」，其他条件保持不变再试。能看到画面，说明可进一步检查硬件编码通道。软件编码成功不能证明硬件编码正常。
 

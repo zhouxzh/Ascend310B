@@ -1,0 +1,18 @@
+digraph dynamic_surface {
+  graph [rankdir=LR, fontname="Noto Sans CJK SC", size="7.2,4.2", dpi=180, pad=0.12, nodesep=0.35, ranksep=0.48, splines=ortho, bgcolor="white"];
+  node [fontname="Noto Sans CJK SC", fontsize=16, shape=box, style="rounded,filled", fillcolor="#EAF2F8", color="#607D8B", margin="0.12,0.08"];
+  edge [fontname="Noto Sans CJK SC", fontsize=13, color="#546E7A", arrowsize=0.75];
+  input [label="配准 RGB-D\n与位姿"];
+  depth [label="连续深度\n变化检测"];
+  infer [label="昇腾单模型\n推理"];
+  candidate [label="类别、实例或\n人员候选"];
+  update [label="三维表面更新", fillcolor="#E8F4EA"];
+  display [label="Open3D 网格\n与 RViz2", fillcolor="#E8F4EA"];
+  { rank=same; depth; infer; }
+  input -> depth;
+  input -> infer;
+  infer -> candidate;
+  depth -> update;
+  candidate -> update;
+  update -> display;
+}

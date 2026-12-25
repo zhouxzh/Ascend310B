@@ -20,6 +20,19 @@ local function use_text_flow(block)
   return selected
 end
 
+-- The book's printable width is 143 mm. Explicit Markdown image widths
+-- otherwise override graphicx's default width limit and can enter the margin.
+function Image(image)
+  local width = image.attributes.width
+  if not width then return image end
+  local value, unit = width:match('^([%d.]+)([%a]+)$')
+  local factors = { mm = 1, cm = 10, ['in'] = 25.4, pt = 25.4 / 72, px = 25.4 / 96 }
+  if value and factors[unit] and tonumber(value) * factors[unit] > 143 then
+    image.attributes.width = '143mm'
+  end
+  return image
+end
+
 -- Print selected, unmodified regions of a screenshot at column width. Values
 -- are pixel margins (left, bottom, right, top), in the source PNG's 72 dpi
 -- coordinate system. The web edition continues to show the complete image.
@@ -77,7 +90,13 @@ function Blocks(blocks)
         index = index + 1
       end
     end
-    result:insert(block)
+    if block.t == 'Table' and #block.caption.long == 0 and not block.caption.short then
+      result:insert(pandoc.RawBlock('latex', '\\begingroup\\def\\LTcaptype{unnumberedtable}'))
+      result:insert(block)
+      result:insert(pandoc.RawBlock('latex', '\\endgroup'))
+    else
+      result:insert(block)
+    end
     index = index + 1
   end
   return result

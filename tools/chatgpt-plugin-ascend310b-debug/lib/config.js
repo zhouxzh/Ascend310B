@@ -29,7 +29,13 @@ function normalizeTarget(value) {
 	const port = value.port === undefined ? 22 : Number(value.port);
 	if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`target ${id}.port 无效。`);
 	const identityFile = value.identityFile == null ? undefined : nonEmptyString(value.identityFile, 'identityFile');
-	return Object.freeze({ id, label: typeof value.label === 'string' ? value.label.trim() || id : id, host, user, port, workdir, identityFile });
+	if (value.autoSshKeySetup !== undefined && typeof value.autoSshKeySetup !== 'boolean') throw new Error('target.autoSshKeySetup 必须为布尔值。');
+	if (value.sshLogin !== undefined && (value.sshLogin !== 'orangepi-aipro-8t-factory' || value.autoSshKeySetup !== true)) {
+		throw new Error('target.sshLogin 仅支持已启用自动公钥登记的 orangepi-aipro-8t-factory。');
+	}
+	const mac = value.mac == null ? undefined : nonEmptyString(value.mac, 'target.mac').toLowerCase().replaceAll('-', ':');
+	if (mac !== undefined && !/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/.test(mac)) throw new Error('target.mac 格式无效。');
+	return Object.freeze({ id, label: typeof value.label === 'string' ? value.label.trim() || id : id, host, user, port, workdir, identityFile, mac, autoSshKeySetup: value.autoSshKeySetup === true, sshLogin: value.sshLogin });
 }
 
 export function normalizeConfig(value) {
@@ -48,7 +54,15 @@ export function normalizeConfig(value) {
 	const credentialTarget = value.credentialTarget ?? null;
 	if (credentialTarget !== null && !ids.has(credentialTarget)) throw new Error('credentialTarget 未配置。');
 	const dshProfile = value.dshProfile == null ? null : resolve(nonEmptyString(value.dshProfile, 'dshProfile'));
-	return Object.freeze({ repoRoot, defaultTarget, targets, serialPort, discoveryCidrs, credentialTarget, dshProfile });
+	const onboarding = value.onboarding ?? null;
+	if (onboarding !== null && (!discoveryCidrs.includes(onboarding.cidr) || !Array.isArray(onboarding.macPrefixes) ||
+		!onboarding.macPrefixes.length || onboarding.macPrefixes.some(prefix => typeof prefix !== 'string' || !/^(?:[a-f0-9]{2}:){2}[a-f0-9]{2}$/i.test(prefix)))) {
+		throw new Error('onboarding 必须指定已授权的 discoveryCidrs 网段和网口 MAC 前缀。');
+	}
+	if (onboarding?.pipIndex !== undefined && (typeof onboarding.pipIndex !== 'string' || !/^https:\/\/[a-z0-9.-]+\/(?:[a-z0-9._-]+\/)*simple\/?$/i.test(onboarding.pipIndex))) {
+		throw new Error('onboarding.pipIndex 必须是无凭据的 HTTPS Python 软件包索引。');
+	}
+	return Object.freeze({ repoRoot, defaultTarget, targets, serialPort, discoveryCidrs, credentialTarget, dshProfile, onboarding });
 }
 
 export function readDshProfile(path) {
@@ -67,11 +81,13 @@ export function readDshProfile(path) {
 export function importDshProfile(config) {
 	if (!config.dshProfile) return config;
 	const shared = readDshProfile(config.dshProfile);
+	const sharedIds = new Set(shared.targets.map(target => target.id));
+	const additionalTargets = (config.targets ?? []).filter(target => !sharedIds.has(target.id));
 	return {
 		...config,
 		repoRoot: shared.repoRoot ?? config.repoRoot,
 		defaultTarget: shared.defaultTarget ?? config.defaultTarget,
-		targets: shared.targets,
+		targets: [...shared.targets, ...additionalTargets],
 		serialPort: /^(?:COM[1-9]\d*|\/dev\/tty[A-Za-z0-9._-]+)$/i.test(shared.serial?.port ?? '') ? shared.serial.port : config.serialPort,
 	};
 }

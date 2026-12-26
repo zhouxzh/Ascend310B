@@ -57,11 +57,12 @@ try {
 		'ascend_probe', 'ascend_check', 'ascend_debug_plan', 'ascend_sample_index', 'ascend_board_exec',
 		'ascend_ssh_key_setup', 'ascend_discover', 'ascend_serial_probe', 'ascend_serial_exec',
 		'ascend_camera_capture', 'ascend_microphone_record', 'ascend_speaker_test', 'ascend_play_recording',
-		'ascend_board_run', 'ascend_apt_install', 'ascend_model_download', 'ascend_ui_capture'
+		'ascend_board_run', 'ascend_apt_install', 'ascend_model_download', 'ascend_ui_capture', 'ascend_onboard_aipro_8t'
 	]);
 	for (const tool of listed.result.tools.slice(5)) {
 		assert.equal(tool.annotations.readOnlyHint, false);
-		assert.ok(tool.inputSchema.properties.previewId);
+		if (tool.name === 'ascend_onboard_aipro_8t') assert.ok(tool.inputSchema.properties.jobId);
+		else assert.ok(tool.inputSchema.properties.previewId);
 		assert.ok(!tool.inputSchema.properties.allowPrivileged);
 	}
 	send({jsonrpc:'2.0', id:10, method:'tools/call', params:{name:'ascend_board_run',arguments:{command:'python sample.py'}}});

@@ -14,7 +14,7 @@ description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检
 | 资产 | 发布测试允许的来源 | 发布测试禁止的做法 |
 | --- | --- | --- |
 | 案例程序 | 公开 GitHub 仓库的固定 commit/tag；板端 `git clone`、`git fetch` 或 `git archive` | 从作者电脑 `scp`/`rsync` 整个源码目录后当作可复现来源 |
-| 模型权重 | Hugging Face 仓库的固定 revision；通过 `hf-mirror.com` 或 `ascend_model_download source=hf` 下载 | 从作者电脑 `scp`/`rsync` 模型、ONNX、OM、tokenizer 到板端 |
+| 模型权重 | 教材 Hugging Face 仓库 `main`，默认通过 `hf-mirror.com` 下载，并记录实际 revision | 从作者电脑 `scp`/`rsync` 模型、ONNX、OM、tokenizer 到板端 |
 | 配置和密钥 | profile/environment，不含明文提交 | 把 token、cookie、SSH 密码写入仓库或命令日志 |
 | 生成物 | 板端生成 OM、报告和日志，记录大小与 SHA-256 | 把本地生成的 OM/报告当作公开模型发布内容 |
 
@@ -24,7 +24,7 @@ description: 昇腾310B专用。用 ascend_sample_index 核对案例入口，检
 source_repo   = https://github.com/<owner>/<repo>.git
 source_commit = <40 位 SHA，不是仅分支名>
 model_repo    = <owner>/<model>
-model_revision= <commit SHA，不是可变的 main>
+model_revision= <下载时 main 实际解析到的 commit SHA>
 ```
 
 ## 板端准备
@@ -52,11 +52,11 @@ python scripts/download_datasets.py
 - 模型下载器无参数时识别板端算力，仅下载运行必需文件。识别失败时明确指定 `--tier 8T` 或 `--tier 20T`，禁止猜测。开发电脑用 `--all` 获取本案例全部可用模型。统一参数包括 `--onnx`、`--list`、`--missing-only` 和离线 `--check`。
 - ONNX 放入 `models/onnx/`，OM 放入 `models/om/8T/` 和 `models/om/20T/`。原始权重、分词器和配置按需放入 `models/checkpoints/`、`models/tokenizer/`、`models/configs/`。多组件模型在格式或算力目录下按系列分组。导出与转换沿用相同路径。
 - 测试数据放入当前案例的 `data/`，原始报告放入 `docs/evidence/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
-- 优先通过 HF Mirror 下载清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的固定版本。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
+- 板端默认通过 `hf-mirror.com` 从清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的 `main` 下载。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。重跑已有发布证据时，可以使用已记录的固定 revision。
 
-发布验收先用 `git rev-parse HEAD` 和 `git status --short` 核对完整 commit 与工作树，记录远端和固定 revision。禁止在有未保存修改或服务正在使用时切换提交。先激活 conda 环境 `ascend`、设置 `PYTHONNOUSERSITE=1` 并加载 CANN。
+发布验收先用 `git rev-parse HEAD` 和 `git status --short` 核对完整 commit 与工作树，记录远端和实际下载的 HF revision。禁止在有未保存修改或服务正在使用时切换提交。先激活 conda 环境 `ascend`、设置 `PYTHONNOUSERSITE=1` 并加载 CANN。
 
-如果案例使用单个文件，也可以用插件的板端下载工具：先 `ascend_model_download` 的 `dryRun: true`，再以 `source: "hf"`、固定 `repoId`、`filename`、`revision` 和预期 `sha256` 执行。核对来源记录的字节数和 SHA-256。工具输出中的 `integrity` 必须为 `verified`，否则不能进入 ATC/ACL。
+如果案例使用单个文件，也可以用插件的板端下载工具。先用 `ascend_model_download` 的 `dryRun: true`，再以 `source: "hf"`、`repoId`、`filename`、`revision: "main"` 和预期 `sha256` 执行。核对来源记录的字节数和 SHA-256。工具输出中的 `integrity` 必须为 `verified`，否则不能进入 ATC/ACL。
 
 下载后必须：
 

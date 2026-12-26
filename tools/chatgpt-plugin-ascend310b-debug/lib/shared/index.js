@@ -605,7 +605,7 @@ async function provisionSshIdentity(config, { targetSelector, identityFile, dryR
 		};
 	}
 	if (keyExists) {
-		const existing = await verifyIdentity(target, privateKey, { signal });
+		const existing = await verifyIdentity(target, privateKey, { signal, strictHostKey: config.strictSshHostKey === true });
 		if (existing.code === 0) {
 			rememberSshIdentity(config, target.id, privateKey);
 			return {
@@ -625,6 +625,7 @@ async function provisionSshIdentity(config, { targetSelector, identityFile, dryR
 		}
 	}
 	if (password === null) {
+		if (config.strictSshHostKey === true) throw new Error('此目标没有可用密钥或专用 SSH 登录凭据，无法自动登记公钥。');
 		throw new Error('profile未配置sshPassword、serial.password或sudoPassword，无法完成首次公钥登记。');
 	}
 	const key = await ensureIdentityFile(privateKey);
@@ -633,7 +634,7 @@ async function provisionSshIdentity(config, { targetSelector, identityFile, dryR
 		const detail = redactSshPassword(installed.stderr || installed.stdout || installed.error || '密码认证失败', password);
 		throw new Error(`SSH公钥登记失败：${detail}`);
 	}
-	const verified = await verifyIdentity(target, privateKey, { signal });
+	const verified = await verifyIdentity(target, privateKey, { signal, strictHostKey: config.strictSshHostKey === true });
 	if (verified.code !== 0) {
 		const detail = redactSshPassword(verified.stderr || verified.stdout || verified.error || 'BatchMode验证失败', password);
 		throw new Error(`公钥已提交但免密验证失败：${detail}`);

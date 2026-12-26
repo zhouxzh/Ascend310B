@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -14,6 +15,7 @@ import { searchSamples } from '../lib/samples.js';
 import { runSshScript } from '../lib/transport.js';
 
 import { registerActions, withIdentity } from '../lib/actions.js';
+import { onboardAipro8t } from '../lib/onboarding.js';
 
 const MCP_PATH = '/mcp';
 const DEFAULT_PORT = 8787;
@@ -89,7 +91,7 @@ export function createMcpServer(config, local = false) {
 		{ name: 'ascend310b-debug', version: '0.3.2' },
 		{
 			instructions:
-				'仅适用于 Ascend 310B1/310B4。先调用 ascend_probe，再按 ascend_debug_plan 分层定位。所有结论标记 documented、inferred、observed-pass、observed-fail 或 untested；不以文档遗漏认定 unsupported。' + (local ? '操作前先预览，向用户展示目标和参数，等明确确认后才提交原参数和一次性凭据。' : 'HTTP 仅提供只读工具。')
+				'仅适用于 Ascend 310B1/310B4。先调用 ascend_probe，再按 ascend_debug_plan 分层定位。所有结论标记 documented、inferred、observed-pass、observed-fail 或 untested；不以文档遗漏认定 unsupported。' + (local ? '操作前先预览。公钥登记预览返回 preauthorized=true 时自动提交，其他操作提交时需要用户在客户端确认。' : 'HTTP 仅提供只读工具。')
 		}
 	);
 
@@ -206,7 +208,30 @@ export function createMcpServer(config, local = false) {
 		}
 	);
 
-	if (local) registerActions(server, config, toResult, toError);
+	if (local) {
+		registerActions(server, config, toResult, toError);
+		let job;
+		server.registerTool('ascend_onboard_aipro_8t', {
+			title: '自动接入香橙派 AIpro 8T 并安装开发环境',
+			description: '按本机预配置的局域网范围扫描，核对板端 MAC、板型和 SoC，登记公钥并安装、验证 ascend。返回 jobId 后持续查询同一任务直到结束。可指定已知网口 MAC 重试。',
+			inputSchema: {mac:z.string().optional(), jobId:z.string().uuid().optional()},
+			annotations: {readOnlyHint:false, destructiveHint:false, openWorldHint:true}
+		}, async ({mac, jobId}) => {
+			if (jobId) return job?.jobId === jobId ? toResult(job) : toError('接入任务不存在。');
+			if (job?.state === 'running') return toResult(job);
+			try {
+				const effectiveConfig = config ?? loadConfig();
+				if (!effectiveConfig.onboarding) return toError('本机尚未启用自动接入。');
+				job = {jobId:randomUUID(), state:'running', text:'自动接入已启动。请按 jobId 查询进度。'};
+				onboardAipro8t(effectiveConfig, {mac, onProgress: text => { job = {...job, text}; }}).then(result => {
+					job = {...result, jobId:job.jobId, state:result.ok ? 'completed' : 'failed'};
+				}).catch(error => {
+					job = {jobId:job.jobId, state:'failed', text:String(error.message ?? error)};
+				});
+				return toResult(job);
+			} catch (error) { return toError(error); }
+		});
+	}
 	return server;
 }
 

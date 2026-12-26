@@ -79,7 +79,7 @@ description: 昇腾310B专用。审查 CANN 初始化、ATC 参数和 OM 加载�
 发布/案例测试不能用作者电脑上的本地副本冒充可复现资产。先执行 `ascend310b-case-testing` 或按它的来源合同完成：
 
 - **程序**：从公开 GitHub 仓库在板端 `git clone`/`git fetch`，检出完整 commit SHA；记录仓库 URL、commit 和干净的 `git status --short`。禁止把本地未提交源码用 `scp`/`rsync` 复制后当作公开来源。
-- **模型**：从 Hugging Face 仓库按固定 revision 下载，默认使用 `HF_ENDPOINT=https://hf-mirror.com`；记录 repo、revision、文件清单、字节数和 SHA-256。优先使用 `ascend_model_download source=hf`，或板端 `hf download`。禁止从本地模型目录复制 `.safetensors`、ONNX、OM、tokenizer 或数据集来跳过下载。
+- **模型**：从教材 Hugging Face 仓库的 `main` 下载，板端默认 `HF_ENDPOINT=https://hf-mirror.com`，记录 repo、实际 revision、文件清单、字节数和 SHA-256。历史复跑使用已记录的固定 revision。优先使用 `ascend_model_download source=hf`，或板端 `hf download`。禁止从本地模型目录复制 `.safetensors`、ONNX、OM、tokenizer 或数据集来跳过下载。
 - **离线例外**：只有用户明确要求离线包且带完整来源/哈希时才能使用；报告标为 `offline-bundle`，不能宣称公开下载成功，也不能作为默认发布路径。
 - **失败处理**：GitHub/HF 不可达、commit/revision 不固定、哈希不符或工作树不干净时，测试标为 `blocked` 或 `untested`，不要改用作者本地缓存继续并写成 observed-pass。
 

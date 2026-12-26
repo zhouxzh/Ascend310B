@@ -2,6 +2,7 @@
   "repoRoot": "D:\\workspace\\Ascend310",
   "serialPort": null,
   "discoveryCidrs": [],
+  "onboarding": null,
   "credentialTarget": null,
   "defaultTarget": "board-8t",
   "targets": [
@@ -9,9 +10,10 @@
       "id": "board-8t",
       "label": "开发板 1（8T / Ascend310B4）",
       "transport": "ssh",
-      "host": "orangepiaipro.local",
+      "host": "aipro-8t.example.invalid",
       "port": 22,
       "user": "HwHiAiUser",
+      "autoSshKeySetup": false,
       "workdir": "/home/HwHiAiUser/Ascend310B"
     }
   ]

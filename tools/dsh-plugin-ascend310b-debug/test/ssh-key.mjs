@@ -52,6 +52,8 @@ try {
 	assert.ok(passwordArgs.includes('PreferredAuthentications=password'));
 	assert.ok(!passwordArgs.some((value) => value.includes('secret-password')), 'password must never enter SSH argv');
 	const keyArgs = buildKeySshArgs(target, identity, 'printf ok');
+	assert.ok(buildPasswordSshArgs(target, 'printf ok', true).includes('StrictHostKeyChecking=yes'));
+	assert.ok(buildKeySshArgs(target, identity, 'printf ok', true).includes('StrictHostKeyChecking=yes'));
 	assert.ok(keyArgs.includes('BatchMode=yes'));
 	assert.ok(keyArgs.includes('IdentitiesOnly=yes'));
 	assert.ok(keyArgs.includes(identity));

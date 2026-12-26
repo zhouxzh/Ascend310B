@@ -37,10 +37,26 @@ description: 昇腾310B专用。先确认设备和环境，再定位转换、加
 4. `ascend_sample_index`——定位可参照的样例程序；先看样例目录的 README，再执行命令。
 5. 需要探针没覆盖的信息时，用 `ascend_board_exec` 打一条只读命令；不确定就先 `run: false` 看等价调用。
 6. 多板或 IP 会变化的实验室：用 `ascend_discover` 做局域网扫描；它为一台物理板建立稳定的逻辑板卡 ID，并保存该板所有物理网口 MAC 作为别名，记录驱动/CANN/系统重装变化。**同一 hostname、相同 machine-id 都不等于同一块板**；出厂镜像可能克隆这些值，不能据此合并。验证顺序是：先匹配已保存的任一网口 MAC 别名，再确认 SoC/档位和板级证据；无法用别名唯一匹配时保留为不同记录，不能猜合并。网络找不到板时，用 `ascend_serial_probe` 做串口发现：`serial.port: auto` 自动枚举 CH340/CH343 等 USB 串口，读取 IPv4/MAC 后再尝试 SSH 探测并写入设备列表。需要单条诊断时用 `ascend_serial_exec`。串口工具只使用 `HwHiAiUser`，不做 root 串口探测。
-7. 案例发布复现：先从公开 GitHub 仓库在板端检出固定 commit（记录 commit 和干净工作树）；模型必须从 HF 固定 revision 下载，默认 `HF_ENDPOINT=https://hf-mirror.com`，再用 `ascend_model_download source=hf` 或板端 `hf download`。禁止从作者电脑用 `scp`/`rsync` 复制模型、ONNX、OM 或数据集后当作下载证据；完整门见 `ascend310b-case-testing`。
+7. 案例发布复现：从公开 GitHub 仓库检出固定 commit，按清单从教材 HF 仓库的 `main` 下载模型，记录下载时实际解析的 revision 和文件哈希。历史复跑使用既有证据中的固定 revision。默认 `HF_ENDPOINT=https://hf-mirror.com`，完整流程见 `ascend310b-case-testing`。
 8. 下载单个教程资产：`ascend_model_download`。华为云 OBS 直接下载；HF 自动改写到 `hf-mirror.com`；GitHub 自动使用网页代理。先 `dryRun: true`，确认来源/目标后，再显式 `allowStateChange: true`。
 9. 运行章节程序：`ascend_board_run`。先 `dryRun: true` 核对 cwd 和命令；默认 `environment: "ascend"` 会加载统一 ascend 环境、CANN，并禁用 user-site，再执行 `atc`、`python`、`pytest`、`msame` 或测试脚本，并保存退出码、耗时和输出。`base` 只用于显式系统诊断。
 10. 前端页面可用后使用 `ascend_ui_capture` 保存 PNG；截图输出必须在工作区内，并记录 URL、viewport、字节数和耗时。截图是 UI 证据，不能替代 API/真实推理检查。
+
+## 新装板上电与网络检查
+
+新装板找不到 IP 时，先向现场人员核对启动状态。仅对香橙派 AIpro 8T，M.2 SSD 启动为 `BOOT1=R`、`BOOT2=L`，切换后重新上电。关机键旁绿灯表示上电，`MIPI LCD` 与 `CAMERA0` 之间的绿灯在官方 Linux 镜像中默认点亮，可作为内核启动线索。只有电源灯亮时，优先看 HDMI0 或串口启动输出。系统启动后，用板端 `ip -br -4 addr` 或路由器 DHCP 租约取地址，并按网口 MAC 确认目标。将现场观察、SSH 连通和板端环境结果分别记录。
+
+## 板端下载源
+
+| 下载内容 | 默认入口 |
+| --- | --- |
+| 教材模型和数据 | 板端默认 `https://hf-mirror.com`。按清单从教材仓库的 `main` 下载，核对字节数和 SHA-256，并记录实际 revision。固定 revision 用于重跑历史证据。 |
+| 教材 Git 源码 | 从公开 GitHub 仓库检出完整提交。GitHub 单文件资产可走 `ascend_model_download` 配置的网页代理，仍核对原始地址和文件哈希。 |
+| PyPI 依赖 | 优先使用经板端验证的可信 HTTPS 镜像，通过本次任务的 `PIP_INDEX_URL` 配置。保留仓库的依赖版本和约束。 |
+| Conda 和 APT | 优先使用板端已经配置并能访问的镜像。仅在当前任务中为 Conda 配置对应频道的镜像，避免长期改写板端软件源。APT 旧索引触发 404 时先刷新索引再重试。 |
+| 厂商直链 wheel 和其他带哈希的资产 | 使用清单中的官方地址和 SHA-256。没有已配置镜像时，保留同一份可验证的资产来源。 |
+
+源不可用时，记录原始来源、实际端点和首个网络错误。可以改用已验证的同源镜像或官方端点，保持提交、版本和文件哈希。离线复制需按离线包记录。
 
 ## 分层与常见落点
 

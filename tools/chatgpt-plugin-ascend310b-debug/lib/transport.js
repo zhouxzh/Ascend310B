@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 const MAX_OUTPUT_BYTES = 512 * 1024;
 
 /** Run a fixed script over SSH without constructing a local shell command. */
-export function runSshScript(target, script, timeoutMs = 60000) {
+export function runSshScript(target, script, timeoutMs = 60000, {strictHostKey = false} = {}) {
 	const timeout = Number(timeoutMs);
-	if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 300000) throw new Error('timeoutMs 必须介于 1000 和 300000。');
+	if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 3_600_000) throw new Error('timeoutMs 必须介于 1000 和 3600000。');
 	return new Promise((resolve, reject) => {
 		const startedAt = Date.now();
 		const child = spawn(
@@ -13,7 +13,8 @@ export function runSshScript(target, script, timeoutMs = 60000) {
 			[
 				'-o', 'BatchMode=yes',
 				...(target.identityFile ? ['-i', target.identityFile] : []),
-				'-o', `ConnectTimeout=${Math.max(1, Math.ceil(timeout / 1000))}`,
+				'-o', `ConnectTimeout=${Math.min(10, Math.ceil(timeout / 1000))}`,
+				...(strictHostKey ? ['-o', 'StrictHostKeyChecking=yes'] : []),
 				'-p', String(target.port),
 				`${target.user}@${target.host}`,
 				'bash -s'

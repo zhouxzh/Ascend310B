@@ -24,11 +24,11 @@ python scripts/download_datasets.py
 - 模型下载器无参数时识别板端算力，仅下载运行必需文件。识别失败时明确指定 `--tier 8T` 或 `--tier 20T`，禁止猜测。开发电脑用 `--all` 获取本案例全部可用模型。统一参数包括 `--onnx`、`--list`、`--missing-only` 和离线 `--check`。
 - ONNX 放入 `models/onnx/`，OM 放入 `models/om/8T/` 和 `models/om/20T/`。原始权重、分词器和配置按需放入 `models/checkpoints/`、`models/tokenizer/`、`models/configs/`。多组件模型在格式或算力目录下按系列分组。导出与转换沿用相同路径。
 - 测试数据放入当前案例的 `data/`，原始报告放入 `docs/evidence/`，运行结果放入 `outputs/`。禁止把模型写到主目录、脚本目录、报告目录或其他案例。Git 跟踪清单，忽略模型二进制、数据和运行产物。
-- 优先通过 HF Mirror 下载清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的固定版本。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
+- 板端默认通过 `hf-mirror.com` 从清单指定的 `Ascend310B-Models` 和 `Ascend310B-Datasets` 的 `main` 下载。按清单核对字节数和 SHA-256，跳过已验证文件，失败时保留原文件。校验通过后按本案例的实际入口启动和测试。
 
 ## 核对步骤
 
-核对 GitHub 固定提交、模型固定 revision、字节数及 SHA-256。分列转换、ACL 烟测、精度与性能。缺少来源或哈希时停止发布验收。
+核对 GitHub 固定提交，记录 HF 下载时 `main` 实际解析的 revision、字节数及 SHA-256。重跑历史证据时使用已记录的固定 revision。分列转换、ACL 烟测、精度与性能。缺少来源或哈希时停止发布验收。
 
 ## 交付记录
 

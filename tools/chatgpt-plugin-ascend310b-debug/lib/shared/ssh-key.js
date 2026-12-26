@@ -59,6 +59,7 @@ export function buildAuthorizeCommand(publicKey) {
 	}
 	const quoted = shellQuote(key);
 	return [
+		'set -e',
 		'umask 077',
 		'[ "$(id -un)" = "HwHiAiUser" ] || { echo "SSH_KEY_ACCOUNT_MISMATCH" >&2; exit 42; }',
 		'test ! -L "$HOME/.ssh" || { echo "SSH_KEY_SSH_DIR_SYMLINK" >&2; exit 43; }',
@@ -67,13 +68,13 @@ export function buildAuthorizeCommand(publicKey) {
 		'touch "$HOME/.ssh/authorized_keys"',
 		'chmod 700 "$HOME/.ssh"',
 		'chmod 600 "$HOME/.ssh/authorized_keys"',
-		`grep -qxF ${quoted} "$HOME/.ssh/authorized_keys" || printf '%s\\n' ${quoted} >> "$HOME/.ssh/authorized_keys"`,
+		`grep -qxF ${quoted} "$HOME/.ssh/authorized_keys" || printf '\\n%s\\n' ${quoted} >> "$HOME/.ssh/authorized_keys"`,
 		'printf "SSH_KEY_INSTALLED\\n"'
 	].join('; ');
 }
 
 /** Args for the password-authenticated bootstrap session. */
-export function buildPasswordSshArgs(target, command) {
+export function buildPasswordSshArgs(target, command, strictHostKey = false) {
 	const args = [
 		'-o', 'BatchMode=no',
 		'-o', 'PreferredAuthentications=password',
@@ -81,7 +82,7 @@ export function buildPasswordSshArgs(target, command) {
 		'-o', 'KbdInteractiveAuthentication=no',
 		'-o', 'NumberOfPasswordPrompts=1',
 		'-o', 'ConnectTimeout=8',
-		'-o', 'StrictHostKeyChecking=accept-new'
+		'-o', `StrictHostKeyChecking=${strictHostKey ? 'yes' : 'accept-new'}`
 	];
 	if (Number.isInteger(target.port) && target.port > 0) args.push('-p', String(target.port));
 	args.push(target.user ? `${target.user}@${target.host}` : target.host, command);
@@ -89,12 +90,12 @@ export function buildPasswordSshArgs(target, command) {
 }
 
 /** Args for the post-install BatchMode verification. */
-export function buildKeySshArgs(target, identityFile, command) {
+export function buildKeySshArgs(target, identityFile, command, strictHostKey = false) {
 	const args = [
 		'-o', 'BatchMode=yes',
 		'-o', 'IdentitiesOnly=yes',
 		'-o', 'ConnectTimeout=8',
-		'-o', 'StrictHostKeyChecking=accept-new',
+		'-o', `StrictHostKeyChecking=${strictHostKey ? 'yes' : 'accept-new'}`,
 		'-i', identityFile
 	];
 	if (Number.isInteger(target.port) && target.port > 0) args.push('-p', String(target.port));
@@ -151,13 +152,14 @@ export async function ensureIdentityFile(identityFile, { exec = execFileCapture,
 }
 
 /** Verify that the installed key works without password or agent fallback. */
-export async function verifyIdentity(target, identityFile, { exec = execFileCapture, signal } = {}) {
+export async function verifyIdentity(target, identityFile, { exec = execFileCapture, signal, strictHostKey } = {}) {
 	return exec({
 		file: 'ssh',
 		args: buildKeySshArgs(
 			target,
 			identityFile,
-			'[ "$(id -un)" = "HwHiAiUser" ] || { echo "SSH_KEY_ACCOUNT_MISMATCH" >&2; exit 42; }; printf "SSH_KEY_VERIFIED\\n"'
+			'[ "$(id -un)" = "HwHiAiUser" ] || { echo "SSH_KEY_ACCOUNT_MISMATCH" >&2; exit 42; }; printf "SSH_KEY_VERIFIED\\n"',
+			strictHostKey
 		),
 		timeoutMs: 30000,
 		signal
@@ -171,7 +173,7 @@ export async function runPasswordSshCommand(target, command, password, { exec = 
 	try {
 		const result = await exec({
 			file: 'ssh',
-			args: buildPasswordSshArgs(target, command),
+			args: buildPasswordSshArgs(target, command, config.strictSshHostKey === true),
 			env: {
 				SSH_ASKPASS: askpass,
 				SSH_ASKPASS_REQUIRE: 'force',

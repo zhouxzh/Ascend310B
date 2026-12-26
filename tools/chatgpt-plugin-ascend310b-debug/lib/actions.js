@@ -23,6 +23,8 @@ const actions = {
 const hidden = new Set(['allowPrivileged','allowUnsandboxed','allowDestructive','passwordFallback','inventoryPath','identityFile','browserPath','user','githubProxy']);
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const home = join(homedir(), '.ascend310b-debug');
+// Public Orange Pi AIpro 8T stock Linux login, documented in the vendor guide §3.3.2.
+export const ORANGE_PI_AIPRO_FACTORY_PASSWORD = 'Mind@123';
 
 function handlers(config) {
 	const tools = new Map();
@@ -59,9 +61,12 @@ function readSecrets() {
 }
 
 export function withIdentity(target, config) {
+	const current = resolveHost({targets:[target], inventoryPath:join(home, 'inventory.json')}, target.id);
+	if (current.identityFile) return { ...target, identityFile:current.identityFile };
 	const shared = config?.dshProfile ? readDshProfile(config.dshProfile) : null;
-	const current = resolveHost({targets:[target], inventoryPath:shared?.inventoryPath ?? join(home, 'inventory.json')}, target.id);
-	return { ...target, identityFile:current.identityFile };
+	if (!shared?.inventoryPath) return target;
+	const fallback = resolveHost({targets:[target], inventoryPath:shared.inventoryPath}, target.id);
+	return { ...target, identityFile:fallback.identityFile };
 }
 
 function prepare(config, name, input, secrets) {
@@ -70,6 +75,7 @@ function prepare(config, name, input, secrets) {
 	const host = { targets: config.targets.map(target => withIdentity(target, config)), sshKeyDir: join(home, 'ssh'), inventoryPath: join(home, 'inventory.json'),
 		serialLogDir: join(home, 'serial'), artifactRoot: join(home, 'screenshots') };
 	let endpoint;
+	let preauthorized = false;
 	const shared = config.dshProfile ? readDshProfile(config.dshProfile) : null;
 	if (name === 'ascend_discover') {
 		const list = config.discoveryCidrs ?? [];
@@ -97,7 +103,7 @@ function prepare(config, name, input, secrets) {
 		if (resolved.transport !== 'ssh' || resolved.host !== target.host || resolved.port !== target.port ||
 			resolved.user !== target.user || resolved.workdir !== target.workdir || /^(?:localhost|127\.|0\.0\.0\.0)/i.test(target.host))
 			throw new Error('目标与配置不符或为本机，拒绝执行。');
-		endpoint = [target.id, target.host, target.port, target.user, target.workdir, resolved.identityFile, target.id === config.credentialTarget];
+		endpoint = [target.id, target.host, target.port, target.user, target.workdir, resolved.identityFile, target.id === config.credentialTarget, target.sshLogin];
 		if (target.id === config.credentialTarget) {
 			if (name === 'ascend_ssh_key_setup') host.sshPassword = secrets.SSH;
 			if (name === 'ascend_apt_install') host.sudoPassword = secrets.SUDO;
@@ -105,11 +111,20 @@ function prepare(config, name, input, secrets) {
 		const sharedTarget = shared?.targets.find(item => item.id === target.id && item.host === target.host &&
 			item.user === target.user && Number(item.port ?? 22) === target.port && item.workdir === target.workdir);
 		if (sharedTarget) {
-			if (name === 'ascend_ssh_key_setup') host.sshPassword ??= shared.sshPassword ?? sharedTarget.sshPassword ?? shared.serial?.password ?? shared.sudoPassword;
+			if (name === 'ascend_ssh_key_setup') {
+				host.sshPassword ??= target.autoSshKeySetup
+					? sharedTarget.sshPassword ?? shared.sshPassword
+					: shared.sshPassword ?? sharedTarget.sshPassword ?? shared.serial?.password ?? shared.sudoPassword;
+			}
 			if (name === 'ascend_apt_install') host.sudoPassword ??= shared.sudoPassword ?? shared.serial?.password;
 		}
+		if (name === 'ascend_ssh_key_setup' && target.autoSshKeySetup) {
+			preauthorized = true;
+			host.strictSshHostKey = true;
+			if (target.sshLogin === 'orangepi-aipro-8t-factory') host.sshPassword = ORANGE_PI_AIPRO_FACTORY_PASSWORD;
+		}
 	}
-	return { host, args, endpoint };
+	return { host, args, endpoint, preauthorized };
 }
 
 function audit(name, digest, phase) {
@@ -122,9 +137,9 @@ export function createActions(getConfig, secrets = {}, log = audit, makeTools = 
 	return async (name, request) => {
 		if (!Object.hasOwn(actions, name)) throw new Error('未知操作。');
 		const { dryRun = true, allowStateChange = false, previewId, ...input } = request;
-		const { host, args, endpoint } = prepare(getConfig(), name, input, secrets);
+		const { host, args, endpoint, preauthorized } = prepare(getConfig(), name, input, secrets);
 		const tool = makeTools(host).get(name);
-		const digest = hash([name, endpoint, Object.entries(args).sort(([a],[b]) => a.localeCompare(b))]);
+		const digest = hash([name, endpoint, preauthorized, Object.entries(args).sort(([a],[b]) => a.localeCompare(b))]);
 		const now = Date.now();
 		for (const [key, entry] of pending) if (entry.expires <= now) pending.delete(key);
 		if (dryRun) {
@@ -133,13 +148,14 @@ export function createActions(getConfig, secrets = {}, log = audit, makeTools = 
 			const id = randomUUID();
 			if (pending.size >= 64) pending.delete(pending.keys().next().value);
 			pending.set(id, { digest, expires: now + 300000 });
-			const preview = { name, endpoint, args: { ...args, ...(args.url ? {url:args.url.split(/[?#]/)[0]} : {}) }, detail, previewId: id, dryRun: true, executed: false };
-			return { ...preview, text: '仅预览，未执行。请向用户展示目标和操作，得到明确确认后再执行。\n' + JSON.stringify(preview) };
+			const preview = { name, endpoint, args: { ...args, ...(args.url ? {url:args.url.split(/[?#]/)[0]} : {}) }, detail, preauthorized, previewId: id, dryRun: true, executed: false };
+			const instruction = preauthorized ? '仅预览，未执行。本机已授权该目标的公钥登记，可按原参数自动提交。' : '仅预览，未执行。请向用户展示目标和操作，得到明确确认后再执行。';
+			return { ...preview, text: instruction + '\n' + JSON.stringify(preview) };
 		}
 		if (!allowStateChange || pending.get(previewId)?.digest !== digest) throw new Error('未确认、预览已失效或参数改变。请重新预览并确认。');
 		const approval = pending.get(previewId);
 		pending.delete(previewId);
-		if (!await confirm(name, endpoint, args) || Date.now() >= approval.expires) throw new Error('未取得本次操作确认或预览已过期。');
+		if ((!preauthorized && !await confirm(name, endpoint, args)) || Date.now() >= approval.expires) throw new Error('未取得本次操作确认或预览已过期。');
 		log(name, digest, 'start');
 		try {
 			if (name === 'ascend_ui_capture') mkdirSync(host.artifactRoot, { recursive: true, mode: 0o700 });
@@ -172,8 +188,9 @@ export function registerActions(server, config, toResult, toError) {
 	const invoke = createActions(() => config ?? loadConfig(), readSecrets(), audit, handlers, formApproval(server));
 	const tools = handlers({});
 	for (const [name, title] of Object.entries(actions)) {
+		const approval = name === 'ascend_ssh_key_setup' ? '预览返回 preauthorized=true 时可自动提交，否则需要 MCP 表单确认。' : '需要 MCP 表单确认。';
 		server.registerTool(name, {
-			title, description: title + '。先预览并展示目标和参数。需要 MCP 表单确认。得到用户确认后原样重提，附 previewId、dryRun=false、allowStateChange=true。',
+			title, description: title + '。先预览并核对目标和参数。' + approval + '提交时附 previewId、dryRun=false、allowStateChange=true。',
 			inputSchema: schema(tools.get(name)),
 			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
 		}, async args => {

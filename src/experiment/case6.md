@@ -604,7 +604,7 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview board-user@192.0.2.10
 
 ```bash
 bash ros2/src/ascend_r550_navigation/semantic_static_compare.sh \
-  docs/evidence/8T/driver/nav/classroom-semantic-compare 90 emsanet dr-spaam
+  "docs/evidence/lesson-static-$(date +%s)" 90 emsanet dr-spaam
 ```
 
 该脚本自行设置 ROS 域 0、仅本机通信和 Cyclone DDS 配置，按模型分别进行纯传感器测试，固定时长后清理本轮进程，不启动底盘驱动。测试时电脑可使用 `bash ros2/rviz/run_live.sh --semantic-static board-user@192.0.2.10`，通过 SSH 只读转发观察静态语义结果。此模式采用固定地图坐标系，实时 SLAM 地图叠加及资源联合实测的既有记录见文档 22。下一节进一步记录移动导航与单模型三维地图的实测结果。
@@ -631,7 +631,7 @@ FDCT 仅将缺失测量且预测位于 0.3～1.5 m 的像素作为辅助补全�
 
 ```bash
 demo=ros2/src/ascend_r550_navigation/semantic_mobile_compare.sh
-run=docs/evidence/8T/driver/nav/board-quick-eight
+run="docs/evidence/lesson-octomap-$(date +%s)"
 bash "$demo" --capture-origin "$run"
 bash "$demo" --board-quick-2m --supervised "$run" esanet
 ```
@@ -642,7 +642,7 @@ bash "$demo" --board-quick-2m --supervised "$run" esanet
 
 *图16　八模型 2 米快速移动实测的二维导航地图与轨迹。各面板由本轮保存的地图及位姿记录按相同米制坐标尺度绘制，黑色为占据、白色为空闲、灰色为未知，橙线为 SLAM 位姿轨迹，绿色星标为起点，红色菱形为终点。*
 
-![八种模型实车三维占据地图](./img6/r550-mobile-eight-octomaps.png)
+![八种模型实车三维占据地图](./img6/r550-mobile-eight-octomaps.png){width=100% pdf-width=141mm pdf-panels="0,0,505,0;485,0,0,0"}
 
 *图17　八模型相应的 5 cm OctoMap 三维占据地图。由各轮 `final.bt` 的真实占据叶节点离线绘制，相同观察方向和坐标范围，颜色对应高度。*
 
@@ -788,7 +788,7 @@ bash ros2/rviz/run_live.sh --semantic-static --mesh --profile auto user@board
 CASE6_STATIC_DEPTH_WIDTH=640 CASE6_STATIC_MESH_ONLY=1 \
 CASE6_STATIC_SURFACE_HZ=3 CASE6_STATIC_RGBD_HZ=.25 \
 bash ros2/src/ascend_r550_navigation/semantic_static_compare.sh \
-  docs/evidence/8T/driver/nav/hd-static-new 60 esanet emsanet
+  "docs/evidence/lesson-mesh-static-$(date +%s)" 60 esanet emsanet
 ```
 
 停车验证完成后，关闭静态显示。电脑端用快速演示预设启动移动显示，沿用上述 1 cm 体素与深度范围，每次自动创建独立输出目录。
@@ -801,7 +801,7 @@ CASE6_MESH_RESOLUTION=.01 bash ros2/rviz/run_live.sh --quick-2m --profile esanet
 
 ```bash
 demo=ros2/src/ascend_r550_navigation/semantic_mobile_compare.sh
-r=docs/evidence/8T/driver/nav/quick2m-new
+r="docs/evidence/lesson-mesh-mobile-$(date +%s)"
 bash "$demo" --capture-origin "$r"
 ```
 
@@ -940,7 +940,7 @@ bash "$demo" --quick-2m --supervised "$r" pointnet
 
 *图21　八种模型 640×480、2 cm TSDF 移动三维建图效果对照。各子图取自表14对应会话的 RViz2 三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3 的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM 的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。*
 
-表14 的 CPU 采用含启动、观测、返航及清理的全会话平均，ACL 采用实际执行的推理尝试均值。FDCT 复测使用恢复后的固定频率推理调度，16 次执行请求中 11 次有效发布，其余 5 次因实测深度不满足 0.3～1.5 m 输入范围而拒绝，无 CPU 主动负载跳帧。前处理和后处理分别为 34.91 ms、326.65 ms，板端运动阶段 CPU 均值 91.56%、最低可用内存 5199.67 MiB，电脑容器 CPU 均值 156.36%、内存均值 433.32 MiB，完成返航与航向对齐，独立雷达本轮航向差 1.31°，相对共同原点偏移 3.42 cm、航向差 3.00°。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态；统一静态场景与公开数据集用于比较模型性能及任务质量。首轮 FDCT 的航向更新超时记录、完整资源统计及移动中的预测层截图见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+表14 的 CPU 占用按全会话平均，包含启动、观测、返航和清理。ACL 耗时按实际执行的推理尝试取平均。FDCT 的一部分输入因实测深度超出 0.3～1.5 m 的范围而未发布。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态。比较模型性能及任务质量时，应使用统一的静态场景或公开数据集。逐次失败原因和完整资源统计见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
 
 ### 动态表面清除与多传感器融合导航
 

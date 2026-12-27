@@ -460,7 +460,7 @@ cd samples\case3
 python tools/deploy_webui.py ascend8t
 ```
 
-脚本在电脑上安装依赖、运行测试、构建页面。开发板核对提交和文件校验值后切换前端，旧版留在 `docs/evidence/`。只想检查传输时追加 `--check-only`，此次不会切换页面。
+脚本在电脑上安装依赖、运行测试、构建页面。开发板核对提交和文件校验值后切换前端。只想检查传输时追加 `--check-only`。
 
 回到开发板终端，执行下面的启动命令。电脑浏览器打开日志中的局域网地址（端口 `8765`），选择电脑键盘和当前浏览器试奏。
 
@@ -581,7 +581,7 @@ python scripts/run_webui.py
 
 ### 设备概览 {#src-experiment-case3-ui-device-overview}
 
-![设备概览页面](img3/ui-devices-overview.png){width=100% .center .text-flow}
+![设备概览页面](img3/ui-devices-overview.png){width=100% .center .text-flow pdf-width=141mm pdf-details="11,288,960,181;960,350,11,181"}
 
 *图23　设备概览页面*
 

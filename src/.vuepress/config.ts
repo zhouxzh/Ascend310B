@@ -24,7 +24,7 @@ export default defineUserConfig({
   ],
 
   head: [
-    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}clock-fish.svg` }],
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}clock-fish-whale.svg` }],
   ],
 
   lang: "zh-CN",
@@ -181,6 +181,16 @@ export default defineUserConfig({
         const standaloneImage = open?.type === "paragraph_open" && close?.type === "paragraph_close"
           && children.length === 1;
         if (!standaloneImage && open?.type !== "figure_open") continue;
+
+        // HTML image dimensions use pixels. Keep print units as CSS lengths on the web.
+        const image = children[0];
+        const width = image.attrGet("width");
+        if (width && /^\d+(?:\.\d+)?mm$/u.test(width)) {
+          image.attrs?.splice(image.attrIndex("width"), 1);
+          image.attrJoin("class", "textbook-print-width");
+          const style = image.attrGet("style");
+          image.attrSet("style", `${style ? `${style}; ` : ""}--textbook-figure-width: ${width}`);
+        }
 
         const themeCaption = children.findIndex((token) => token.type === "figcaption_open");
         const numberedTitle = new state.Token("text", "", 0);

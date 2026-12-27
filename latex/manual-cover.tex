@@ -1,0 +1,28 @@
+% 在 latex 目录运行 xelatex manual-cover.tex 两次。
+\ifdefined\BookCover
+  % 封面中英文间距由下方排版指定，与独立编译时保持一致。
+  \XeTeXinterchartokenstate=0
+\else
+\documentclass{article}
+\usepackage[paperwidth=185mm,paperheight=260mm,margin=0mm]{geometry}
+\usepackage{fontspec,graphicx,tikz,hyperref}
+\hypersetup{pdftitle={昇腾310B实战——从入门到精通边缘计算与人工智能},pdfauthor={周贤中}}
+\pagestyle{empty}
+\begin{document}
+\fi
+\newfontfamily\heading{Noto Sans CJK SC Black}
+\newfontfamily\copyfont{Noto Sans CJK SC}
+\newfontfamily\latinfont{Noto Sans Bold}[LetterSpace=17]
+\definecolor{mint}{HTML}{73EBCF}
+\definecolor{pearl}{HTML}{ECFFFC}
+\noindent\begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}[shift={(current page.north)},x=1mm,y=-1mm,every node/.style={inner sep=0pt,text=pearl}]
+    \node at (0,130) {\includegraphics[width=185mm]{img/clock-fish-ocean.png}};
+    \node[text=mint] at (0,17) {\latinfont\fontsize{10}{12}\selectfont ASCEND 310B IN PRACTICE};
+    \node at (0,36) {\heading\fontsize{60}{68}\selectfont 昇腾\kern.06em\textcolor{mint}{310B}\kern.06em实战};
+    \node at (0,54) {\copyfont\fontsize{20}{24}\selectfont 从入门到精通边缘计算与人工智能};
+    \node at (0,70) {\copyfont\fontsize{13}{16}\selectfont 周贤中\quad 著};
+    \node at (0,249) {\latinfont\fontsize{10}{12}\selectfont 310b.cn};
+  \end{scope}
+\end{tikzpicture}
+\ifdefined\BookCover\else\expandafter\enddocument\fi

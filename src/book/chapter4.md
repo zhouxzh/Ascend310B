@@ -1,5 +1,5 @@
 ---
-title: "第4章：PyACL应用开发基础"
+title: "第4章：PyACL应用开发"
 author: [周贤中]
 date: 2025-09-04
 subject: "Markdown"

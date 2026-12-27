@@ -1,0 +1,29 @@
+% 整书与独立封面共用此文件。独立预览时在 latex 目录用 XeLaTeX 编译两次。
+\ifdefined\BookCover
+  \XeTeXinterchartokenstate=0
+  \hypersetup{hidelinks}
+\else
+\documentclass{article}
+\usepackage[paperwidth=185mm,paperheight=260mm,margin=0mm]{geometry}
+\usepackage{fontspec,graphicx,tikz,hyperref}
+\hypersetup{hidelinks,pdftitle={昇腾310B实战——从入门到精通边缘计算与人工智能},pdfauthor={周贤中}}
+\pagestyle{empty}
+\begin{document}
+\fi
+\newfontfamily\heading{Noto Sans CJK SC Black}
+\newfontfamily\chiptype{Fira Sans ExtraBold}[Numbers=Lining]
+\newfontfamily\copyfont{Noto Sans CJK SC}[LetterSpace=5]
+\newfontfamily\latinfont{Noto Sans Bold}[LetterSpace=17]
+\definecolor{mint}{HTML}{73EBCF}
+\definecolor{pearl}{HTML}{ECFFFC}
+\noindent\begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}[shift={(current page.north)},x=1mm,y=-1mm,every node/.style={inner sep=0pt,text=pearl}]
+    \node at (0,130) {\includegraphics[width=185mm]{img/clock-fish-ocean-v2.png}};
+    \node[text=mint] at (0,16) {\latinfont\fontsize{11}{13}\selectfont ASCEND 310B IN PRACTICE};
+    \node at (0,35.5) {\heading\fontsize{62}{68}\selectfont 昇腾\kern.09em\raisebox{-.035em}{\textcolor{mint}{\chiptype\fontsize{76}{78}\selectfont 310B}}\kern.09em实战};
+    \node at (0,55) {\copyfont\fontsize{21}{25}\selectfont 从入门到精通边缘计算与人工智能};
+    \node at (0,69) {\copyfont\fontsize{15}{18}\selectfont 周贤中\kern.55em著};
+    \node at (0,249) {\latinfont\fontsize{12}{14}\selectfont\href{https://310b.cn/}{310b.cn}};
+  \end{scope}
+\end{tikzpicture}
+\ifdefined\BookCover\else\expandafter\enddocument\fi

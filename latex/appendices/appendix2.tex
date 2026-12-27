@@ -1350,7 +1350,7 @@ type ros2_restart
 和
 \passthrough{\lstinline!docker inspect!}，不要直接删除容器或镜像。ROS2
 节点、话题、launch 和工作空间编译属于 ROS2
-内容，详见\href{appendix7.md}{附录 7}。
+内容，详见\href{appendix7.md}{附录 4}。
 
 \subsection{源码目录、挂载和编译}\label{ux6e90ux7801ux76eeux5f55ux6302ux8f7dux548cux7f16ux8bd1}
 
@@ -1859,6 +1859,55 @@ UI 烟测 & 页面或控件可以交互 & 后端真实硬件推理已经完成 \
 
 \section{故障排查与禁止命令模式}\label{ux6545ux969cux6392ux67e5ux4e0eux7981ux6b62ux547dux4ee4ux6a21ux5f0f}
 
+\subsection{禁止或必须审查的命令模式}\label{ux7981ux6b62ux6216ux5fc5ux987bux5ba1ux67e5ux7684ux547dux4ee4ux6a21ux5f0f}
+
+以下命令模式不应未经确认直接执行：
+
+\begin{itemize}
+\tightlist
+\item
+  \passthrough{\lstinline!rm -rf!}
+  指向家目录、仓库根目录、变量未验证的路径或正在运行的部署目录。
+\item
+  \passthrough{\lstinline!rsync --delete!}
+  同步到未确认的远端目录，它可能删除模型、数据和报告。
+\item
+  \passthrough{\lstinline!pkill python!}、\passthrough{\lstinline!killall!}
+  或模糊
+  \passthrough{\lstinline!kill!}，它们可能终止其他案例和系统服务。
+\item
+  \passthrough{\lstinline!sudo pip install!}、\passthrough{\lstinline!sudo python!}，它们会绕过
+  Conda 并改变系统包所有权。
+\item
+  \passthrough{\lstinline!chmod -R 777!} 和未核实所有者的递归
+  \passthrough{\lstinline!chown!}，它们会放宽整个目录树的权限。
+\item
+  在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU
+  命令，并把失败归因于代码。
+\item
+  在一个终端加载 CANN 或 Conda，却在另一个未加载环境的终端启动服务。
+\item
+  启动 \passthrough{\lstinline!0.0.0.0!}、公网隧道、未鉴权网关或宽泛 X11
+  授权后再处理个人数据。
+\item
+  使用 \passthrough{\lstinline!xhost +!}
+  允许所有客户端访问显示服务器，而不是限制到当前用户。
+\item
+  直接使用 \passthrough{\lstinline!--privileged!}
+  给容器开放全部宿主能力，而不是逐项授权设备。
+\item
+  把 \passthrough{\lstinline!npu-smi!} 摘要、HTTP 200、软件 tone、CPU
+  回退或界面可达写成完整硬件验收。
+\item
+  未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或 token 到
+  Git、截图和公开报告。
+\end{itemize}
+
+安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让
+Ubuntu 命令成为可复现的操作步骤，而不是无法追溯的部署记录。
+
+\Needspace{5\baselineskip}
+
 \subsection{常见故障}\label{ux5e38ux89c1ux6545ux969c}
 
 \begin{longtable}[]{@{}
@@ -1937,50 +1986,3 @@ USB 仪器被占用 &
 \passthrough{\lstinline!df -h!}、\passthrough{\lstinline!du -sh <dir>!}
 & 先归档报告，再清理隔离临时目录 \\
 \end{longtable}
-
-\subsection{禁止或必须审查的命令模式}\label{ux7981ux6b62ux6216ux5fc5ux987bux5ba1ux67e5ux7684ux547dux4ee4ux6a21ux5f0f}
-
-以下命令模式不应未经确认直接执行：
-
-\begin{itemize}
-\tightlist
-\item
-  \passthrough{\lstinline!rm -rf!}
-  指向家目录、仓库根目录、变量未验证的路径或正在运行的部署目录。
-\item
-  \passthrough{\lstinline!rsync --delete!}
-  同步到未确认的远端目录，它可能删除模型、数据和报告。
-\item
-  \passthrough{\lstinline!pkill python!}、\passthrough{\lstinline!killall!}
-  或模糊
-  \passthrough{\lstinline!kill!}，它们可能终止其他案例和系统服务。
-\item
-  \passthrough{\lstinline!sudo pip install!}、\passthrough{\lstinline!sudo python!}，它们会绕过
-  Conda 并改变系统包所有权。
-\item
-  \passthrough{\lstinline!chmod -R 777!} 和未核实所有者的递归
-  \passthrough{\lstinline!chown!}，它们会放宽整个目录树的权限。
-\item
-  在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU
-  命令，并把失败归因于代码。
-\item
-  在一个终端加载 CANN 或 Conda，却在另一个未加载环境的终端启动服务。
-\item
-  启动 \passthrough{\lstinline!0.0.0.0!}、公网隧道、未鉴权网关或宽泛 X11
-  授权后再处理个人数据。
-\item
-  使用 \passthrough{\lstinline!xhost +!}
-  允许所有客户端访问显示服务器，而不是限制到当前用户。
-\item
-  直接使用 \passthrough{\lstinline!--privileged!}
-  给容器开放全部宿主能力，而不是逐项授权设备。
-\item
-  把 \passthrough{\lstinline!npu-smi!} 摘要、HTTP 200、软件 tone、CPU
-  回退或界面可达写成完整硬件验收。
-\item
-  未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或 token 到
-  Git、截图和公开报告。
-\end{itemize}
-
-安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让
-Ubuntu 命令成为可复现的操作步骤，而不是无法追溯的部署记录。

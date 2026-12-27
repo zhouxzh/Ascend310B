@@ -625,7 +625,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 ## 8T 彩条回放：先看帧号是否递增
 
-<figure><img src="../experiment/img8/gesture-8t.jpg" alt="8T通过H.264传送合成视频时的运行页面" style="width:100%;max-height:400px;object-fit:contain"></figure>
+<figure><img src="../experiment/img8/gesture-8t.png" alt="8T通过H.264传送合成视频时的运行页面" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
 「摄像头」填 `pattern.avi`，选择 OpenCV、640 × 480、30 fps 和 CPU libx264，再点「开始」。
 
@@ -641,7 +641,7 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 ## 20T 彩条回放：没有检测框是正常的吗？
 
-<figure><img src="../experiment/img8/gesture-20t.jpg" alt="20T上使用彩条回放核对采集和推理状态" style="width:100%;max-height:400px;object-fit:contain"></figure>
+<figure><img src="../experiment/img8/gesture-20t.png" alt="20T上使用彩条回放核对采集和推理状态" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
 彩条中没有手，检测目标为 0 符合预期。核对实际画面尺寸和推理耗时，再点「停止」。
 
@@ -673,7 +673,7 @@ MJPG 须由相机支持，DVPP JPEGD 需要 MJPG 输入。摄像头不可用时�
 
 ## Peer 已连接，为什么画面又停了？
 
-<figure><img src="../experiment/img8/gesture-venc.jpg" alt="硬件视频编码通道初始化失败时的网页日志" style="width:100%;max-height:400px;object-fit:contain"></figure>
+<figure><img src="../experiment/img8/gesture-venc.png" alt="硬件视频编码通道初始化失败时的网页日志" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
 两板在本次环境中创建 VENC 通道时返回 507018。点「停止」，只改为 CPU libx264 再试。
 

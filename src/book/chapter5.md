@@ -1,5 +1,5 @@
 ---
-title: "第5章：MindSpore开发基础"
+title: "第5章：MindSpore应用开发"
 author: [周贤中]
 date: 2026-10-16
 subject: "Markdown"
@@ -22,7 +22,7 @@ lang: zh-cn
 
 全章沿用本仓库的证据标注：`documented` 表示厂商文档明确给出；`inferred` 表示由配套关系推得但未在目标板验证；`observed-pass` 与 `observed-fail` 表示在记录过的板卡、版本和输入条件下实测成功或失败；`blocked` 表示前置条件未满足，**不等于硬件不支持**；`not-run` 表示尚未执行。
 
-本章有两套互不混用的板端证据。第 5.3 至 5.10 节的框架基础结论全部来自本仓库新增的 `samples/chapter5/` 样例，它们在 `Ascend 310B4 / 8T` 开发板上完整运行过一轮，环境为 `aarch64` + CANN `8.0.0` + MindSpore `2.4.10` + MindSpore Lite `2.2.11`，原始报告保存在该目录的 `outputs/` 下。第 5.11 节的大模型结论来自 `Ascend 310B1 / 20T` 板上的既有验收记录，入口是 `samples/case9/docs/`。两块板的算力档位不同，版本结论与性能数字都不得互相引用。
+第 5.3 至 5.10 节使用 `samples/chapter5/` 样例，已在 `Ascend 310B4 / 8T` 上验证，环境为 `aarch64`、CANN `8.0.0`、MindSpore `2.4.10` 和 MindSpore Lite `2.2.11`。第 5.11 节的大模型实验使用 `Ascend 310B1 / 20T`。复现时按小节选择对应的板型和软件版本。
 
 ## 本章定位与学习路径 {#src-book-chapter5-h1}
 
@@ -39,11 +39,11 @@ lang: zh-cn
 
 | 顺序 | 章节 | 与本章的关系 |
 | --- | --- | --- |
-| 先读 | 第 2 章 CANN软件栈核心组件解析 | 理解 ATC、算子、运行时如何支撑框架 |
-| 先读 | 第 4 章 PyACL 应用开发基础 | 理解设备、Context、Stream、内存的生命周期 |
-| 本章 | 第 5 章 MindSpore开发基础 | 框架级开发与 MindIR 交付 |
-| 后读 | 第 6 章 DVPP视频处理基础 | 媒体数据在框架外的处理方式 |
-| 后读 | 第 9 章 模型量化案例教学 | 量化与精度取舍 |
+| 先读 | 第 2 章 CANN软件栈 | 理解 ATC、算子、运行时如何支撑框架 |
+| 先读 | 第 4 章 PyACL应用开发 | 理解设备、Context、Stream、内存的生命周期 |
+| 本章 | 第 5 章 MindSpore应用开发 | 框架级开发与 MindIR 交付 |
+| 后读 | 第 6 章 DVPP图像与视频处理 | 媒体数据在框架外的处理方式 |
+| 后读 | 第 9 章 模型量化 | 量化与精度取舍 |
 
 阅读本章需要的基础：Python 基础（附录 3）、会使用 SSH 登录开发板（附录 1、附录 2）、完成 CANN 环境变量配置（第 2 章）。若尚未在板上跑通 `import acl`，请先回到第 4 章，因为本章所有板端命令都假定 CANN 运行时可用。
 
@@ -126,7 +126,7 @@ python check_mindspore_env.py
 | `undefined symbol` | 同一进程混用不同版本的 MindSpore 与 MindSpore Lite | 两个运行时分开进程验证，不要靠导入顺序“修好” |
 | 导入成功但执行崩溃 | 只验证了 Python 层，未验证 Ascend 图执行 | 用最小算子或最小图做板端 smoke，再扩大范围 |
 
-这些结论来自本仓库的两组记录：本轮 `Ascend 310B4 / 8T` 上 `mindnlp 0.4.1` 从用户 site 正常导入（`observed-pass`，见 `samples/chapter5/outputs/env-report.json`），而更早的报告中曾出现 `mindnlp` 不可导入、并与 Ascend 软件包版本不匹配的环境（`blocked`）；同一时期的 `Ascend 310B1 / 20T` 板使用 MindSpore `2.4.10` + MindNLP `0.4.1` 通过了完整机器门（`observed-pass`）。**不同板卡、不同环境的结论不能互推**：导入失败多数是路径与版本问题，不能当成硬件否定。
+`Ascend 310B4 / 8T` 已验证从用户 site 导入 MindNLP `0.4.1`。`Ascend 310B1 / 20T` 已用 MindSpore `2.4.10` 和 MindNLP `0.4.1` 通过本章的环境检查。遇到导入失败时，先检查 Python 的包搜索路径和 Ascend 软件包版本。板型与软件环境需要分别验证。
 
 ## 张量、数据类型与设备上下文 {#src-book-chapter5-h9}
 
@@ -578,23 +578,21 @@ MindNLP 在 MindSpore 之上提供 Transformer 类模型实现、分词器和权
 | 命令 | 完整启动或加载命令、工作目录、环境变量 |
 | 结果 | health/models/协议结果、首 token 与总耗时、吞吐、异常退出码 |
 | 判定 | 每条结果标注 `observed-pass` / `observed-fail` / `blocked` / `not-run` |
-| 路径 | 原始报告与日志在板上的绝对路径 |
+| 路径 | 相对于样例目录的报告路径 |
 
 只有这六项齐全，结论才能被下一个人复现；否则它只是一次性的观察。
 
-### 本章样例留下的原始记录 {#mindspore-board-records}
+### 查看本章的样例报告 {#mindspore-board-records}
 
-**表15　样例原始记录的位置**
+**表15　样例报告的位置**
 
 | 记录 | 路径 |
 | --- | --- |
 | 全量样例运行汇总 | `samples/chapter5/outputs/board-run-<时间戳>.json` |
 | 板端环境快照 | `samples/chapter5/outputs/board-env-<时间戳>.json` |
 | 各样例报告 | `samples/chapter5/outputs/*.json` |
-| 板端验证记录 | `samples/chapter5/docs/01-board-validation-record-20261016.md` |
-| 20T 大模型验收 | `samples/case9/docs/` |
 
-`outputs/` 已被仓库忽略：报告留在板上作为原始证据，不进版本库。凡是写进正文的数字，都必须能从这些报告回溯到具体的命令、退出码与版本组合。
+从样例运行汇总中核对各项的退出码，再用环境快照确认版本组合。工程验收记录见 [MindSpore 样例文档](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter5/docs)。
 
 ## 常见错误与排查 {#src-book-chapter5-h34}
 

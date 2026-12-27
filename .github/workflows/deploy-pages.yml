@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fetch historical screenshot sources
-        run: git fetch --depth=1 origin 659fe1b55d7187ac721e9a1bd97ee61501061787
+        run: git fetch --depth=1 origin 659fe1b55d7187ac721e9a1bd97ee61501061787 81caa3d861e974a18f881829fd4dcdd357ef9236
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

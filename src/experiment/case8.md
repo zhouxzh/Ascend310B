@@ -402,7 +402,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 图19和图20分别来自两块开发板。先看顶部连接状态，再看左侧输入和编码选项。画面下方列出采集、推理、检测目标和画面尺寸。为保护隐私，这里用板端生成的彩条文件 `pattern.avi` 代替真实画面，明确选择CPU libx264。彩条下方的数字随帧变化，可以检查浏览器收到的是连续视频还是静止图。课堂实拍时请把「摄像头」填为实际设备节点。
 
-![8T通过H.264传送合成视频时的运行页面](img8/gesture-8t.jpg){#fig:case8-video-b4 width=470px .center .text-flow}
+![8T通过H.264传送合成视频时的运行页面](img8/gesture-8t.png){#fig:case8-video-b4 width=470px .center .text-flow}
 
 *图19　8T浏览器界面与彩条回放*
 
@@ -412,7 +412,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 \Needspace{.40\textheight}
 ```
 
-![20T上使用彩条回放核对采集和推理状态](img8/gesture-20t.jpg){#fig:case8-video-b1 width=470px .center .text-flow}
+![20T上使用彩条回放核对采集和推理状态](img8/gesture-20t.png){#fig:case8-video-b1 width=470px .center .text-flow}
 
 *图20　20T浏览器界面与彩条回放*
 
@@ -431,7 +431,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 两块板都在合成视频上建立了WebRTC连接，使用CPU libx264时浏览器收到640×480画面。换用CANN VENC，两块板在本次CANN 8.0.0、驱动25.2.0环境中均在创建编码通道时返回 `507018`。图21中，即使日志先出现 `connected`，编码器仍可能在随后初始化时报告错误，连接随之停止。
 
-![网页日志中连接已建立、随后出现 VENC 初始化失败](img8/gesture-venc.jpg){#fig:case8-venc width=100% .center .text-flow}
+![网页日志中连接已建立、随后出现 VENC 初始化失败](img8/gesture-venc.png){#fig:case8-venc width=100% .center .text-flow}
 
 *图21　WebRTC连接建立后出现的VENC通道错误*
 
@@ -443,7 +443,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 官方Atlas 200I A2（310B4）已有完整运行记录。将用户加入video组，重新登录并拔插摄像头后，程序从 `/dev/video0` 读取MJPG，NPU执行OM，CANN VENC完成H.264编码，浏览器通过WebRTC持续收到视频。该机使用Ubuntu 22.04.5 LTS、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、固件 `7.8.0.5.216`、驱动及npu-smi `25.5.0`（驱动内部版本 `V100R001C23SPC005B219`）、CANN `9.2.0-beta.2`。系统未单列HDK版本。
 
-香橙派8T的一次实验用 `YOLOv10n_gestures.om` 采集5帧、推理4次，平均耗时90.31毫秒。显式改用CPU libx264后，1280×720视频显示14.3 FPS，NPU耗时87.5毫秒。前者来自短时采集，后者来自运行中的页面，不能与前面固定输入的模型计时混在一起。旧系统上另有CANN 7.0独立编码成功的记录。新系统出现过 `iommu_map failed -34`，涉及编码通道缓冲区的内存映射，详细记录见[编码与系统版本对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/05-known-issues-and-version-compatibility.md)。
+香橙派 8T 上，`YOLOv10n_gestures.om` 的 NPU 推理与 WebRTC 视频编码是两个独立环节。遇到 `iommu_map failed -34` 时，可手动切换 CPU libx264 验证浏览器接收链路，再按系统和固件组合排查 VENC 通道的缓冲区映射。[编码与系统版本对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/05-known-issues-and-version-compatibility.md)
 
 ### 为什么能打开网页却没有视频
 
@@ -457,7 +457,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 *图23　20T服务启动后的页面*
 
-当时两板均使用CANN 8.0.0、驱动25.2.0和Python 3.9.2，健康状态显示Alarm。两端HTTP服务均能启动，`/health` 返回200和 `status=ok`，`/models` 均列出4个OM。8T有 `/dev/video2` 和 `/dev/video3`，启动时指定 `--source /dev/video2`。20T有 `/dev/video0` 和 `/dev/video1`，选择前者。两端都曾读出3帧形状为 `480×640×3` 的图像。页面配置为CPU libx264，截图时还未建立Peer连接。这组记录说明设备编号会变化，也说明待机页面和播放中的页面要分开看。
+摄像头设备编号会随板卡和接入顺序变化。启动前先枚举 `/dev/video*`，将实际采集设备传给 `--source`。打开页面后，先检查 `/health` 和 `/models`，再等 Peer 连通并确认浏览器收到有尺寸的画面。
 
 ```{=latex}
 \Needspace{.60\textheight}

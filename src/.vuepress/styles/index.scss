@@ -1,14 +1,34 @@
-// place your custom styles here
+@use "./reader";
 
-// Align group children past the parent label, which starts after its icon.
-.vp-sidebar > .vp-sidebar-links > li > .vp-sidebar-group > .vp-sidebar-links {
-  margin-inline-start: 2rem;
+.vp-nav-logo, .book-brand img {
+  border-radius: 24%;
 }
 
 .center {
   display: block;
   margin-left: auto;
   margin-right: auto;
+}
+
+:where(img.textbook-print-width) {
+  width: var(--textbook-figure-width);
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 719px) {
+  :where(figure:has(> img.textbook-print-width)) {
+    margin-inline: 0;
+  }
+}
+
+figure:has(> img:is(.case2-block-diagram, .case2-wide-figure)) {
+  margin-inline: 0;
+}
+
+img.case2-wide-figure {
+  width: min(100%, 143mm);
+  height: auto;
 }
 
 figure:has(> .cann-detail) {

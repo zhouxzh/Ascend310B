@@ -6,12 +6,12 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "第7章：算子开发实战"
+footer: "第7章：自定义算子开发"
 ---
 
 <!-- _class: cover -->
 
-# 第7章：算子开发实战
+# 第7章：自定义算子开发
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 

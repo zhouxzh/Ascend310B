@@ -1,14 +1,15 @@
 ---
-title: "附录 7：ROS2 基础"
+title: "附录 4：ROS2 基础"
 author: [周贤中]
 subject: "Markdown"
 keywords: [ROS2, Humble, Docker, DDS, QoS, colcon, rclpy, rclcpp, launch, TF2, URDF, RViz2]
 lang: zh-cn
 pdfPluginLayout: true
 pdfCompactListings: true
+next: /appendix/appendix4.html
 ---
 
-# 附录 7：ROS2 基础
+# 附录 4：ROS2 基础
 
 机器人中的设备驱动、算法和人机交互程序需要交换数据、协调任务。ROS 2（Robot Operating System 2）提供组织这些程序的通信接口、开发工具和功能包。本附录以Ubuntu 22.04上的ROS 2 Humble为例，学习软件分层、通信与执行机制，并通过同一个模拟距离传感器逐步掌握发布订阅、服务、动作客户端、参数、launch与TF2编程。所有基础实验均可在电脑上的ROS 2环境中完成。
 

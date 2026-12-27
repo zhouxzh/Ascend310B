@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">时钟鱼 · 打盹的小鲸鲨</title>
+  <rect width="128" height="128" rx="30" fill="#08273b"/>
+  <path fill="#ff806e" d="M48 41Q57 35 55 19Q55 15 60 17Q73 21 77 38Z"/>
+  <path fill="#68e4cf" d="M36 55Q22 48 13 32Q10 28 10 35Q10 49 16 60Q10 69 10 80Q10 84 14 81Q26 68 36 66Z"/>
+  <path fill="#efffff" d="M29 55C47 47 56 30 85 30Q118 30 118 58C118 80 95 87 72 84Q57 82 29 66Z"/>
+  <path fill="#247e9a" d="M29 55C47 47 56 30 85 30Q118 30 118 58L117 62Q99 64 81 55Q63 49 29 59Z"/>
+  <g fill="#dbfff8">
+    <circle cx="49" cy="49" r="2"/><circle cx="58" cy="44" r="2.5"/><circle cx="67" cy="39" r="2"/>
+    <circle cx="68" cy="48" r="2.2"/><circle cx="78" cy="43" r="2.8"/><circle cx="87" cy="36" r="2"/>
+    <circle cx="96" cy="42" r="2.2"/><circle cx="107" cy="48" r="2.4"/><circle cx="85" cy="51" r="1.8"/>
+  </g>
+  <path fill="#338ca3" d="M77 74Q70 84 54 89Q50 90 53 94Q77 101 87 80Q88 71 77 74Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 60V96M11 96H35M17 105H29" stroke="#68e4cf" stroke-width="5"/>
+    <path d="M35 62H56V72H69V62H76" stroke="#087b71" stroke-width="5"/>
+    <path d="M87 56Q93 63 99 56" stroke="#08273b" stroke-width="5"/>
+    <path d="M104 63Q110 66 117 63" stroke="#08273b" stroke-width="3"/>
+    <path d="M89 68H95" stroke="#ff806e" stroke-width="5"/>
+  </g>
+</svg>

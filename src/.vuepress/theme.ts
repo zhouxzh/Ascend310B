@@ -14,7 +14,7 @@ export default hopeTheme({
     url: `${site.hostname}${site.base}book/`,
   },
 
-  logo: "/clock-fish.svg",
+  logo: "/clock-fish-whale-80.webp",
 
   repo: "zhouxzh/Ascend310B",
 
@@ -27,8 +27,12 @@ export default hopeTheme({
   sidebar,
 
   // 页脚
-  footer: "周贤中 版权所有 © 2025 | 电子邮箱：zhouxzh@gdut.edu.cn",
+  footer: `<a class="book-brand" href="${site.base}"><img src="${site.base}clock-fish-whale-80.webp" alt="" width="32" height="32">昇腾310B实战</a><a href="mailto:zhouxzh@gdut.edu.cn">zhouxzh@gdut.edu.cn</a>`,
+  copyright: `© ${new Date().getFullYear()} 周贤中`,
   displayFooter: true,
+  plugins: {
+    copyCode: { showInMobile: true },
+  },
 
   // // 加密配置
   // encrypt: {

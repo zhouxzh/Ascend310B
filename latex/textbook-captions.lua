@@ -33,27 +33,65 @@ function Image(image)
   return image
 end
 
--- Print selected, unmodified regions of a screenshot at column width. Values
--- are pixel margins (left, bottom, right, top), in the source PNG's 72 dpi
--- coordinate system. The web edition continues to show the complete image.
-local function screenshot_details(block, latex)
-  local views
-  block:walk({ Image = function(image) views = image.attributes['pdf-details'] end })
-  if not views then return latex end
+-- Print selected regions at column width. Margins are left, bottom, right,
+-- top in PDF points (equal to source pixels for a 72 dpi image). The web
+-- edition shows the original image. Large panels get separate float pages.
+local function print_views(block)
+  local regions, panels, width
+  block:walk({ Image = function(image)
+    regions = image.attributes['pdf-details']
+    panels = image.attributes['pdf-panels']
+    width = image.attributes['pdf-width']
+  end })
+  local views = panels or regions
+  if not views then return nil, false end
   local options = {}
   for view in views:gmatch('[^;]+') do
     local l, b, r, t = view:match('^(%d+),(%d+),(%d+),(%d+)$')
-    assert(l and b and r and t, 'invalid pdf-details screenshot margins')
+    assert(l and b and r and t, 'invalid PDF crop margins')
     table.insert(options, ('trim=%sbp %sbp %sbp %sbp,clip'):format(l, b, r, t))
   end
-  assert(#options > 0, 'empty pdf-details screenshot margins')
-  return latex:gsub('(\\includegraphics)%[([^%]]*)%](%b{})', function(cmd, opts, path)
+  assert(#options > 0, 'empty PDF crop margins')
+  if width then
+    local mm = width:match('^(%d+%.?%d*)mm$')
+    assert(mm and tonumber(mm) > 0 and tonumber(mm) <= 143, 'PDF crop width must fit the text column')
+  end
+  return options, panels ~= nil, width
+end
+
+local function format_figure(block, placement, options, panels, width)
+  local latex = pandoc.write(pandoc.Pandoc({block}), 'latex')
+  if placement then
+    latex = latex:gsub('\\begin{figure}', '\\begin{figure}[' .. placement .. ']', 1)
+  end
+  if not options then return latex end
+
+  local continued = {}
+  local count
+  latex, count = latex:gsub('(\\includegraphics)%[([^%]]*)%](%b{})', function(cmd, opts, path)
+    if width then
+      opts = 'width=' .. width .. ',' .. opts:gsub('width=[^,]+,?', '', 1)
+    end
     local details = {}
     for _, option in ipairs(options) do
       table.insert(details, cmd .. '[' .. option .. ',' .. opts .. ']' .. path)
     end
+    if panels then
+      for i = 2, #details do
+        table.insert(continued, table.concat({
+          '\\begin{figure}[p]', '\\ContinuedFloat', '\\centering', details[i],
+          '\\caption[]{续}', '\\end{figure}',
+        }, '\n'))
+      end
+      return details[1]
+    end
     return table.concat(details, '\n\\par\\smallskip\n')
   end, 1)
+  assert(count == 1, 'PDF crop has no image to trim')
+  if #continued > 0 then
+    latex = latex .. '\n' .. table.concat(continued, '\n')
+  end
+  return latex
 end
 
 function Blocks(blocks)
@@ -68,11 +106,10 @@ function Blocks(blocks)
         block.caption.long = caption
         index = index + 1
       end
-      if use_text_flow(block) then
-        local latex = pandoc.write(pandoc.Pandoc({block}), 'latex')
-        latex = latex:gsub('\\begin{figure}', '\\begin{figure}[H]', 1)
-        latex = screenshot_details(block, latex)
-        block = pandoc.RawBlock('latex', latex)
+      local options, panels, width = print_views(block)
+      local placement = panels and 'p' or (use_text_flow(block) and 'H' or nil)
+      if placement or options then
+        block = pandoc.RawBlock('latex', format_figure(block, placement, options, panels, width))
       end
     elseif next_block and next_block.t == 'Table' then
       local caption = title(block, 'Strong', '表')

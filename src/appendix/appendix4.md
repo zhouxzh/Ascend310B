@@ -1,13 +1,14 @@
 ---
-title: "附录 4：Vibe Coding 基础"
+title: "附录 5：Vibe Coding 基础"
 author: [周贤中]
 date: 2026-08-31
 subject: "昇腾310B教程补充材料"
 keywords: [Vibe Coding, ChatGPT, DSH, Codex, Skill, Agent, 昇腾310B, 代码审查]
 lang: zh-cn
+prev: /appendix/appendix7.html
 ---
 
-# 附录 4：Vibe Coding 基础
+# 附录 5：Vibe Coding 基础
 
 ## 从自动补全到对话式编程
 
@@ -113,7 +114,7 @@ OpenAI的GPT、Anthropic的Claude、Google的Gemini、深度求索的DeepSeek、
 
 在工作区选择器中打开电脑上的Ascend310目录。图2是DSH桌面版的主界面。新建一个会话，在下方的输入框里先问一个自己能核实的问题。
 
-> 你现在打开的是哪个文件夹？能找到这本教材的附录4吗？把文件位置告诉我，先别改。
+> 你现在打开的是哪个文件夹？能找到这本教材的附录5吗？把文件位置告诉我，先别改。
 
 ![DSH桌面版主界面](img4/dsh-webui-main.png){width=96% .center}
 

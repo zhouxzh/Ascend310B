@@ -141,15 +141,15 @@ Never rename only the sidebar, only the page title, or only one index.
 
 | Source | Frozen title |
 | --- | --- |
-| `src/book/chapter1.md` | 第1章：昇腾310B边缘计算基础 |
-| `src/book/chapter2.md` | 第2章：CANN软件栈核心组件解析 |
-| `src/book/chapter3.md` | 第3章：昇腾PyTorch扩展迁移基础 |
-| `src/book/chapter4.md` | 第4章：PyACL应用开发基础 |
-| `src/book/chapter5.md` | 第5章：MindSpore开发基础 |
-| `src/book/chapter6.md` | 第6章：DVPP视频处理基础 |
-| `src/book/chapter7.md` | 第7章：算子开发实战 |
+| `src/book/chapter1.md` | 第1章：边缘计算基础 |
+| `src/book/chapter2.md` | 第2章：CANN软件栈 |
+| `src/book/chapter3.md` | 第3章：PyTorch模型迁移 |
+| `src/book/chapter4.md` | 第4章：PyACL应用开发 |
+| `src/book/chapter5.md` | 第5章：MindSpore应用开发 |
+| `src/book/chapter6.md` | 第6章：DVPP图像与视频处理 |
+| `src/book/chapter7.md` | 第7章：自定义算子开发 |
 | `src/book/chapter8.md` | 第8章：性能分析与优化 |
-| `src/book/chapter9.md` | 第9章：模型量化案例教学 |
+| `src/book/chapter9.md` | 第9章：模型量化 |
 | `src/book/chapter10.md` | 第10章：AI项目工程化与交付 |
 
 ### Practice cases
@@ -168,21 +168,21 @@ Never rename only the sidebar, only the page title, or only one index.
 
 ### Appendices
 
-The file-to-number mapping is frozen. Appendix 5 covers writing, appendix 6 covers debugging, and appendices 7 through 11 retain their topics as listed below.
+Public appendix numbers follow the reading order below. Keep the existing source filenames and public URLs when updating that order.
 
 | Source | Frozen title |
 | --- | --- |
 | `src/appendix/appendix1.md` | 附录 1：开发板环境 |
 | `src/appendix/appendix2.md` | 附录 2：Ubuntu 教程 |
 | `src/appendix/appendix3.md` | 附录 3：Python 基础 |
-| `src/appendix/appendix4.md` | 附录 4：Vibe Coding 基础 |
-| `src/appendix/appendix5.md` | 附录 5：昇腾310B写作插件 |
-| `src/appendix/appendix6.md` | 附录 6：昇腾310B调试插件 |
-| `src/appendix/appendix7.md` | 附录 7：ROS2 基础 |
-| `src/appendix/appendix8.md` | 附录 8：工具箱与 FAQ |
-| `src/appendix/appendix9.md` | 附录 9：CANN 升级 |
+| `src/appendix/appendix7.md` | 附录 4：ROS2 基础 |
+| `src/appendix/appendix4.md` | 附录 5：Vibe Coding 基础 |
+| `src/appendix/appendix5.md` | 附录 6：昇腾310B写作插件 |
+| `src/appendix/appendix6.md` | 附录 7：昇腾310B调试插件 |
+| `src/appendix/appendix11.md` | 附录 8：COCO目标检测器基准与选型 |
+| `src/appendix/appendix8.md` | 附录 9：工具箱与 FAQ |
 | `src/appendix/appendix10.md` | 附录 10：实验异常解析 |
-| `src/appendix/appendix11.md` | 附录 11：COCO目标检测器基准与选型 |
+| `src/appendix/appendix9.md` | 附录 11：CANN 升级 |
 
 ## Documentation preview and push policy
 

@@ -8,10 +8,10 @@
 \usepackage[
     paperwidth=185mm,
     paperheight=260mm,
-    left=21mm,
-    right=21mm,
-    top=20mm,
-    bottom=24mm,
+    left=16mm,
+    right=16mm,
+    top=18mm,
+    bottom=18mm,
     headheight=14pt,
     headsep=5mm,
     footskip=10mm
@@ -50,10 +50,16 @@
 ]
 
 % 正式技术著作的正文节奏：适中的行长、稳定的行距和统一的段首缩进。
-\setstretch{1.28}
+\setstretch{1.20}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{0pt}
-\setlength{\emergencystretch}{1.5em}
+% 给行尾少量弹性，避免为对齐右边缘而过度拉宽字间距。
+\setlength{\rightskip}{0pt plus 2.5em}
+\makeatletter
+\@rightskip=\rightskip
+\makeatother
+\setlength{\emergencystretch}{4em}
+\tolerance=1000
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
@@ -66,19 +72,22 @@
 \setkomafont{section}{\sffamily\bfseries\Large}
 \setkomafont{subsection}{\sffamily\bfseries\large}
 \setkomafont{subsubsection}{\sffamily\bfseries\normalsize}
-\RedeclareSectionCommand[beforeskip=3.2\baselineskip,afterskip=1.8\baselineskip]{chapter}
-\RedeclareSectionCommand[beforeskip=1.7\baselineskip,afterskip=0.7\baselineskip]{section}
-\RedeclareSectionCommand[beforeskip=1.25\baselineskip,afterskip=0.5\baselineskip]{subsection}
-\RedeclareSectionCommand[beforeskip=1.0\baselineskip,afterskip=0.4\baselineskip]{subsubsection}
+\RedeclareSectionCommand[beforeskip=1pt,afterskip=6pt]{chapter}
+\RedeclareSectionCommand[beforeskip=9pt,afterskip=4pt]{section}
+\RedeclareSectionCommand[beforeskip=7pt,afterskip=3pt]{subsection}
+\RedeclareSectionCommand[beforeskip=6pt,afterskip=2pt]{subsubsection}
 
 % 页面布局和外观设置
 \usepackage[automark,headsepline=0.4pt,plainheadsepline=false,singlespacing=true]{scrlayer-scrpage} % 页眉页脚
 \clearpairofpagestyles
 \automark{chapter}
-\ohead{\headmark}
-\cfoot[\pagemark]{\pagemark}
+\newcommand{\BookPart}{昇腾 310B 实战}
+\ihead{\textcolor{sea}{\sffamily\bfseries 昇腾 310B 实战}}
+\ohead{\textcolor{muted}{\sffamily\headmark}}
+\ifoot*{\textcolor{muted}{\BookPart}}
+\ofoot*{\pagemark}
 \setkomafont{pageheadfoot}{\normalfont\small}
-\setkomafont{pagenumber}{\normalfont\small}
+\setkomafont{pagenumber}{\color{sea}\sffamily\bfseries\small}
 
 % 数学相关包
 \usepackage{amsmath, amssymb, amsthm}
@@ -88,20 +97,83 @@
 % 图形和颜色
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{needspace}
 \usepackage{xcolor}
+\usepackage{colortbl}
+\definecolor{ink}{HTML}{0B2A40}
+\definecolor{sea}{HTML}{205487}
+\definecolor{foam}{HTML}{D6E4F1}
+\definecolor{muted}{HTML}{496475}
+\setkomafont{headsepline}{\color{foam}}
+\addtokomafont{part}{\color{ink}}
+\addtokomafont{chapter}{\color{ink}}
+\addtokomafont{section}{\color{sea}}
+\addtokomafont{subsection}{\color{ink}}
+\addtokomafont{subsubsection}{\color{sea}}
+\newcommand{\BookNumber}[1]{\textcolor{sea}{#1}\enspace\textcolor{sea}{\rule[-.1em]{1pt}{.93em}}\enspace}
+\renewcommand{\chapterformat}{\BookNumber{第\thechapter 章}}
+\renewcommand{\subsectionformat}{\textcolor{sea}{\thesubsection}\enskip}
+\captionsetup{labelfont={bf,color=sea}}
 \definecolor{mainblue}{RGB}{0, 90, 156}
 
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{array}
 \usepackage{calc} % 提供增强的计算功能
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.05}
+\arrayrulecolor{sea}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{4pt}
+% Pandoc 的普通表头和跨页续表表头都位于顶线与中线之间。
+\newif\ifBookHeader
+\protected\def\BookCell{\ifBookHeader\sffamily\bfseries\color{ink}\fi}
+\makeatletter
+% Keep a table on one page when its measured height fits the text area.
+% A table taller than the text area retains longtable's repeated headers.
+\newdimen\BookTableHeight
+\newcommand{\BookFitTable}{%
+    \BookTableHeight=\dimexpr
+        \ht\z@+\dp\z@
+        +\ht\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
+        +\dp\ifvoid\LT@firsthead\LT@head\else\LT@firsthead\fi
+        +\ht\ifvoid\LT@lastfoot\LT@foot\else\LT@lastfoot\fi
+        +\dp\ifvoid\LT@lastfoot\LT@foot\else\LT@lastfoot\fi
+        +\LTpre+2pt\relax
+    \ifdim\BookTableHeight<\textheight
+        \par\penalty\z@
+        \ifdim\dimexpr\pagetotal+\BookTableHeight\relax>\pagegoal
+            \typeout{Book table moved: \theLT@tables\space on page \thepage
+                \space(remaining \the\dimexpr\pagegoal-\pagetotal\relax,
+                \space needed \the\BookTableHeight)}%
+            \vfil\break
+        \fi
+    \else
+        \typeout{Book table exceeds one page: \theLT@tables\space(\the\BookTableHeight)}%
+    \fi
+}
+\newcommand{\BookTableStyle}{%
+    \pretocmd{\LT@start}{\BookFitTable}{}{\errmessage{Cannot fit book tables to pages}}%
+    \pretocmd{\LT@output}{%
+        \ifnum\outputpenalty<-\@Mi\else
+            \typeout{Book table continued: \theLT@tables\space on page \thepage}%
+        \fi
+    }{}{\errmessage{Cannot audit table page breaks}}%
+    \pretocmd{\toprule}{\noalign{\global\BookHeadertrue}}{}{\errmessage{Cannot style table top rule}}%
+    \pretocmd{\midrule}{\noalign{\global\BookHeaderfalse}}{}{\errmessage{Cannot style table middle rule}}%
+    \pretocmd{\insert@column}{\BookCell}{}{\errmessage{Cannot style table cells}}%
+}
+\makeatother
 \setlength{\LTleft}{0pt plus 1fil}
 \setlength{\LTright}{0pt plus 1fil}
 % Pandoc's untitled tables use a separate counter from captioned tables.
 \newcounter{unnumberedtable}
 \AtBeginEnvironment{longtable}{%
+    \BookTableStyle
+    % Measure all body rows together before longtable starts page placement.
+    \LTchunksize=1000\relax
+    % 给 Pandoc 各列宽度的小数舍入预留空间。
+    \addtolength{\linewidth}{-0.3pt}%
     \small
     \setstretch{1.12}%
     \setlength{\tabcolsep}{4pt}%
@@ -111,8 +183,14 @@
 \usepackage{textcomp}
 
 \usepackage{listings}
+\makeatletter
+% 行内代码按 listings 的词元换行，沿用正文字间距，无块级续行箭头。
+\lst@AddToHook{TextStyle}{%
+    \def\lst@@discretionary{\penalty 150\relax}%
+}
+\makeatother
 
-\definecolor{lightgray}{rgb}{0.95,0.95,0.95}
+\definecolor{lightgray}{HTML}{F4F7FA}
 \definecolor{darkblue}{rgb}{0.0,0.0,0.6}
 \definecolor{cyan}{rgb}{0.0,0.6,0.6}
 \definecolor{purple}{rgb}{0.58,0,0.82}
@@ -123,10 +201,10 @@
     backgroundcolor=\color{lightgray},
     basicstyle=\ttfamily\footnotesize,
     lineskip=0pt,
-    keywordstyle=\color{darkblue}\bfseries,
-    commentstyle=\color{cyan},
-    stringstyle=\color{purple},
-    numberstyle=\tiny\color{gray},
+    keywordstyle=\color{ink}\bfseries,
+    commentstyle=\color{ink},
+    stringstyle=\color{sea},
+    numberstyle=\scriptsize\color{ink},
     breaklines=true,
     postbreak=\raisebox{0ex}[0ex][0ex]{\ensuremath{\color{red}\hookrightarrow\space}},
     numbers=left,
@@ -138,14 +216,17 @@
     tabsize=4,
     columns=fullflexible,
     keepspaces=true,
-    aboveskip=0.75\baselineskip,
-    belowskip=0.75\baselineskip,
-    frame=lines,
+    aboveskip=6pt,
+    belowskip=6pt,
+    frame=leftline,
+    rulecolor=\color{sea},
+    framerule=1pt,
+    framesep=3pt,
+    xleftmargin=1.6em,
     captionpos=b
 }
-\providecommand{\passthrough}[1]{#1}
-% 保证只有在未定义时才提供，避免覆盖模板已有定义
-\providecommand{\passthrough}[1]{#1}
+% 允许中文与长行内标识符之间换行。
+\newcommand{\passthrough}[1]{\leavevmode\allowbreak#1\allowbreak}
 \providecommand{\tightlist}{%
     \setlength{\itemsep}{0.12\baselineskip}%
     \setlength{\parskip}{0pt}%
@@ -161,11 +242,13 @@
 
 \usepackage{enumitem}
 \setlist{
-    topsep=0.4\baselineskip,
-    itemsep=0.15\baselineskip,
+    leftmargin=1.65em,
+    topsep=3pt,
+    itemsep=1pt,
     parsep=0pt,
     partopsep=0pt
 }
+\renewcommand{\labelitemi}{\textcolor{sea}{\textbullet}}
 % 超链接设置
 \usepackage{xurl}
 \usepackage{hyperref}
@@ -183,7 +266,7 @@
 \DeclareTOCStyleEntry[numwidth=2.8em]{tocline}{section}
 \DeclareTOCStyleEntry[numwidth=4.2em]{tocline}{subsection}
 \makeatletter
-\renewcommand*\@pnumwidth{1.9em}
+\renewcommand*\@pnumwidth{2.3em}
 \makeatother
 
 % 定理环境设置
@@ -201,17 +284,19 @@
 \newtheorem{example}[theorem]{例子}
 \newtheorem{remark}[theorem]{注记}
 
-% 文档信息
-\title{昇腾310B实战\\从入门到精通边缘计算与人工智能}
-\author{周贤中}
-\date{}
+\usepackage{tikz}
 
 % 文档内容开始
 \begin{document}
 
 % 封面页
 \hypersetup{pageanchor=false}
-\maketitle
+\begingroup
+\thispagestyle{empty}
+\newcommand{\BookCover}{}
+\input{manual-cover-v3.tex}
+\clearpage
+\endgroup
 
 % 前言页
 \frontmatter
@@ -230,34 +315,35 @@
 % 主内容开始
 \mainmatter
 
+\renewcommand{\BookPart}{理论教程}
 \part{理论教程}
 
 % 第一章
-\chapter{昇腾310B边缘计算基础}
+\chapter{边缘计算基础}
 \input{chapters/chapter1.tex}
 
 % 第二章
-\chapter{CANN软件栈核心组件解析}
+\chapter{CANN软件栈}
 \input{chapters/chapter2.tex}
 
 % 第三章
-\chapter{昇腾PyTorch扩展迁移基础}
+\chapter{PyTorch模型迁移}
 \input{chapters/chapter3.tex}
 
 % 第四章
-\chapter{PyACL应用开发基础}
+\chapter{PyACL应用开发}
 \input{chapters/chapter4.tex}
 
 % 第五章
-\chapter{MindSpore开发基础}
+\chapter{MindSpore应用开发}
 \input{chapters/chapter5.tex}
 
 % 第六章
-\chapter{DVPP视频处理基础}
+\chapter{DVPP图像与视频处理}
 \input{chapters/chapter6.tex}
 
 % 第七章
-\chapter{算子开发实战}
+\chapter{自定义算子开发}
 \input{chapters/chapter7.tex}
 
 % 第八章
@@ -265,15 +351,24 @@
 \input{chapters/chapter8.tex}
 
 % 第九章
-\chapter{模型量化案例教学}
+\chapter{模型量化}
 \input{chapters/chapter9.tex}
 
 % 第十章
-\chapter{AI项目交付闭环}
+\chapter{AI项目工程化与交付}
+\begingroup
+% 就地排版的图使用 Markdown 中的相对路径。
+\graphicspath{{../src/book/}}
 \input{chapters/chapter10.tex}
+\endgroup
 
 \setpartpreamble[uc][0.88\textwidth]{\vspace{2em}\raggedright\input{manual-cases-guide.tex}\par}
+\clearpage
+\renewcommand{\BookPart}{实践案例}
 \part{实践案例}
+% 案例标题自带编号。
+\renewcommand{\chapterformat}{}
+\renewcommand{\chaptermarkformat}{}
 
 \setcounter{chapter}{0}
 % The case section reuses chapter numbers. Give hyperref destinations a
@@ -313,10 +408,11 @@
 \input{cases/case9.tex}
 
 \setpartpreamble[uc][0.88\textwidth]{\vspace{2em}\raggedright\input{manual-appendices-guide.tex}\par}
+\clearpage
+\renewcommand{\BookPart}{附录}
 \addpart{附录}
 
-\setcounter{chapter}{0}
-\renewcommand*{\chapterformat}{附录~\thechapter\autodot\enskip}
+\renewcommand*{\chapterformat}{\BookNumber{附录~\thechapter}}
 \renewcommand*{\chaptermarkformat}{附录~\thechapter\autodot\enskip}
 \renewcommand{\theHchapter}{appendix.\arabic{chapter}}
 \renewcommand{\theHsection}{appendix.\arabic{chapter}.\arabic{section}}
@@ -324,7 +420,26 @@
 \renewcommand{\theHsubsubsection}{appendix.\arabic{chapter}.\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
 \renewcommand{\theHfigure}{appendix.\arabic{chapter}.\arabic{figure}}
 \renewcommand{\theHtable}{appendix.\arabic{chapter}.\arabic{table}}
-\input{appendices/includes.tex}
+\setcounter{chapter}{0}
+% 按阅读顺序编排并连续编号。文件名继续使用已有路径。
+\newcommand{\BookAppendix}[1]{%
+    \input{appendices/appendix#1.tex}%
+}
+% 上板与编程基础
+\BookAppendix{1}
+\BookAppendix{2}
+\BookAppendix{3}
+\BookAppendix{7}
+% AI 辅助开发
+\BookAppendix{4}
+\BookAppendix{5}
+\BookAppendix{6}
+% 目标检测模型评估与选型
+\BookAppendix{11}
+% 排障与环境维护
+\BookAppendix{8}
+\BookAppendix{10}
+\BookAppendix{9}
 
 % 参考文献
 % \backmatter

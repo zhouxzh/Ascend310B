@@ -6,12 +6,12 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "第3章：昇腾PyTorch扩展迁移基础"
+footer: "第3章：PyTorch模型迁移"
 ---
 
 <!-- _class: cover -->
 
-# 第3章：昇腾PyTorch扩展迁移基础
+# 第3章：PyTorch模型迁移
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 

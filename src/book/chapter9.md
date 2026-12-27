@@ -1,5 +1,5 @@
 ---
-title: "第9章：模型量化案例教学"
+title: "第9章：模型量化"
 author: [周贤中]
 date: 2026-06-08
 subject: "Markdown"

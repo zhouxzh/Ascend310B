@@ -308,9 +308,7 @@ embedding。现有诊断报告在 `network.4` 的加法节点记录余弦 `0.999
 | `C3` | `C1` 加 GELU/`Erf`、主乘法链和 `proj.1` 卷积 | C0 已满足门槛，未执行 |
 | `C4` | `C2 + C3`，再保护两组注意力 `MatMul`/`Softmax` 和 head `MatMul` | C0 已满足门槛，未执行 |
 
-候选模型的流程如下。候选 OM、keep-dtype 文件和报告必须位于独立的
-`docs/evidence/precision_sweep/mobileclip_s0_image_precision/<candidate>/` 目录，不能覆盖正式使用的 OM、注册表、SQLite、FAISS 或既有
-准入报告。
+候选模型的流程如下。为每个候选使用独立目录，分别保存 OM、keep-dtype 文件和报告。正式使用的 OM、注册表和索引应与实验文件分开。
 
 ![混合精度配置的验证与选择](img7/precision-selection.png){#fig:precision_selection .center width=60.1mm}
 
@@ -568,7 +566,7 @@ python app.py --host 0.0.0.0 --port 7860 --backend npu --touchscreen
 
 ### 用 DSH 检查或启动相册
 
-按[附录 4 的操作说明](../appendix/appendix4.md#src-appendix-appendix4-dsh-operation-safety)在 DSH 中打开本项目，启用昇腾调试插件，选择分配给自己的目标板。多块板可能同名，请核对目标编号和地址。以下提示词只用于独立开发板。
+按[附录 5 的操作说明](../appendix/appendix4.md#src-appendix-appendix4-dsh-operation-safety)在 DSH 中打开本项目，启用昇腾调试插件，选择分配给自己的目标板。多块板可能同名，请核对目标编号和地址。以下提示词只用于独立开发板。
 
 > 请先只读检查 `~/Ascend310B/samples/case7` 下的 `models/om/<算力>/registry.json`、`models/.active-tier` 和 `models/manifest.json`，确认本板模型校验通过、后端为 NPU，报告服务地址和索引状态。不要停止已有服务或改动照片。
 
@@ -861,7 +859,7 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 ### 复核课堂三图实验
 
-首次建库时，从空图库上传红黄图、蓝绿图和黑白条纹图，`available_photos` 应从 0 变为 3，`embeddings_by_model` 中三个模型各有 3 条向量。本次 20T 切换到原生模型后重新建库，8T 沿用原生模型建立的三图索引。两块板再次上传红黄图都显示新增 0、重复 1。
+首次建库时，从空图库上传红黄图、蓝绿图和黑白条纹图，`available_photos` 应从 0 变为 3，`embeddings_by_model` 中三个模型各有 3 条向量。再次上传红黄图，界面应显示新增 0、重复 1。
 
 在 8T 与 20T 上，中文“黄色和红色的几何图形”和英文 `yellow and red geometric artwork` 都把红黄图排在首位，页面显示的最高相关度分别为 52.5% 和 28.4%。改搜“黑白条纹”，第一名换成黑白图，相关度为 56.0%。将最小宽度设为 700 后两块板都返回空列表。因为三张图的宽度都只有 640 像素，筛选后没有候选图片。
 
@@ -900,20 +898,9 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 
 *图40　20T 版智能相册页面*
 
-### 较早的单图检索实验
+### 用单图检查检索链路
 
-另一次 8T 实验使用 CANN 8.0、驱动 25.2.0 和 Python 3.9.25。上传一张 640 × 480 合成图后，任务约 **11.96 秒**完成，三个模型各建立一个向量。这个时间包含上传任务的处理过程，单次搜索时延需要另行计时。
-
-**表7　8T 单图检索的原始分数**
-
-| 查询 | 模型 | 相似度 |
-| --- | --- | ---: |
-| 黄色和红色的几何图形 | Chinese-CLIP RN50 | 0.502389 |
-| yellow and red geometric artwork | MobileCLIP-S0 | 0.241618 |
-
-两次查询均返回同一张照片。单图实验验证了上传、NPU 编码和文本检索能连续完成。加入其他候选图片后，目标图排在第几位才有比较意义。本节课堂配图为新绘制的练习素材，表7保留原实验输入的记录。[8T 实验记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)
-
-当时 20T 的合成照片测试也完成了三类 NPU 向量计算和图文搜索。仓库汇总中没有列出与表7同条件的分数和耗时。[双板环境记录](https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md)
+上传一张合成图，等待三个编码器各建立一条向量，再用中英文描述查询，核对返回的图片。单图测试可检查上传、NPU 编码和文本检索能否串联。比较检索效果时，应加入其他候选图片并观察目标图的排名。[8T 实验记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/07-validation-and-troubleshooting.md)
 
 ### 从搜索接口到浏览器显示 {#album-api-timing}
 
@@ -942,7 +929,7 @@ profile 的固定硬件补偿也会进入 JPEG variant/ETag，但不旋转 JPEG 
 - UI 验收覆盖 1920x1080、1280x800、1024x600 和 400x900，无横向滚动、控件重叠或文字溢出；
 - E6 dry-run 覆盖 EXIF、裁剪、六色、颜色编号、固定帧缓冲区、BUSY 超时和无 GPIO 拒绝。
 
-复现实验时，把实际 JSON 报告保存在 `samples/case7/docs/evidence/`，记录板型、运行时版本、输入数量、照片 ID、文件摘要和实际结果。分别检查模型、接口、触摸屏、设备按网址取图和 E6 模拟输出。接口能返回照片，并不能说明实体电子纸已完成刷新。
+复现实验时，分别检查模型、接口、触摸屏、设备按网址取图和 E6 模拟输出。核对电子纸的实体画面后再判定刷新是否成功。
 
 ## 常见问题与排查
 

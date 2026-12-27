@@ -1,12 +1,14 @@
 ---
-title: "附录 11：COCO目标检测器基准与选型"
+title: "附录 8：COCO目标检测器基准与选型"
 author: [周贤中]
 subject: "昇腾310B上COCO目标检测器的转换、性能与选型"
 keywords: [COCO, 目标检测, ONNX, OM, ATC, ACL, mAP, 性能]
 lang: zh-cn
+prev: /appendix/appendix6.html
+next: /appendix/appendix8.html
 ---
 
-# 附录 11：COCO目标检测器基准与选型
+# 附录 8：COCO目标检测器基准与选型
 
 ## 为什么需要一套统一的比较方法 {#src-appendix-appendix11-h1}
 

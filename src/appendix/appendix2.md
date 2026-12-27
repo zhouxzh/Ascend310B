@@ -953,7 +953,7 @@ type ros2_stop
 type ros2_restart
 ~~~
 
-进入容器后看到的用户提示符可能变化。容器状态异常时先查看 `docker ps -a`、`docker logs <container-name>` 和 `docker inspect`，不要直接删除容器或镜像。ROS2 节点、话题、launch 和工作空间编译属于 ROS2 内容，详见[附录 7](appendix7.md)。
+进入容器后看到的用户提示符可能变化。容器状态异常时先查看 `docker ps -a`、`docker logs <container-name>` 和 `docker inspect`，不要直接删除容器或镜像。ROS2 节点、话题、launch 和工作空间编译属于 ROS2 内容，详见[附录 4](appendix7.md)。
 
 ### 源码目录、挂载和编译
 
@@ -1355,6 +1355,27 @@ BOARD_HARDWARE_TESTS=1 python -m pytest -q tests/test_board_hardware.py
 
 ## 故障排查与禁止命令模式
 
+### 禁止或必须审查的命令模式
+
+以下命令模式不应未经确认直接执行：
+
+- `rm -rf` 指向家目录、仓库根目录、变量未验证的路径或正在运行的部署目录。
+- `rsync --delete` 同步到未确认的远端目录，它可能删除模型、数据和报告。
+- `pkill python`、`killall` 或模糊 `kill`，它们可能终止其他案例和系统服务。
+- `sudo pip install`、`sudo python`，它们会绕过 Conda 并改变系统包所有权。
+- `chmod -R 777` 和未核实所有者的递归 `chown`，它们会放宽整个目录树的权限。
+- 在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU 命令，并把失败归因于代码。
+- 在一个终端加载 CANN 或 Conda，却在另一个未加载环境的终端启动服务。
+- 启动 `0.0.0.0`、公网隧道、未鉴权网关或宽泛 X11 授权后再处理个人数据。
+- 使用 `xhost +` 允许所有客户端访问显示服务器，而不是限制到当前用户。
+- 直接使用 `--privileged` 给容器开放全部宿主能力，而不是逐项授权设备。
+- 把 `npu-smi` 摘要、HTTP 200、软件 tone、CPU 回退或界面可达写成完整硬件验收。
+- 未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或 token 到 Git、截图和公开报告。
+
+安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让 Ubuntu 命令成为可复现的操作步骤，而不是无法追溯的部署记录。
+
+<!-- pdf-needspace: 5 -->
+
 ### 常见故障
 
 **表9　Ubuntu与开发板常见故障排查**
@@ -1379,22 +1400,3 @@ BOARD_HARDWARE_TESTS=1 python -m pytest -q tests/test_board_hardware.py
 | 音频无声音 | `aplay -l`、`pactl list short sinks` | 设备、默认 sink 和配置 profile |
 | 端口被占用 | `ss -ltnp`、`ps -fp <pid>` | 只停止确认属于目标服务的 PID |
 | 磁盘不足 | `df -h`、`du -sh <dir>` | 先归档报告，再清理隔离临时目录 |
-
-### 禁止或必须审查的命令模式
-
-以下命令模式不应未经确认直接执行：
-
-- `rm -rf` 指向家目录、仓库根目录、变量未验证的路径或正在运行的部署目录。
-- `rsync --delete` 同步到未确认的远端目录，它可能删除模型、数据和报告。
-- `pkill python`、`killall` 或模糊 `kill`，它们可能终止其他案例和系统服务。
-- `sudo pip install`、`sudo python`，它们会绕过 Conda 并改变系统包所有权。
-- `chmod -R 777` 和未核实所有者的递归 `chown`，它们会放宽整个目录树的权限。
-- 在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU 命令，并把失败归因于代码。
-- 在一个终端加载 CANN 或 Conda，却在另一个未加载环境的终端启动服务。
-- 启动 `0.0.0.0`、公网隧道、未鉴权网关或宽泛 X11 授权后再处理个人数据。
-- 使用 `xhost +` 允许所有客户端访问显示服务器，而不是限制到当前用户。
-- 直接使用 `--privileged` 给容器开放全部宿主能力，而不是逐项授权设备。
-- 把 `npu-smi` 摘要、HTTP 200、软件 tone、CPU 回退或界面可达写成完整硬件验收。
-- 未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或 token 到 Git、截图和公开报告。
-
-安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让 Ubuntu 命令成为可复现的操作步骤，而不是无法追溯的部署记录。

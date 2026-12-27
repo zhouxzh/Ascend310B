@@ -8,7 +8,7 @@
 
 图1（a）画的是启动时只做一次的准备工作。模型加载、视频打开后，进入图1（b）的逐帧处理。每帧先做SSD检测，跟踪模式还会更新轨迹。两个圆形A表示同一个接点，处理完一帧就回到这里读下一帧。读不到帧，或在显示窗口按下`q`，程序都会释放资源。
 
-![视频检测与跟踪程序流程](img2/流程图.png){#fig:ssd_flow width=100% .center}
+![视频检测与跟踪程序流程](img2/流程图.png){#fig:ssd_flow width=100% .center .case2-wide-figure}
 
 *图1　视频检测与跟踪程序流程*
 
@@ -127,7 +127,7 @@ $$
 
 MobileNet v1的基本单元先对每个通道分别做`3×3`卷积，再用`1×1`逐点卷积混合各通道的信息。这两步之间没有先扩张通道的投影层。反复堆叠这种单元，可以减少相同输入、输出尺寸下的卷积参数和运算量。[MobileNet v1论文](https://arxiv.org/abs/1704.04861)
 
-![MobileNet v1的逐通道卷积、逐点卷积与权重数](img2/mobilenet-v1-block.png){#fig:case2-mobilenet-v1 .center style="max-width: min(100%, 460px)" width=82.0mm}
+![MobileNet v1的逐通道卷积、逐点卷积与权重数](img2/mobilenet-v1-block.png){#fig:case2-mobilenet-v1 .center .case2-block-diagram width=82.0mm}
 
 *图2　MobileNet v1的逐通道卷积、逐点卷积与权重数*
 
@@ -148,7 +148,7 @@ MobileNet v2引入倒残差结构（inverted residual）和线性瓶颈（linear
 
 图3中，通道数从24扩张到144，再投影回24。虚线表示输入沿恒等旁路直接到达加法节点。
 
-![MobileNet v2的通道扩张、线性投影和恒等旁路](img2/mobilenet-v2-block.png){#fig:case2-mobilenet-v2 .center style="max-width: min(100%, 460px)" width=82.0mm}
+![MobileNet v2的通道扩张、线性投影和恒等旁路](img2/mobilenet-v2-block.png){#fig:case2-mobilenet-v2 .center .case2-block-diagram width=82.0mm}
 
 *图3　MobileNet v2的通道扩张、线性投影和恒等旁路*
 
@@ -158,7 +158,7 @@ MobileNet v3沿用倒残差块，在部分块的逐通道卷积与线性投影�
 
 图4选用v3-Large中一个采用`5×5`逐通道卷积的模块。SE生成的120个权重在「×」处乘回对应通道，随后把特征投影回40个通道，再与输入相加。
 
-![MobileNet v3-Large的SE分支、通道重标定与残差相加](img2/mobilenet-v3-block.png){#fig:case2-mobilenet-v3 .center style="max-width: min(100%, 460px)" width=82.0mm}
+![MobileNet v3-Large的SE分支、通道重标定与残差相加](img2/mobilenet-v3-block.png){#fig:case2-mobilenet-v3 .center .case2-block-diagram width=82.0mm}
 
 *图4　MobileNet v3-Large的SE分支、通道重标定与残差相加*
 
@@ -168,7 +168,7 @@ MobileNet v4把倒残差块扩展为通用倒瓶颈（UIB）。扩张层之前�
 
 图5取自Hybrid-M的ExtraDW配置。第一次`3×3`逐通道卷积处理80个通道，第二次处理扩张后的160个通道。
 
-![MobileNet v4-Hybrid-M的ExtraDW块与两处逐通道卷积](img2/mobilenet-v4-block.png){#fig:case2-mobilenet-v4 .center style="max-width: min(100%, 460px)" width=82.0mm}
+![MobileNet v4-Hybrid-M的ExtraDW块与两处逐通道卷积](img2/mobilenet-v4-block.png){#fig:case2-mobilenet-v4 .center .case2-block-diagram width=82.0mm}
 
 *图5　MobileNet v4-Hybrid-M的ExtraDW块与两处逐通道卷积*
 
@@ -213,7 +213,7 @@ SSD在一次前向计算中得到类别分数和位置偏移。读检测头代�
 
 图6依据样例的`ssd320_mobilenetv3_large_100.onnx`绘制，尺寸写作「通道数×高度×宽度」。主干提供`112×20×20`和`960×10×10`两张特征图，后者继续经过四个下采样块，得到边长分别为5、3、2、1的特征图。每一级都有位置回归和类别预测两个检测头，每个头先做`3×3`逐通道卷积，再用`1×1`逐点卷积生成预测值。[SSDLite检测头参考实现](https://github.com/pytorch/vision/blob/main/torchvision/models/detection/ssdlite.py)
 
-![默认SSDLite320模型的主干、六级特征图与双检测头](img2/ssdlite320-architecture.png){#fig:case2-ssdlite320 width=100% .center}
+![默认SSDLite320模型的主干、六级特征图与双检测头](img2/ssdlite320-architecture.png){#fig:case2-ssdlite320 width=100% .center .case2-wide-figure}
 
 *图6　默认SSDLite320模型的主干、六级特征图与双检测头*
 
@@ -225,7 +225,7 @@ SSD在一次前向计算中得到类别分数和位置偏移。读检测头代�
 
 图7按 OM 文件大小从大到小排列。左右两图的横轴刻度相同，沿同一行就能比较转换前的 ONNX 和转换后的 OM 文件大小。8T 和 20T 各有自己的 OM 文件，同款模型的两个版本保留一位小数后大小相同，右图只列一次。
 
-![20 款检测模型转换前后的文件大小](img2/ssd-sizes.png){#fig:case2-ssd-sizes .center width=143mm}
+![20 款检测模型转换前后的文件大小](img2/ssd-sizes.png){#fig:case2-ssd-sizes .center .case2-wide-figure width=143mm}
 
 *图7　20 款检测模型的 ONNX 和 OM 文件大小*
 
@@ -239,7 +239,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 图8中，蓝色表示 mAP，橙色表示 AP50，绿色表示 AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的 AP50 和 AP75 时，请直接看格内的百分数。
 
-![20 款检测模型在同一批 500 张图片上的 mAP、AP50 和 AP75](img2/ssd-accuracy.png){#fig:case2-ssd-accuracy .center width=143mm}
+![20 款检测模型在同一批 500 张图片上的 mAP、AP50 和 AP75](img2/ssd-accuracy.png){#fig:case2-ssd-accuracy .center .case2-wide-figure width=143mm}
 
 *图8　COCO 2017 验证集固定 500 张子集的检测精度*
 
@@ -251,7 +251,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 如果希望每秒处理 30 帧，每帧从读取到显示只有约 33.3 ms。先看模型本身用掉多少时间。两块板分别加载本板的 20 个 OM，每次输入同一张预处理好的图片。用 msprof 记录 50 次迭代，去掉前 20 次预热，对后 30 次的设备端迭代时间求平均。
 
-![两块板上 20 款模型的 msprof 平均迭代时间](img2/ssd-latency.png){#fig:case2-ssd-latency .center width=143mm}
+![两块板上 20 款模型的 msprof 平均迭代时间](img2/ssd-latency.png){#fig:case2-ssd-latency .center .case2-wide-figure width=143mm}
 
 *图9　8T 和 20T 的设备端平均迭代时间*
 
@@ -261,7 +261,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 程序要把输入送到设备，还要将输出拷回主机。关闭 msprof 后，先预热 20 次，再连续测 3 组，每组 100 次。用 1000 除以这 300 次同步调用的平均毫秒数，得到图10的每秒推理帧数。
 
-![计入输入输出拷贝后的同步推理吞吐率](img2/ssd-fps.png){#fig:case2-ssd-fps .center width=143mm}
+![计入输入输出拷贝后的同步推理吞吐率](img2/ssd-fps.png){#fig:case2-ssd-fps .center .case2-wide-figure width=143mm}
 
 *图10　8T 和 20T 的单张同步推理吞吐率*
 
@@ -273,7 +273,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 图11左图为 8T，右图为 20T。每个点代表一款模型，横轴按对数刻度表示设备端平均迭代时间，纵轴表示图8中的 mAP。以 20 ms 为预算，先看竖虚线左侧的点，位置越高，检测精度越高。两枚菱形标出了下面要比较的两款模型。
 
-![各检测模型的设备端平均迭代时间与 mAP](img2/ssd-tradeoff.png){#fig:case2-ssd-tradeoff .center width=143mm}
+![各检测模型的设备端平均迭代时间与 mAP](img2/ssd-tradeoff.png){#fig:case2-ssd-tradeoff .center .case2-wide-figure width=143mm}
 
 *图11　设备端迭代时间与 COCO 500 张子集 mAP 的关系*
 
@@ -283,7 +283,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 在 msprof 的 `op_summary` 中，把同类算子的任务时长相加，再除以全部算子的任务时长之和。图12按这个比例划分每根横条。算子可能并行执行，所以不能把各项时长直接相加当作一次推理时间。
 
-![两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比](img2/ssd-operators.png){#fig:case2-ssd-operators .center width=143mm}
+![两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比](img2/ssd-operators.png){#fig:case2-ssd-operators .center .case2-wide-figure width=143mm}
 
 *图12　8T 和 20T 各模型的算子耗时分布*
 
@@ -891,7 +891,7 @@ def update(self, z):
 
 图13从当前帧的检测框画到轨迹输出。IoU匹配后，如果轨迹和检测框两边都有剩余，程序会按中心距离再匹配一次。接着，程序更新匹配的轨迹、为剩余检测框新建轨迹，并删除超期轨迹。只有本帧更新过、且累计匹配次数达到`min_hits`的轨迹才会绘制在画面上。
 
-![单帧轨迹预测、数据关联与更新流程](img2/主线图.png){#fig:ssd_main_line width=100% .center}
+![单帧轨迹预测、数据关联与更新流程](img2/主线图.png){#fig:ssd_main_line width=100% .center .case2-wide-figure}
 
 *图13　单帧轨迹预测、数据关联与更新流程*
 
@@ -1551,17 +1551,17 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 ## 板端实测记录 {#src-experiment-case2-board-evidence}
 
-三块开发板分别将同一份默认SSDLite320模型转换为OM，再用同一段24帧视频测试NPU检测与跟踪。两种输出视频在各板均成功解码24帧。
+各板分别将同一份默认 SSDLite320 模型转换为对应算力的 OM，再用同一段短视频测试 NPU 检测与跟踪。验收时应完整解码输出视频，并核对输入、输出帧数一致。
 
 **表2　三套板端环境的目标检测与跟踪验收**
 
 | NPU与算力 | CANN／驱动 | ATC | 检测输出 | 跟踪输出 |
 | --- | --- | --- | --- | --- |
-| Ascend 310B4／8T | 7.0.0／23.0.0 | 通过 | 24帧 | 24帧 |
-| Ascend 310B4／8T | 8.0.0／25.2.0 | 通过 | 24帧 | 24帧 |
-| Ascend 310B1／20T | 8.0.0／25.2.0 | 通过 | 24帧 | 24帧 |
+| Ascend 310B4／8T | 7.0.0／23.0.0 | 通过 | 帧数一致 | 帧数一致 |
+| Ascend 310B4／8T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
+| Ascend 310B1／20T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
 
-20T板另做了USB摄像头验收。实时跟踪检查中，ID 1连续保持240帧，期间未观察到无效框或同帧重复ID。随后从局域网浏览器收到640×480画面，并验证了暂停与恢复预览。两块8T板本轮完成了文件输入验收。[三块开发板的验收结果](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md#三块开发板的验收结果)
+20T 板另外验证了 USB 摄像头跟踪和网页预览。复现时检查浏览器能否持续收到画面、同一目标的 ID 是否连续，以及暂停后能否恢复预览。[三块开发板的验收结果](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md#三块开发板的验收结果)
 
 ## 章节总结 {#src-experiment-case2-h92}
 

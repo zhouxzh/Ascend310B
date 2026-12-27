@@ -1,13 +1,14 @@
 ---
-title: "附录 8：工具箱与 FAQ"
+title: "附录 9：工具箱与 FAQ"
 author: [周贤中]
 date: 2026-06-08
 subject: "Markdown"
 keywords: [附录, FAQ, Checklist, 术语, 故障排查, 模板]
 lang: zh-cn
+prev: /appendix/appendix11.html
 ---
 
-# 附录 8：工具箱与 FAQ
+# 附录 9：工具箱与 FAQ
 
 ## 内容概览 {#src-appendix-appendix8-h1}
 

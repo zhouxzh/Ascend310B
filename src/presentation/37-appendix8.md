@@ -6,12 +6,12 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "附录 8：工具箱与 FAQ"
+footer: "附录 9：工具箱与 FAQ"
 ---
 
 <!-- _class: cover -->
 
-# 附录 8：工具箱与 FAQ
+# 附录 9：工具箱与 FAQ
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 

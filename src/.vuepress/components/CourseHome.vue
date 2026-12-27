@@ -36,10 +36,10 @@ const routes = [
 const activeRoute = ref(0);
 const textbookPdfDownloadUrl = __TEXTBOOK_PDF_DOWNLOAD_URL__;
 const directory = [
-  ["理论教程", "10 章", "框架迁移、推理、算子与量化", "/book/"],
-  ["实践案例", "9 个项目", "从智能电子琴到聊天机器人", "/experiment/"],
-  ["教学演示", "29 份课件", "在线翻阅章节图解与案例流程", "/presentation/"],
-  ["附录", "11 篇", "环境配置、开发工具与故障排查", "/appendix/"],
+  ["理论教程", "10 章", "模型迁移、推理、算子与量化", "/book/", "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"],
+  ["实践案例", "9 个项目", "从智能电子琴到聊天机器人", "/experiment/", "M9 3h6m-5 0v6L4 18q-1 3 2 3h12q3 0 2-3l-6-9V3M8 13h8"],
+  ["附录", "11 篇", "环境配置、开发工具与故障排查", "/appendix/", "M5 3h14v18H5zM9 3v18M12 8h4m-4 4h3"],
+  ["教学演示", "29 份课件", "在线翻阅章节图解与案例流程", "/presentation/", "M2 3h20M4 3v13h16V3M12 16v5m-4 0h8M10 7l5 2.5-5 2.5z"],
 ];
 </script>
 
@@ -47,30 +47,25 @@ const directory = [
   <div class="course-home">
     <section class="intro" aria-labelledby="course-title">
       <div class="copy">
-        <div class="topic">
-          <q lang="de">Im Anfang war die Tat!</q>
-          <span>一切始于行动。—— 歌德《浮士德》第一部</span>
-        </div>
-        <h1 id="course-title">昇腾<span>310B</span>实战<span class="subtitle">——从入门到精通边缘计算</span></h1>
-        <p>从一次板端推理开始，跟踪数据怎样变成结果，再用可重复的实验检查模型输出、定位性能瓶颈。</p>
+        <div class="eyebrow" lang="en">ASCEND 310B IN PRACTICE</div>
+        <h1 id="course-title">昇腾<span>310B</span>实战</h1>
+        <p class="subtitle">从入门到精通边缘计算与人工智能</p>
+        <p class="summary">在开发板上运行第一个模型，检查推理结果。<br />再用目标跟踪等项目练习定位性能瓶颈。</p>
         <div class="actions">
-          <RouterLink to="/book/">阅读前言与学习路线　→</RouterLink>
+          <RouterLink to="/book/">开始阅读 <span aria-hidden="true">→</span></RouterLink>
           <RouterLink to="/experiment/">浏览实践案例</RouterLink>
-          <a v-if="textbookPdfDownloadUrl" :href="textbookPdfDownloadUrl">下载教材 PDF</a>
         </div>
+        <a v-if="textbookPdfDownloadUrl" class="download" :href="textbookPdfDownloadUrl">下载教材 PDF ↓</a>
       </div>
-      <div class="illustration" aria-hidden="true">
-        <div class="board">
-          <div v-for="side in 4" :key="side" class="bus" :style="{ transform: 'rotate(' + side * 90 + 'deg)' }">
-            <i v-for="pin in 9" :key="pin"></i>
-          </div>
-          <div class="chip">310B</div>
-        </div>
-      </div>
+      <img class="illustration" :src="$withBase('/clock-fish-ocean-v3.webp')" width="1057" height="1488"
+        :srcset="$withBase('/clock-fish-ocean-v3-640.webp') + ' 640w, ' + $withBase('/clock-fish-ocean-v3.webp') + ' 1057w'"
+        sizes="(max-width: 760px) calc(100vw - 3rem), (max-width: 1200px) 49vw, 565px"
+        fetchpriority="high" alt="蓝背白斑的鲸鲨时钟鱼闭眼打盹，身下是数据波浪和昇腾 310B 芯片" />
     </section>
 
     <nav class="directory" aria-label="教程目录">
-      <RouterLink v-for="[title, count, description, path] in directory" :key="path" :to="path">
+      <RouterLink v-for="[title, count, description, path, icon] in directory" :key="path" :to="path">
+        <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path :d="icon" /></svg>
         <strong>{{ title }}</strong><span>{{ count }}</span>
         <p>{{ description }}</p>
       </RouterLink>
@@ -96,6 +91,10 @@ const directory = [
       </ol>
     </section>
 
+    <div class="quote">
+      <q lang="de">Ich kehre in mich selbst zurück, und finde eine Welt!</q>
+      <span>我回到自己的内心，发现了一个世界！—— 歌德《少年维特的烦恼》5 月 22 日书信</span>
+    </div>
     <div class="links">
       <span>周贤中个人维护的技术教程</span>
       <RouterLink to="/portfolio.html">作者简介</RouterLink>
@@ -106,135 +105,68 @@ const directory = [
 
 <style scoped>
 .course-home {
-  --accent: #087967;
-  --line: color-mix(in srgb, currentColor 15%, transparent);
-  max-width: 69rem;
-  margin: 2rem auto;
+  --accent: #205487;
+  --hero-accent: #9acbff;
+  --line: color-mix(in srgb, currentColor 14%, transparent);
+  max-width: 72rem;
+  margin: 1.5rem auto 3rem;
 }
-
-[data-theme="dark"] .course-home { --accent: #80e4d1; }
-.course-home p { margin: 0; line-height: 1.75; }
+[data-theme="dark"] .course-home { --accent: #9acbff; }
+.course-home p { margin: 0; line-height: 1.7; text-align: start; }
 .course-home a { text-decoration: none; }
 .intro {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(2rem, 5vw, 4.2rem);
-  border-radius: 1.4rem;
-  background: radial-gradient(ellipse at 80% 55%, #075562, transparent 46%), #091e32;
-  color: #fff;
+  background: linear-gradient(115deg, #031628, #042338 60%, #031628);
+  border-radius: 1.35rem;
+  color: #ecfffc;
 }
-
-.copy { width: 54%; }
-.topic { display: grid; gap: .35rem; padding-left: .9rem; border-left: 2px solid #7ef1d5; }
-.topic q { color: #9deede; font: italic 1.35rem/1.25 Georgia, serif; quotes: "„" "“"; }
-.topic span { color: #c5d9e2; font-size: .85rem; }
+.copy { padding: clamp(2rem, 4vw, 3.8rem) 0 clamp(2rem, 4vw, 3.8rem) 5.5%; width: 48%; }
+.eyebrow { color: var(--hero-accent); font: 700 .8rem/1.4 Arial, sans-serif; letter-spacing: .19em; }
 .intro h1 {
-  margin: 1.15rem 0;
-  font-size: clamp(2.5rem, 5.1vw, 4.6rem);
-  line-height: 1.15;
-  letter-spacing: -.045em;
-  color: white;
+  margin: 1rem 0 .65rem;
+  color: #ecfffc;
+  font: 900 clamp(2.6rem, 5.1vw, 4.5rem)/1.2 "Microsoft YaHei", "PingFang SC", sans-serif;
+  white-space: nowrap;
 }
-.intro h1 span:first-child { margin-inline: .1em; color: #7ef1d5; }
-.intro .subtitle {
-  display: block;
-  margin-top: .48em;
-  font-size: .45em;
-  letter-spacing: .015em;
-  line-height: 1.4;
-}
-.intro p { max-width: 27em; color: #d1dfe9; font-size: 1.08rem; }
-.actions, .links, .path-heading, .choices { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
-.actions { margin-top: 2rem; }
-.actions a {
-  padding: .75rem 1.15rem;
-  color: white;
-  border: 1px solid #ffffff60;
-  border-radius: .6rem;
-  font-weight: 600;
-}
-.actions a:first-child { background: #89f0da; color: #082836; border-color: transparent; }
-.actions a:hover { box-shadow: 0 0 0 3px #89f0da40; }
-
+.intro h1 span { margin-inline: .08em; color: var(--hero-accent); font-family: Bahnschrift, Arial, sans-serif; }
+.intro .subtitle { font-size: clamp(1rem, 1.8vw, 1.53rem); letter-spacing: .035em; }
+.intro .summary { max-width: 25em; margin-top: 1.35rem; color: #bfd4e0; text-wrap: pretty; }
 .illustration {
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 50%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, black 22%);
+  inset: 0 0 0 auto;
+  width: 49%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 72%;
+  mask-image: linear-gradient(to right, transparent, #000 25%);
 }
-.board {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(11rem, 18vw, 16rem);
-  aspect-ratio: 1;
-  transform: rotateX(48deg) rotateZ(-36deg);
-  background: #0e4655;
-  box-shadow: 0 0 0 1px #93f6df99, -10px 14px #06232d, -11px 15px #57e0d4, 0 0 90px #38e8c660;
-  border-radius: 6%;
+.actions, .links, .path-heading, .choices, .quote { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.actions { margin-top: 1.85rem; }
+.actions a {
+  padding: .72rem 1.25rem;
+  color: #ecfffc;
+  border: 1px solid #8ac7cf88;
+  border-radius: .55rem;
+  font-weight: 600;
 }
-.bus {
-  position: absolute;
-  inset: 4%;
-  display: flex;
-  justify-content: space-evenly;
-}
-.bus i {
-  width: 3%;
-  height: 5%;
-  position: relative;
-  background: #b3e5de;
-  box-shadow: 0 0 6px #7fffd4;
-}
-.bus i::before {
-  content: "";
-  position: absolute;
-  left: 45%;
-  bottom: 100%;
-  width: 1px;
-  height: 24rem;
-  background: linear-gradient(#139db300, #78eed8aa);
-}
-.bus i:nth-child(3n)::before { height: 5rem; background: #67ddcf; box-shadow: 0 -4px 6px #51fff0; }
-.bus i:nth-child(3n)::after {
-  content: "";
-  position: absolute;
-  bottom: calc(100% + 5rem);
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #abfff1;
-  box-shadow: 0 0 12px #6efae5;
-}
-.chip {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 68%;
-  aspect-ratio: 1;
-  background: linear-gradient(135deg, #42778a, #18394e 48%, #102939);
-  border: 2px solid #a1e5e4;
-  border-radius: 8%;
-  outline: 1px solid #72d2cd88;
-  outline-offset: .52rem;
-  box-shadow: -7px 9px 0 #081b2a, inset 0 0 0 5px #152b3999, inset 0 0 32px #68e3db55;
-  font: bold clamp(2rem, 3.5vw, 3.2rem) monospace;
-  letter-spacing: .04em;
-}
-
+.actions a:first-child { background: var(--hero-accent); color: #032637; border-color: transparent; }
+.actions span { margin-left: .7rem; }
+.actions a:hover { box-shadow: 0 0 0 3px #9acbff40; }
+.intro .download { display: inline-block; margin-top: 1rem; color: var(--hero-accent); }
 .directory, .paths ol { display: grid; padding: 0; list-style: none; }
 .directory { grid-template-columns: repeat(4, 1fr); padding: 2rem 0; border-bottom: 1px solid var(--line); }
 .directory a, .paths a { color: inherit; display: block; }
 .directory a { padding-inline: 1.3rem; }
 .directory a:first-child { padding-left: 0; }
 .directory a + a { border-left: 1px solid var(--line); }
-.directory strong, .paths strong { font-size: 1.18rem; }
-.directory span { color: var(--accent); margin-left: .65rem; font-size: .85rem; }
-.directory p, .paths p, .links span { color: var(--vp-c-text-mute); font-size: .93rem; }
+.directory svg { color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; vertical-align: -.35em; margin-right: .6rem; }
+.directory strong, .paths strong { font-size: 1.12rem; }
+.directory span { color: var(--accent); margin-left: .6rem; font-size: .85rem; white-space: nowrap; }
+.directory p, .paths p, .links span, .quote span { color: var(--vp-c-text-mute); font-size: .92rem; }
 .directory p, .paths p { margin-top: .45rem; }
 .directory a:hover strong, .paths a:hover strong, .links a { color: var(--accent); }
 .path-heading { justify-content: space-between; margin: 2rem 0 1.5rem; }
@@ -243,7 +175,7 @@ const directory = [
 .choices button {
   font: inherit;
   font-size: .94rem;
-  padding: .55rem .85rem;
+  padding: .6rem .85rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -251,42 +183,61 @@ const directory = [
   border-radius: .5rem;
 }
 .choices button:hover { background: var(--line); }
-.choices button[aria-pressed="true"] { color: white; background: #077667; }
-.paths ol { grid-template-columns: repeat(3, 1fr); gap: 1rem; counter-reset: step; }
-.paths li { counter-increment: step; margin: 0; }
-.paths a {
-  box-sizing: border-box;
-  height: 100%;
-  padding: 1.4rem;
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
-  border-radius: .8rem;
-}
+.choices button[aria-pressed="true"] { color: white; background: #205487; }
+.paths ol { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1.2rem; counter-reset: step; }
+.paths li { counter-increment: step; margin: 0; position: relative; }
 .paths a::before {
-  content: counter(step, decimal-leading-zero) "   →";
-  display: block;
-  margin-bottom: 1rem;
+  content: counter(step, decimal-leading-zero);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  margin-bottom: .85rem;
   color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   font: 600 1rem monospace;
 }
-.links { margin-top: 2rem; }
+.paths li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.125rem;
+  left: 2.65rem;
+  right: -.8rem;
+  border-top: 1px solid var(--line);
+}
+.quote { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1.5rem; gap: .6rem 1rem; }
+.quote q { color: var(--accent); font: italic 1.25rem Georgia, serif; quotes: "„" "“"; }
+.links { margin-top: 1.5rem; }
 .links span { margin-right: auto; }
-
+@media (min-width: 961px) {
+  .intro { display: flex; align-items: center; min-height: min(39vw, 29rem); }
+}
 @media (max-width: 960px) {
   .directory { grid-template-columns: 1fr 1fr; row-gap: 1.5rem; }
   .directory a:nth-child(odd) { border: 0; padding-left: 0; }
+  .paths ol { grid-auto-flow: row; }
+  .paths a { padding-left: 3.2rem; }
+  .paths a::before { position: absolute; left: 0; }
+  .paths li:not(:last-child)::after { inset: 2.55rem auto -.9rem 1.125rem; border-left: 1px solid var(--line); border-top: 0; }
+  .actions { gap: .5rem; }
+  .actions a { padding: .7rem .9rem; }
 }
-@media (max-width: 720px) {
-  .intro { padding: 1.55rem 1.25rem 0; }
-  .intro h1 { font-size: clamp(1.95rem, 9.4vw, 3.5rem); }
-  .intro p { font-size: 1rem; }
-  .illustration { position: relative; inset: auto; height: 12rem; mask-image: linear-gradient(transparent, black 25%); }
-  .board { width: 8.5rem; }
-  .copy, .links span { width: 100%; }
-  .actions { gap: .5rem; margin-top: 1.15rem; }
-  .actions a { font-size: .93rem; padding: .6rem .65rem; }
+@media (max-width: 760px) {
+  .course-home { margin-top: .8rem; }
+  .intro { background: #021426; }
+  .copy { padding: 1.9rem 1rem 0; width: auto; text-align: center; }
+  .intro h1 { font-size: clamp(1.9rem, 10vw, 3.4rem); margin: .6rem 0 .35rem; }
+  .intro .subtitle { font-size: clamp(.84rem, 4vw, 1.2rem); text-align: center; }
+  .intro .summary { display: none; }
+  .illustration { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 1.15; object-position: center 74%; mask-image: linear-gradient(transparent, black 18%); }
+  .actions { justify-content: center; margin-top: 1.1rem; }
+  .actions a { font-size: .91rem; padding: .62rem .65rem; }
+  .actions span { margin-left: .25rem; }
+  .links span { width: 100%; }
+  .directory { padding: 1.5rem 0; }
   .directory a { padding: 0 .65rem; }
-  .directory span { display: block; margin: .2rem 0; }
-  .paths ol { grid-template-columns: 1fr; }
+  .directory span { display: block; margin: .25rem 0; }
   .choices { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); }
   .choices button { padding: .5rem .2rem; font-size: .85rem; text-wrap: balance; }
 }

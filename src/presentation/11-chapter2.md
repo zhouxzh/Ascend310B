@@ -6,12 +6,12 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "第2章：CANN软件栈核心组件解析"
+footer: "第2章：CANN软件栈"
 ---
 
 <!-- _class: cover -->
 
-# 第2章：CANN软件栈核心组件解析
+# 第2章：CANN软件栈
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 

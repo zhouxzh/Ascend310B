@@ -6,13 +6,13 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "第1章：昇腾310B边缘计算基础"
+footer: "第1章：边缘计算基础"
 
 ---
 
 <!-- _class: cover -->
 
-# 第1章：昇腾310B边缘计算基础
+# 第1章：边缘计算基础
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 

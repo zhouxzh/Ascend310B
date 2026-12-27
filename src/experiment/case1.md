@@ -290,7 +290,7 @@ cd ~/Ascend310B/samples/case1 || exit 1
 python -c 'import acl, cv2, numpy, fastapi, uvicorn, multipart; print(cv2.__version__)'
 ```
 
-已有可用的`opencv-python-headless`时，保留这套OpenCV。两个OpenCV发行包都提供`cv2`，在同一环境中安装另一个包会覆盖共用文件。本次20T实测中，安装失败后按原有包的文件摘要恢复了OpenCV 4.10.0，再核对导入、模型推理和实际视频帧。[依赖检查与恢复步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/04-troubleshooting.md#opencv安装冲突)
+已有可用的 `opencv-python-headless` 时，保留这套 OpenCV。两个 OpenCV 发行包都提供 `cv2`，同时安装可能覆盖共用文件。恢复依赖后，依次检查 `cv2` 导入、NPU 推理和摄像头取帧。[依赖检查与恢复步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/04-troubleshooting.md#opencv安装冲突)
 
 模型校验通过后执行 `python app.py --host 127.0.0.1 --port 5000`，从板端打开 `http://127.0.0.1:5000/`。
 

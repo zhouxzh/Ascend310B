@@ -148,7 +148,7 @@ find chapters -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{c
 find cases -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{cases/img\1/#g' {} +
 find appendices -name '*.tex' -type f -exec sed -i -E 's#\]\{\.?/?img([0-9]+)/#]{appendices/img\1/#g' {} +
 
-# 普通图片允许浮动到独立页；显式标注 text-flow 的图片固定在正文位置。
-find chapters cases appendices -name '*.tex' -type f -exec sed -i -E '/^\\begin\{figure\}\[H\]$/!s/^\\begin\{figure\}(\[[^]]+\])?$/\\begin{figure}[htbp]/' {} +
+# 普通图片保留默认浮动位置，另保留正文中的图和指定独占浮动页的分图。
+find chapters cases appendices -name '*.tex' -type f -exec sed -i -E '/^\\begin\{figure\}\[(H|p)\]$/!s/^\\begin\{figure\}(\[[^]]+\])?$/\\begin{figure}[htbp]/' {} +
 
 latexmk -xelatex -interaction=nonstopmode -file-line-error -synctex=1 -halt-on-error book.tex

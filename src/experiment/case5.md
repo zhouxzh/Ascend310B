@@ -332,7 +332,7 @@ python -m time_frequency_dashboard.model.verify_npu_model \
 
 **检查点：** 通过 PyACL 实际加载 OM、执行 `acl.mdl.execute` 并完成数值验证后，才能记录 `NPU (Ascend 310B)`。PyACL 来自开发板已有的 CANN 环境。`AscendOmRunner` 使用模型描述符读取固定输入输出形状、数据类型与字节数，初始化时建立 ACL 数据集和设备缓冲区。每次推理复用这些缓冲区，将输入从主机复制到设备，执行 OM，再将所有输出复制回主机。
 
-2026-12-20 使用相同的 1 kHz 双通道合成窗口，在三块开发板上对照旧推理封装和 PyACL。每轮预热 20 次、测量 200 次、重复 3 轮，耗时包含主机与设备间的数据传输、NPU 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM 最大绝对误差均为 0.000292122，满足原数值门槛。
+在三块开发板上用同一份 1 kHz 双通道合成窗口对照旧推理封装和 PyACL。每轮预热 20 次、测量 200 次、重复 3 轮，计时包含主机与设备间的数据传输、NPU 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM 的最大绝对误差均满足数值门槛。[数值验证记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)
 
 | 开发板 | 旧版中位耗时 (ms) | PyACL 中位耗时 (ms) | 旧版 P95 (ms) | PyACL P95 (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -340,7 +340,7 @@ python -m time_frequency_dashboard.model.verify_npu_model \
 | 16 GB / 8T | 1.605 | 1.480 | 1.869 | 1.522 |
 | 24 GB / 20T | 1.262 | 1.152 | 1.316 | 1.184 |
 
-三板各完成 257 项软件测试和三个实际 NPU 分析窗口，真实仪器测试均跳过。8 GB 板仍观测到个别长尾耗时；16 GB 与 24 GB 板的可选 TorchSig YOLO11 模型新旧输出也逐元素一致，中位耗时差异小于 0.4%。[三板迁移复测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)保留详细测量协议及原始证据位置。
+软件测试和 NPU 分析均已验证，实物仪器需要单独测试。8 GB 板仍观测到个别长尾耗时。16 GB 与 24 GB 板的可选 TorchSig YOLO11 模型新旧输出也逐元素一致。[三板迁移复测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)
 
 ### 启动仪表盘并读懂结果 {#src-experiment-case5-run-dashboard}
 
@@ -355,7 +355,7 @@ bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 
 ![Hantek CAL 方波在 Case 5 仪表盘中的实时显示](img5/hantek-dashboard-1920x1080.png)
 
-*图6　Hantek 波形工作区，绿色状态块证明本次频谱后端为真实 `NPU (Ascend 310B)`；底部给出帧、USB 块、丢弃计数、延迟和会话目录。波形来自 CH1 的 `CAL`，不代表 Little Bee 的 CH2 幅相已标定。*
+*图6　Hantek 波形工作区。绿色状态块显示频谱后端为 `NPU (Ascend 310B)`，底部给出帧、USB 块、丢弃计数和延迟。波形来自 CH1 的 `CAL`，不代表 Little Bee 的 CH2 幅相已标定。*
 
 ![Hantek CAL 方波的 NPU DFT 频谱与瀑布](img5/hantek-spectrum-1920x1080.png)
 
@@ -691,9 +691,9 @@ bash scripts/run_rtl_sdr_npu_demo.sh \
 
 对于 raw-IQ 分类模型，CPU 只按 manifest 进行去直流和归一化，NPU 返回类别 logits，界面再显示 Top-K。两类模型共用服务，但输入形状和后处理不能混用。
 
-图16和图17展示 8T 开发板上早期模型的一次真实短运行。运行选择已准入的 `torchsig-yolo11s-v1.1.0-b1` OM，记录中心频率 100 MHz、采样率 2.048 MS/s、手动增益 40.2 dB、`antenna_connected` 和 10 s 请求。服务将请求扩展为 20 个完整窗口；本次完成 20/20 批、推理队列丢批为 0，并对同一 CU8/JSONL 的只读 QC 报告端到端 P95 为 902.59 ms。该记录证明数据流与后端，不构成天线、频率轴、信号类别或检测准确率的计量结论。
+图16和图17展示 8T 开发板使用 `torchsig-yolo11s-v1.1.0-b1` OM 处理 RTL-SDR 数据时的界面。复现时检查已处理窗口数与计划窗口数一致、推理队列无丢批、运行后端显示为 NPU。天线、频率轴、信号类别和检测准确率需要单独验证。
 
-![RTL-SDR 真实 I/Q 与星座工作区](img5/sdr-iq-1920x1080.png)
+![RTL-SDR 真实 I/Q 与星座工作区](img5/sdr-iq-1920x1080.png){width=100% pdf-width=141mm pdf-details="326,0,362,121;1556,795,3,121"}
 
 *图16　RTL-SDR I/Q 与星座页，中间两图是已归档 CU8 解码后的未校准 I/Q 和显示用星座，右侧表是 OM 输出经确定性解码后的最近候选。顶部绿色块明确给出 `NPU (Ascend 310B)`；表中省略的长时间和频率值可由悬浮提示读取。*
 
@@ -821,21 +821,17 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 ### RTL-SDR 连续流水线 {#src-experiment-case5-rtl-soak}
 
-表9保留早期模型的一次已接天线的连续板端运行记录。该记录与图14的双板固定输入测试使用不同版本的 OM。采集条件为中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB、模型窗口 512 ms。除非另有说明，时延均从主机获得完整 IQ 批次后开始计时；“NPU 调用边界”包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制，不是射频首个样本到界面显示的端到端时延。完整环境与原始记录见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
+使用中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB 和 512 ms 模型窗口时，已验证板端主机流水线可连续运行。后采集时延从主机获得完整 IQ 批次后计时。NPU 调用时延包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制。单次运行的时长、批次和各阶段时延见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
 
-**表9　RTL-SDR连续采集与推理实测**
+**表9　RTL-SDR 连续采集与推理的检查项目**
 
-| 指标（一次板端记录） | 结果 |
-| --- | ---: |
-| 连续运行时间 | 600.145 s |
-| 计划 / 完成批次 | 1,170 / 1,170 |
-| 队列丢批 | 0 |
-| 后采集流水线 P50 / P95 / max | 252.440 / 255.858 / 282.768 ms |
-| 主机至主机 NPU 调用边界 P50 / P95 / max | 139.425 / 139.881 / 141.935 ms |
-| FFTW 预处理 P50 / P95 | 76.404 / 79.410 ms |
-| CU8 归档大小 | 2,453,667,840 bytes |
+| 指标 | 通过条件 |
+| --- | --- |
+| 连续运行时间 | 已接天线或受控线缆，运行至少 600 s |
+| 计划批次、完成批次和队列丢批 | 完成批次与计划一致，队列丢批为 0 |
+| 后采集流水线最大处理时延 | 小于 512 ms 模型窗口 |
 
-后采集最大处理时间小于 512 ms，且生产批次与完成批次相等、零丢批，因此这次记录满足本章定义的连续管线条件。它只证明该板卡、这组参数和这次输入条件下的主机流水线，不证明射频幅值已经校准；当前兼容解码产生的框数和显示标签也不能作为类别结论或真实事件计数，因为 checkpoint 的 `single_cls=True` 训练语义不支持 51 类调制识别，且这次真实 IQ 没有地面真值。
+射频幅值需单独校准。当前 checkpoint 的 `single_cls=True` 表示单类训练，界面中的候选区域可用于复核数据流。验证信号类别或事件计数需要有标注的输入和匹配的模型。
 
 ### NPU 并不天然快于最佳 CPU 算法 {#src-experiment-case5-cpu-npu-comparison}
 

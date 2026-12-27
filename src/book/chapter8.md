@@ -343,19 +343,16 @@ python3 05_pipeline_queue_demo.py --frames 100
 
 ## 作者实测结果 {#src-book-chapter8-h15}
 
-本节记录作者在一台 Ascend 310B 设备上得到的实测数据。读者自己的板端温度、CANN 版本、设备健康状态和后台进程不同，绝对数值会有差异；更重要的是复现实验方法和观察相对趋势。
+以下对照在同一台 Orange Pi AI Pro（Ascend 310B4）上运行。复测时应保持模型、输入和计时区间一致，再比较优化前后的指标。
 
 **表6　板端性能实验条件**
 
 | 项目 | 内容 |
 |---|---|
-| 测试主机 | 匿名测试板 A |
 | 设备 | Orange Pi AI Pro |
-| 远端仓库（历史位置） | `~/Documents/Ascend310` |
-| CANN 路径 | `/usr/local/Ascend/ascend-toolkit/latest` |
-| Python（历史运行） | `~/.conda/envs/npu/bin/python`；仅保留为历史证据，当前复现使用 `ascend` |
-| 测试日期 | `2026-06-08` |
-| 设备状态 | `npu-smi` 显示 310B4，Health 为 `Alarm`，温度约 61 C，测试前后内存约 2939-3003 / 7545 MB |
+| NPU | Ascend 310B4 |
+| 复现环境 | 激活 `ascend` 并加载板端 CANN |
+| 数据适用范围 | 采集时 `npu-smi` 报告 `Alarm`，表中数据适合用于同板相对比较 |
 
 以下表格由 `samples/chapter8/tools/summarize_metrics.py` 汇总远端 JSON 指标生成。由于测试时设备状态为 `Alarm`，数据更适合作为章节教学样例和相对趋势参考；正式项目验收应在设备健康状态正常、无其他进程干扰时重新跑完整评测。
 
@@ -408,11 +405,7 @@ python3 05_pipeline_queue_demo.py --frames 100
 4. AIPP 在本章模型上有明确收益。原始 OM 的 CPU 预处理路径平均耗时为 3.2319 ms，AIPP OM 的 `RGB888_U8` 输入路径降到 2.6076 ms，提升约 1.239 倍；100 次测试中 top1 匹配率为 1.0，最大单点输出差异为 0.007812。AIPP 改变了模型输入格式，正确的比较对象不是“同一个 OM 换输入”，而是原始 OM 的 CPU 预处理路径与 AIPP OM 的 `RGB888_U8` 输入路径。
 5. Pipeline 需要足够重的阶段才有收益。模拟场景中队列流水线从 65.8947 FPS 提升到 123.1021 FPS；但 ResNet18 小模型的 PyACL 场景中，队列和线程上下文开销使 FPS 从 313.0536 降到 250.4402，且 p95 latency 明显变差。
 
-本次 `msprof` 采集输出目录如下，可用 MindStudio 或 Ascend Insight 打开：
-
-```text
-outputs/msprof/baseline-remote-latest-20260608-083957/PROF_000001_20260608083959526_RHNMOCNRMNBBHBCC/mindstudio_profiler_output
-```
+在 `msprof --output` 指定的目录下，找到本次生成的 `PROF_*` 子目录，再用 MindStudio 或 Ascend Insight 打开其中的 `mindstudio_profiler_output`。
 
 远端验证命令：
 

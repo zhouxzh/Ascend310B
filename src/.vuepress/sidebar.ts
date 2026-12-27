@@ -6,15 +6,15 @@ const presentationChildren = [
     text: "理论章节",
     collapsible: true,
     children: [
-        { text: "昇腾310B边缘计算基础", link: "/presentation/10-chapter1.html" },
-        { text: "CANN软件栈核心组件解析", link: "/presentation/11-chapter2.html" },
-        { text: "昇腾PyTorch扩展迁移基础", link: "/presentation/12-chapter3.html" },
-        { text: "PyACL应用开发基础", link: "/presentation/13-chapter4.html" },
-        { text: "MindSpore开发基础", link: "/presentation/14-chapter5.html" },
-        { text: "DVPP视频处理基础", link: "/presentation/15-chapter6.html" },
-        { text: "算子开发实战", link: "/presentation/16-chapter7.html" },
+        { text: "边缘计算基础", link: "/presentation/10-chapter1.html" },
+        { text: "CANN软件栈", link: "/presentation/11-chapter2.html" },
+        { text: "PyTorch模型迁移", link: "/presentation/12-chapter3.html" },
+        { text: "PyACL应用开发", link: "/presentation/13-chapter4.html" },
+        { text: "MindSpore应用开发", link: "/presentation/14-chapter5.html" },
+        { text: "DVPP图像与视频处理", link: "/presentation/15-chapter6.html" },
+        { text: "自定义算子开发", link: "/presentation/16-chapter7.html" },
         { text: "性能分析与优化", link: "/presentation/17-chapter8.html" },
-        { text: "模型量化案例教学", link: "/presentation/18-chapter9.html" },
+        { text: "模型量化", link: "/presentation/18-chapter9.html" },
         { text: "AI项目工程化与交付", link: "/presentation/19-chapter10.html" },
     ],
   },
@@ -40,13 +40,13 @@ const presentationChildren = [
         { text: "开发板与基础环境", link: "/presentation/30-appendix1.html" },
         { text: "基于昇腾 310B 的 Ubuntu 教程", link: "/presentation/31-appendix2.html" },
         { text: "Python 编程基础", link: "/presentation/32-appendix3.html" },
+        { text: "ROS2 基础教程", link: "/presentation/36-appendix7.html" },
         { text: "Vibe Coding 基础", link: "/presentation/33-appendix4.html" },
         { text: "昇腾310B写作插件", link: "/presentation/34-appendix5.html" },
         { text: "昇腾310B调试插件", link: "/presentation/35-appendix6.html" },
-        { text: "ROS2 基础教程", link: "/presentation/36-appendix7.html" },
         { text: "工具箱、FAQ 与参数模板", link: "/presentation/37-appendix8.html" },
-        { text: "CANN 升级与版本配套", link: "/presentation/38-appendix9.html" },
         { text: "实验异常解析", link: "/presentation/39-appendix10.html" },
+        { text: "CANN 升级与版本配套", link: "/presentation/38-appendix9.html" },
     ],
   },
 ];
@@ -54,7 +54,7 @@ const presentationChildren = [
 
 export default sidebar({
   "/": [
-    "",
+    { text: "教材首页", link: "/" },
     {
       text: "理论教程",
       icon: "book",
@@ -99,17 +99,22 @@ export default sidebar({
       prefix: "/appendix/",
       collapsible: true,
       children: [
-        "appendix1.md",
-        "appendix2.md",
-        "appendix3.md",
-        "appendix4.md",
-        "appendix5.md",
-        "appendix6.md",
-        "appendix7.md",
-        "appendix8.md",
-        "appendix9.md",
-        "appendix10.md",
-        "appendix11.md"
+        {
+          text: "上板与编程基础",
+          children: ["appendix1.md", "appendix2.md", "appendix3.md", "appendix7.md"],
+        },
+        {
+          text: "AI 辅助开发",
+          children: ["appendix4.md", "appendix5.md", "appendix6.md"],
+        },
+        {
+          text: "目标检测模型评估与选型",
+          children: ["appendix11.md"],
+        },
+        {
+          text: "排障与环境维护",
+          children: ["appendix8.md", "appendix10.md", "appendix9.md"],
+        },
       ]
     },
     {

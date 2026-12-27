@@ -1,7 +1,7 @@
 import { navbar } from "vuepress-theme-hope";
 
 export default navbar([
-  "/",
+  { text: "首页", link: "/", activeMatch: "^/$" },
   {
     text: "理论教程",
     link: "/book/",

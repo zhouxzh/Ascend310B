@@ -6,12 +6,12 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "附录 7：ROS2 基础"
+footer: "附录 4：ROS2 基础"
 ---
 
 <!-- _class: cover -->
 
-# 附录 7：ROS2 基础
+# 附录 4：ROS2 基础
 
 <div class="byline">周贤中</div>
 
@@ -156,4 +156,4 @@ ros2 bag play range_demo
 4. 使用 launch 启动两个实例，验证 Python 与 C++ 节点通信。
 5. 计算并查询 TF，记录和回放消息。
 
-<div class="source"><a href="../appendix/appendix7.html">附录 7 教程及练习</a></div>
+<div class="source"><a href="../appendix/appendix7.html">附录 4 教程及练习</a></div>

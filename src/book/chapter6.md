@@ -1,5 +1,5 @@
 ---
-title: "第6章：DVPP视频处理基础"
+title: "第6章：DVPP图像与视频处理"
 author: [周贤中]
 date: 2026-05-05
 subject: "Markdown"
@@ -2707,12 +2707,9 @@ H.265 不能复用 H.264 的 RTP 分包格式。`webrtc_app/hevc.py` 单独实�
 
 ### 性能实测（1920×1080） {#src-book-chapter6-h155}
 
-下面的数据来自匿名测试板上 2026-05-26 的日志。测试请求为 `1920×1080@60`，浏览器接收端通过 WebRTC 接收视频流；这些性能数据对应同一 `20241128` 旧系统/旧固件，CANN 7.0 分别升级到 8.0 和 8.3 的两组验证结果，结论一致，不能外推到 `20250925` 系统的 H.264 VENC 路径。本次 `20241128 + CANN 8.0` 复测另外通过了 ACL、最小 VENC 和 5 秒 WebRTC E2E；后续 CANN 版本仍待继续验证。
+测试请求为 `1920×1080@60`，浏览器通过 WebRTC 接收视频流。两组均使用 `20241128` 系统及配套固件，CANN 分别升级到 8.0 和 8.3，两组性能结论一致。使用 `20250925` 系统时，需独立验证 H.264 VENC 路径。
 
-本次板端 E2E 的关键日志为 `CANN VENC channel created ... entype=1`，随后连续输出
-`VENC encode frame`；测试结果为 `E2E_TEST: PASS`。这证明本次运行实际使用了
-H.264 VENC，不是 CPU 编码；但测试分辨率为 640×480、持续 5 秒，不能替代
-1080p60 的完整性能测试。
+验证硬件路径时，应同时看到 VENC 通道创建、连续编码和浏览器收到视频。低分辨率短测用于确认链路可运行。测量 1080p60 时，需用对应分辨率和帧率单独运行。[验证与故障记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/docs/03-testing-failures-and-evidence.md)
 
 **表53　WebRTC样例1080p实际帧率**
 

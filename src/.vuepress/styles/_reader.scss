@@ -1,0 +1,201 @@
+// 阅读页共用封面配色，保留各章单独设置的图表尺寸。
+@media screen {
+  :root {
+    --book-ink: #102f43;
+    --book-accent: #205487;
+    --book-surface: #f5f9fa;
+    --book-tint: #e1edf9;
+    --book-rule: #d9e6e9;
+    --book-code-bg: #f4f8fb;
+    --book-code-bar: #e5f0f4;
+    --book-code-muted: #516b7a;
+  }
+  [data-theme="dark"] {
+    --book-ink: #e4f4f7;
+    --book-accent: #9acbff;
+    --book-surface: #19262f;
+    --book-tint: #193d5d;
+    --book-rule: #334650;
+    --book-code-bg: #0a2335;
+    --book-code-bar: #103246;
+    --book-code-muted: #97b5c5;
+  }
+
+  .vp-sidebar {
+    background: var(--book-surface);
+    border-inline-end: 1px solid var(--book-rule);
+    scrollbar-color: var(--book-rule) transparent;
+    .vp-sidebar-header {
+      color: var(--book-ink);
+      font-weight: 650;
+      padding-block: .65rem;
+    }
+    .vp-sidebar-header.active .vp-sidebar-title { color: var(--book-accent); }
+    .vp-sidebar-link {
+      border-radius: .45rem;
+      padding-block: .48rem;
+      line-height: 1.55;
+      font-size: .92rem;
+      text-wrap: pretty;
+    }
+    .vp-sidebar-link:hover,
+    .vp-sidebar-link.active {
+      color: var(--book-accent);
+      background: var(--book-tint);
+    }
+    .vp-sidebar-link.active {
+      font-weight: 650;
+      box-shadow: inset 3px 0 var(--book-accent);
+    }
+    > .vp-sidebar-links > li > .vp-sidebar-group > .vp-sidebar-links {
+      margin-inline-start: 1.35rem;
+      padding-inline-start: .45rem;
+      border-inline-start: 1px solid var(--book-rule);
+    }
+  }
+
+  .vp-page-title h1 {
+    color: var(--book-ink);
+    font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .vp-toc-item.active > .vp-toc-link,
+  .vp-breadcrumb a,
+  .vp-page-nav a { color: var(--book-accent); }
+
+  #markdown-content:not(:has(.course-home)) {
+    p, li { line-height: 1.85; }
+    p { margin-block: 1em; }
+    li + li { margin-top: .3em; }
+    h2, h3, h4 {
+      color: var(--book-ink);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+    h2 {
+      margin-bottom: 1rem;
+      font-size: clamp(1.35rem, 2vw, 1.65rem);
+      border-bottom: 1px solid var(--book-rule);
+      padding-bottom: .5rem;
+    }
+    h2::before {
+      content: "";
+      display: inline-block;
+      height: .9em;
+      width: .19em;
+      border-radius: .2em;
+      margin-right: .45em;
+      background: var(--book-accent);
+      vertical-align: -.05em;
+    }
+    h3 { margin-bottom: .8rem; }
+    :not(pre) > code {
+      color: var(--book-accent);
+      background: transparent;
+      padding: 0;
+      border: none;
+      font-size: .94em;
+      overflow-wrap: anywhere;
+    }
+    // 短标识符整体换行，超出正文宽度的路径仍可在内部折行。
+    p > code:not(:has(br)) {
+      display: inline-block;
+      max-width: 100%;
+      margin-inline: .12em;
+    }
+    a:not(.header-anchor, .vp-button) { color: var(--book-accent); }
+    blockquote {
+      border-inline-start: 3px solid var(--book-accent);
+      background: var(--book-surface);
+      padding: .1rem 1.1rem;
+    }
+
+    // 保留 Shiki 的两套语法色，增强注释和浅色标记的对比度。
+    div[data-highlighter="shiki"] {
+      --code-line-height: 1.7;
+      background: var(--book-code-bg);
+      border-radius: .75rem;
+      margin: 1.3rem 0;
+      padding-top: 2.25rem;
+      box-shadow: inset 0 2.25rem var(--book-code-bar), inset 0 0 0 1px var(--book-rule);
+      &::before {
+        inset: .58rem auto auto 1rem;
+        color: var(--book-accent);
+        font: 600 .75rem/1.4 monospace;
+        text-transform: uppercase;
+        letter-spacing: .09em;
+        opacity: 1;
+      }
+      &::after, .line-numbers { top: 2.25rem; height: auto; bottom: 0; }
+      &::after { border-color: var(--book-rule); }
+      .line-numbers { color: var(--book-code-muted); }
+      .vp-code { scrollbar-color: var(--book-code-muted) var(--book-code-bg); }
+      .vp-code span[style*="--shiki-light"] {
+        color: color-mix(in srgb, var(--shiki-light) 68%, #061b29);
+        [data-theme="dark"] & {
+          color: color-mix(in srgb, var(--shiki-dark) 75%, #efffff);
+        }
+      }
+      .vp-copy-code-button {
+        top: 0;
+        right: .35rem;
+        background: transparent;
+        opacity: 1;
+        &::before { background-color: var(--book-accent); }
+        &:hover { background: var(--book-tint); }
+      }
+    }
+
+    table {
+      max-width: 100%;
+      overflow-x: auto;
+      margin-block: 1.5rem;
+      font-size: .93rem;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+      scrollbar-color: var(--book-rule) transparent;
+    }
+    caption, figcaption { color: var(--book-accent); }
+    th, td {
+      padding: .62rem .8rem;
+      border-color: var(--book-rule);
+    }
+    th { background: var(--book-tint); color: var(--book-ink); }
+    tbody tr:nth-child(even) { background: var(--book-surface); }
+    tbody tr:hover { background: color-mix(in srgb, var(--book-accent) 8%, transparent); }
+    @media (max-width: 719px) {
+      table:has(th:nth-child(4)) {
+        display: block;
+        th { min-width: 5.25rem; }
+        caption {
+          display: block;
+          position: sticky;
+          left: 0;
+          text-align: start;
+        }
+      }
+      th, td { padding: .5rem .6rem; }
+    }
+  }
+
+  .vp-footer-wrapper {
+    background: #062032;
+    color: #c1d6e0;
+    border-top: 2px solid #5489bd;
+    gap: .85rem 2rem;
+    padding-block: 1.6rem;
+    .vp-footer, .book-brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: .65rem 1.5rem;
+      white-space: nowrap;
+    }
+    .vp-footer a { color: #9acbff; }
+    .vp-footer .book-brand { gap: .55rem; color: #ecfffc; font-size: 1rem; font-weight: 650; }
+    .vp-footer a:hover { text-decoration: underline; }
+    .vp-copyright { color: inherit; }
+  }
+}

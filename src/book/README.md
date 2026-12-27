@@ -15,9 +15,9 @@ lang: zh-cn
 
 本书面向在课堂上第一次接触边缘 AI 的学生、已有模型准备迁移的开发者，以及需要排查应用性能的工程师。能在终端运行命令、阅读简单的 Python 程序，就可以开始读基础部分。需要补足命令行或编程基础时，可先查附录 2 和附录 3。
 
-- **第一次上板。** 按[开发板环境](../appendix/appendix1.md)准备设备，先读[边缘计算基础](./chapter1.md)和[CANN 软件栈](./chapter2.md)，再做[案例 2 的视频文件实验](../experiment/case2.md)。
-- **迁移已有模型。** 按所用框架选读[昇腾 PyTorch 扩展](./chapter3.md)或[MindSpore](./chapter5.md)。编写推理应用时查[PyACL](./chapter4.md)，比较精度模式时查[模型量化](./chapter9.md)。
-- **优化已有应用。** 从[性能分析](./chapter8.md)的分段测量开始，按瓶颈选读 [DVPP](./chapter6.md)、[算子开发](./chapter7.md)或[模型量化](./chapter9.md)，再按[AI项目工程化与交付](./chapter10.md)的验收方法记录结果。
+- **第一次上板。** 按[开发板环境](../appendix/appendix1.md)准备设备，先读[边缘计算基础](./chapter1.md)和 [CANN软件栈](./chapter2.md)，再做[案例 2 的视频文件实验](../experiment/case2.md)。
+- **迁移已有模型。** 按所用框架选读 [PyTorch模型迁移](./chapter3.md)或[MindSpore应用开发](./chapter5.md)。编写推理应用时查 [PyACL应用开发](./chapter4.md)，比较精度模式时查[模型量化](./chapter9.md)。
+- **优化已有应用。** 从[性能分析与优化](./chapter8.md)的分段测量开始，按瓶颈选读 [DVPP图像与视频处理](./chapter6.md)、[自定义算子开发](./chapter7.md)或[模型量化](./chapter9.md)，再按[AI项目工程化与交付](./chapter10.md)的验收方法记录结果。
 
 在 [案例 2 的运行说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md)中可以找到环境、模型和输入视频的准备步骤。先运行检测，再观察加入跟踪后目标编号怎样随帧变化。暂时没有开发板时，可参考同一份说明运行 CPU 示例，熟悉程序流程。
 
@@ -33,7 +33,7 @@ lang: zh-cn
 
 从[实践案例](../experiment/README.md)选择实验，写代码和运行程序时可打开[仓库样例索引](https://github.com/zhouxzh/Ascend310B/blob/main/samples/README.md)，找到对应案例的运行说明和工程文档。搭建环境或排查问题时，可按任务查阅[附录](../appendix/README.md)。
 
-电子书的[配套演示目录](../presentation/README.md)提供 29 份课件，覆盖全部理论章节、实践案例及附录 1 至 10。[检测器基准与选型](../appendix/appendix11.md)见附录 11 正文。
+电子书的[配套演示目录](../presentation/README.md)提供 29 份课件，覆盖全部理论章节、实践案例及除附录 8 外的各篇附录。[检测器基准与选型](../appendix/appendix11.md)见附录 8 正文。
 
 ## 许可证与引用 {#src-book-README-h9}
 

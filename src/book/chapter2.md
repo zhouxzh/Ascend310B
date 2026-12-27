@@ -1,5 +1,5 @@
 ---
-title: "第2章：CANN软件栈核心组件解析"
+title: "第2章：CANN软件栈"
 author: [周贤中]
 date: 2025-09-04
 subject: "Markdown"
@@ -471,23 +471,21 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
   [INFO] create model description success
   [INFO] get input dynamic gear count success
   [INFO] create model output success
-  ./out/20251213_11_6_52_564388
+  ./out/<本次输出目录>
   [INFO] start to process file:./data/dog1_224_float32.bin
   [INFO] model execute success
-  Inference time: 6.811ms
   [INFO] get max dynamic batch size success
   [INFO] output data success
-  Inference average time: 6.811000 ms
   [INFO] destroy model input success
   [INFO] unload model success, model Id is 1
-  [INFO] pid: 98299 Execute sample success
+  [INFO] Execute sample success
   [INFO] end to destroy stream
   [INFO] end to destroy context
   [INFO] end to reset device is 0
   [INFO] end to finalize acl
   ```
 
-  + 该日志显示推理流程已完整走通：ACL 初始化、设备上下文、模型加载、输入输出申请均返回 `success`，`Inference time`/`Inference average time` 给出单次与平均耗时，路径 `./out/20251213_11_6_52_564388` 指向本次推理结果目录。该输出目录遵循“YYYYMMDD_H_M_S_microsec”命名：`20251213` 表示日期（2025-12-13），`11_6_52` 为时分秒，`564388` 为微秒级序列号，用于区分同日多次推理结果。
+  + `model execute success` 表示推理成功，`output data success` 表示结果已写出。终端会打印本次输出目录以及单次、平均推理耗时。后处理时使用终端实际打印的目录。
   + 若选择 `--outfmt BIN`，可用 `numpy.fromfile('./out/.../resnet50_output_0.bin', dtype=np.float32).reshape(1, 1000)` 读取并执行 `np.argsort` 获取 TopK；使用 `softmax` 还原概率后结合 ImageNet label 映射即可解读分类结果。
   + 若选择 `--outfmt TXT`，直接 `cat ./out/.../resnet50_output_0.txt | head` 快速查看前若干输出值，同样可以配合脚本解析为 TopK 概率。
 
@@ -530,11 +528,12 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
 
   + 执行脚本：
   ```bash
-  python ./src/postprocess_resnet50.py --bin out/20251213_11_6_52_564388/resnet50_output_0.bin
+  read -r -p '输入终端显示的输出目录：' output_dir
+  python ./src/postprocess_resnet50.py --bin "$output_dir/resnet50_output_0.bin"
   ```
   + 示例输出：
   ```bash
-  Decoded out/20251213_11_6_52_564388/resnet50_output_0.bin (Top-5)
+  Decoded out/<本次输出目录>/resnet50_output_0.bin (Top-5)
    1: class=162  prob=0.964885 label=beagle
    2: class=161  prob=0.023230 label=basset
    3: class=166  prob=0.006107 label=Walker_hound

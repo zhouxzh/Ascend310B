@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验室入口监控</title>
+<style>
+body{background:#f1f5f8;color:#15334b;font:16px/1.6 system-ui;margin:4vh auto;padding:0 4%;max-width:1100px}
+main{display:grid;grid-template-columns:2fr 1fr;gap:20px}article,section{background:white;border-radius:14px;padding:18px}
+section{margin-top:20px}img{width:100%;border-radius:8px}h1,h2{margin:0 0 12px}h2{font-size:18px}
+strong{color:#00675e;font-size:22px}table{width:100%;text-align:left;font-size:14px}
+td,th{padding:6px;border-bottom:1px solid #edf2f7}p{white-space:pre-line;overflow-wrap:anywhere}article{min-width:0}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+<h1>实验室入口监控</h1>
+<main><article><img id="preview" hidden alt="入口实时画面"><div>黄色框为监测区，绿色框为区内人员</div></article>
+<article><h2>区域状态</h2><strong id="state">正在连接</strong><p id="stats"></p></article></main>
+<section><h2>最近 20 次告警</h2><table><thead><tr><th>编号</th><th>记录时间</th><th>确认用时</th><th>人数</th><th>算力</th></tr></thead><tbody id="rows"></tbody></table></section>
+<script>
+const el=id=>document.getElementById(id)
+let previous
+async function poll(){
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),4000)
+  async function get(path){
+    const res=await fetch(path,{signal:controller.signal})
+    if(!res.ok)throw Error()
+    return res
+  }
+  try{
+    const h=await (await get('/api/health')).json()
+    const rows=await (await get('/api/events')).json()
+    const image=await (await get('/preview.jpg')).blob()
+    URL.revokeObjectURL(el('preview').src)
+    el('preview').src=URL.createObjectURL(image)
+    el('preview').hidden=false
+    el('state').textContent=({idle:'空闲',pending:'等待确认',active:'已告警',cooling:'冷却中'})[h.state]
+    const now=performance.now()
+    const refresh=previous ? (1000/(now-previous)).toFixed(1) : '—'
+    previous=now
+    el('stats').textContent=[h.version+' · '+h.tier+' · '+h.profile,h.model,
+      h.width+' × '+h.height+' · 区内人数 '+h.people,
+      h.demo?'演练视频 · 10 FPS 时间轴':'相机设置 '+h.nominal_fps+' FPS · 实读 '+(h.capture_fps??'—')+' FPS',
+      '页面更新 '+refresh+' 次/秒 · 覆盖率 '+(100*h.dropped/h.captured).toFixed(1)+'%',
+      '处理帧率 '+(h.fps??'—')+' FPS','读帧至编码 p95 '+(h.p95_ms??'—')+' ms',
+      '处理 '+h.processed+' 帧 · 覆盖 '+h.dropped+' 帧'].join('\n')
+    el('rows').replaceChildren()
+    for(const [id,utc,ms,n,tier] of rows){
+      const row=el('rows').insertRow()
+      for(const value of [id,new Date(utc*1000).toLocaleString(),Math.round(ms)+' ms',n,tier])
+        row.insertCell().textContent=value
+    }
+  }catch{
+    previous=undefined
+    el('preview').hidden=true
+    el('state').textContent='等待新帧或服务离线'
+    el('stats').textContent=''
+  }finally{clearTimeout(timeout);setTimeout(poll,500)}
+}
+poll()
+</script></html>

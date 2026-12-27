@@ -17,7 +17,7 @@ lang: zh-cn
 
 - **第一次上板。** 按[开发板环境](../appendix/appendix1.md)准备设备，先读[边缘计算基础](./chapter1.md)和[CANN 软件栈](./chapter2.md)，再做[案例 2 的视频文件实验](../experiment/case2.md)。
 - **迁移已有模型。** 按所用框架选读[昇腾 PyTorch 扩展](./chapter3.md)或[MindSpore](./chapter5.md)。编写推理应用时查[PyACL](./chapter4.md)，比较精度模式时查[模型量化](./chapter9.md)。
-- **优化已有应用。** 从[性能分析](./chapter8.md)的分段测量开始，按瓶颈选读 [DVPP](./chapter6.md)、[算子开发](./chapter7.md)或[模型量化](./chapter9.md)，再按[项目交付](./chapter10.md)的验收方法记录结果。
+- **优化已有应用。** 从[性能分析](./chapter8.md)的分段测量开始，按瓶颈选读 [DVPP](./chapter6.md)、[算子开发](./chapter7.md)或[模型量化](./chapter9.md)，再按[AI项目工程化与交付](./chapter10.md)的验收方法记录结果。
 
 在 [案例 2 的运行说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/README.md)中可以找到环境、模型和输入视频的准备步骤。先运行检测，再观察加入跟踪后目标编号怎样随帧变化。暂时没有开发板时，可参考同一份说明运行 CPU 示例，熟悉程序流程。
 

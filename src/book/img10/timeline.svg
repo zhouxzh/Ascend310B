@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="0 0 1120 420">
+<title>告警和冷却的时间线</title>
+<style>text{font:26px "Microsoft YaHei",sans-serif;fill:#17354c}.small{font-size:22px}.mark{fill:#fff;font-weight:bold}.bold{font-weight:bold}</style>
+<rect width="1120" height="420" fill="white"/>
+<text class="bold" x="45" y="54">从短暂经过到第二次告警</text>
+<rect x="60" y="150" width="53.400000000000006" height="67" fill="#acbed0"/><rect x="115.4" y="150" width="53.400000000000006" height="67" fill="#4384b0"/><rect x="170.8" y="150" width="53.400000000000006" height="67" fill="#acbed0"/><rect x="226.20000000000002" y="150" width="164.20000000000002" height="67" fill="#4384b0"/><rect x="392.40000000000003" y="150" width="53.400000000000006" height="67" fill="#ad4a12"/><rect x="447.8" y="150" width="53.400000000000006" height="67" fill="#14846f"/><rect x="503.20000000000005" y="150" width="53.400000000000006" height="67" fill="#ad4a12"/><rect x="558.6" y="150" width="275" height="67" fill="#14846f"/><rect x="835.6" y="150" width="164.20000000000002" height="67" fill="#4384b0"/><rect x="1001.8000000000001" y="150" width="53.400000000000006" height="67" fill="#ad4a12"/>
+<text x="60" y="258" text-anchor="middle">0</text><text x="226.20000000000002" y="258" text-anchor="middle">600</text><text x="392.40000000000003" y="258" text-anchor="middle">1200</text><text x="558.6" y="258" text-anchor="middle">1800</text><text x="835.6" y="258" text-anchor="middle">2800</text><text x="1001.8000000000001" y="258" text-anchor="middle">3400</text>
+<path d="M392.40000000000003 116v112" stroke="#993b04" stroke-width="3"/><text class="small" x="392.40000000000003" y="102" text-anchor="middle">告警 1</text><path d="M1001.8000000000001 116v112" stroke="#993b04" stroke-width="3"/><text class="small" x="1001.8000000000001" y="102" text-anchor="middle">告警 2</text>
+<text x="1052" y="258">ms</text>
+<rect x="70" y="310" width="35" height="28" fill="#acbed0"/><text x="120" y="336">空闲</text><rect x="320" y="310" width="35" height="28" fill="#4384b0"/><text x="370" y="336">等待确认</text><rect x="570" y="310" width="35" height="28" fill="#ad4a12"/><text x="620" y="336">已告警</text><rect x="820" y="310" width="35" height="28" fill="#14846f"/><text x="870" y="336">冷却中</text>
+<text class="small" x="60" y="392">1600 ms 回到已告警，沿用第一条记录。3400 ms 确认第二次，末段色块仅标示状态。</text>
+</svg>

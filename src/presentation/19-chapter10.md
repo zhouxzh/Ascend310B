@@ -6,44 +6,43 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "《昇腾310B实战》教材配套演示"
-footer: "第10章：AI项目交付闭环"
+footer: "第10章：AI项目工程化与交付"
 ---
 
 <!-- _class: cover -->
 
-# 第10章：AI项目交付闭环
+# 第10章：AI项目工程化与交付
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从需求约定到可回滚的交付证据
+## 从 250 个检测结果到一次区域告警
 
-
-<div class="source">教材：<a href="../book/chapter10.html"><code>src/book/chapter10.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD/README.md"><code>samples/chapter4/SSD</code></a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h1">教材 §10.1</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-本章讲的是交付方法，不把 checklist 的存在当成项目已经验收。SSD300 只是贯穿案例，当前课件不宣称它已经完成端到端验收。
+先请学生说出一个人停留十秒时希望收到几条通知。提醒大家，后面的回放有标准答案，现场检测仍需单独验证。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 本讲目标与路线
+## 十秒钟，应该写入多少条记录？
 
-- 把需求写成可验收的要求
-- 设计分层指标与可复现评测集
-- 用 baseline 与看板管理迭代
-- 交付可回滚的证据包
+一个人走进设备区，停留 10 秒后离开。
+摄像头每秒采集 25 帧，每一帧都正确检出了人。
 
-> 本讲步骤：写清需求 → 定义指标 → 准备发布 → 做回归测试
+> 第 5 秒又走进一个人。数据库要多一条记录吗？
 
-<div class="source">教材：<a href="../book/chapter10.html"><code>src/book/chapter10.md</code></a></div>
+今天要交付三个结果：能解释的规则、能重现的测试、能恢复的版本。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h1">教材 §10.1</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-
+先收集按帧、按人、按区域三种回答。请学生指出每种计数需要保存哪些历史信息。
 -->
----
 
+---
 
 <!-- _class: section -->
 
@@ -51,304 +50,797 @@ footer: "第10章：AI项目交付闭环"
 
 ## 需求、指标与评测
 
----
+从一个动作写出一条能核对的要求
 
-<!-- _class: center -->
-
-## 贯穿案例是 SSD300 实验室告警
-
-| 项目 | 本章采用的边界 |
-|---|---|
-| 场景 | 实验室入口或设备区摄像头 |
-| 模型 | COCO SSD300，复用已有 ONNX/OM |
-| 告警 | ROI 闯入、人数统计、遗留物规则 |
-| 数据 | 不重新训练模型，不建设专用训练集 |
-| 交付 | 需求、指标、基线、报告、回滚与监测 |
-
-这些是设计输入，不是验收结果。样例入口见 `samples/chapter4/SSD`。
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h1"><code>src/book/chapter10.md</code> §10.1</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD/README.md"><code>samples/chapter4/SSD/README.md</code></a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-先说明这是贯穿案例。实验室告警、SSD300 和指标目标用于组织方法，不代表当前仓库已经完成摄像头、模型和告警系统的联合验收。
+先约定区域被占用算一次事件，再讨论触发条件。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 需求 Canvas 把模糊目标变成要求
+## 一次占用可以包含多个人
 
-| 维度 | 必须回答的问题 | 交付物 |
-|---|---|---|
-| 场景 | 输入源、运行环境、使用者是谁 | 场景边界 |
-| 目标 | 业务结果和失败代价是什么 | 目标声明 |
-| 指标 | 哪些延迟、吞吐和质量分位数重要 | 指标表 |
-| 约束 | 功耗、内存、带宽和成本上限 | 约束清单 |
-| 风险 | 低光、遮挡、误报、抖动如何暴露 | 风险项 |
-| 合规 | 数据是否脱敏、是否能离开现场 | 合规要求 |
+| 现场动作 | 当前人数 | 新增记录 |
+|---|---:|---:|
+| 第一人持续停留，达到确认条件 | 1 | 1 |
+| 第二人随后进入 | 2 | 0 |
+| 第一人离开，第二人仍在 | 1 | 0 |
+| 两人都离开 | 0 | 0 |
 
-输出应是版本化 `requirement.yaml`，所有变更留下审批记录。
+本例按区域占用计次。逐人登记还需要目标关联。
 
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h2"><code>src/book/chapter10.md</code> §10.2「需求澄清 Canvas」</a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-Canvas 不是填表练习。每一项都要能对应验收证据。例如“低光误报”必须对应评测样本、指标和处置策略，而不是只写在风险栏。
+请学生用自己的话描述事件的单位。强调两人交换位置可能仍属于同一次占用。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 指标必须分层，不能只报一个平均值
+## 三个时间参数分别防什么错误？
 
-| 层级 | 关注点 | 示例指标 | 边界 |
-|---|---|---|---|
-| A 体验 | 用户立即感知 | p95 端到端延迟、稳态 FPS | 需给测试协议 |
-| B 质量 | 业务是否正确 | mAP、F1、Top-K | 需固定评测集 |
-| B 稳定 | 能否持续运行 | Crash/小时、重启次数 | 需长稳记录 |
-| C 资源 | 是否可部署 | 内存峰值、功耗、上行带宽 | 需同一档位 |
+| 参数 | 课堂配置 | 要限制的风险 |
+|---|---:|---|
+| 确认时间 | 600 ms | 短暂经过引起提醒 |
+| 冷却时间 | 1000 ms | 短时遮挡引起重复提醒 |
+| 最大观测间隔 | 400 ms | 把缺失画面误当成持续停留 |
 
-教材中的 `<80 ms`、`≥25 FPS`、`mAP≥0.6` 是示例目标，不是本课件测得的 SSD300 结果。
+> 只在 0 ms 和 600 ms 看见人，能确认持续进入吗？
 
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h3"><code>src/book/chapter10.md</code> §10.3「指标分层与优先级」</a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-先 A 后 B 再 C 是排序方法，不是让所有项目照抄数值。最终阈值必须由场景、硬件和风险共同决定，并绑定评测协议。
+不能。间隔超过了四百毫秒。加上一帧三百毫秒的有效有人观测后再判断。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## Baseline 回答“改动到底有没有用”
+## 80 ms 和 600 ms 从哪里开始计时？
 
-- 固定模型版本、输入尺寸、预处理、精度、线程和 Batch。
-- 一次只改变一个变量，其余条件保持可比较。
-- 记录硬件档位、温度、软件版本和运行时间窗。
-- 同时保存原始输出、指标汇总与失败日志。
-- Baseline 不是一次性能数字，而是可重放的实验条件；快照写入 `baseline/<date>-<commit>/metrics.json`。
+- 单帧耗时从读帧成功算到预览编码完成。
+- 规则确认用时从首次有效进入算到首次满足持续条件。
+- 用户等待还包括发布、网络传输、页面轮询和绘制。
 
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h4"><code>src/book/chapter10.md</code> §10.4「Baseline 策略与控制变量法」</a></div>
+即使单帧耗时低于 80 ms，规则仍需观察至少 600 ms。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-没有 Baseline 的优化只是故事。先问与哪个版本、在什么协议下比较，再看数字是否值得讨论。
+两个数字分别是示例性能目标和规则设置。请学生标出摄像头缓存在哪段计时之前。
 -->
 
 ---
-
-<!-- _class: center -->
-
-## 评测集要可代表、可复现、可扩展
-
-| 原则 | 具体做法 |
-|---|---|
-| 代表性 | 覆盖日间、夜间、遮挡、角度和常见背景 |
-| 边界覆盖 | 加入小目标、模糊、密集和极端尺寸 |
-| 可再现 | 固定清单、命名规范、哈希和版本号 |
-| 可扩展 | 新样本进入新版本，不覆盖旧索引 |
-| 标注一致 | 固定标注规范、工具和复核流程 |
-
-评测集版本变化后，旧结果不能直接与新结果拼接。
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h5"><code>src/book/chapter10.md</code> §10.5「评测集设计原则」</a></div>
-
-<!--
-强调“新样本不能静默替换旧样本”。替换后必须生成新评测集版本，并明确旧版本是否继续回归。
--->
-
----
-
-<!-- _class: center -->
-
-## 迭代看板把“完成”绑定到证据
-
-| 阶段 | 目标 | 退出证据 |
-|---|---|---|
-| Sprint 0 | 环境与 Baseline | 版本快照、基线指标 |
-| Sprint 1 | 功能与精度 | 评测报告、已知失败 |
-| Sprint 2 | 性能与稳定 | 对比报告、长稳记录 |
-| Sprint 3 | 交付包装 | 发布包、回滚脚本、发布说明 |
-
-看板使用 Backlog → Doing → Review → Bench → Done；未进入 Bench 并留下报告的任务不能进入 Done。
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h6"><code>src/book/chapter10.md</code> §10.6「迭代计划与看板」</a></div>
-
-<!--
-Review 不是口头点头，Done 也不是代码合并。性能或精度任务要通过约定脚本并留下报告才能完成。
--->
-
----
-
-<!-- _class: center -->
-
-## 保存文档和工件，下一位维护者才能接手
-
-| 资产 | 主要内容 | 更新时机 |
-|---|---|---|
-| README | 启动、依赖与最短排障 | 使用方式变化 |
-| Architecture | 模块边界、数据流与接口 | 结构调整 |
-| Model Card | 来源、许可、约定、局限 | 模型更新 |
-| Eval Report | 数据集、方法、结果和失败样本 | 每次评测 |
-| Perf Report | 协议、环境、统计量 | 每次优化 |
-| Changelog | 版本差异与已知问题 | 每次发布 |
-| Risk Log | 风险、概率、缓解和状态 | 持续更新 |
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h7"><code>src/book/chapter10.md</code> §10.7「文档和工件清单」</a></div>
-
-<!--
-文档不是发布后的补作业。Model Card 和评测报告应在发布前生成，并与同一版本、同一提交关联。
--->
-
----
-
 
 <!-- _class: section -->
 
 # 02
 
-## 交付、验收与回归
+## 实时流水线与事件判断
 
----
+跟一帧图像走到数据库
 
-<!-- _class: center -->
-
-## 交付目录要保留不可变证据
-
-| 路径 | 应放内容 |
-|---|---|
-| `manifest.json` | 版本、提交、构建时间、哈希和依赖 |
-| `models/` | OM、签名和输入输出约定 |
-| `configs/` | 默认配置和硬件配置 |
-| `scripts/` | 启动、健康检查、回滚和守护脚本 |
-| `docs/` | 快速启动、Model Card 和已知限制 |
-| `reports/` | 性能、精度、长稳和失败记录 |
-
-发布目录按版本冻结；修复必须生成新版本，不能静默覆盖旧产物。
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h8"><code>src/book/chapter10.md</code> §10.8「交付目录与不可变产物」</a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h3">教材 §10.3</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-manifest.json 是发布包的身份证。路径存在不等于内容正确，必须用哈希、版本和约定共同绑定。
+让学生沿图找出图像所有者、模型所有者和历史记录的保存位置。
 -->
 
 ---
 
 <!-- _class: visual -->
 
-## 推理流程不是验收结论
+## 浏览器关闭后，谁继续检测？
 
-<img src="../book/img4/inference.png" alt="PyACL 模型推理应用开发与运行全流程" style="max-height:390px">
+![采集线程与主线程通过一个待处理位置相连](../book/img10/architecture.png)
 
-图片只帮助梳理交付对象；SSD300 是否通过，仍要由当前版本的实测证据回答。
+主线程驱动检测。网页读取快照，数据库单独保存事件。
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img4/inference.png"><code>src/book/img4/inference.png</code></a>；正文：<a href="../book/chapter4.html#src-book-chapter4-h21"><code>src/book/chapter4.md</code>「模型推理开发流程解析」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD"><code>samples/chapter4/SSD</code></a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h3">教材 §10.3</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-这张教材图描述通用推理流程，不是本章项目的验收截图。不要把架构图、示意图或样例路径当成板端执行结果。
+从摄像头开始读图，再反向从 HTTP 接口找到两类数据来源。询问第二个浏览器是否会再打开一次相机。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 上线 Checklist 必须逐项有证据
+## 交接工程时，哪些目录必须一起保留？
 
-| 类别 | 检查项 | 通过标准示例 |
-|---|---|---|
-| 功能 | 核心用例 | 自动化用例全部通过 |
-| 性能 | p95 延迟 | 达到项目目标并连续运行 30 分钟 |
-| 质量 | mAP/F1/Top-K | 与冻结基线相比不超阈值 |
-| 资源 | 内存与温度 | 长稳期无泄漏、无异常降频 |
-| 稳定 | 进程与服务 | Crash=0、重启=0 |
-| 安全 | 日志、密钥与隐私 | 无敏感字段泄露 |
-| 配置 | 模型、依赖与哈希 | 与发布 manifest 一致 |
-| 回滚 | 上一版本恢复 | 按演练步骤恢复并验证 |
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h9"><code>src/book/chapter10.md</code> §10.9「上线前综合 Checklist」</a></div>
-
-<!--
-表格是模板，不是已经打勾的验收单。每一项都需要命令、日志、报告或截图作为证据；没有证据的项应保持未通过或未执行。
--->
-
----
-
-<!-- _class: center -->
-
-## 验收之后仍要回归和监测漂移
-
-| 阶段 | 必须动作 | 证据 |
-|---|---|---|
-| 发布前 | 冻结评测集、模型、配置和报告版本 | 发布 manifest 与版本号 |
-| 发布后 | 用相同入口做冒烟和关键指标回归 | 日志、指标报告 |
-| 持续运行 | 用固定 Shadow Set 每日抽样 | KL、Top-K 变化率趋势 |
-| 阈值超限 | 隔离版本、保留现场，再决定回滚 | 告警、回滚演练记录 |
-
-替换评测样本必须创建新版本。教材中的 `KL > 0.05` 是报警阈值示例，不是本章实测结果。
-
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h10"><code>src/book/chapter10.md</code> §10.10「验收、回归与漂移监测」</a></div>
-
-<!--
-漂移监测关注模型输出或业务分布变化，不等于单次精度测试。报警后先保留输入、版本与日志，再判断是数据变化、配置变化还是模型问题。
--->
-
----
-
-<!-- _class: center -->
-
-## 风险和决策都要能追溯
-
-| 风险字段 | 要写清的内容 |
+| 目录 | 负责什么 |
 |---|---|
-| ID 与描述 | 风险是什么，影响哪条链路 |
-| 概率与影响 | 发生可能性及业务后果 |
-| 缓解措施 | 监测、隔离、降级或回滚 |
-| 负责人 | 谁维护状态与关闭条件 |
-| 当前状态 | open、mitigated、accepted 或 closed |
+| `samples/chapter10` | 应用、规则、合成输入、测试与报告 |
+| `samples/case2` | SSD300 后端、解码器与分档模型清单 |
+| `samples/common` | 识别档位、下载文件、校验摘要 |
 
-决策日志另记背景、备选方案、选择理由、证据和复审日期。
+先读 `configs/default.json`，找出区域、分数、时间三类条件。
 
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h11"><code>src/book/chapter10.md</code> §10.11「风险管理与决策日志」</a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h4">教材 §10.4</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-风险登记不是免责声明，ADR 也不是会议纪要。两者都要有负责人、证据和复核条件，才能在版本迭代后继续使用。
+让学生指出仅复制第十章目录会丢失哪些依赖。配置副本可以交给回放程序和实机程序共用。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## SSD300 样例路径与验收状态分开记录
+## 模型输出怎样变成原图上的人框？
 
-| 入口 | 用途 | 当前课件结论 |
+1. BGR 图像直接缩放为 300 × 300，转 RGB、归一化并排列通道。
+2. NPU 执行 OM，解码器按 8732 个先验框还原候选框。
+3. 筛选人员类别，执行非极大值抑制，再映射回原图。
+
+1280 × 720 的原图中，模型平面上的点 (150, 225) 对应 (640, 540)。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h5">教材 §10.5</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+请分别计算两个方向的缩放比例。若换成补边缩放，逆变换还需要扣除实际填充量。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 帧率稳定，画面为什么越来越旧？
+
+假设每秒采集 25 帧，主线程每帧耗时 50 ms。
+
+| 推演量 | 算式 | 结果 |
+|---|---|---:|
+| 每秒处理能力 | 1000 ÷ 50 | 20 帧 |
+| 十秒后的积压 | (25 − 20) × 10 | 50 帧 |
+| 队尾的等待时间 | 50 × 50 ms | 2.5 秒 |
+
+先入先出会把来不及处理的画面留给未来。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+这里忽略启动和调度开销，只做数量级估计。让学生解释加长队列为什么无法提高处理能力。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 只保留最新帧，哪一帧会消失？
+
+| 时刻 | 采集与处理 | 等待位置 |
 |---|---|---|
-| `samples/chapter4/SSD/README.md` | 下载、推理与评估入口 | 仅作样例说明 |
-| `download_models.py` | 下载 ONNX/OM | 未据此宣称模型已就绪 |
-| `inference_npu.py` | 板端 NPU 烟测或完整评估 | 未据此宣称系统已验收 |
-| `reports/` 与 `release/` | 评测、长稳与发布证据 | 必须按项目另行生成 |
+| 0 ms | 取走 A，开始处理 | 空 |
+| 40 ms | 收到 B | B |
+| 70 ms | 取走 B | 空 |
+| 80 ms | 收到 C | C |
+| 120 ms | 收到 D | D |
+| 140 ms | 取走 D | 空 |
 
-SSD300 的真实验收需要当前版本的模型哈希、板端运行日志、评测报告、长稳记录和回滚演练。
+若目标只在 C 帧出现，后面的规则还能发现它吗？
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD/README.md"><code>samples/chapter4/SSD/README.md</code></a>；教材：<a href="../book/chapter10.html#src-book-chapter10-h1"><code>src/book/chapter10.md</code> 第10章</a></div>
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-这一页专门防止把“存在样例入口”写成“系统已经验收”。下载脚本、推理脚本、架构图和 Checklist 都只是资源或方法，不是实际通过证据。
+把单帧位置画在黑板上，让学生自己擦掉 C 写上 D。说明覆盖只影响未取走的帧。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 140 ms 时为什么取走 D？
+
+![140 ms 时为什么取走 D？](../book/img10/timing.png)
+
+C 到达后还没有人取走它，D 先到了。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+沿主线程行标出 B 的处理区间。请学生说明 C 被覆盖时 B 为什么仍可继续处理。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 课堂任务：交付一份可审查的证据包
+## 分数最高的人框一定计入人数吗？
 
-1. 完成需求 Canvas，并把每个目标写成可测指标。
-2. 冻结 Baseline 与 30 张样本的 mini 评测集。
-3. 建一个包含 Review 与 Bench 的迭代看板。
-4. 生成 Model Card、评测报告和发布 manifest。
-5. 模拟一个 Checklist 未通过项，完成风险与回滚记录；评价重点是证据可复现，而不是“代码已写完”。
+合成图像为 100 × 100，横向范围为左闭右开的 [25, 75)，纵向为 [20, 90)。
 
-<div class="source">教材：<a href="../book/chapter10.html#src-book-chapter10-h13"><code>src/book/chapter10.md</code> §10.13「实践任务」</a>；样例入口：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD/README.md"><code>samples/chapter4/SSD</code></a></div>
+| 框 | 像素坐标 | 分数 | 底边中点 |
+|---|---|---:|---|
+| A | (20, 10, 40, 70) | 0.83 | (30, 70) |
+| B | (50, 15, 70, 80) | 0.71 | (60, 80) |
+| C | (65, 10, 85, 70) | 0.95 | (75, 70) |
+
+C 恰好落在右边界，区内只有 A 和 B。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-最终交付必须同时包含通过项和未通过项。没有版本、哈希、原始日志和回滚记录的“全部通过”不构成可审查交付。
+先遮住最后一行答案，计算 C 框的横坐标。说明底边中点近似脚部位置的适用条件。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 用底边中点判断，C 在哪一侧？
+
+![用底边中点判断，C 在哪一侧？](../book/img10/roi.png)
+
+右边界不计入，即使 C 的置信度最高也排除。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+图中的三个圆点来自合成数据，试把右边界扩大到八十。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 哪条转换会写入新事件？
+
+![四种告警状态与触发条件](../book/img10/alarm.png)
+
+只有等待确认达到时长时写入。观测间隔超过 400 ms 时先复位。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+用手指沿着已告警到冷却再返回的路径走一次。冷却中返回不会经过新事件的写入边。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 先手算第一次确认
+
+| 时间（ms） | 区内人数 | 状态 |
+|---:|---:|---|
+| 200 | 1 | 开始等待 |
+| 400 | 0 | 取消等待 |
+| 600 | 1 | 重新开始 |
+| 800 | 2 | 等待 |
+| 1000 | 1 | 等待 |
+| 1200 | 2 | 确认，写入一条记录 |
+
+等待从 600 ms 开始。人数变化不打断连续占用。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+请学生指出为什么记录人数为二而新增事件只有一条。时间使用采集时钟。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 冷却到期的那一帧属于谁？
+
+- 1400 ms 无人，1600 ms 返回，合并到原事件。
+- 1800 ms 再次无人，随后 2200 和 2600 ms 仍然无人。
+- 2800 ms 恰好达到冷却期限，当前帧有人，重新计时。
+- 3100 和 3400 ms 继续有人，第二条事件在 3400 ms 确认。
+
+> 如果删除 3100 ms 这一帧，会发生什么？
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+相邻间隔变成六百毫秒。程序先重置，再以三千四百毫秒为新起点。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 两个时刻都显示已告警，记录数相同吗？
+
+![两个时刻都显示已告警，记录数相同吗？](../book/img10/timeline.png)
+
+1200 ms 写入，1600 ms 恢复原事件。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+请学生识别短暂返回和新事件，沿时间轴指出何时才需要写入第二行。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 检查状态，还是检查一次转换？
+
+```python
+if self.state == "cooling":
+    self.state = "active"
+elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
+    self.state = "active"
+    return {"start_ms": self.since, "confirmed_ms": t, "count": count}
+```
+
+两条路径都到达 active。只有第二条路径返回新事件。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+仅摘取有人分支。先处理观测间隔和冷却到期，再进入这两种情况。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 网页能打开，摄像头就正常吗？
+
+| 请求 | 需要核对的信号 |
+|---|---|
+| `/` | 页面可以加载 |
+| `/api/health` | 就绪、实际尺寸、处理数持续增长 |
+| `/preview.jpg` | 最新图像能显示且与现场相符 |
+| `/api/events` | 演示后出现了新的事件编号 |
+
+首帧前或快照过期时，健康接口和预览返回 503。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h8">教材 §10.8</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+让学生区分服务仍在但未就绪与服务进程已经退出。历史事件也可能来自上一次启动。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 从页面核对人数、状态和记录
+
+![从页面核对人数、状态和记录](../book/img10/monitor-demo.png)
+
+合成数据演示。两个有效框对应同一次占用。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h8">教材 §10.8</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+页面示意采用合成检测框和示例事件，不能作为板端实景截图。
+-->
+
+---
+
+<!-- _class: section -->
+
+# 03
+
+## 交付、验收与回归
+
+让候选版本失败一次，再证明已经恢复
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+现在只用普通计算机验证规则，把实机项目另列为待测任务。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 先定位失败发生在哪条路径
+
+![合成回放与实机检测共用告警规则](../book/img10/tests.png)
+
+回放能验证规则。真实检测效果还需要有标注的现场输入。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+接口测试使用内存数据库和模拟后端。请学生说出这一测试能支持的结论和不能支持的结论。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 在普通计算机上复现两条告警
+
+进入 `samples/chapter10/`，使用 Python 标准库运行。
+
+```bash
+python -m unittest discover -s tests -v
+python replay.py --output outputs/base.json
+```
+
+检查带 ALARM 的两行。确认时刻为 1200 ms 和 3400 ms，确认人数依次为 2 和 1。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+先确认输出路径没有同名文件。让学生在报告中定位输入摘要、逐帧状态和预期时刻。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 把确认时间提高到 800 ms
+
+```bash
+python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/long.json
+```
+
+| 条件 | 第一次停留 | 第二次停留 |
+|---|---|---|
+| 600 ms | 1200 ms 确认 | 3400 ms 确认 |
+| 800 ms | 1400 ms 已无人 | 片段结束前未达标 |
+
+退出码 1 表示原验收条件没有通过。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+重点提问一千四百毫秒时已经过去八百毫秒，为什么不能告警。此时观测为无人。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 两次告警都对，为什么测试仍要失败？
+
+| 只改一项 | 首次分歧 | 确认时刻 |
+|---|---|---|
+| 右边界扩大到 0.80 | 0 ms，人数由 0 变为 1 | 不变 |
+| 冷却缩短到 200 ms | 1600 ms，进入等待状态 | 不变 |
+
+在报告中找到 `first_change`，核对时刻、字段、预期与实际值。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+回归检查同时比较状态、人数和事件内容。模型变化和固定规则变化要采用不同的验证标准。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 11 条告警中有几条有效？
+
+假设一小时内有 10 次应报事件。11 条告警中，8 条首次匹配，2 条重复，1 条发生在无人时段。
+
+- 事件召回率为 8 ÷ 10，即 80%。
+- 若重复也计为无效，事件精确率为 8 ÷ 11，约 72.7%。
+- 无人误报每小时 1 次，多余提醒每小时 3 次。
+
+同一份记录中，误报的定义会改变验收结论。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+这一页是手算题。先要求学生给出一对一匹配规则，再计算各项指标。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 单帧 70 ms，为什么每 35 ms 完成一帧？
+
+![单帧 70 ms，为什么每 35 ms 完成一帧？](../book/img10/stages.png)
+
+沿同一种颜色看延迟。沿输出行看吞吐量。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+这是理想化的独立资源假设，不是当前板端的处理时序。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 三个完成时刻只跨过两个间隔
+
+结果分别在 0、40、80 ms 完成。
+
+> 处理帧率 = 1000 × (3 − 1) ÷ 80 = 25 FPS
+
+窗口按最新 300 个样本计算。若只有 20 个样本，p95 取升序的第 19 项。此时最大的一次卡顿可能完全没有反映在 p95 中。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+强调处理间隔和单帧耗时是两个量。请学生构造十九个三十毫秒加一个九百毫秒的反例。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 怎样安排一次板端采样？
+
+在目标开发板上准备匹配的 OM 与摄像头后执行。
+
+```bash
+python app.py --frames 350 --report docs/evidence/run01/frames.jsonl
+python benchmark.py docs/evidence/run01/frames.jsonl --warmup 50
+```
+
+每轮保留 300 帧，扣除预热计数。不同档位分别记录，重复时更换目录。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+这是一份实验方案。分别读出排队、读帧到编码和读帧到发布的分位数，不能直接把各阶段分位数相加。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 8T 实测：采集的帧都处理了吗？
+
+Ascend310B4 · CANN 8.0.0 · SSD300 ResNet-50 · C922，640×480 MJPG
+
+| 轮次 | 采集 | 覆盖 | 处理 FPS | 后端 p95 | 读帧至编码 p95 |
+|---|---:|---:|---:|---:|---:|
+| 1 | 556 | 256 | 8.09 | 100.51 ms | 144.02 ms |
+| 2 | 553 | 253 | 8.13 | 100.23 ms | 143.02 ms |
+| 3 | 551 | 251 | 8.16 | 99.86 ms | 142.74 ms |
+
+每轮预热 50 帧，再处理 300 帧。第一轮约 46% 的采集帧被覆盖。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter10/docs/02-8t-validation.md">8T 验证记录</a></div>
+
+<!--
+请学生核对采集数减去覆盖数。后端耗时包含传输，不能解释为算子耗时。这是离线开发验证，第一轮读取了监控接口。相机现场没有新事件，不能据此计算召回率。没有达到此前举例的每秒二十五帧和八十毫秒目标。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 第七帧为什么恰好确认告警？
+
+另取一段 10 FPS 的行人视频，按视频时间逐帧执行 8T NPU 推理。
+
+| 帧序号 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 时间（ms） | 0 | 100 | 200 | 300 | 400 | 500 | 600 |
+| 区内人数 | 2 | 2 | 1 | 2 | 2 | 2 | 1 |
+
+前 150 帧只生成一条事件。人数变化没有中断占用。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter10/docs/02-8t-validation.md">8T 视频验证</a></div>
+
+<!--
+第一帧时间为零，七帧之间有六个间隔。视频时间与推理所花的实际时间分开看。本次使用案例 2 的 vtest.avi，不能据此声称真实摄像头已经触发告警或系统具备实时十帧的能力。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 先测相机，再测模型
+
+C922 报告设置为 30 FPS。独立读取 101 个时间戳，计算 100 个间隔。
+
+| 原始设置 | 临时关闭自动降帧 | 恢复设置 |
+|---:|---:|---:|
+| 22.00 FPS | 30.01 FPS | 23.99 FPS |
+
+`python scripts/measure_capture.py` 运行前需让出摄像头。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+先前约十五帧来自处理窗口估算。本次独立对照不能排除光照和负载的影响。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 能不能在 softmax 之前排除一些框？
+
+当人员分数低于背景分数时，即使只考虑这两项，人员概率也不到一半。
+
+```python
+keep = scores[0, 1] >= scores[0, 0]
+```
+
+- 只对单一人员任务、阈值高于 0.5 且排布匹配时启用。
+- 对保留项同步选择先验框和偏移量，仍用所有类别计算概率。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+比较同一份 ResNet-18 OM。要求逐帧人数和事件一致，并通过浮点数值测试。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 同样接近 30 FPS，应该选哪一个？
+
+![同样接近 30 FPS，应该选哪一个？](../book/img10/comparison.png)
+
+两款 MobileNet 漏掉两段占用。预筛版 ResNet-18 命中两段。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+同一块八算力板的第二组实验。速度来自摄像头，业务事件来自拼接片段，两项观察不等于现场准确率。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 保留同一份 OM，单独比较解码
+
+| ResNet-18 | 处理帧率 | 解码 p95 | 读帧至编码 p95 |
+|---|---:|---:|---:|
+| 完整解码 | 22.01～22.25 | 14.80～15.13 ms | 66.32～66.96 ms |
+| 人员预筛 | 29.98～30.01 | 1.59～1.65 ms | 32.97～38.81 ms |
+
+固定视频前 150 帧，两个版本的区内人数逐帧相同。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+每组独立三轮，预热五十帧后统计三百帧。请区分解码优化和模型更换各自带来的收益。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 摄像头断开时，怎样避免显示旧画面？
+
+| 观察结果 | 排查方向 |
+|---|---|
+| 页面能打开，健康接口返回 503 | 首帧未到或快照已过期 |
+| 浏览器连接失败 | 进程已退出或转发中断 |
+| 历史可读，处理计数停住 | 检查采集和主循环 |
+| 重新启动后仍有旧记录 | 按新增编号复核恢复结果 |
+
+界面在请求失败时隐藏旧预览。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h11">教材 §10.11</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+程序不会自动重连。重启时仍在区域内的人员可能再次触发，需要说明持久化历史与内存状态的区别。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 同名 OM 能直接互换吗？
+
+```bash
+python release.py --tier 8T --create outputs/inventory-8T.json
+python release.py --tier 20T --check outputs/inventory-8T.json
+```
+
+第二行故意选择不同档位，预期被拒绝。
+
+离线练习只比较代码和模型元数据。核对模型实物还要加 `--require-model`。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h12">教材 §10.12</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+补充记录代码提交、运行环境、实际模型修订和配置。摘要一致需要有可信的参考清单。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 切换前先保留恢复路径
+
+![核对候选版本，验收失败就恢复旧版本后复测](../book/img10/delivery.png)
+
+恢复后检查新帧和新事件，才能确定应用重新可用。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+说明本次演练只恢复规则。真实版本切换还要检查模型、配置、数据库兼容性和资源释放。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 回退后用相同输入复测
+
+```bash
+python replay.py --baseline outputs/base.json --output outputs/restored.json
+```
+
+1. 输入摘要与基线相同。
+2. 配置差异为空，确认时刻恢复为 1200 和 3400 ms。
+3. 保留失败报告，解释 800 ms 版本漏报的原因。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+恢复练习不需要改写原配置。请学生说明为什么不能把这次回放称为整机回滚成功。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 恢复后先查旧记录，再查新编号
+
+| 8T 固定视频演练 | 基线 | 候选 | 恢复基线 |
+|---|---|---|---|
+| 故障候选 | 编号 1 | 无新增 | 编号 2 |
+| 优化候选 | 编号 3 | 编号 4 | 编号 5 |
+
+首次恢复步骤用时约 4.71 秒，截止到 HTTP 复核通过。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+三个快照使用独立的演练数据库，共享旧记录。演练期间仅停止本次创建的进程，计时没有包含最初发现问题和停止候选的时间。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 告警少了一半，先查什么？
+
+第一天运行 8 小时，收到 16 条。第二天运行 4 小时，收到 8 条。
+
+- 对齐观测时段，再看中断和覆盖记录。
+- 用固定样本查软件回归，用新画面查光照和机位变化。
+- 复核人工标注事件，确认是否真的出现漏报。
+
+两个平均数都是每小时 2 条，仍需核实缺失的四小时。
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h14">教材 §10.14</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+让学生解释为什么每天运行完全相同的图片看不到新安装的遮阳帘。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 课堂交接任务
+
+把分数阈值从 0.55 提高到 0.80，其他条件保持不变。
+
+1. 预测第一次人数变化、第一次确认人数和最终告警数。
+2. 交换配置与报告，让另一组定位最早出现分歧的帧。
+3. 恢复默认配置，用原始输入证明行为已恢复。
+
+进阶任务：两只背包先后放在同一位置，怎样避免把停留时间相加？
+
+<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h15">教材 §10.15</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
+
+<!--
+八百毫秒首次人数不同。第一次告警仍在一千二百毫秒出现但人数为一，第二次消失。背包练习需要目标关联与独立状态。
 -->

@@ -150,7 +150,7 @@ Never rename only the sidebar, only the page title, or only one index.
 | `src/book/chapter7.md` | 第7章：算子开发实战 |
 | `src/book/chapter8.md` | 第8章：性能分析与优化 |
 | `src/book/chapter9.md` | 第9章：模型量化案例教学 |
-| `src/book/chapter10.md` | 第10章：AI项目交付闭环 |
+| `src/book/chapter10.md` | 第10章：AI项目工程化与交付 |
 
 ### Practice cases
 

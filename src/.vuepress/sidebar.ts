@@ -15,7 +15,7 @@ const presentationChildren = [
         { text: "算子开发实战", link: "/presentation/16-chapter7.html" },
         { text: "性能分析与优化", link: "/presentation/17-chapter8.html" },
         { text: "模型量化案例教学", link: "/presentation/18-chapter9.html" },
-        { text: "AI项目交付闭环", link: "/presentation/19-chapter10.html" },
+        { text: "AI项目工程化与交付", link: "/presentation/19-chapter10.html" },
     ],
   },
   {

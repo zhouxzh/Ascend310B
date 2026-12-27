@@ -1,0 +1,17 @@
+digraph alarm {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.2,4.0",dpi=216,pad=0.10,nodesep=0.39,ranksep=0.34,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.16,0.09",color="#547691",fontcolor="#133450",fillcolor="#EAF3FB"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#456781",penwidth=1.3,arrowsize=0.7];
+  idle [label="空闲",fillcolor="#E0F4EA"];
+  pending [label="等待确认"];
+  active [label="已告警",fillcolor="#FFF0D9"];
+  cooling [label="冷却中"];
+  {rank=same; idle; pending}
+  {rank=same; cooling; active}
+  idle -> pending [label="首次有人"];
+  pending -> idle [label="确认前无人"];
+  pending -> active [label="   持续达标，写一次事件"];
+  active -> cooling [label="首次无人"];
+  cooling -> active [label="到期前返回"];
+  cooling -> idle [label="   到期先复位"];
+}

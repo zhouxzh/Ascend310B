@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="0 0 1120 420">
+<title>采集和计算的重叠与旧帧覆盖</title>
+<style>text{font:26px "Microsoft YaHei",sans-serif;fill:#17354c}.small{font-size:22px}.mark{fill:#fff;font-weight:bold}.bold{font-weight:bold}</style>
+<rect width="1120" height="420" fill="white"/>
+<text x="28" y="64">时刻（ms）</text>
+<text x="204" y="53" text-anchor="middle" class="small">0</text><path d="M204 96v242" stroke="#cad9df" stroke-width="2"/><text x="412" y="53" text-anchor="middle" class="small">40</text><path d="M412 96v242" stroke="#cad9df" stroke-width="2"/><text x="568" y="53" text-anchor="middle" class="small">70</text><path d="M568 96v242" stroke="#cad9df" stroke-width="2"/><text x="620" y="88" text-anchor="middle" class="small">80</text><path d="M620 96v242" stroke="#cad9df" stroke-width="2"/><text x="828" y="53" text-anchor="middle" class="small">120</text><path d="M828 96v242" stroke="#cad9df" stroke-width="2"/><text x="932" y="53" text-anchor="middle" class="small">140</text><path d="M932 96v242" stroke="#cad9df" stroke-width="2"/><text x="1036" y="53" text-anchor="middle" class="small">160</text><path d="M1036 96v242" stroke="#cad9df" stroke-width="2"/>
+<text x="28" y="143">采集完成</text><text x="28" y="229">主线程</text><text x="28" y="313">等待位置</text>
+<rect x="176" y="104" width="56" height="58" rx="7" fill="#526f83"/><text class="mark" x="204" y="143" text-anchor="middle">A</text>
+<rect x="384" y="104" width="56" height="58" rx="7" fill="#526f83"/><text class="mark" x="412" y="143" text-anchor="middle">B</text>
+<rect x="592" y="104" width="56" height="58" rx="7" fill="#526f83"/><text class="mark" x="620" y="143" text-anchor="middle">C</text>
+<rect x="800" y="104" width="56" height="58" rx="7" fill="#526f83"/><text class="mark" x="828" y="143" text-anchor="middle">D</text>
+<rect x="1008" y="104" width="56" height="58" rx="7" fill="#526f83"/><text class="mark" x="1036" y="143" text-anchor="middle">E</text>
+<rect x="204" y="190" width="361" height="58" rx="7" fill="#265784"/><text class="mark" x="386" y="229" text-anchor="middle">处理 A</text>
+<rect x="568" y="190" width="361" height="58" rx="7" fill="#265784"/><text class="mark" x="750" y="229" text-anchor="middle">处理 B</text>
+<rect x="932" y="190" width="127" height="58" rx="7" fill="#265784"/><text class="mark" x="997" y="229" text-anchor="middle">D…</text>
+<rect x="412" y="275" width="153" height="58" rx="7" fill="#087667"/><text class="mark" x="490" y="313" text-anchor="middle">B</text>
+<rect x="620" y="275" width="205" height="58" rx="7" fill="#a64d13"/><text class="mark" x="724" y="313" text-anchor="middle">C 被覆盖</text>
+<rect x="828" y="275" width="101" height="58" rx="7" fill="#087667"/><text class="mark" x="880" y="313" text-anchor="middle">D</text>
+<text x="28" y="392">每 40 ms 采集一帧，每 70 ms 处理一帧。140 ms 取走的是 D。</text>
+</svg>

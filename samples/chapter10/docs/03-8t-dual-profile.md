@@ -1,6 +1,6 @@
 # 8T 教学基线与优化版验收记录
 
-2026-12-27 在 Ascend310B4（8T）上完成开发验证。保留 baseline 用于讲解处理链路，选用 optimized 做实时演示。两组 MobileNet 均漏掉受控事件，不能只按帧率选型。20T 尚未复测。
+2026-12-27 在 Ascend310B4（8T）上完成开发验证。保留 baseline 用于讲解处理链路，选用 optimized 做实时演示。两组 MobileNet 均漏掉受控事件，不能只按帧率选型。本次只测了 8T，后续结果见[分档复测记录](04-board-validation.md)。
 
 ## 实验边界
 

@@ -10,6 +10,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "case2"))
 
 @unittest.skipUnless(importlib.util.find_spec("numpy"), "完整解码对照需要 NumPy")
 class DecoderTests(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("cv2"), "查表对照需要 OpenCV")
+    def test_lut(self):
+        import numpy as np
+        from ssdlite.backend_base import preprocess_frame
+        from person_decoder import make_lut
+        lookup = make_lut()
+        ramp = np.arange(256, dtype=np.uint8)
+        image = np.stack([ramp, ramp[::-1], np.roll(ramp, 71)], axis=-1)[None]
+        rng = np.random.default_rng(310)
+        for frame, size in [(image, (1, 256)),
+                            (rng.integers(0, 256, (480, 640, 3), dtype=np.uint8), (300, 300)),
+                            (rng.integers(0, 256, (576, 768, 3), dtype=np.uint8), (320, 320))]:
+            actual = lookup(frame, size)
+            self.assertEqual(actual.dtype, np.float32)
+            self.assertTrue(actual.flags.c_contiguous)
+            np.testing.assert_array_equal(actual, preprocess_frame(frame, size))
+
     def test_selection(self):
         import numpy as np
         from ssdlite.decoder import SSDDecoder, dboxes300_coco

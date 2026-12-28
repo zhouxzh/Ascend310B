@@ -316,6 +316,8 @@ def decode_detections(outputs, frame_shape, score_threshold, nms_threshold, max_
 
 
 class DetectionBackend:
+	preprocess = staticmethod(preprocess_frame)
+
 	def __init__(self, model_path, strict_ssd: bool):
 		self.model_path = Path(model_path)
 		input_size = infer_input_size_from_model(self.model_path)
@@ -349,7 +351,7 @@ class DetectionBackend:
 		allowed_class_ids: Optional[List[int]] = None,
 	) -> tuple[list[dict[str, object]], dict[str, float]]:
 		preprocess_start = time.perf_counter()
-		input_tensor = preprocess_frame(frame, self.input_hw)
+		input_tensor = self.preprocess(frame, self.input_hw)
 		preprocess_ms = (time.perf_counter() - preprocess_start) * 1000.0
 
 		inference_start = time.perf_counter()

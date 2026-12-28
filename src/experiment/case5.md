@@ -720,7 +720,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 这张图区分“离线准入”与“在线连续运行证据”。前者证明一个固定模型输入和输出要求可部署，后者才说明在明确输入状态下的完整流水线没有超过窗口预算。
 
-![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=75% .center .text-flow}
+![模型准入与连续流水线证据的流程](img5/model-admission-flow.png){#fig:case5-model-admission-flow width=64% .center .text-flow}
 
 *图18　模型准入与证据附着流程。来源、哈希、数值比较和窗口预算共同决定 `accepted`；真实运行的 CU8、JSONL 和只读 QC 形成新的 sibling manifest 证据，而不是改写原始 manifest。*
 

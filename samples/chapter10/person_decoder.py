@@ -30,6 +30,35 @@ class PersonDecoder:
                                    **options)
 
 
+def make_lut():
+    """用原始预处理生成 256 行 RGB 归一化表，保留 FP32 运算顺序。"""
+    import numpy as np
+    from ssdlite.backend_base import preprocess_frame, cv2
+    ramp = np.repeat(np.arange(256, dtype=np.uint8)[:, None, None], 3, axis=2)
+    table = np.ascontiguousarray(preprocess_frame(ramp, (256, 1))[0].transpose(1, 2, 0))
+
+    # 单推理线程复用中间缓冲，返回值仍独占内存。
+    buffers = {}
+
+    def lookup(frame, input_hw):
+        if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3:
+            return preprocess_frame(frame, input_hw)
+        shape = (*input_hw, 3)
+        if "image" not in buffers or buffers["image"].shape != shape:
+            buffers.update(image=np.empty(shape, np.uint8), rgb=np.empty(shape, np.uint8),
+                           norm=np.empty(shape, np.float32))
+        resized = cv2.resize(frame, input_hw[::-1], dst=buffers["image"], interpolation=cv2.INTER_LINEAR)
+        rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB, dst=buffers["rgb"])
+        normalized = cv2.LUT(rgb, table, dst=buffers["norm"])
+        return np.ascontiguousarray(normalized.transpose(2, 0, 1)[None])
+
+    return lookup
+
+
 def configure(backend, profile):
-    if profile == "optimized":
+    if profile in ("optimized", "lut"):
         backend.ssd_decoder["decoder"] = PersonDecoder(backend.ssd_decoder["decoder"])
+    if profile == "lut":
+        if not hasattr(backend, "preprocess"):
+            raise RuntimeError("请同步案例 2 的 backend_base.py 后再启用查表")
+        backend.preprocess = make_lut()

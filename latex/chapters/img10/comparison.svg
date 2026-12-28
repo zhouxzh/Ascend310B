@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="0 0 1120 420">
+<title>8T 五组摄像头处理帧率及视频事件结果</title>
+<style>text{font:26px "Microsoft YaHei",sans-serif;fill:#17354c}.small{font-size:22px}.mark{fill:#fff;font-weight:bold}.bold{font-weight:bold}</style>
+<rect width="1120" height="420" fill="white"/>
+<text x="26" y="42" class="bold">8T 实测 · 处理帧率（各组三轮的中位数）</text>
+<text x="856" y="42" class="small">拼接片段命中</text>
+<text x="26" y="101" class="small">ResNet-50</text>
+<rect x="255" y="74" width="125.9065" height="34" rx="5" fill="#2c5d88"/>
+<text x="391.9065" y="100" class="small">8.12</text>
+<text x="930" y="100" text-anchor="middle">2 / 2</text><text x="26" y="161" class="small">ResNet-18</text>
+<rect x="255" y="134" width="344.255" height="34" rx="5" fill="#2c5d88"/>
+<text x="507" y="160" class="mark">22.21</text>
+<text x="930" y="160" text-anchor="middle">2 / 2</text><text x="26" y="221" class="small">ResNet-18 预筛</text>
+<rect x="255" y="194" width="464.938" height="34" rx="5" fill="#02796e"/>
+<text x="730.938" y="220" class="small">30.00</text>
+<text x="930" y="220" text-anchor="middle">2 / 2</text><text x="26" y="281" class="small">MobileNetV3 小型</text>
+<rect x="255" y="254" width="465.12399999999997" height="34" rx="5" fill="#a75825"/>
+<text x="731.124" y="280" class="small">30.01</text>
+<text x="930" y="280" text-anchor="middle">0 / 2</text><text x="26" y="341" class="small">MobileNetV2</text>
+<rect x="255" y="314" width="465.093" height="34" rx="5" fill="#a75825"/>
+<text x="731.0930000000001" y="340" class="small">30.01</text>
+<text x="930" y="340" text-anchor="middle">0 / 2</text>
+<path d="M642.5 58v299" stroke="#43576f" stroke-width="2" stroke-dasharray="5 6"/>
+<text x="642.5" y="395" text-anchor="middle" class="small">25 FPS 目标</text>
+<text x="26" y="395" class="small">摄像头与固定片段分开验证</text>
+</svg>

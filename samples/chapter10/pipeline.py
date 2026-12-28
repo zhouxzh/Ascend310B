@@ -67,6 +67,9 @@ def capture(cv2, index, slot, stop):
             camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             fourcc = int(camera.get(cv2.CAP_PROP_FOURCC))
             slot.nominal_fps = camera.get(cv2.CAP_PROP_FPS)
+            slot.fourcc = fourcc.to_bytes(4, "little").decode("ascii", errors="replace")
+            from scripts.camera_controls import values
+            slot.controls = values(index)
             print("V4L2", fourcc.to_bytes(4, "little").decode("ascii", errors="replace"),
                   "FPS", camera.get(cv2.CAP_PROP_FPS),
                   "buffers", camera.get(cv2.CAP_PROP_BUFFERSIZE), flush=True)

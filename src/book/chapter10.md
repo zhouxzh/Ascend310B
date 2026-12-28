@@ -30,6 +30,28 @@ lang: zh-cn
 
 本章安排两次交接。第一次运行教学基线 `baseline`，逐段解释一条告警是怎样产生的。第二次接手优化版 `optimized`，用同一套规则检查提速后有没有漏报。请保留两份记录。只看到最终版本的帧率，很难判断哪一步真正有用。
 
+### 怎样安排实验
+
+在普通计算机上，先用合成框手算两次告警，再把确认时间改成 800 ms，找出程序与预期第一次分歧的观测。上板后，先按[部署步骤](#src-book-chapter10-h13)准备环境、模型和摄像头，再做固定视频回归和实时采样。最后交换版本快照，演练一次失败回退和一次正常切换。
+
+以下命令均在 `samples/chapter10/` 中执行。请保留同一仓库中的 `samples/common/` 和 `samples/case2/`。本章复用案例 2 的后端和资产目录，无需先运行它的跟踪服务。每份报告都要使用新的文件名。
+
+### 先跑起来
+
+在普通计算机上执行 `python replay.py`，找出 1200 ms 和 3400 ms 两次确认。使用开发板时，接好 USB 摄像头，在同一个终端中运行下面的命令。
+
+```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd ~/Ascend310B/samples/chapter10
+python scripts/download_models.py --profile lut
+python app.py --profile lut --camera 0
+```
+
+在开发板浏览器打开 `http://127.0.0.1:7810/`。先看处理帧数是否增长，再看黄色区域内的人数。画面中有人走入区域并持续停留时，观察状态从等待确认变为已告警。按 Ctrl+C 停止程序，再做其他采集实验。没有摄像头时，可以跟着后文用固定视频完成同样的事件判断。
+
 ## 把现场要求写成可验收的条件 {#src-book-chapter10-h2}
 
 “有人闯入就及时提醒”听起来很明确。把摄像头装到门口后，立刻会遇到三个歧义。手臂伸进画面算进入吗？从门边一闪而过也要提醒吗？人被设备短暂遮住又出现，是否需要重复提醒？
@@ -44,7 +66,7 @@ lang: zh-cn
 | 短暂进入 | 区内出现人员，确认前又无人 | 取消等待，不产生事件 |
 | 持续停留 | 有效观测连续覆盖至少 600 ms | 首次达标时写一条记录 |
 | 同时两人 | 确认时有两个有效人框 | 人数为 2，只写一条事件 |
-| 短时遮挡 | 告警后变为无人，1000 ms 内又有人 | 继续原事件 |
+| 短时遮挡 | 告警后变为无人，相邻观测间隔均不超过 400 ms，无人不足 1000 ms 时又有人 | 继续原事件 |
 | 观测中断 | 相邻观测间隔超过 400 ms | 清空旧状态，从当前帧重新判断 |
 
 ### 三个时间参数各自保护什么
@@ -114,6 +136,7 @@ samples/
 └── chapter10/
     ├── app.py              组合资源，运行主循环
     ├── pipeline.py         采集、单帧缓冲和时间统计
+    ├── person_decoder.py   人员候选预筛与归一化查表
     ├── rules.py            区域判定和告警状态机
     ├── monitor.py          事件存储与只读接口
     ├── index.html          浏览器监控页
@@ -122,7 +145,11 @@ samples/
     ├── replay.py           规则回放与差异报告
     ├── benchmark.py        分析有限帧采样记录
     ├── release.py          交付文件核对
-    ├── scripts/            模型准备入口
+    ├── operate.py          启动快照与演练回退
+    ├── scripts/            准备模型和视频、测量采集、核对事件
+    ├── data/               运行后产生的现场和演练数据库
+    ├── outputs/releases/   按版本保存的代码、配置与清单
+    ├── docs/               复测步骤与实测记录
     └── tests/              自动测试
 ```
 
@@ -362,7 +389,7 @@ python replay.py
 | `/preview.jpg` | 最近一次编码的预览 | 有可显示的图像 |
 | `/api/events` | 最近 20 条事件 | 数据库中已有的记录 |
 
-首帧发布之前，健康接口与预览返回 HTTP 503。距离最近一次发布达到 3 秒后，如果服务仍在运行，这两个入口也返回 503。历史事件仍可读取。若进程因设备异常已经退出，浏览器可能直接收到连接失败。两种现象都需要调查，处理方法却不同。
+首帧发布之前，健康接口与预览返回 HTTP 503。摄像头模式用单调时钟计算当前时刻与读帧完成时刻的差，达到 3 秒就拒绝继续展示。假设主线程阻塞了 5 秒，即便刚刚发布这张图，画面也已经过期。演练视频使用从零开始的视频时间，不能直接与主机时钟相减，因此用发布时刻计算新鲜度。服务还在运行时可以单独查询历史事件。若进程已经退出，则需排查连接失败。
 
 网页依次请求状态、事件和预览，一轮结束后才安排下一轮。这样即使网络变慢，也不会不断累积未完成的请求。状态与预览来自两个请求，中间可能刚好发布了下一帧。若业务要求点击一条记录就看到触发它的准确画面，需要为结果增加帧编号并设计受控的留存机制。当前程序不保存历史照片。
 
@@ -397,6 +424,16 @@ python -m unittest discover -s tests -v
 接口测试启动一个只监听本机随机端口的 HTTP 服务，以内存数据库代替实际文件，给主循环送入三帧合成检测结果。测试先请求健康接口，确认首帧前返回 503，再检查第三帧后能否读到事件。它确实经过 HTTP 与 SQLite，但图像编码和推理使用测试替身。因此通过这一项不能推断摄像头可用，也不能证明 JPEG 内容或 NPU 输出正确。
 
 ### 让真实检测框经过同一套规则
+
+在已经激活 CANN 和 ascend 环境的开发板上运行以下命令。第一步检查 OpenCV 的 `vtest.avi`，缺失时下载到案例 2 的 `data/demo/`，已有文件的大小或摘要异常时停止。第二步准备当前设备的教学模型，第三步使用视频时间做回归。
+
+```bash
+python scripts/check_video.py --prepare-only
+python scripts/download_models.py --profile baseline
+python scripts/check_video.py --profile baseline
+```
+
+先看模型是否执行并输出 150 帧，再检查 `passed`。本例要求视频开头开始计时，在 600 ms 确认一次，人数为正且与数据库一致。另一个字段 `matches_8t_event` 比较历史样例中那条人数为 1 的事件。如果某次确认了两个人，时刻与入库内容都正确，前者可以为真，后者仍为假。
 
 为了把模型也纳入验证，可以选取一段固定的行人视频，按视频中的先后顺序逐帧处理。与摄像头路径不同，文件回放可以等待上一帧处理完再读下一帧。对恒定帧率的视频，第一帧从 0 开始计时，第七帧之前有六个间隔。状态机接收视频时间，不能用程序执行所花的时间代替。
 
@@ -503,9 +540,9 @@ $$
 
 如果覆盖率升高，先检查主循环各阶段。如果推理占比很小而 JPEG 编码占比很大，优先尝试降低预览分辨率或降低编码频率。若主要时间花在模型执行上，再考虑第9章的量化方案。每次修改都要复查事件结果。有时画面更流畅只是因为系统跳过了更多帧。
 
-### 8T 板上为什么只处理了约每秒八帧
+### 实验 A　8T 板上为什么只处理了约每秒八帧
 
-在 Ascend310B4（8T）上，用 CANN 8.0.0 和 SSD300 ResNet-50 OM 运行本章程序。C922 摄像头输出 640×480 的 MJPG 帧，接口报告的帧率设置为 30 FPS。主线程每帧执行一次推理、区域判断和预览编码，同时保存逐帧时间记录。下表是三次独立启动的开发验证结果，每轮预热 50 帧，再统计 300 帧。第一轮还请求了监控接口。
+在 Ascend310B4（8T）上，用 CANN 8.0.0 和 SSD300 ResNet-50 OM 运行本章程序。C922 摄像头输出 640×480 的 MJPG 帧，接口报告的帧率设置为 30 FPS。主线程每帧执行一次推理、区域判断和预览编码，同时保存逐帧时间记录。下表是三次独立启动的采样结果，每轮预热 50 帧，再统计 300 帧。第一轮还请求了监控接口。
 
 **表10　8T 实机采样结果（各项耗时均为 p95）**
 
@@ -529,9 +566,9 @@ $$
 
 这个对照说明相同的 30 FPS 设置可以对应不同的实读速度。光照、曝光和主线程占用都会影响观察结果。更早的 15 FPS 仍缺少同一时段的独立采样，不能全部归因于曝光。固定帧率后还要检查暗处的图像质量。
 
-### 先换网络，再缩小解码范围
+### 实验 B　先换网络，再缩小解码范围
 
-第二组实验保持输入尺寸、相机控制、监测区域、确认时间和分数阈值不变。这里的输入尺寸指摄像头的 640×480 画面。SSD300 使用 300×300 网络输入与 8732 个先验框，SSDLite320 使用 320×320 与 3234 个先验框。各模型使用配套的解码器。
+实验 A 保留摄像头原设置。实验 B 临时禁止自动曝光降帧，再在这一组内部保持相机控制、监测区域、确认时间和分数阈值不变。这里的输入尺寸指摄像头的 640×480 画面。SSD300 使用 300×300 网络输入与 8732 个先验框，SSDLite320 使用 320×320 与 3234 个先验框。各模型使用配套的解码器。
 
 先把 ResNet-50 换成 ResNet-18。处理速度从约 8 FPS 提高到 22 FPS，后端 p95 降到约 22 ms，解码 p95 仍在 15 ms 附近。接着保留同一份 ResNet-18 OM，检查解码器是否有不必进行的计算。
 
@@ -542,6 +579,8 @@ p_1=\frac{e^{z_1}}{\sum_j e^{z_j}}\leq\frac{e^{z_1}}{e^{z_0}+e^{z_1}}<0.5.
 $$
 
 本章只检测人员，阈值为 0.55。于是可以先排除这批一定过不了阈值的先验框。对保留框仍用所有类别计算概率，不能只取背景和人员两项重新归一化，否则会高估人员分数。
+
+例如背景和人员的分数分别为 4.2 和 1.8 时，即使忽略其他类别，人员概率也只有约 0.083，可以提前排除。若两项分数分别为 1.0 和 3.2，则暂时保留。假如另一个类别的分数为 6.0，人员的最终概率仍然很低。预筛只能判定哪些框可以提前丢弃。
 
 ```python
 keep = scores[0, 1] >= scores[0, 0]
@@ -568,7 +607,63 @@ python app.py --profile optimized --fixed-cadence --frames 350 \
 python benchmark.py docs/evidence/opt01.jsonl --warmup 50
 ```
 
-重复运行时换用新文件名。若相机不支持上述控制项，去掉 `--fixed-cadence` 并记录实际输入条件。
+重复运行时换用新文件名。若相机不支持上述控制项，去掉 `--fixed-cadence` 并记录实际输入条件。汇总的 `conditions` 保存采样头，`report_sha256` 标识原始文件。同一 OM 可以搭配不同的解码代码，必须核对每帧配置。若报告头是 optimized 而帧记录写着 r18，或出现负耗时、非有限数值、计数不守恒，应先查采样过程。
+
+### 实验 C　当采集速率接近目标时怎样继续优化
+
+在同一块板上，先用 640×480 MJPG 单独测摄像头，再让主循环处理 5400 帧。去掉前 50 帧，比较同一份 ResNet-18 OM 在两种预处理方式下的表现。两块板使用不同的摄像头，读表时只在同一块板内比较。
+
+| 摄像头与设置 | 配置 | 实读 FPS | 处理 FPS | 读帧至编码 p95 | 覆盖帧数 |
+|---|---|---:|---:|---:|---:|
+| 8T，C922 固定节奏 | optimized | 30.001 | 30.001 | 34.303 ms | 0 |
+| 8T，C922 固定节奏 | lut | 30.000 | 30.000 | 30.152 ms | 0 |
+| 20T，USB 自动曝光 | optimized | 25.618 | 25.162 | 75.302 ms | 97 |
+| 20T，USB 自动曝光 | lut | 25.700 | 25.701 | 37.344 ms | 0 |
+
+看 20T 上的第一组数据。主线程处理了 5350 帧，另有 97 帧在取走前被覆盖，覆盖率约为 $97/(5350+97)=1.78\%$。换成查表预处理后，这一轮没有发生覆盖。实读和处理帧率分别按读帧与编码完成时刻计时，两个窗口的端点略有不同。再看 8T，处理帧率已经接近相机供帧上限，缩短处理时间的收益主要体现在延迟上。
+
+缩放后的图像仍为 8 位整数，每个通道只有 256 种输入。对每个像素重复乘以比例、减去均值、再乘标准差的倒数，可以改为提前算出三列结果。查表共需 $256\times3\times4=3072$ 字节。先用原预处理函数生成表，再按原顺序缩放、交换通道、查表、转成连续的 NCHW 张量。若提前把查表放到缩放之前，整数插值和浮点插值就可能产生不同结果。
+
+```bash
+python scripts/check_video.py --prepare-only
+python scripts/download_models.py --profile lut
+python -m unittest discover -s tests -p test_decoder.py -v
+python scripts/check_video.py --profile lut
+python scripts/check_events.py --profile lut
+python app.py --profile lut --frames 350 --report docs/evidence/lut01.jsonl
+python benchmark.py docs/evidence/lut01.jsonl --warmup 50
+```
+
+在支持固定节奏的相机上，两组都要加上同一个采集选项。先确认查表测试实际执行且输入张量逐元素相同，再比较视频人数、事件和实机采样。只用优化前后的帧率做判断，会漏掉输入张量已经变化的情况。
+
+每组再独立运行三轮，每轮处理 350 帧，去掉前 50 帧。8T 的预处理 p95 从 4.966～5.087 ms 降到 3.239～3.380 ms。20T 自动曝光时，预处理 p95 从 6.090～6.375 ms 降到 4.283～5.893 ms。注意观察实读帧率。20T 的 optimized 有一轮只读到 17.144 FPS，主线程处理得再快也无法补出相机没有送来的帧。
+
+### 曝光改变了什么
+
+先保留相机原设置，运行 `python scripts/measure_capture.py`。查看 `actual` 和 `brightness`，前者是实读帧率，后者是逐帧抽样的平均灰度。在 20T 的 USB 摄像头上，自动曝光与手动曝光值 80 都能读到约 25.75 FPS，三轮平均灰度却从约 133 降到 20～27。相同的帧率可以对应亮度差异很大的画面。
+
+若相机支持这两个曝光控制项，并且 80 在允许范围内，可以做下面的选做实验。程序退出后会尝试恢复原设置。其他相机直接保留默认设置即可。
+
+```bash
+v4l2-ctl -d 0 --list-ctrls-menus
+python scripts/measure_capture.py --exposure-mode manual --exposure-value 80
+v4l2-ctl -d 0 -C exposure_auto,exposure_absolute
+```
+
+20T 保持 lut 和手动曝光值 80，连续处理 5400 帧，处理帧率为 25.757 FPS，读帧至编码 p95 为 35.001 ms，覆盖 0 帧。要看亮度如何影响检测，可运行 `python scripts/check_brightness.py`，对比同一视频在不同亮度下的逐帧人数。像素乘法只改变视频明暗，真实相机还会产生噪声和运动模糊。
+
+### 让程序自动记录多轮结果
+
+```bash
+python scripts/run_acceptance.py --suite performance --profile lut
+python scripts/run_acceptance.py --suite steady --profile lut
+```
+
+第一条命令连跑三轮短测，第二条处理 5400 帧。工具自动识别硬件档位，每次输出一个新的目录。打开其中的 `summary.json`，比较 `fps`、`dropped` 和 `p95_ms.read_to_encode`。想复现实验中的 C922 固定节奏，可给两条命令都加上 `--fixed-cadence`。手动曝光实验则给两条命令都加上相同的曝光选项。
+
+把时间拉长到约半小时，8T 的 lut 在固定节奏下处理 54,300 帧，统计段为 29.999 FPS、p95 为 30.130 ms，覆盖 0 帧。20T 的 lut 在手动曝光值 80 下处理 46,800 帧，统计段为 25.755 FPS、p95 为 35.161 ms，覆盖 2 帧。比较短测与长测，就能看到只看平均帧率容易忽略的偶发覆盖。
+
+最后用固定视频核对业务结果。在两块板上分别比较，r18、optimized 和 lut 在前 150 帧给出的区内人数逐帧相同，拼接序列的两次事件均在持续 600 ms 时确认。两款 MobileNet 虽然速度快，却都漏掉了这两次事件。
 
 ## 异常处理与可靠性设计 {#src-book-chapter10-h11}
 
@@ -649,14 +744,14 @@ python release.py --tier 8T --check outputs/inventory-8T.json
 以下步骤供具备开发板条件时使用。先按[开发板环境](../appendix/appendix1.md)和[配套工程说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter10/README.md)准备环境，在同一终端中激活 `ascend` 和 CANN，进入配套工程目录。先检查模型，再运行有限帧。
 
 ```bash
-python scripts/download_models.py
-python scripts/download_models.py --check
-python app.py --camera 0 --frames 10
+python scripts/download_models.py --profile lut
+python scripts/download_models.py --profile lut --check
+python app.py --profile lut --camera 0 --frames 10
 ```
 
 第一步根据板端识别到的算力选择模型。第二步做离线校验。第三步需要可用摄像头，处理 10 帧后输出状态并退出。检查程序是否真正执行模型、返回实际尺寸和非零处理计数，随后确认设备能被再次打开。短运行用于暴露启动错误，无法说明长时间运行是否稳定。
 
-再运行 `python app.py --camera 0`，从开发板本机打开 `http://127.0.0.1:7810/`。如果使用远程工作站，按工程说明建立本地转发。先观察处理计数是否持续增长，再按表1逐项演示。不要把上一轮保留在数据库中的历史记录当成本次运行产生的事件。可以在演示前记下最新编号，结束后只检查新增行。
+再运行 `python app.py --profile lut --camera 0`，从开发板本机打开 `http://127.0.0.1:7810/`。如果使用远程工作站，按工程说明建立本地转发。先观察处理计数是否持续增长，再按表1逐项演示。不要把上一轮保留在数据库中的历史记录当成本次运行产生的事件。可以在演示前记下最新编号，结束后只检查新增行。
 
 ### 什么时候允许切换版本
 
@@ -684,22 +779,24 @@ python replay.py --baseline outputs/base.json --output outputs/restored.json
 
 ### 在开发板上切换两个程序版本
 
-规则回退只改变参数。现在把代码、选择的模型、默认配置和验证工具冻结成独立快照。准备好案例 2 的固定视频和对应模型后，在 8T 板上运行以下命令。每个版本名只能创建一次，重复实验时要更换名称。
+规则回退只改变参数。现在把代码、模型清单、默认配置和验证工具冻结成独立快照。快照根据自身清单验证模型，OM 仍由案例 2 保管。更换 OM 前应保留可恢复的原件，原件缺失或摘要不符时禁止启动。以下示例在 20T 上将 T 改成 20T。重复实验要更换版本名。
 
 ```bash
-python scripts/download_models.py --profile fast
-python release.py --tier 8T --stage base01 --require-model
-python release.py --tier 8T --profile fast --stage fail01 --require-model
-python release.py --tier 8T --profile optimized --stage opt01 --require-model
-python operate.py drill base01 --candidate fail01 --port 17811
+T=8T
+python scripts/check_video.py --prepare-only
+python scripts/download_models.py --profile baseline
+python scripts/download_models.py --profile optimized
+python release.py --tier "$T" --stage base01 --require-model
+python release.py --tier "$T" --profile optimized --stage opt01 --require-model
+python operate.py drill base01 --candidate opt01 --port 17811 --inject-miss
 python operate.py drill base01 --candidate opt01 --port 17811
 ```
 
-`operate.py` 先在独立目录核对文件、运行规则回放并检查设备档位与模型实物，再启动子进程。每轮通过 HTTP 检查版本标识、处理计数和新增事件。演练使用独立的 `data/demo.sqlite3`，三个版本共享这份演练历史，不写入现场事件库。
+`operate.py` 先核对快照、规则回放、设备档位和模型实物。每次子进程处理完十帧就停止取帧，短暂保留结果。通过 HTTP 核对版本、模型摘要、配置、事件时刻和新增编号。两个版本共享 `data/demo.sqlite3`，与现场数据库隔离。
 
-实测第一次演练，基线写入编号 1，候选在前十帧没有生成新记录。停止候选后，恢复基线并确认旧记录可读、编号 2 已产生，耗时约 4.71 秒。这个时间从启动恢复步骤算到 HTTP 复核通过，不包括发现故障和停止候选的时间。第二次换成优化版，基线、候选和恢复后的基线分别写入编号 3、4、5。
+第一轮只在候选推理后清空检测框，模拟漏报，不必假设某个模型在另一台设备上也会漏报。此时 `candidate.passed` 应为假，`restored.passed` 和 `drill_passed` 应为真。第二轮取消注入，三项应全为真。记录中的 `recovery_s` 从启动恢复步骤算到 HTTP 复核通过，实际事故还要加上发现故障和停止候选的时间。
 
-这说明共用同一数据库结构时，程序可以退回已知版本并继续处理输入。若候选修改表结构，必须另行验证数据迁移与备份恢复。演练只运行受控视频片段，使用 `python operate.py run opt01 --fixed-cadence` 才会持续读取摄像头。
+另一次实验在两个都使用 lut 的快照之间切换。注入漏报时，8T 恢复后还能读到编号 17，并新增编号 18，恢复步骤用时 3.471 秒。20T 从编号 10 继续写入编号 11，用时 3.667 秒。每块板的编号取决于演练数据库的历史记录。检查旧记录还在、新编号递增即可。要持续读取摄像头，使用 `python operate.py run opt01`。
 
 ## 运行监测与持续维护 {#src-book-chapter10-h14}
 

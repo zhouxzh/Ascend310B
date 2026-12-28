@@ -20,8 +20,8 @@ def command(name, port, demo=False):
     args = [sys.executable, "-B", "-u", "app.py", "--port", str(port),
             "--profile", data["profile"], "--build", name]
     if demo:
-        args.append("--demo")
-    return args, release_dir(name) / "chapter10"
+        args.extend(["--demo", "--drill", "--frames", "10"])
+    return args, release_dir(name) / "chapter10", data
 
 
 def last_id():
@@ -35,9 +35,18 @@ def last_id():
         connection.close()
 
 
-def trial(name, port):
+def accepted(event, rows, tier):
+    if not event or len(rows) != 1:
+        return False
+    return (event["start_ms"] == 0 and event["confirmed_ms"] == 600 and event["count"] > 0
+            and rows[0][2:] == [600, event["count"], tier])
+
+
+def trial(name, port, inject=False):
     before = last_id()
-    args, directory = command(name, port, True)
+    args, directory, data = command(name, port, True)
+    if inject:
+        args.append("--inject-miss")
     start = time.monotonic()
     with subprocess.Popen(args, cwd=directory) as proc:
         try:
@@ -47,11 +56,14 @@ def trial(name, port):
                 try:
                     with urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as response:
                         h = json.load(response)
-                    if h["version"] != name or not h["demo"]:
+                    if (h.get("build", h["version"]) != name or not h["demo"] or h["inject_miss"] != inject
+                            or ("config_sha256" in data and h.get("config_sha256") != data["config_sha256"])
+                            or h["model_sha256"] != data["model"]["sha256"]
+                            or h["tier"] != data["tier"] or h["profile"] != data["profile"]):
                         raise RuntimeError("端口被其他服务使用")
                     if first is None:
                         first = h["processed"]
-                    if h["processed"] <= first:
+                    if h["processed"] != 10:
                         continue
                     with urlopen(f"http://127.0.0.1:{port}/api/events", timeout=2) as response:
                         rows = json.load(response)
@@ -62,10 +74,12 @@ def trial(name, port):
                         return dict(build=name, first=first, processed=h["processed"],
                                     verified_at=time.monotonic(),
                                     previous=before, new=new, model=h["model"],
-                                    passed=len(new) == 1 and new[0][2:4] == [600, 1])
+                                    model_sha256=h["model_sha256"], injected=inject,
+                                    event=h.get("last_event"),
+                                    passed=accepted(h.get("last_event"), new, h["tier"]))
                 except URLError:
                     continue
-            raise RuntimeError("演练未取得可核对的连续帧")
+            raise RuntimeError("演练未取得第十帧结果")
         finally:
             if proc.poll() is None:
                 proc.send_signal(signal.SIGINT)
@@ -79,13 +93,16 @@ def main():
     parser.add_argument("action", choices=["check", "run", "drill"])
     parser.add_argument("build")
     parser.add_argument("--candidate")
+    parser.add_argument("--inject-miss", action="store_true", help="候选演练模拟丢失检测框")
     parser.add_argument("--port", type=int, default=7810)
     parser.add_argument("--fixed-cadence", action="store_true")
     args = parser.parse_args()
+    if args.inject_miss and args.action != "drill":
+        parser.error("仅 drill 支持故障注入")
     if args.action == "check":
         print(verify(args.build)["model"]["path"])
     elif args.action == "run":
-        cmd, directory = command(args.build, args.port)
+        cmd, directory, _ = command(args.build, args.port)
         if args.fixed_cadence:
             cmd.append("--fixed-cadence")
         import os
@@ -98,7 +115,7 @@ def main():
         if not old["passed"]:
             raise RuntimeError(f"基线不通过 {old}")
         try:
-            candidate = trial(args.candidate, args.port)
+            candidate = trial(args.candidate, args.port, args.inject_miss)
         finally:
             start = time.monotonic()
             restored = trial(args.build, args.port)
@@ -106,9 +123,12 @@ def main():
             print(json.dumps(dict(restored=restored, recovery_s=seconds)))
             if not restored["passed"]:
                 raise RuntimeError("恢复复测失败")
-        print(json.dumps(dict(baseline=old, candidate=candidate)))
-        if candidate["passed"]:
-            print("候选也通过了前十帧，已完成计划回切")
+        ok = (not candidate["new"] and candidate["event"] is None
+              if args.inject_miss else candidate["passed"])
+        print(json.dumps(dict(baseline=old, candidate=candidate, restored=restored,
+                              recovery_s=seconds, drill_passed=ok)))
+        if not ok:
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
+header: "第10章：AI项目工程化与交付"
 footer: "第10章：AI项目工程化与交付"
 ---
 
@@ -17,13 +17,14 @@ footer: "第10章：AI项目工程化与交付"
 
 ## 从 250 个检测结果到一次区域告警
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h1">教材 §10.1</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先请学生说出一个人停留十秒时希望收到几条通知。提醒大家，后面的回放有标准答案，现场检测仍需单独验证。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**告警计数问题**" -->
 
 <!-- _class: center -->
 
@@ -36,13 +37,14 @@ footer: "第10章：AI项目工程化与交付"
 
 今天要交付三个结果：能解释的规则、能重现的测试、能恢复的版本。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h1">教材 §10.1</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先收集按帧、按人、按区域三种回答。请学生指出每种计数需要保存哪些历史信息。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**需求与评测指标**" -->
 
 <!-- _class: section -->
 
@@ -52,7 +54,6 @@ footer: "第10章：AI项目工程化与交付"
 
 从一个动作写出一条能核对的要求
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先约定区域被占用算一次事件，再讨论触发条件。
@@ -73,7 +74,6 @@ footer: "第10章：AI项目工程化与交付"
 
 本例按区域占用计次。逐人登记还需要目标关联。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 请学生用自己的话描述事件的单位。强调两人交换位置可能仍属于同一次占用。
@@ -93,7 +93,6 @@ footer: "第10章：AI项目工程化与交付"
 
 > 只在 0 ms 和 600 ms 看见人，能确认持续进入吗？
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 不能。间隔超过了四百毫秒。加上一帧三百毫秒的有效有人观测后再判断。
@@ -111,13 +110,14 @@ footer: "第10章：AI项目工程化与交付"
 
 即使单帧耗时低于 80 ms，规则仍需观察至少 600 ms。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h2">教材 §10.2</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 两个数字分别是示例性能目标和规则设置。请学生标出摄像头缓存在哪段计时之前。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**实时处理架构**" -->
 
 <!-- _class: section -->
 
@@ -127,7 +127,6 @@ footer: "第10章：AI项目工程化与交付"
 
 跟一帧图像走到数据库
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h3">教材 §10.3</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 让学生沿图找出图像所有者、模型所有者和历史记录的保存位置。
@@ -143,7 +142,6 @@ footer: "第10章：AI项目工程化与交付"
 
 主线程驱动检测。网页读取快照，数据库单独保存事件。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h3">教材 §10.3</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 从摄像头开始读图，再反向从 HTTP 接口找到两类数据来源。询问第二个浏览器是否会再打开一次相机。
@@ -163,7 +161,6 @@ footer: "第10章：AI项目工程化与交付"
 
 先读 `configs/default.json`，找出区域、分数、时间三类条件。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h4">教材 §10.4</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 让学生指出仅复制第十章目录会丢失哪些依赖。配置副本可以交给回放程序和实机程序共用。
@@ -181,13 +178,26 @@ footer: "第10章：AI项目工程化与交付"
 
 1280 × 720 的原图中，模型平面上的点 (150, 225) 对应 (640, 540)。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h5">教材 §10.5</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 请分别计算两个方向的缩放比例。若换成补边缩放，逆变换还需要扣除实际填充量。
 -->
 
 ---
+
+## 加了黑边，检测框还能直接乘缩放比吗？
+
+课堂算例：将 1200 × 800 图像等比例缩到 300 × 200，再在上下各补 50 像素，得到 300 × 300 的输入。
+
+<div class="split lesson"><div><h3>先去掉填充</h3><p>模型给出的点为 (150, 200)。横向没有补边，纵向减去 50，得到 (150, 150)。</p></div><div><h3>再恢复原图坐标</h3><p>缩放比例为 0.25。两个坐标都除以 0.25，原图上的点为 (600, 600)。</p></div></div>
+
+> 若误用直接拉伸的逆变换，人的脚会落在警戒线的哪一侧？
+
+<!-- 将水平警戒线设在 y=560。误算得到 y≈533，在警戒线上方。实际点在下方。这会改变入区判断。 -->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**丢帧与时延**" -->
 
 <!-- _class: center -->
 
@@ -203,7 +213,6 @@ footer: "第10章：AI项目工程化与交付"
 
 先入先出会把来不及处理的画面留给未来。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 这里忽略启动和调度开销，只做数量级估计。让学生解释加长队列为什么无法提高处理能力。
@@ -226,7 +235,6 @@ footer: "第10章：AI项目工程化与交付"
 
 若目标只在 C 帧出现，后面的规则还能发现它吗？
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 把单帧位置画在黑板上，让学生自己擦掉 C 写上 D。说明覆盖只影响未取走的帧。
@@ -242,13 +250,31 @@ footer: "第10章：AI项目工程化与交付"
 
 C 到达后还没有人取走它，D 先到了。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h6">教材 §10.6</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 沿主线程行标出 B 的处理区间。请学生说明 C 被覆盖时 B 为什么仍可继续处理。
 -->
 
 ---
+
+## 判断停留时间，该减哪两个时间戳？
+
+同一人在两帧中都位于区域内，假设中间没有离开。确认条件为持续占用至少 500 ms。
+
+| 帧 | 读帧完成 | 处理完成 |
+|---|---:|---:|
+| A | 100 ms | 180 ms |
+| B | 560 ms | 730 ms |
+
+按采集时刻只经过 **460 ms**，按处理完成时刻却经过 **550 ms**。排队会让第二种算法提前触发告警。
+
+> 规则使用随帧传递的单调时钟。查询今天的告警记录还需要什么时间？
+
+<!-- 数据库另外保存日历时间。演练视频使用视频自身的时间轴，不能直接与主机时钟相减。 -->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**区域判断与告警状态机**" -->
 
 <!-- _class: center -->
 
@@ -264,7 +290,6 @@ C 到达后还没有人取走它，D 先到了。
 
 C 恰好落在右边界，区内只有 A 和 B。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先遮住最后一行答案，计算 C 框的横坐标。说明底边中点近似脚部位置的适用条件。
@@ -280,7 +305,6 @@ C 恰好落在右边界，区内只有 A 和 B。
 
 右边界不计入，即使 C 的置信度最高也排除。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 图中的三个圆点来自合成数据，试把右边界扩大到八十。
@@ -296,7 +320,6 @@ C 恰好落在右边界，区内只有 A 和 B。
 
 只有等待确认达到时长时写入。观测间隔超过 400 ms 时先复位。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 用手指沿着已告警到冷却再返回的路径走一次。冷却中返回不会经过新事件的写入边。
@@ -319,7 +342,6 @@ C 恰好落在右边界，区内只有 A 和 B。
 
 等待从 600 ms 开始。人数变化不打断连续占用。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 请学生指出为什么记录人数为二而新增事件只有一条。时间使用采集时钟。
@@ -338,7 +360,6 @@ C 恰好落在右边界，区内只有 A 和 B。
 
 > 如果删除 3100 ms 这一帧，会发生什么？
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 相邻间隔变成六百毫秒。程序先重置，再以三千四百毫秒为新起点。
@@ -354,13 +375,14 @@ C 恰好落在右边界，区内只有 A 和 B。
 
 1200 ms 写入，1600 ms 恢复原事件。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 请学生识别短暂返回和新事件，沿时间轴指出何时才需要写入第二行。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**事件与界面核对**" -->
 
 <!-- _class: center -->
 
@@ -376,10 +398,41 @@ elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
 
 两条路径都到达 active。只有第二条路径返回新事件。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h7">教材 §10.7</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 仅摘取有人分支。先处理观测间隔和冷却到期，再进入这两种情况。
+-->
+
+---
+
+## 将区域占用改成物品遗留，哪些条件要改？
+
+<div class="split lesson"><div><h3>区域占用</h3><p>只要区域内一直有人，甲离开、乙进入也可能算作一次持续占用。</p></div><div><h3>物品遗留</h3><p>要跟踪同一件物品，判断它在原地停留了多久。物品被替换时要重新计时。</p></div></div>
+
+课堂推演：箱子 A 停留 40 秒，随后箱子 B 在同一位置停留 30 秒。阈值为 60 秒。
+
+> 仅对“区域内有箱子”计时，会产生什么错误？
+
+<!-- 占用达到 70 秒，但两件物品都未达到 60 秒。让学生补充短时遮挡和目标编号变化的处理规则。 -->
+
+---
+
+<!-- _class: center -->
+
+## 接上摄像头，先看处理帧数
+
+在开发板的 ascend 和 CANN 环境中运行。
+
+```bash
+cd ~/Ascend310B/samples/chapter10
+python scripts/download_models.py --profile lut
+python app.py --profile lut --camera 0
+```
+
+打开开发板上的 `http://127.0.0.1:7810/`，走入黄色区域并停留。
+
+<!--
+先观察帧数，再观察人数和事件。按 Ctrl+C 停止，释放摄像头。
 -->
 
 ---
@@ -397,7 +450,6 @@ elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
 
 首帧前或快照过期时，健康接口和预览返回 503。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h8">教材 §10.8</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 让学生区分服务仍在但未就绪与服务进程已经退出。历史事件也可能来自上一次启动。
@@ -413,13 +465,14 @@ elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
 
 合成数据演示。两个有效框对应同一次占用。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h8">教材 §10.8</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 页面示意采用合成检测框和示例事件，不能作为板端实景截图。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**交付验证与故障复现**" -->
 
 <!-- _class: section -->
 
@@ -429,10 +482,9 @@ elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
 
 让候选版本失败一次，再证明已经恢复
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-现在只用普通计算机验证规则，把实机项目另列为待测任务。
+这一节先用普通计算机验证规则。随后分别阅读两块开发板的实测记录，指出哪些证据必须靠摄像头取得。
 -->
 
 ---
@@ -445,7 +497,6 @@ elif self.state == "pending" and t - self.since >= self.cfg["hold_ms"]:
 
 回放能验证规则。真实检测效果还需要有标注的现场输入。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 接口测试使用内存数据库和模拟后端。请学生说出这一测试能支持的结论和不能支持的结论。
@@ -466,7 +517,6 @@ python replay.py --output outputs/base.json
 
 检查带 ALARM 的两行。确认时刻为 1200 ms 和 3400 ms，确认人数依次为 2 和 1。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先确认输出路径没有同名文件。让学生在报告中定位输入摘要、逐帧状态和预期时刻。
@@ -489,13 +539,14 @@ python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/lon
 
 退出码 1 表示原验收条件没有通过。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 重点提问一千四百毫秒时已经过去八百毫秒，为什么不能告警。此时观测为无人。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**告警质量与性能评测**" -->
 
 <!-- _class: center -->
 
@@ -508,7 +559,6 @@ python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/lon
 
 在报告中找到 `first_change`，核对时刻、字段、预期与实际值。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 回归检查同时比较状态、人数和事件内容。模型变化和固定规则变化要采用不同的验证标准。
@@ -518,20 +568,15 @@ python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/lon
 
 <!-- _class: center -->
 
-## 11 条告警中有几条有效？
+## 11 条告警中，有几条真正有用？
 
-假设一小时内有 10 次应报事件。11 条告警中，8 条首次匹配，2 条重复，1 条发生在无人时段。
+<div class="split lesson"><div><h3>从现场事件看</h3><p>假设一小时内有 10 次应报事件，系统捕获 8 次。</p><p>召回率 = 8 ÷ 10 = 80%。</p></div><div><h3>从收到的提醒看</h3><p>11 条中，8 条首次匹配，2 条重复，1 条发生在无人时段。</p><p>精确率 = 8 ÷ 11 ≈ 72.7%。</p></div></div>
 
-- 事件召回率为 8 ÷ 10，即 80%。
-- 若重复也计为无效，事件精确率为 8 ÷ 11，约 72.7%。
-- 无人误报每小时 1 次，多余提醒每小时 3 次。
+> 保安每小时收到几条多余提醒？其中几条发生在无人时段？
 
-同一份记录中，误报的定义会改变验收结论。
-
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-这一页是手算题。先要求学生给出一对一匹配规则，再计算各项指标。
+重复提醒也计入多余提醒，共 3 条。只统计无人时段的告警则为 1 条。
 -->
 
 ---
@@ -544,7 +589,6 @@ python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/lon
 
 沿同一种颜色看延迟。沿输出行看吞吐量。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 这是理想化的独立资源假设，不是当前板端的处理时序。
@@ -554,21 +598,20 @@ python replay.py --hold-ms 800 --baseline outputs/base.json --output outputs/lon
 
 <!-- _class: center -->
 
-## 三个完成时刻只跨过两个间隔
+## 三个完成时刻，为什么只算两个间隔？
 
-结果分别在 0、40、80 ms 完成。
+<div class="split lesson"><div><h3>看输出频率</h3><p>结果依次在 0、40、80 ms 完成。</p><p>两个间隔共 80 ms，处理帧率为 2 ÷ 0.08 = 25 FPS。</p></div><div><h3>看慢帧</h3><p>窗口保留最近 300 个样本。</p><p>若只有 20 个样本，按最近秩法，P95 取升序第 19 项。</p></div></div>
 
-> 处理帧率 = 1000 × (3 − 1) ÷ 80 = 25 FPS
+> 把最慢一帧从 100 ms 改为 1 秒，P95 一定会变化吗？
 
-窗口按最新 300 个样本计算。若只有 20 个样本，p95 取升序的第 19 项。此时最大的一次卡顿可能完全没有反映在 p95 中。
-
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-强调处理间隔和单帧耗时是两个量。请学生构造十九个三十毫秒加一个九百毫秒的反例。
+其他 19 个样本不变，第 19 项也不变。请学生说明为什么还需看最大值和时间线。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**板端采样与基线**" -->
 
 <!-- _class: center -->
 
@@ -583,7 +626,6 @@ python benchmark.py docs/evidence/run01/frames.jsonl --warmup 50
 
 每轮保留 300 帧，扣除预热计数。不同档位分别记录，重复时更换目录。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 这是一份实验方案。分别读出排队、读帧到编码和读帧到发布的分位数，不能直接把各阶段分位数相加。
@@ -593,7 +635,7 @@ python benchmark.py docs/evidence/run01/frames.jsonl --warmup 50
 
 <!-- _class: center -->
 
-## 8T 实测：采集的帧都处理了吗？
+## 实验 A：8T 采集的帧都处理了吗？
 
 Ascend310B4 · CANN 8.0.0 · SSD300 ResNet-50 · C922，640×480 MJPG
 
@@ -605,7 +647,6 @@ Ascend310B4 · CANN 8.0.0 · SSD300 ResNet-50 · C922，640×480 MJPG
 
 每轮预热 50 帧，再处理 300 帧。第一轮约 46% 的采集帧被覆盖。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter10/docs/02-8t-validation.md">8T 验证记录</a></div>
 
 <!--
 请学生核对采集数减去覆盖数。后端耗时包含传输，不能解释为算子耗时。这是离线开发验证，第一轮读取了监控接口。相机现场没有新事件，不能据此计算召回率。没有达到此前举例的每秒二十五帧和八十毫秒目标。
@@ -626,7 +667,6 @@ Ascend310B4 · CANN 8.0.0 · SSD300 ResNet-50 · C922，640×480 MJPG
 
 前 150 帧只生成一条事件。人数变化没有中断占用。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h9">教材 §10.9</a> · <a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter10/docs/02-8t-validation.md">8T 视频验证</a></div>
 
 <!--
 第一帧时间为零，七帧之间有六个间隔。视频时间与推理所花的实际时间分开看。本次使用案例 2 的 vtest.avi，不能据此声称真实摄像头已经触发告警或系统具备实时十帧的能力。
@@ -646,13 +686,14 @@ C922 报告设置为 30 FPS。独立读取 101 个时间戳，计算 100 个间�
 
 `python scripts/measure_capture.py` 运行前需让出摄像头。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 先前约十五帧来自处理窗口估算。本次独立对照不能排除光照和负载的影响。
 -->
 
 ---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**后处理优化**" -->
 
 <!-- _class: center -->
 
@@ -667,7 +708,6 @@ keep = scores[0, 1] >= scores[0, 0]
 - 只对单一人员任务、阈值高于 0.5 且排布匹配时启用。
 - 对保留项同步选择先验框和偏移量，仍用所有类别计算概率。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 比较同一份 ResNet-18 OM。要求逐帧人数和事件一致，并通过浮点数值测试。
@@ -683,7 +723,6 @@ keep = scores[0, 1] >= scores[0, 0]
 
 两款 MobileNet 漏掉两段占用。预筛版 ResNet-18 命中两段。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 同一块八算力板的第二组实验。速度来自摄像头，业务事件来自拼接片段，两项观察不等于现场准确率。
@@ -693,7 +732,7 @@ keep = scores[0, 1] >= scores[0, 0]
 
 <!-- _class: center -->
 
-## 保留同一份 OM，单独比较解码
+## 实验 B：8T 保留同一份 OM，单独比较解码
 
 | ResNet-18 | 处理帧率 | 解码 p95 | 读帧至编码 p95 |
 |---|---:|---:|---:|
@@ -702,13 +741,229 @@ keep = scores[0, 1] >= scores[0, 0]
 
 固定视频前 150 帧，两个版本的区内人数逐帧相同。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h10">教材 §10.10</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 每组独立三轮，预热五十帧后统计三百帧。请区分解码优化和模型更换各自带来的收益。
 -->
 
 ---
+
+<!-- _class: center -->
+
+## 怎样复测预筛版？
+
+```bash
+python scripts/check_video.py --prepare-only
+python scripts/download_models.py --profile optimized
+python scripts/check_video.py --profile optimized
+python scripts/check_events.py --profile optimized
+python app.py --profile optimized --frames 350 \
+  --report docs/evidence/opt01.jsonl
+python benchmark.py docs/evidence/opt01.jsonl --warmup 50
+```
+
+先核对事件，再读相机采样结果。每轮更换报告名。
+
+
+<!--
+在开发板的 ascend 和 CANN 环境中执行。支持曝光控制的 C922 如需复现固定节奏，对相机命令加 --fixed-cadence。视频时间轴只能用来核对事件。
+-->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**图像预处理优化**" -->
+
+<!-- _class: center -->
+
+## 实验 C：相机标称 30 FPS，实际读到多少？
+
+20T，USB 摄像头自动曝光。处理 5400 帧，去掉前 50 帧。
+
+| 配置 | 实读 FPS | 处理 FPS | 编码 p95 | 覆盖 |
+|---|---:|---:|---:|---:|
+| optimized | 25.618 | 25.162 | 75.302 ms | 97 |
+| lut | 25.700 | 25.701 | 37.344 ms | 0 |
+
+> 帧率只增加了约 0.54 FPS，查表带来了什么变化？
+
+<!--
+编码 p95 从读帧完成算到编码完成。比较两次延迟和缓冲覆盖。两个帧率的计时端点不同。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 归一化可以提前算完吗？
+
+缩放后的每个通道只有 256 种整数输入。
+
+| 操作 | 原始实现 | lut |
+|---|---|---|
+| 缩放与通道转换 | 先完成 | 先完成 |
+| 归一化 | 每帧逐像素计算 | 查 256 行、3 列的表 |
+| 校验 | 保存参考张量 | FP32 逐元素对照 |
+
+表只占 3072 字节。若把查表移到缩放之前，还能保证输入一致吗？
+
+
+<!--
+整数缩放会涉及舍入。调换顺序后浮点插值可能给出不同的数值。提醒学生分开检查预处理、固定视频人数、事件和实时性能。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 如何发现拿错了一轮报告？
+
+把 lut 的报告和模型清单放在一起，检查三处。
+
+| 核对项 | 例子 |
+|---|---|
+| 配置与模型 | lut 对应 ResNet-18 |
+| 画面尺寸 | 一轮内宽高保持一致 |
+| 时间顺序 | 取帧、编码完成、发布依次发生 |
+
+把报告复制一份，故意修改一帧的宽度，再运行统计脚本。
+
+<!--
+请保留原件。统计程序应指出异常帧。汇总时保留实际帧率与该轮的判断。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 同样接近 30 FPS，延迟有何变化？
+
+8T，C922 固定节奏。两组都使用 ResNet-18。
+
+| 配置 | 预处理 p95，三轮短测 | 5400 帧处理 FPS | 读帧至编码 p95 |
+|---|---:|---:|---:|
+| optimized | 4.966～5.087 ms | 30.001 | 34.303 ms |
+| lut | 3.239～3.380 ms | 30.000 | 30.152 ms |
+
+两组持续运行都没有覆盖帧。相机每秒送来约 30 帧。
+
+<!--
+短测预热 50 帧后统计 300 帧。最后两列来自持续运行。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 为什么有一轮只有 17 FPS？
+
+20T，同一台相机使用自动曝光。每组独立启动三次。
+
+| 配置 | 实读 FPS | 处理 FPS | 预处理 p95 |
+|---|---:|---:|---:|
+| optimized | 17.144～25.721 | 17.144～25.211 | 6.090～6.375 ms |
+| lut | 25.655～25.740 | 25.444～25.737 | 4.283～5.893 ms |
+
+先看采集线程读到多少帧，再看主线程能处理多少帧。
+
+<!--
+原始输入随时间变化。对比预处理耗时比直接把两组帧率相减更有解释力。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 帧率相同，画面一样亮吗？
+
+20T 的 USB 摄像头独立采集，每种设置测三轮。
+
+| 曝光设置 | 实读 FPS | 每轮平均灰度范围 |
+|---|---:|---:|
+| 自动 | 25.746～25.773 | 132.53～133.17 |
+| 手动，值 80 | 25.746～25.748 | 20.23～26.78 |
+
+> 如果只看帧率，会漏掉什么？
+
+<!--
+用 measure_capture.py 观察实际亮度。手动值只适用于这台相机，课堂演示保留默认设置。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 怎样比较暗画面里的检测结果？
+
+```bash
+python scripts/check_video.py --prepare-only
+python scripts/check_brightness.py
+```
+
+同一段视频分别乘以 1、0.5、0.25、0.15。
+
+看 `counts` 中逐帧人数的变化，再看两次事件的确认时间。
+
+<!--
+两板各组都在 1400 和 4800 ms 确认。像素缩放与真实暗光拍摄有差别。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 一次命令跑三轮，再做持续测试
+
+```bash
+python scripts/run_acceptance.py --suite performance --profile lut
+python scripts/run_acceptance.py --suite steady --profile lut
+```
+
+在输出目录打开 `summary.json`。
+
+找出处理帧率、缓冲覆盖数和读帧至编码 p95。
+
+<!--
+短测每轮 350 帧，持续测试 5400 帧，都去掉前 50 帧。需要复现实测时，应使用对应的摄像头选项。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 连续处理半小时，平均数会隐藏什么？
+
+查表预处理，两块板分别去掉 50 帧预热。
+
+| 相机设置 | 总帧数 | 处理 FPS | 读帧至编码 p95 | 覆盖 |
+|---|---:|---:|---:|---:|
+| 8T，C922 固定节奏 | 54,300 | 29.999 | 30.130 ms | 0 |
+| 20T，手动曝光 80 | 46,800 | 25.755 | 35.161 ms | 2 |
+
+20T 的同设置 5400 帧短窗口内覆盖为零。
+
+<!--
+两次独立实验，分别统计 1808.3 秒和 1815.1 秒。注意偶发覆盖。
+-->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**可靠性与故障演练**" -->
+
+## 故障演练怎样判断系统已经恢复？
+
+| 模拟条件 | 预期表现 | 恢复时检查 |
+|---|---|---|
+| 服务刚启动，还没有首帧 | 预览暂不可用 | 图像和帧号开始更新 |
+| 相机模式下帧龄达到 3 秒 | 拒绝展示旧画面 | 帧龄恢复且帧号继续增长 |
+| 回放同一段测试视频 | 按视频时间判断停留 | 事件个数和触发时刻一致 |
+
+> 若程序暂停 5 秒后才发布积压的旧图，仅检查发布时间会漏掉什么？
+
+<!-- 摄像头模式以读帧结束时刻计算帧龄。视频回放使用另一条时间轴。用离线序列演练，不中断在用服务。 -->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**故障恢复与版本回退**" -->
 
 <!-- _class: center -->
 
@@ -721,9 +976,8 @@ keep = scores[0, 1] >= scores[0, 0]
 | 历史可读，处理计数停住 | 检查采集和主循环 |
 | 重新启动后仍有旧记录 | 按新增编号复核恢复结果 |
 
-界面在请求失败时隐藏旧预览。
+摄像头模式从读帧完成时计时，达到 3 秒即拒绝显示旧画面。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h11">教材 §10.11</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 程序不会自动重连。重启时仍在区域内的人员可能再次触发，需要说明持久化历史与内存状态的区别。
@@ -744,7 +998,6 @@ python release.py --tier 20T --check outputs/inventory-8T.json
 
 离线练习只比较代码和模型元数据。核对模型实物还要加 `--require-model`。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h12">教材 §10.12</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 补充记录代码提交、运行环境、实际模型修订和配置。摘要一致需要有可信的参考清单。
@@ -754,13 +1007,12 @@ python release.py --tier 20T --check outputs/inventory-8T.json
 
 <!-- _class: visual -->
 
-## 切换前先保留恢复路径
+## 升级失败后，怎样安全恢复旧版本？
 
 ![核对候选版本，验收失败就恢复旧版本后复测](../book/img10/delivery.png)
 
 恢复后检查新帧和新事件，才能确定应用重新可用。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 说明本次演练只恢复规则。真实版本切换还要检查模型、配置、数据库兼容性和资源释放。
@@ -780,10 +1032,33 @@ python replay.py --baseline outputs/base.json --output outputs/restored.json
 2. 配置差异为空，确认时刻恢复为 1200 和 3400 ms。
 3. 保留失败报告，解释 800 ms 版本漏报的原因。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 恢复练习不需要改写原配置。请学生说明为什么不能把这次回放称为整机回滚成功。
+-->
+
+---
+
+<!-- header: "第10章：AI项目工程化与交付　›　**灰度发布与交接**" -->
+
+<!-- _class: center -->
+
+## 如何让候选版本可控地漏报一次？
+
+```bash
+T=20T
+python release.py --tier "$T" --stage base01 --require-model
+python release.py --tier "$T" --profile optimized \
+  --stage opt01 --require-model
+python operate.py drill base01 --candidate opt01 --inject-miss
+python operate.py drill base01 --candidate opt01
+```
+
+只在第一次演练的候选推理后清空检测框。检查第十帧结果。
+
+
+<!--
+提前准备视频及 baseline 和 optimized 模型。按目标板修改 T。注入时要求候选失败、基线恢复成功。取消注入后候选也应通过。
 -->
 
 ---
@@ -792,17 +1067,18 @@ python replay.py --baseline outputs/base.json --output outputs/restored.json
 
 ## 恢复后先查旧记录，再查新编号
 
-| 8T 固定视频演练 | 基线 | 候选 | 恢复基线 |
+| 固定视频演练 | 基线 | 候选 | 恢复基线 |
 |---|---|---|---|
-| 故障候选 | 编号 1 | 无新增 | 编号 2 |
-| 优化候选 | 编号 3 | 编号 4 | 编号 5 |
+| 8T 正常切换 | 编号 14 | 编号 15 | 编号 16 |
+| 8T 注入漏报 | 编号 17 | 无新增 | 编号 18 |
+| 20T 正常切换 | 编号 7 | 编号 8 | 编号 9 |
+| 20T 注入漏报 | 编号 10 | 无新增 | 编号 11 |
 
-首次恢复步骤用时约 4.71 秒，截止到 HTTP 复核通过。
+恢复用时从启动恢复步骤算到 HTTP 复核通过，不含发现和停服时间。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h13">教材 §10.13</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
-三个快照使用独立的演练数据库，共享旧记录。演练期间仅停止本次创建的进程，计时没有包含最初发现问题和停止候选的时间。
+两板各自用两个 lut 快照演练，正常切换后再注入漏报。恢复步骤在 8T 上用时 3.471 秒，在 20T 上用时 3.667 秒。表中编号随数据库历史变化。
 -->
 
 ---
@@ -819,7 +1095,6 @@ python replay.py --baseline outputs/base.json --output outputs/restored.json
 
 两个平均数都是每小时 2 条，仍需核实缺失的四小时。
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h14">教材 §10.14</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 让学生解释为什么每天运行完全相同的图片看不到新安装的遮阳帘。
@@ -839,7 +1114,6 @@ python replay.py --baseline outputs/base.json --output outputs/restored.json
 
 进阶任务：两只背包先后放在同一位置，怎样避免把停留时间相加？
 
-<div class="source"><a href="../book/chapter10.html#src-book-chapter10-h15">教材 §10.15</a> · <a href="https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter10">配套工程 samples/chapter10</a></div>
 
 <!--
 八百毫秒首次人数不同。第一次告警仍在一千二百毫秒出现但人数为一，第二次消失。背包练习需要目标关联与独立状态。

@@ -57,6 +57,8 @@ def main():
 
     cap = cv2.VideoCapture(str(path))
     try:
+        if cap.get(cv2.CAP_PROP_FPS) != 10:
+            raise ValueError("回放时钟要求视频为 10 FPS")
         segment = []
         for _ in range(10):
             ok, frame = cap.read()

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="420" viewBox="0 0 1120 420">
+<title>原图上的三个人框和底边中点</title>
+<style>text{font:26px "Microsoft YaHei",sans-serif;fill:#17354c}.small{font-size:22px}.mark{fill:#fff;font-weight:bold}.bold{font-weight:bold}</style>
+<rect width="1120" height="420" fill="white"/>
+<rect x="30" y="12" width="550" height="400" fill="#edf3f7"/>
+<rect x="167.5" y="92" width="275" height="280" fill="#c8ede4" stroke="#097c6c" stroke-width="3"/>
+<path d="M442.5 40V400" stroke="#a45110" stroke-dasharray="7 6" stroke-width="3"/>
+<rect x="140" y="52" width="110" height="240" fill="none" stroke="#225285" stroke-width="4"/><text x="150" y="85">A</text><circle cx="195" cy="292" r="9" fill="#225285"/>
+<rect x="305" y="72" width="110" height="260" fill="none" stroke="#225285" stroke-width="4"/><text x="315" y="132">B</text><circle cx="360" cy="332" r="9" fill="#225285"/>
+<rect x="387.5" y="52" width="110" height="240" fill="none" stroke="#b14b16" stroke-width="4"/><text x="459" y="85">C</text><circle cx="442.5" cy="292" r="9" fill="#b14b16"/>
+<text x="625" y="85" class="bold">区域范围（100 × 100 坐标）</text>
+<text x="625" y="135">25 ≤ x &lt; 75，20 ≤ y &lt; 90</text>
+<text x="625" y="211">A　(30, 70)　计入</text>
+<text x="625" y="263">B　(60, 80)　计入</text>
+<text x="625" y="315">C　(75, 70)　右边界排除</text>
+<text x="625" y="380" class="small">圆点表示检测框底边中点。</text>
+</svg>

@@ -1,5 +1,6 @@
 """为第10章生成可复测的版本快照，模型和持久数据留在原位置。"""
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -8,7 +9,7 @@ import subprocess
 import sys
 
 from rules import ROOT, DEFAULT, config
-from scripts.download_models import MODELS_BY_PROFILE, artifact, checked
+from scripts.download_models import MODELS_BY_PROFILE, artifact, checked, MODELS, child, verified
 
 SHARED = ("common/model_downloader.py", "common/case_assets.py",
           "case2/models/manifest.json", "case2/utils/opencv_runtime.py",
@@ -21,6 +22,11 @@ TOOLS = ("release.py", "replay.py", "fixtures/door.json", "benchmark.py",
          "scripts/collect_system_status.sh", "scripts/measure_capture.py",
          "tests/test_lab.py", "tests/test_release.py", "tests/test_decoder.py", "operate.py",
          "scripts/check_events.py")
+
+
+LEGACY = SHARED + tuple("chapter10/" + x for x in RUNTIME + TOOLS)
+RUNTIME += ("scripts/camera_controls.py",)
+TOOLS += ("scripts/run_acceptance.py", "scripts/verify_evidence.py", "tests/test_acceptance.py")
 
 
 def paths():
@@ -48,7 +54,7 @@ def inventory(tier, profile="baseline", cfg=DEFAULT, base=ROOT.parent, exact=Fal
     config(cfg)
     files = {name: hashlib.sha256(content(base, name, cfg, not exact)).hexdigest()
              for name in paths()}
-    return dict(tier=tier, profile=profile, model=artifact(tier, profile)[1],
+    return dict(tier=tier, profile=profile, model=artifact(tier, profile, base)[1],
                 files=files, mode="bytes" if exact else "source-lf",
                 validation_tools=list(TOOLS))
 
@@ -73,11 +79,15 @@ def stage(name, tier, profile, cfg):
         target.write_bytes(content(ROOT.parent, rel, cfg, True))
     published = inventory(tier, profile, dest / "chapter10/configs/default.json", dest, True)
     compare(dict(source, mode="bytes"), published)
-    published["build"] = name
-    published["source_commit"] = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    published["modified"] = bool(subprocess.check_output(
-        ["git", "status", "--porcelain", "--", ".", *("../"+f for f in SHARED)], cwd=ROOT))
+    published.update(build=name, schema=2, profiles=dict(MODELS_BY_PROFILE),
+                     config_sha256=hashlib.sha256(json.dumps(config(cfg), sort_keys=True).encode()).hexdigest())
+    try:
+        published["source_commit"] = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+        published["modified"] = bool(subprocess.check_output(
+            ["git", "status", "--porcelain", "--", ".", *("../"+f for f in SHARED)], cwd=ROOT))
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        published.update(source_commit=None, modified=True)
     (dest / "inventory.json").write_text(json.dumps(published, indent=2), encoding="utf-8")
     return dest
 
@@ -88,9 +98,31 @@ def verify(name, require_model=False):
     if snapshot["build"] != name:
         raise ValueError("版本标识不符")
     tier, profile = snapshot["tier"], snapshot["profile"]
-    compare(snapshot, inventory(tier, profile, dest / "chapter10/configs/default.json", dest, True))
-    if require_model:
-        checked(tier, profile)
+    files = snapshot["files"]
+    if (snapshot.get("schema", 1) not in (1, 2) or snapshot["mode"] != "bytes"
+            or tier not in ("8T", "20T") or not set(LEGACY) <= files.keys()):
+        raise ValueError("快照格式或必要文件不完整")
+    for rel, digest in files.items():
+        path = dest / rel
+        if (not path.resolve().is_relative_to(dest) or path.is_symlink()
+                or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise ValueError(f"文件摘要不匹配 {rel}")
+    actual = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
+    if actual != set(files) | {"inventory.json"}:
+        raise ValueError("快照含未登记文件")
+    module = ast.parse((dest / "chapter10/scripts/download_models.py").read_bytes())
+    mapping, = [ast.literal_eval(n.value) for n in module.body if isinstance(n, ast.Assign)
+                and any(getattr(t, "id", "") == "MODELS_BY_PROFILE" for t in n.targets)]
+    if snapshot.get("schema") == 2:
+        cfg = config(dest / "chapter10/configs/default.json")
+        if (snapshot["profiles"] != mapping or snapshot["config_sha256"] !=
+                hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()):
+            raise ValueError("快照映射或配置不匹配")
+    rel = f"om/{tier}/{mapping[profile]}.om"
+    manifest = json.loads((dest / "case2/models/manifest.json").read_bytes())
+    model, = [r for r in manifest["files"] if r["path"] == rel and r["tier"] == tier]
+    if model != snapshot["model"] or (require_model and not verified(child(MODELS, rel), model)):
+        raise ValueError("快照模型不匹配")
     subprocess.run([sys.executable, "-B", "replay.py"], cwd=dest / "chapter10",
                    check=True, stdout=subprocess.DEVNULL)
     return snapshot

@@ -8,7 +8,7 @@ mkdir -p docs/evidence
 {
   date -Is
   uname -a
-  git rev-parse HEAD
+  git rev-parse HEAD 2>/dev/null || echo "离线调试目录，无 Git 提交"
   free -m
   df -h .
   npu-smi info

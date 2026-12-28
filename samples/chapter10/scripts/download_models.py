@@ -14,13 +14,14 @@ HOST = next(p for p in (SAMPLES, *SAMPLES.parents) if p.name == "samples")
 MODELS = HOST / "case2/models"
 MODELS_BY_PROFILE = {"baseline": "ssd300_resnet50", "r18": "ssd300_resnet18",
                      "optimized": "ssd300_resnet18",
+                     "lut": "ssd300_resnet18",
                      "fast": "ssd320_mobilenetv3_small_050", "v2": "ssd320_mobilenetv2_050"}
 
 
-def artifact(tier, profile="baseline"):
+def artifact(tier, profile="baseline", base=SAMPLES):
     name = MODELS_BY_PROFILE[profile]
     rel = f"om/{tier}/{name}.om" if tier else f"onnx/{name}.onnx"
-    manifest = json.loads(child(SAMPLES / "case2/models", "manifest.json").read_bytes())
+    manifest = json.loads(child(base / "case2/models", "manifest.json").read_bytes())
     if (manifest["repo"], manifest["revision"]) != ("zhouxzh/Ascend310B-Models", "main"):
         raise ValueError("模型源与教材约定不符")
     row, = [item for item in manifest["files"] if item["path"] == rel]
@@ -29,8 +30,8 @@ def artifact(tier, profile="baseline"):
     return child(MODELS, rel), row
 
 
-def checked(tier, profile="baseline"):
-    path, row = artifact(tier, profile)
+def checked(tier, profile="baseline", base=SAMPLES):
+    path, row = artifact(tier, profile, base)
     if not verified(path, row):
         raise ValueError(f"模型缺失或摘要不符 {path}")
     return path, row["sha256"]

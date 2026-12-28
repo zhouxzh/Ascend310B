@@ -85,6 +85,32 @@ class TestLab(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             slot.take()
 
+    def test_camera_error_releases_device(self):
+        from pipeline import capture
+        from threading import Event
+        for opened in (True, False):
+            cv = Mock()
+            camera = cv.VideoCapture.return_value
+            camera.isOpened.return_value = opened
+            camera.get.return_value = 0
+            camera.read.return_value = (False, None)
+            slot = Latest()
+            with patch("builtins.print"), patch("scripts.camera_controls.values", return_value={}):
+                capture(cv, 0, slot, Event())
+            camera.release.assert_called_once()
+            with self.assertRaises(RuntimeError):
+                slot.take(0)
+
+    def test_storage_failure_stops_publication(self):
+        import sqlite3
+        monitor = Monitor(":memory:")
+        self.addCleanup(monitor.db.close)
+        monitor.db.execute("PRAGMA query_only=ON")
+        with self.assertRaises(sqlite3.OperationalError):
+            monitor.publish({"tier": "test"}, b"jpeg", dict(start_ms=0, confirmed_ms=600, count=1))
+        self.assertEqual(monitor.read("/api/health")[0], 503)
+        self.assertEqual(json.loads(monitor.read("/api/events")[2]), [])
+
     def test_window(self):
         window = Window(20)
         for i in range(1, 21):
@@ -109,7 +135,9 @@ class TestLab(unittest.TestCase):
                 self.assertEqual(err.exception.code, 503)
                 slot, backend, codec = Mock(), Mock(), Mock()
                 codec.imencode.return_value = True, Mock(tobytes=lambda: b"fixture")
-                slot.take.side_effect = [((i*300, Mock(shape=(100, 100, 3))), i+1, 0)
+                from pipeline import milliseconds
+                start = int(milliseconds()) - 600
+                slot.take.side_effect = [((start+i*300, Mock(shape=(100, 100, 3))), i+1, 0)
                                          for i in range(3)]
                 stages = dict(preprocess=1, inference=2, decode=3)
                 backend.infer_with_profile.return_value = ([self.data["boxes"]["A"]], stages)
@@ -122,19 +150,25 @@ class TestLab(unittest.TestCase):
                 self.assertEqual(json.loads(get("/api/health"))["state"], "active")
                 self.assertEqual(json.loads(get("/api/events"))[0][2:], [600, 1, "test"])
                 self.assertEqual(get("/preview.jpg"), b"fixture")
-                monitor.updated -= 3100
+                monitor.status["read_ms"] -= 3100
+                self.assertEqual(monitor.read("/api/health")[0], 503)
                 self.assertEqual(monitor.read("/preview.jpg")[0], 503)
             finally:
                 server.shutdown()
 
     def test_report(self):
-        info = dict(tier="test", model_sha256="fixture")
+        from scripts.download_models import artifact
+        info = dict(tier="8T", model_sha256=artifact("8T")[1]["sha256"])
         rows = [dict(info, processed=i, captured=i+1, dropped=1, alarm=i == 3,
                      read_ms=t, taken_ms=t+1, encoded_ms=t+10, published_ms=t+11,
                      stages_ms=dict(preprocess=1, inference=2, decode=3))
                 for i, t in enumerate((0, 40, 80), 1)]
         header = dict(info, frames=3)
         result = summarize(header, rows, 1)
+        for bad in (dict(profile="r18"), dict(dropped=-1, captured=0),
+                    dict(taken_ms=float("nan")), dict(stages_ms=dict(rows[0]["stages_ms"], decode=-1))):
+            with self.assertRaises(ValueError):
+                summarize(header, [dict(rows[0], **bad), *rows[1:]], 1)
         self.assertEqual(result["fps"], 25)
         self.assertEqual(result["dropped"], 0)
         self.assertEqual(result["p95_ms"]["read_to_publish"], 11)

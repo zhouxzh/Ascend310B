@@ -31,10 +31,13 @@ class Monitor:
 
     def read(self, path):
         with self.lock:
-            ready = self.image is not None and milliseconds() - self.updated < 3000
+            age = milliseconds() - self.status.get("read_ms", self.updated)
+            ready = self.image is not None and 0 <= age < 3000
             if path == "/api/health":
                 return (200 if ready else 503), "application/json", json.dumps(
-                    dict(self.status, ready=ready)).encode()
+                    dict(self.status, ready=ready, age_ms=round(age, 1) if self.image else None,
+                         progress="running" if ready else "stalled" if self.image else "starting",
+                         inference_age_ms=round(milliseconds()-self.updated, 1) if self.image else None)).encode()
             if path == "/api/events":
                 rows = self.db.execute("SELECT id,utc,wait_ms,people,tier FROM events "
                                        "ORDER BY id DESC LIMIT 20").fetchall()

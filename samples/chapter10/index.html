@@ -35,10 +35,15 @@ async function poll(){
     const now=performance.now()
     const refresh=previous ? (1000/(now-previous)).toFixed(1) : '—'
     previous=now
+    const c=h.controls||{}
     el('stats').textContent=[h.version+' · '+h.tier+' · '+h.profile,h.model,
+      '构建 '+(h.build||h.version)+' · 运行 '+h.uptime_s+' 秒',
+      h.demo?'固定视频':h.device+' · 曝光模式 '+(c.exposure_auto??'未知')+' · 值 '+(c.exposure_absolute??'未知'),
+      h.window>=300 && (h.fps<25||h.p95_ms>=80)?'最近窗口性能不足':'',
       h.width+' × '+h.height+' · 区内人数 '+h.people,
       h.demo?'演练视频 · 10 FPS 时间轴':'相机设置 '+h.nominal_fps+' FPS · 实读 '+(h.capture_fps??'—')+' FPS',
       '页面更新 '+refresh+' 次/秒 · 覆盖率 '+(100*h.dropped/h.captured).toFixed(1)+'%',
+      (h.demo?'发布后经过 ':'采集后经过 ')+h.age_ms+' ms',
       '处理帧率 '+(h.fps??'—')+' FPS','读帧至编码 p95 '+(h.p95_ms??'—')+' ms',
       '处理 '+h.processed+' 帧 · 覆盖 '+h.dropped+' 帧'].join('\n')
     el('rows').replaceChildren()

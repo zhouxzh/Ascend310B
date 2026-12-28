@@ -4,25 +4,28 @@
 
 区分合成测试和实机测试。每轮记录运行日期、Git 提交及工作区状态、模型来源与实际版本、模型摘要、SoC、驱动、CANN、Python、依赖、输入设备与实际模式、配置和启动命令。发布验证采用公开仓库固定提交。未提交的本地调试代码只能提供开发验证。
 
-以下步骤用于复测[8T 对照实验](03-8t-dual-profile.md)。8T 和 20T 分开记录，示例使用 8T。请先按工程说明激活环境，准备各配置的模型和视频，停止本实验的持续服务，确认相机空闲。用新目录区分每次实验。
+从 samples/chapter10 目录执行，先激活 ascend、隔离用户包并加载 CANN。相机和端口须空闲。程序自动识别档位。按需运行下列命令。
 
 ```bash
-RUN=docs/evidence/8T/run01
-mkdir -p "$RUN"
-bash scripts/collect_system_status.sh > "$RUN/before.log"
-python release.py --tier 8T --create "$RUN/inventory.json" --require-model
-python release.py --tier 8T --check "$RUN/inventory.json" --require-model
-python scripts/measure_capture.py
-for p in baseline r18 optimized fast v2; do
-  for i in 1 2 3; do
-    python app.py --camera 0 --profile "$p" --fixed-cadence --frames 350 \
-      --report "$RUN/$p-$i.jsonl" || exit 1
-    python benchmark.py "$RUN/$p-$i.jsonl" --warmup 50 || exit 1
-  done
-done
+python scripts/download_models.py --profile lut
+python scripts/check_video.py --prepare-only
+python scripts/run_acceptance.py --suite preflight --profile lut
+python scripts/run_acceptance.py --suite smoke --profile lut
+python scripts/run_acceptance.py --suite events --profile lut
+python scripts/run_acceptance.py --suite performance --profile lut
+python scripts/run_acceptance.py --suite steady --profile lut
 ```
 
-各配置另行执行 `python scripts/check_video.py --profile optimized` 和 `python scripts/check_events.py --profile optimized`，将 optimized 换成对应配置。记录失败退出码并检查输出，fast 与 v2 在本次受控输入上漏报。
+要比较全部配置，先准备全部四种 OM。下列 Bash 示例中，最后一条命令会把对照组的性能不足和漏报也计为失败。可根据输出目录中的 summary.json 逐项查看。
+
+```bash
+for p in baseline r18 fast v2; do
+  python scripts/download_models.py --profile "$p" || exit 1
+done
+python scripts/run_acceptance.py --suite full
+```
+
+输出目录按 docs/evidence/档位/dual23/时间和实验名组织。将末尾的路径换成程序打印的实际路径，再执行 `python scripts/verify_evidence.py 目录路径`。如要复现实测的相机设置，参见[双板实验条件](06-v23-board-validation.md)。
 
 JSONL 首行为配置、设备选择、模型摘要和计划帧数。后续每行记录一帧的时间、累计计数、状态与分段耗时，不写照片。报告含行为时间信息，应限制访问。中断产生的不完整报告保留用于诊断，不作为有效跑次。采样写文件会增加开销，对照组也要开启同一选项。
 

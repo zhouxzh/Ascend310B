@@ -16,6 +16,17 @@ from scripts.download_models import HOST, MODELS_BY_PROFILE, checked, detect_tie
 VIDEO_SHA256 = "45cddc9490be69345cbdab64ca583be65987e864ca408038e648db99e10516cf"
 
 
+def prepare_video():
+    from common.model_downloader import child, fetch, verified
+    path = child(HOST / "case2", "data/demo/vtest.avi")
+    row = {"bytes": 8131690, "sha256": VIDEO_SHA256}
+    if not path.exists():
+        fetch("https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/vtest.avi", path, row)
+    if not verified(path, row):
+        raise ValueError(f"保留现有文件，请核对视频大小和摘要 {path}")
+    print(path, row["bytes"], VIDEO_SHA256)
+
+
 class Video:
     def __init__(self, cap):
         self.cap = cap
@@ -47,7 +58,11 @@ class Recorder(Monitor):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=MODELS_BY_PROFILE, default="baseline")
+    parser.add_argument("--prepare-only", action="store_true", help="仅准备并校验 OpenCV 示例视频")
     args = parser.parse_args()
+    if args.prepare_only:
+        prepare_video()
+        return
     tier = detect_tier()
     model, digest = checked(tier, args.profile)
     path = HOST / "case2/data/demo/vtest.avi"
@@ -73,10 +88,12 @@ def main():
                       model_sha256=digest, video_sha256=VIDEO_SHA256,
                       frames=len(recorder.counts), first_seven=recorder.counts[:7],
                       events=recorder.events, stored=len(rows))
+        from operate import accepted
+        result["matches_8t_event"] = recorder.events == [{"start_ms": 0, "confirmed_ms": 600, "count": 1}]
+        result["passed"] = len(recorder.events) == 1 and accepted(recorder.events[0], rows, tier)
         print(json.dumps(result))
-        if (recorder.events != [{"start_ms": 0, "confirmed_ms": 600, "count": 1}]
-                or len(rows) != 1 or rows[0][2:] != [600, 1, tier]):
-            raise SystemExit("与 8T 参考事件不同，请核对配置、模型与逐帧结果")
+        if not result["passed"]:
+            raise SystemExit("固定视频事件验收失败，请核对配置、模型与逐帧结果")
     finally:
         cap.release()
         recorder.db.close()

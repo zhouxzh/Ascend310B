@@ -1,0 +1,13 @@
+digraph tests {
+  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.2,4.0",dpi=216,pad=0.10,nodesep=0.39,ranksep=0.34,bgcolor="white"];
+  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.16,0.09",color="#547691",fontcolor="#133450",fillcolor="#EAF3FB"];
+  edge [fontname="Microsoft YaHei",fontsize=14,color="#456781",penwidth=1.3,arrowsize=0.7];
+  input [label="合成检测框 + 时间戳"];
+  live [label="板端视频输入"];
+  model [label="SSD300 实际推理"];
+  rule [label="同一套区域与时间规则",fillcolor="#FFF0D9"];
+  check [label="比对事件时刻",fillcolor="#E0F4EA"];
+  service [label="核对页面、接口与记录",fillcolor="#E0F4EA"];
+  {rank=same; input; model}
+  live -> model -> rule; input -> rule; rule -> check; rule -> service;
+}

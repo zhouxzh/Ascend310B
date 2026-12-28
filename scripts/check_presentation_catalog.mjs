@@ -143,8 +143,8 @@ for (const entry of presentationCatalog) {
         `${entry.id} 标题与教材不一致：catalog=${JSON.stringify(entry.title)}，source=${JSON.stringify(published.title)}`,
       );
     }
-    if (frontmatter.values.footer !== entry.title) {
-      fail(`${entry.id} footer 与冻结标题不一致：${frontmatter.values.footer}`);
+    if (frontmatter.values.header !== entry.title || frontmatter.values.footer) {
+      fail(`${entry.id} 页眉必须使用冻结标题，页脚仅由 paginate 生成页码`);
     }
     const coverHeading = text.match(/#\s+(.+?)\s*$/m)?.[1]?.trim();
     if (coverHeading !== entry.title) {

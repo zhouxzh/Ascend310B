@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "案例 1：智能考勤机"
+header: "案例 1：智能考勤机"
 ---
 
 <!-- _class: cover -->
@@ -18,7 +17,6 @@ footer: "案例 1：智能考勤机"
 ## 从摄像头图像到本地考勤事件
 
 
-<div class="source">依据：<a href="../experiment/case1.html">src/experiment/case1.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/README.md"><code>samples/case1</code></a></div>
 
 <!--
 本案例是教学演示，不是生产身份认证系统。课程目标是理解从采集、检测、特征、比对到记录和界面的完整链路。
@@ -26,23 +24,27 @@ footer: "案例 1：智能考勤机"
 
 ---
 
+<!-- header: "案例 1：智能考勤机　›　**学习目标**" -->
+
 <!-- _class: center -->
 
 ## 本讲目标与路线
 
 - 走通采集、检测、特征、比对与记录链路
 - 理解 NPU 与 CPU 的职责边界
-- 用最小证据验证 8T 前端与推理
+- 区分网页可用、模型执行和身份匹配
 - 明确教学演示不是生产身份认证
 
 > 本讲步骤：采集图像 → 检测人脸 → 提取特征 → 记录事件
 
-<div class="source">教材：<a href="../experiment/case1.html"><code>src/experiment/case1.md</code></a></div>
 
 <!--
-
+先让学生说明登记和查询为何要用不同的图。
 -->
+
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**人脸考勤流程**" -->
 
 
 <!-- _class: section -->
@@ -61,11 +63,14 @@ footer: "案例 1：智能考勤机"
 - 登记时建立人脸模板。打卡时在模板库中查找最相似的候选，匹配后才写入考勤记录。
 - 光照、姿态、遮挡和多人入镜都会影响结果。这个教学样例适合从单人、正面、光线均匀的场景开始。
 
+
 <!--
 让学生想一想：同一个人换一张照片，两张图的像素会一样吗？怎样判断两张图是不是同一人？
 -->
 
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**人脸特征与身份比对**" -->
 
 <!-- _class: center -->
 
@@ -79,7 +84,11 @@ footer: "案例 1：智能考勤机"
 
 本案例沿用深度特征比对的思路，用MobileFaceNet提取向量，再用余弦相似度查找已登记人员。
 
-<div class="source">参考：Turk与Pentland（1991）；Schroff等（2015）；Deng等（2019）。</div>
+<!-- 参考：Turk与Pentland（1991）；Schroff等（2015）；Deng等（2019）。 -->
+
+<!--
+沿图找出检测和特征提取各自的输入输出。
+-->
 
 ---
 
@@ -91,7 +100,10 @@ footer: "案例 1：智能考勤机"
 - **准备人脸图像**。把框内图像裁剪、缩放到112×112，再归一化。关键点对齐是常见做法，本案例采用边界框裁剪。
 - **提取特征**。MobileFaceNet把人脸编码成512维向量。登记时保存向量，打卡时用同一个模型再提取一次。
 
-<div class="source">依据：案例1正文的人脸识别原理与网络结构。</div>
+
+<!--
+强调比较的是同一个特征空间里的两个向量。
+-->
 
 ---
 
@@ -101,7 +113,7 @@ footer: "案例 1：智能考勤机"
 
 ![MobileFaceNet的下采样、残差阶段和特征输出](../experiment/img1/face-encoder.png)
 
-<div class="source">案例1正文图2。卷积和残差块逐层提取特征，特征图经线性投影得到512维向量。</div>
+<!-- 卷积和残差块逐层提取特征，特征图经线性投影得到512维向量。 -->
 
 <!--
 从输入读到输出。下采样缩小特征图，残差连接让块的输入沿捷径与分支结果相加。最后的512个数用于比较人脸。
@@ -117,9 +129,26 @@ footer: "案例 1：智能考勤机"
 - **比对阶段**。CPU计算查询向量与已登记模板的余弦相似度。向量方向越接近，得分越高。
 - **打卡判断**。若两个候选分别得0.80和0.28，先取0.80。最高分严格大于样例阈值0.5才匹配，等于0.5也返回未匹配。
 
-<div class="source">依据：案例1正文「人脸匹配与打卡阈值」。</div>
+
+<!--
+先找最高分，再与手动打卡的阈值比较。
+-->
 
 ---
+
+## 同一个人换一张照片，分数为什么变了？
+
+用二维向量演示余弦相似度。模板为 (3, 4)，查询向量为 (4, 3)，两者长度都是 5。
+
+**相似度 = (3 × 4 + 4 × 3) ÷ (5 × 5) = 0.96**
+
+<div class="split lesson"><div><h3>只改变长度</h3><p>查询向量变为 (8, 6)，方向不变，相似度仍为 0.96。</p></div><div><h3>改变方向</h3><p>查询向量变为 (4, −3)，内积为 0，相似度降为 0。</p></div></div>
+
+<!-- 这是低维手算示例。实际特征为 512 维，身份阈值还需在目标人群上单独评估。 -->
+
+---
+
+<!-- header: "案例 1：智能考勤机　›　**检测耗时与匹配阈值**" -->
 
 <!-- _class: center -->
 
@@ -135,6 +164,11 @@ footer: "案例 1：智能考勤机"
 
 这两列的计时范围有重叠。实际打卡还要取帧、提取特征、查询用户并写入记录。
 
+
+<!--
+核对图中单位，区分一次模型执行与整次打卡耗时。
+-->
+
 ---
 
 <!-- _class: center -->
@@ -149,7 +183,14 @@ footer: "案例 1：智能考勤机"
 
 试想：如果直接拿登记照做查询，结果为什么会偏高？
 
+
+<!--
+把阈值放在分数两侧各试一次，再讨论误接受率需要哪些样本。
+-->
+
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**用户登记与考勤查询**" -->
 
 <!-- _class: visual -->
 
@@ -157,7 +198,7 @@ footer: "案例 1：智能考勤机"
 
 ![考勤请求进入统一队列，经过人脸检测、特征提取与条件分支](../experiment/img1/flow.png)
 
-<div class="source">案例1正文图3。顺着请求、推理队列和考勤分支阅读。</div>
+<!-- 顺着请求、推理队列和考勤分支阅读。 -->
 
 <!--
 请学生从手动打卡请求出发，指出检测和特征提取在哪里执行，匹配失败时程序在哪里返回。
@@ -179,7 +220,6 @@ footer: "案例 1：智能考勤机"
 
 陌生人自动登记只是展示完整数据流的教学分支，不是已授权的生产注册。
 
-<div class="source">教材：<a href="../experiment/case1.html#问题背景与系统边界"><code>src/experiment/case1.md</code>「为什么把考勤放在开发板上」</a></div>
 
 <!--
 先明确不做什么，再讲怎么做。尤其不能把陌生人自动登记解释为合规身份注册。
@@ -193,7 +233,6 @@ footer: "案例 1：智能考勤机"
 
 ![浏览器中的用户登记、手动打卡和记录核对流程](../experiment/img1/flow_simple.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img1/flow_simple.png"><code>src/experiment/img1/flow_simple.png</code></a>；出处：<a href="../experiment/case1.html#教程定位"><code>src/experiment/case1.md</code>「先认识智能考勤机」</a></div>
 
 <!--
 按用户管理、手动打卡、今日最近记录的顺序演示。匹配失败时，请学生先核对用户是否已登记，再更换图像重试。
@@ -203,11 +242,10 @@ footer: "案例 1：智能考勤机"
 
 <!-- _class: screenshot -->
 
-## 8T 板端预构建 React 前端
+## 考勤页面已经打开，哪些服务还不可用？
 
 ![案例1考勤总览页面（8T，1920×1080，合成场景）](screenshots/cases/case1-attendance-main-1920x1080.png)
 
-<div class="source">截图：<code>case1-attendance-main-1920x1080.png</code>；来源清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>src/presentation/screenshots/capture-manifest.json</code></a></div>
 
 <!--
 这是 8T/Ascend310B4 上由静态 HTTP 服务加载的预构建 React 页面。画面没有真实人脸；仍可看到顶部服务异常、服务降级和视频流不可用。
@@ -217,32 +255,27 @@ footer: "案例 1：智能考勤机"
 
 <!-- _class: center -->
 
-## 截图记录：只证明前端已加载
+## 两个人都很像，系统会给谁打卡？
 
-| 字段 | 值 |
-|---|---|
-| manifest id | `case1-attendance-main` |
-| 板卡 | 8T / `Ascend310B4` |
-| 视口 | 1920×1080 |
-| 文件字节 | 112381 |
-| SHA-256 | `af1a51d03b5338bab1f708fbfc7f2154703d963127f9d3648d0282101a610df2` |
+<div class="split lesson"><div><h3>先选候选</h3><p>假设查询与甲的相似度为 0.80，与乙为 0.28。</p><p>先取分数最高的甲。</p></div><div><h3>再过阈值</h3><p>手动打卡要求最高分严格大于 0.50。</p><p>若两人中最高分恰好为 0.50，本次不匹配。</p></div></div>
 
-截图仅证明预构建 React 前端由 8T 加载。采样时后端未连接，没有摄像头、API或NPU推理，不证明身份识别精度。
+> 提高阈值后，误接受和误拒绝分别会怎样变化？
 
-<div class="source">清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code> / case1-attendance-main</a></div>
 
 <!--
-这五组字段必须一起出现。截图中的“服务降级”“视频流不可用”“File not found”正是后端未连接的证据，不是模型识别失败。
+同一批分数下，过阈值的候选只会减少或保持不变。分别用已登记和未登记者统计。
 -->
 
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**摄像头与推理服务**" -->
 
 
 <!-- _class: section -->
 
 # 02
 
-## 板端运行与证据
+## 从摄像头到打卡记录
 
 ---
 
@@ -259,7 +292,6 @@ footer: "案例 1：智能考勤机"
 
 多 worker 会复制模型和摄像头句柄，因此本案例固定单 worker。
 
-<div class="source">教材：<a href="../experiment/case1.html#系统架构"><code>src/experiment/case1.md</code>「系统架构」</a></div>
 
 <!--
 核心不是 FastAPI 或 React，而是单一硬件所有者。所有推理请求进入同一队列，避免并发使用 ACL context、Device buffer 和摄像头。
@@ -277,13 +309,14 @@ footer: "案例 1：智能考勤机"
 4. 特征 OM 输出向量，主机计算余弦相似度。
 5. 只有符合输入输出规格和阈值时才写入事件，否则返回明确错误。
 
-<div class="source">教材：<a href="../experiment/case1.html#一次图像请求的逻辑顺序"><code>src/experiment/case1.md</code>「注册和打卡怎样处理照片」</a></div>
 
 <!--
 这条处理顺序用于教学。无脸、空框、越界或尺寸为零时必须在对应层失败，不能把整张图当成有效身份输入。
 -->
 
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**模型输入输出与资源管理**" -->
 
 <!-- _class: center -->
 
@@ -296,7 +329,6 @@ footer: "案例 1：智能考勤机"
 
 摄像头 BGR 帧要完成缩放、归一化和 NCHW 转换。输出维度、dtype 和后处理必须与真实 OM 描述一致。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md"><code>samples/case1/docs/01-model-contract.md</code></a>；教材：<a href="../experiment/case1.html#模型与张量要求"><code>src/experiment/case1.md</code>「模型与张量要求」</a></div>
 
 <!--
 模型文件名不能证明网络来源或输出语义。必须同时检查ONNX、OM描述和板端数值，布局或归一化改变后要重跑规格检查。
@@ -317,7 +349,6 @@ footer: "案例 1：智能考勤机"
 
 只有完成对应检查，才能在文档中写“已验证”。
 
-<div class="source">教材：<a href="../experiment/case1.html#从-onnx-到-om"><code>src/experiment/case1.md</code>「从ONNX到OM」</a></div>
 
 <!--
 静态检查、转换检查、ACL烟测和UI检查是不同证据。文件能解析、页面能打开或ATC成功，都不能代替完整推理。
@@ -335,13 +366,14 @@ footer: "案例 1：智能考勤机"
 - 请求结束后按输出说明解释结果，数据库与相似度计算留在主机侧。
 - 停止时按 Stream、Context、Device、`acl.finalize` 的逆序释放。
 
-<div class="source">教材：<a href="../experiment/case1.html#pyacl-运行时与资源生命周期"><code>src/experiment/case1.md</code>「PyACL运行时与资源生命周期」</a></div>
 
 <!--
 硬件资源和摄像头都是独占资源。显式 stop 与线程 join 比依赖析构可靠，线程不能按时退出时必须明确失败。
 -->
 
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**接口与数据保护**" -->
 
 <!-- _class: center -->
 
@@ -356,7 +388,6 @@ footer: "案例 1：智能考勤机"
 
 模型缺失、加载失败或输出规格不满足时，推理接口返回HTTP `503`。
 
-<div class="source">教材：<a href="../experiment/case1.html#fastapi-与-react-的协作边界"><code>src/experiment/case1.md</code>「网页怎样与服务端通信」</a></div>
 
 <!--
 FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都是阻塞调用，应通过单一工作队列协调。
@@ -371,14 +402,28 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 - 检测输出先过滤分数、恢复坐标并执行 NMS。
 - 教学策略选择面积最大的人脸。
 - 特征向量与候选向量计算余弦相似度。
-- 最高相似度超过阈值才允许打卡。
+- 手动打卡时，最高相似度须通过身份阈值。
 - 阈值是当前工程参数，不是通用身份认证边界。
 
-<div class="source">教材：<a href="../experiment/case1.html#检测、特征与比对"><code>src/experiment/case1.md</code>「检测、特征与比对」</a></div>
 
 <!--
 最大人脸策略是单人演示的确定性选择，不是多人场景最优方案。阈值也不能从一次成功样例中证明。
 -->
+
+---
+
+## 未匹配时，自动考勤和手动打卡有何区别？
+
+| 入口 | 匹配到已有用户 | 未匹配 |
+|---|---|---|
+| 浏览器手动提交 | 写入手动打卡记录 | 返回 match=false |
+| 板端自动考勤 | 写入自动打卡记录 | 教学样例新建用户并记一次考勤 |
+
+自动登记会把陌生人也写入名单。课堂使用合成样本，真实考勤应先核验登记身份。
+
+> 同一位同学早晚各打一次卡，为什么今日列表只有一行？
+
+<!-- 今日列表按用户返回当天最新记录。检查记录类型 manual 与 camera_auto，不能用列表行数推断提交次数。 -->
 
 ---
 
@@ -392,7 +437,6 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 - 日志不写完整特征、原始图像或调试堆栈。
 - 测试使用合成或经同意的图像，结束后删除。
 
-<div class="source">教材：<a href="../experiment/case1.html#数据存储与隐私边界"><code>src/experiment/case1.md</code>「保存哪些数据，谁能访问」</a></div>
 
 <!--
 即使embedding存成BLOB，也不会自动获得匿名性。截图和课堂材料不得包含真实人脸、姓名、特征或数据库内容。
@@ -414,13 +458,14 @@ FastAPI使用ASGI不代表硬件调用应并发化。OpenCV、PyACL和sqlite3都
 
 “页面能打开”和“推理已就绪”是两个独立状态。
 
-<div class="source">教材：<a href="../experiment/case1.html#api-资源"><code>src/experiment/case1.md</code>「服务端接口」</a></div>
 
 <!--
 当前8T截图正是降级页面：前端加载成功，但File not found、服务异常、服务降级和视频流不可用同时可见。
 -->
 
 ---
+
+<!-- header: "案例 1：智能考勤机　›　**注册与考勤验收**" -->
 
 <!-- _class: center terminal-commands -->
 
@@ -438,11 +483,22 @@ curl "$BASE_URL/api/attendance"
 
 预期注册返回测试用户，打卡返回匹配结果，当天记录可查。如果未匹配，先检查检测框、模型就绪和相似度，再核对记录。
 
-<div class="source">教材：<a href="../experiment/case1.html#api-合同示例">用命令试一次注册和打卡</a></div>
 
 <!--
 合成图仍需通过检测和特征检查。先用命令看见完整请求链，再检查网页如何呈现同一条记录。
 -->
+
+---
+
+## 怎样查出登记、识别和写入在哪一步中断？
+
+1. 访问 `GET /api/health`，分别看模型和摄像头是否就绪。
+2. 注册后用 `GET /api/users` 查询新编号，再用另一张合成图手动打卡。
+3. 检查响应中的匹配结果，再从 `GET /api/attendance` 核对该编号和时间。
+
+> 已经有用户编号，手动打卡却返回 match=false。下一步先查哪两个输入？
+
+<!-- 先核对查询图是否检测到预期人脸，再核对登记样本和查询图的特征相似度。不要通过降低阈值制造成功。 -->
 
 ---
 
@@ -459,34 +515,24 @@ curl "$BASE_URL/api/attendance"
 | UI | 导航、上传、抓拍、MJPEG与状态展示 |
 | 清理 | 摄像头和ACL资源全部释放 |
 
-任何一层没有证据，都必须标为 `untested` 或 `blocked`。
+先找出失败的一步，再用同一组测试图复查。
 
-正文记录中，8T与20T均读到视频帧、加载两个OM。20T该轮有用户匹配日志，8T该轮没有；两板合成练习图的匹配分数均为 0.7964，真实场景准确率还需独立样本。
-
-<div class="source">教材：<a href="../experiment/case1.html#实验步骤与证据记录">运行检查</a> · <a href="../experiment/case1.html#src-experiment-case1-board-evidence">板端实测记录</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/03-board-acceptance.md">工程验收</a></div>
 
 <!--
-当前截图只覆盖静态前端加载的一小部分UI层，不能填写模型、ACL、API、识别率或性能证据。
+让学生逐项找出需要的证据，区分接口可用和真实推理。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 课堂交付：功能图与证据图各一张
+## 课堂练习：怎样评价一次打卡？
 
-| 交付物 | 必须说明 |
-|---|---|
-| 功能链 | 采集、检测、特征、比对、存储、界面 |
-| 模型卡 | 两个OM的输入输出规格 |
-| 服务卡 | API、单worker和资源生命周期 |
-| UI证据 | manifest id、8T档位、视口、字节与哈希 |
-| 边界 | 未连接的API、摄像头、NPU与隐私限制 |
+<div class="split lesson"><div><h3>已登记的人</h3><p>用与登记照不同的测试图查询。</p><p>分别统计正确匹配、错认、拒绝和未检出。</p></div><div><h3>未登记的人</h3><p>保持同一阈值，记录错误接受次数。</p><p>除以未登记者的查询总数，得到误接受率。</p></div></div>
 
-最终报告应明确区分“前端已加载”“单次推理通过”“完整考勤通过”和“精度已评估”四种结论。
+> 练习包只有一对同人合成图时，哪一项指标还不能计算？
 
-<div class="source">依据：<a href="../experiment/case1.html#小结"><code>src/experiment/case1.md</code>「小结」</a>；截图清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/capture-manifest.json"><code>capture-manifest.json</code></a></div>
 
 <!--
-最后再次核对截图边界：它只证明预构建React前端由8T加载。后端、摄像头和NPU都没有连接，不能据此扩展出识别或考勤结论。
+缺少未登记者，无法估计误接受率。请使用授权的模拟数据，切勿在课件中展示个人生物识别信息。
 -->

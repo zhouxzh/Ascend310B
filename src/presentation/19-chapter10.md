@@ -6,7 +6,6 @@ size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
 header: "第10章：AI项目工程化与交付"
-footer: "第10章：AI项目工程化与交付"
 ---
 
 <!-- _class: cover -->

@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 5：Vibe Coding 基础"
+header: "附录 5：Vibe Coding 基础"
 ---
 
 <!-- _class: cover -->
@@ -17,13 +16,14 @@ footer: "附录 5：Vibe Coding 基础"
 
 ## 用DSH和ChatGPT编写、运行和验证程序
 
-对应教材：`src/appendix/appendix4.md`
 
 <!--
-授课提示：从一张图能否证明程序正确开始。
+从一张图能否证明程序正确开始。
 -->
 
 ---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**对话式编程的适用范围**" -->
 
 ## 从自动补全到对话式编程
 
@@ -35,10 +35,9 @@ footer: "附录 5：Vibe Coding 基础"
 
 2025年2月，Andrej Karpathy用Vibe Coding描述了通过对话尝试小项目的做法。
 
-<div class="source">[Karpathy 原文摘录](https://simonwillison.net/2025/Feb/6/andrej-karpathy/)</div>
 
 <!--
-授课提示：请学生先说出想看到的结果，再讨论程序如何生成。
+请学生先说出想看到的结果，再讨论程序如何生成。
 -->
 
 ---
@@ -54,10 +53,9 @@ footer: "附录 5：Vibe Coding 基础"
 
 如果时间花在找解释器上，下次先核对Python路径。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：这是一组假设数字。请学生说明还应记录哪些返工时间。
+这是一组假设数字。请学生说明还应记录哪些返工时间。
 -->
 
 ---
@@ -70,13 +68,14 @@ footer: "附录 5：Vibe Coding 基础"
 
 要改动正在使用的开发板，先核对影响范围，保留可以恢复的版本。
 
-<div class="source">教材：<a href="../appendix/appendix4.html">附录 5</a></div>
 
 <!--
-授课提示：比较同一项修改在两种环境中的后果。
+比较同一项修改在两种环境中的后果。
 -->
 
 ---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**上下文与模型选择**" -->
 
 ## 模型能看到哪些信息
 
@@ -86,10 +85,9 @@ footer: "附录 5：Vibe Coding 基础"
 
 同一天没有学习记录，应该填零还是排除？先说清记录的含义，再算平均值。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：让学生给出缺课和漏记两种情形，讨论分母怎样变化。
+让学生给出缺课和漏记两种情形，讨论分母怎样变化。
 -->
 
 ---
@@ -104,10 +102,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 | SWE-bench Verified | 能否修改已有项目并通过测试 |
 | Terminal-Bench | 能否在终端环境中完成任务 |
 
-<div class="source">[LiveCodeBench](https://livecodebench.github.io/) · [SWE-bench](https://www.swebench.com/verified.html) · [Terminal-Bench](https://www.tbench.ai/)</div>
 
 <!--
-授课提示：请学生解释为何三个分数不适合直接相加。
+请学生解释为何三个分数不适合直接相加。
 -->
 
 ---
@@ -125,10 +122,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 | GPT-5.2 | 72.8% | 0.47 |
 | DeepSeek-V3.2 | 70.0% | 0.45 |
 
-<div class="source">[SWE-bench 历史数据](https://github.com/SWE-bench/swe-bench.github.io/blob/193160a463a435d05cf44a1fa9dc5eac832113c3/data/leaderboards.json)</div>
 
 <!--
-授课提示：用两行75.8% 的结果讨论成本。注意历史价格和训练数据重叠的影响。
+用两行75.8% 的结果讨论成本。注意历史价格和训练数据重叠的影响。
 -->
 
 ---
@@ -143,13 +139,14 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 固定输入、权限和时间，比较首次正确率、人工补充次数和花费。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：如果日志不全，能指出缺少的证据也是有价值的回答。
+如果日志不全，能指出缺少的证据也是有价值的回答。
 -->
 
 ---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**智能体与工具分工**" -->
 
 <!-- _class: visual -->
 
@@ -157,10 +154,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 ![智能体如何使用工具](../appendix/img4/dsh-tool-review.png)
 
-<div class="source">图片：`src/appendix/img4/dsh-tool-review.png`</div>
 
 <!--
-授课提示：指出返回计划的分支。助手看见文件存在，人还要看图里的数据是否正确。
+指出返回计划的分支。助手看见文件存在，人还要看图里的数据是否正确。
 -->
 
 ---
@@ -174,13 +170,31 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 读摄像头的操作说明、取得设备权限、采集一帧是三个不同的步骤。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：安装了技能也仍需设备与工具才能取得实际图像。
+安装了技能也仍需设备与工具才能取得实际图像。
 -->
 
 ---
+
+## 同一句“帮我改”，助手还缺哪些信息？
+
+任务：柱状图上只有超过平均时长的日期才换色。先让助手读数据和代码，再约定允许修改的范围。
+
+| 需要说明 | 可直接交给助手的要求 |
+|---|---|
+| 输入 | 五天为 25、40、30、50、35 分钟 |
+| 修改范围 | 只改选色条件，保留数据和坐标轴 |
+| 通过条件 | 仅第 2、4 天换色，等于均值时不换色 |
+| 检查方法 | 用 20、30、40 再试一次 |
+
+> 如果只用第一组数据，能发现把大于写成大于等于吗？
+
+<!-- 发现不了，第一组中没有正好等于 36 的数据。第二组的中间值等于均值。 -->
+
+---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**DSH 项目练习**" -->
 
 ## 使用DSH打开项目
 
@@ -190,10 +204,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 核对路径末尾是否为 `src/appendix/appendix4.md`。
 
-<div class="source">[DeepSeek Harness](https://deepseek.com/harness/)</div>
 
 <!--
-授课提示：密钥只保存在本机。没有仓库时可以另建空目录练习。
+密钥只保存在本机。没有仓库时可以另建空目录练习。
 -->
 
 ---
@@ -204,10 +217,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 ![DSH桌面版主界面](../appendix/img4/dsh-webui-main.png)
 
-<div class="source">图片：`src/appendix/img4/dsh-webui-main.png`</div>
 
 <!--
-授课提示：指明工作区选择器、会话列表和输入框。展示一次文件读取记录。
+指明工作区选择器、会话列表和输入框。展示一次文件读取记录。
 -->
 
 ---
@@ -220,10 +232,9 @@ GPT、Claude、Gemini、DeepSeek、Qwen和GLM都是模型系列。比较前要�
 
 预期结果为总时长180分钟，平均36分钟，最长50分钟，最短25分钟。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：不需要开发板。若缺少库，先核对解释器。
+不需要开发板。若缺少库，先核对解释器。
 -->
 
 ---
@@ -242,10 +253,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 - 如果记满七天，横轴会跟着变吗？
 - 从另一个目录运行脚本，图片会保存在哪里？
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：这是程序节选。说明导入库和完整运行文件的要求。
+这是程序节选。说明导入库和完整运行文件的要求。
 -->
 
 ---
@@ -256,13 +266,14 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 ![交换两天，统计量还对吗？](../appendix/img4/study-minutes-local-intel.png)
 
-<div class="source">图片：`src/appendix/img4/study-minutes-local-intel.png`</div>
 
 <!--
-授课提示：交换第二天和第五天，四个统计量不变。请学生用原始数据核对柱子顺序。
+交换第二天和第五天，四个统计量不变。请学生用原始数据核对柱子顺序。
 -->
 
 ---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**ChatGPT 与 Codex 练习**" -->
 
 ## 用ChatGPT独立画一张图
 
@@ -272,10 +283,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 如果只收到源码，先问有没有运行过。能下载图片时，保存一份用于比较。
 
-<div class="source">[ChatGPT 数据分析](https://help.openai.com/en/articles/8437071-data-analysis-with-chatgpt)</div>
 
 <!--
-授课提示：即使没做DSH练习，也可以从这组数字开始。
+即使没做DSH练习，也可以从这组数字开始。
 -->
 
 ---
@@ -286,10 +296,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 ![第五天为什么没有换色？](../appendix/img4/study-minutes-mean.png)
 
-<div class="source">图片：`src/appendix/img4/study-minutes-mean.png`</div>
 
 <!--
-授课提示：本图来自教材参考程序。第五天为35分钟，平均值为36分钟。
+本图来自教材参考程序。第五天为35分钟，平均值为36分钟。
 -->
 
 ---
@@ -304,10 +313,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 检查判断条件写的是 `>` 还是 `>=`。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：原来的五天没有一天等于平均值，不能区分两种写法。
+原来的五天没有一天等于平均值，不能区分两种写法。
 -->
 
 ---
@@ -320,13 +328,14 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 查看文件差异。若横轴已按数据个数生成，先增加一组输入试验。
 
-<div class="source">[Codex 使用说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)</div>
 
 <!--
-授课提示：指出对话中的文件副本与本地工作区的区别。演示查看Git差异。
+指出对话中的文件副本与本地工作区的区别。演示查看Git差异。
 -->
 
 ---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**结果比较与边界测试**" -->
 
 ## 怎样比较两种工作方式
 
@@ -340,10 +349,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 改变第五天后，平均线还停在36吗？
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：区分模型、工作区和工具权限。分别记录手工执行的时间。
+区分模型、工作区和工具权限。分别记录手工执行的时间。
 -->
 
 ---
@@ -356,29 +364,47 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 请DSH和ChatGPT各自计算。先预测答案，再查程序中决定分母的几行。
 
-<div class="source">教材：<a href="../appendix/appendix4.html">附录 5</a></div>
 
 <!--
-授课提示：先让学生猜一猜36、30、25.7各是怎样算出来的。
+先让学生猜一猜36、30、25.7各是怎样算出来的。
 -->
 
 ---
 
-## 三个答案，三种不同的假设
+<!-- _class: center -->
 
-- 36分钟。只算了原来五天，漏掉周六的零。
-- 30分钟。六天有记录，周日暂缺。
-- 约25.7分钟。把未填写的周日也当成零。
+## 周六填零，周日留空，分母取几？
 
-再想一步，七天全是零和七天全部空白，结果一样吗？
+<div class="split lesson"><div><h3>按已记录的天数</h3><p>五天共 180 分钟，周六有记录且为 0。</p><p>六天平均 180 ÷ 6 = 30 分钟。</p></div><div><h3>两种容易混淆的算法</h3><p>忽略所有零值会算出 36 分钟。</p><p>把周日也算作零会得到约 25.7 分钟。</p></div></div>
 
-<div class="source">教材：<a href="../appendix/appendix4.html">附录 5</a></div>
+> 七天全是零和七天全部空白，程序应分别显示什么？
+
 
 <!--
-授课提示：让学生给出能发现错误的另一组数据。
+全零时均值为零。全部缺失时没有可计算的分母，应说明没有有效记录。
 -->
 
 ---
+
+## 写出能区分零值与空白的最小程序
+
+```python
+days = [25, 40, 30, 50, 35, 0, None]
+known = [x for x in days if x is not None]
+mean = sum(known) / len(known) if known else None
+print(mean)
+```
+
+- 六个有效记录合计 180 分钟，显示 30。
+- 全部填 0 时平均值是 0。全部空白时没有可计算的均值。
+
+> 把筛选条件改成 `if x`，哪一天会被误删？
+
+<!-- 周六的 0 也会被过滤。让 DSH 和 ChatGPT 独立解释三种输入，并逐一与预期比较。 -->
+
+---
+
+<!-- header: "附录 5：Vibe Coding 基础　›　**工程验证与技能改进**" -->
 
 ## 有了AI，还要学什么？
 
@@ -388,10 +414,9 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 
 先预测结果，再读关键代码，最后设计一组能暴露错误的输入。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：让学生解释缺失数据为何不能随意填零。
+让学生解释缺失数据为何不能随意填零。
 -->
 
 ---
@@ -405,27 +430,39 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 3. 服务是否反复返回同一张缓存图片？
 4. 是否有证据表明模型确实在NPU上运行？
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：本页是排查思路。课堂绘图没有验证板端设备。
+本页是排查思路。课堂绘图没有验证板端设备。
 -->
 
 ---
 
 ## 改进一次技能，什么时候能省下时间？
 
-假设整理方法用去60分钟，每次能节省5分钟。到第12次才抵消投入。
+假设整理方法用去60分钟，每次能节省5分钟。第 12 次正好抵消投入，第 13 次开始节省总时间。
 
 固定模型与权限，换一组没见过的问题，从空白对话开始比较。
 
 把人纠错、复验的时间和选错设备的次数一起记下来。
 
-<div class="source">教材：<a href="../appendix/appendix4.html">附录 5</a></div>
 
 <!--
-授课提示：讨论速度更快却更常选错设备是否值得。
+讨论速度更快却更常选错设备是否值得。
 -->
+
+---
+
+## 怎样检验新写的技能能否迁移到另一项任务？
+
+将例子换成每天的用电量。停电日为 0，传感器离线日留空。不要把原练习的答案贴进新对话。
+
+1. 分别给启用技能和未启用技能的会话同一张表。
+2. 检查两边能否区分零值与缺失，是否解释了分母。
+3. 交换列名和日期顺序，核对结果及人工纠正次数。
+
+> 如果换了列名就算错，技能里应该保留哪条通用判断？
+
+<!-- 固定输入和权限，用未见过的数据复测。记录能迁移的规则，例如先确认缺失值含义。 -->
 
 ---
 
@@ -438,8 +475,7 @@ plt.savefig(Path(__file__).with_name("study_minutes.png"))
 - 用编号变化、设备占用和空帧检查新版本。
 - 比较耗时与误判次数，再决定是否推广。
 
-<div class="source">教材：`src/appendix/appendix4.md`</div>
 
 <!--
-授课提示：引出后续写作插件和调试插件。要求保留失败记录，软件升级后重新验证。
+引出后续写作插件和调试插件。要求保留失败记录，软件升级后重新验证。
 -->

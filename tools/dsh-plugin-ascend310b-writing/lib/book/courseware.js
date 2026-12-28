@@ -15,10 +15,7 @@
  *   horizontal only — "the scaled element still may stick out from bottom of
  *   slide" — which is why vertical fit is measured separately in `deck.js`.
  *
- * On top of those, this repository requires traceability: a deck that teaches a
- * chapter must say which chapter, and a code slide must say which file the code
- * came from, otherwise the courseware drifts away from the manuscript and the
- * samples.
+ * 教材和样例由目录关联，投影画面仅呈现教学内容。
  *
  * @module dsh-plugin-ascend310b-writing/courseware
  */
@@ -45,7 +42,7 @@ const MIN_NOTE_SHARE = 0.2;
  */
 export function auditCoursewareText({ file, text }) {
 	const findings = [];
-	const lines = text.split(/\r?\n/u);
+	const lines = text.replace(/<!--[\s\S]*?-->/gu, (note) => note.replace(/[^\n]/gu, " ")).split(/\r?\n/u);
 	const body = stripFrontmatter(text);
 	const frontmatter = text.slice(0, text.length - body.length);
 
@@ -188,30 +185,46 @@ export function auditCoursewareText({ file, text }) {
 		}
 	}
 
-	// --- traceability -------------------------------------------------------
-	const sources = [...body.matchAll(/(?:src\/(?:book|experiment|appendix)\/[\w-]+\.md|samples\/[\w./-]+)/gu)].map((match) => match[0]);
-	if (sources.length === 0) {
+	// 目录负责来源映射。放映时由章名定位，页脚只显示自动页码。
+	const cover = /^#\s+(.+)$/mu.exec(body)?.[1]?.trim();
+	const header = /^header:[ \t]*(.+)$/mu.exec(frontmatter)?.[1]?.trim().replace(/^["']|["']$/gu, '');
+	if (!isLegacy && (!header || header !== cover || /^footer:\s*\S/mu.test(frontmatter))) {
 		findings.push({
-			rule: 'deck-source-missing',
+			rule: 'deck-navigation',
 			severity: 'error',
 			file,
 			line: 1,
-			message: '课件没有标明对应的教材正文或样例路径；课件必须可追溯到 src/ 或 samples/ 的源'
+			message: '页眉以封面全名开头并标明当前小节，省略 footer，自动生成页码'
 		});
 	}
 
-	// --- per-slide accessibility -------------------------------------------
-	let codeBlocks = 0;
-	let codeWithSource = 0;
+	if (!isLegacy) {
+		const pages = splitSlides(text);
+		const topics = new Set();
+		let current = '';
+		for (const page of pages.slice(1)) {
+			const markdown = page.lines.join('\n');
+			const nav = /^<!-- header: "(.+?)\s*›\s*\*\*(.+?)\*\*" -->$/mu.exec(markdown);
+			const next = nav?.[2].trim() ?? current;
+			if (!next || (nav && nav[1].trim() !== cover) || (/_class:\s*section\b/u.test(markdown) && next === current)) {
+				findings.push({ rule: 'deck-section-navigation', severity: 'error', file, line: page.startLine,
+					message: '第 2 页和每个分节页应切换到当前小节，页眉格式为“章名 › **小节名**”' });
+			}
+			current = next;
+			if (current) topics.add(current);
+		}
+		if (pages.length > 2 && topics.size < 2) {
+			findings.push({ rule: 'deck-section-navigation', severity: 'error', file, line: 1,
+				message: '请按授课进度划分小节并切换页眉' });
+		}
+	}
+
 	let inFence = false;
-	let fenceStart = 0;
-	let lastFenceEnd = 0;
 	for (const [index, line] of lines.entries()) {
 		const lineNumber = index + 1;
 		if (/^\s*(?:```|~~~)/u.test(line)) {
 			if (!inFence) {
 				inFence = true;
-				fenceStart = lineNumber;
 				const info = line.trim().replace(/^(?:```|~~~)\s*/u, '');
 				if (info === '') {
 					findings.push({
@@ -222,17 +235,21 @@ export function auditCoursewareText({ file, text }) {
 						message: '代码块没有语言标记（markdownlint MD040）；Marp 靠它选择高亮规则'
 					});
 				}
-				codeBlocks += 1;
 			} else {
 				inFence = false;
-				lastFenceEnd = lineNumber;
-				// The three lines around the block are where a source path belongs.
-				const window = lines.slice(Math.max(0, fenceStart - 4), Math.min(lines.length, lastFenceEnd + 3)).join('\n');
-				if (/samples\/|src\/[\w-]+\/|\.`|\.[a-z]{2,4}`/u.test(window)) codeWithSource += 1;
 			}
 			continue;
 		}
 		if (inFence) continue;
+		if (!isLegacy && /class=["'][^"']*\bsource\b|^\s*(?:来源|出处|图源|图片来源|参考资料|教材原文|源码链接|图片|教材|源码)[：:]|(?:href=["']|\]\()(?:https:\/\/310b\.cn\/|\.\.\/)(?:book|experiment|appendix)\/\w+\.html/u.test(line)) {
+			findings.push({
+				rule: 'deck-visible-reference',
+				severity: 'error',
+				file,
+				line: lineNumber,
+				message: '删除投影区出处栏和资料链接。必要的追溯信息只放讲师备注'
+			});
+		}
 
 		if (/!\[\]\(/u.test(line)) {
 			findings.push({
@@ -252,7 +269,7 @@ export function auditCoursewareText({ file, text }) {
 				severity: 'warning',
 				file,
 				line: lineNumber,
-				message: '裸 URL（markdownlint MD034）；改成有文字说明的链接，投影时才能读'
+				message: '仅保留操作必需的地址，资料网址移至讲师备注'
 			});
 		}
 	}
@@ -262,7 +279,7 @@ export function auditCoursewareText({ file, text }) {
 	// teachable without putting the script on the slide.
 	const comments = [...body.matchAll(/<!--([\s\S]*?)-->/gu)]
 		.map((match) => match[1])
-		.filter((comment) => !/^\s*_class:/u.test(comment) && comment.trim() !== '');
+		.filter((comment) => !/^\s*(?:_class|_?header):/u.test(comment) && comment.trim() !== '');
 	const slideCount = (body.match(/^---\s*$/gmu) ?? []).length + 1;
 	if (comments.length / slideCount < MIN_NOTE_SHARE) {
 		findings.push({
@@ -274,15 +291,6 @@ export function auditCoursewareText({ file, text }) {
 		});
 	}
 
-	if (codeBlocks > 0 && codeWithSource / codeBlocks < 0.5) {
-		findings.push({
-			rule: 'deck-code-untraceable',
-			severity: 'info',
-			file,
-			line: 1,
-			message: `只有 ${codeWithSource}/${codeBlocks} 个代码块标了来源文件；课件里的代码应能对应回 samples/`
-		});
-	}
 	return findings;
 }
 

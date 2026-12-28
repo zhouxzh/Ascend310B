@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第4章：PyACL应用开发"
+header: "第4章：PyACL应用开发"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "第4章：PyACL应用开发"
 ## 从设备检查到 OM 单次推理
 
 
-<div class="source">依据：<a href="../book/chapter4.html">src/book/chapter4.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/README.md"><code>samples/chapter4</code></a></div>
 
 <!--
-本章要讲清 PyACL 的生命周期，也要讲清结论范围。设备枚举成功只是第一级证据。
+从程序启动到退出，逐项找出设备、上下文和流的创建与释放位置。
 -->
 
 ---
+
+<!-- header: "第4章：PyACL应用开发　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -33,16 +33,18 @@ footer: "第4章：PyACL应用开发"
 - 理解 Device、Context 与 Stream 的生命周期
 - 掌握内存搬运与同步机制
 - 按顺序完成OM加载、推理和结果取回
-- 区分设备枚举、smoke 与完整推理证据
+- 从设备枚举走到模型加载、计算与输出检查
 
 > 本讲步骤：认识运行时 → 加载OM → 执行一次推理 → 判断结果
 
-<div class="source">教材：<a href="../book/chapter4.html"><code>src/book/chapter4.md</code></a></div>
 
 <!--
-
+沿一幅图片的路径，分别指出主机内存和设备内存。
 -->
+
 ---
+
+<!-- header: "第4章：PyACL应用开发　›　**PyACL 运行时**" -->
 
 
 <!-- _class: section -->
@@ -55,7 +57,7 @@ footer: "第4章：PyACL应用开发"
 
 <!-- _class: center -->
 
-## 四级证据，不能越级签字
+## 从导入 PyACL 到得到分类结果，还差几步？
 
 | 证据层级 | 典型动作 | 能证明什么 | 不能证明什么 |
 |---|---|---|---|
@@ -66,10 +68,9 @@ footer: "第4章：PyACL应用开发"
 
 本课件把设备枚举和完整推理严格分开。
 
-<div class="source">依据：<a href="../book/chapter4.html#src-book-chapter4-h4"><code>src/book/chapter4.md</code>「PyACL应用开发环境」</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §2.1</a></div>
 
 <!--
-先建立验证层级。学生最容易把 Found 1 Ascend devices 误写成完整推理通过，后面用原始日志纠正。
+枚举到一台设备之后，请学生列出得到类别名称还要经历的操作。
 -->
 
 ---
@@ -80,7 +81,6 @@ footer: "第4章：PyACL应用开发"
 
 ![PyACL 逻辑架构图](../book/img4/logic_arch.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img4/logic_arch.png"><code>src/book/img4/logic_arch.png</code></a>；出处：<a href="../book/chapter4.html#src-book-chapter4-h2"><code>src/book/chapter4.md</code>「PyACL的逻辑架构」</a></div>
 
 <!--
 从应用层向下带读 PyACL、AscendCL、Runtime、Driver 和 AI Core。出现错误时，先定位在哪一层，不要直接归因于硬件。
@@ -88,13 +88,14 @@ footer: "第4章：PyACL应用开发"
 
 ---
 
+<!-- header: "第4章：PyACL应用开发　›　**设备、内存与同步**" -->
+
 <!-- _class: visual -->
 
 ## Device、Context 与 Stream 的层级
 
 ![Device、Context、Stream 关系图](../book/img4/device_context_stream.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img4/device_context_stream.png"><code>src/book/img4/device_context_stream.png</code></a>；出处：<a href="../book/chapter4.html#src-book-chapter4-h3"><code>src/book/chapter4.md</code>「基本概念与运行模型」</a></div>
 
 <!--
 一个设备可有多个上下文，一个上下文可有多个流，但流不能脱离所属上下文。释放顺序必须是 Stream、Context、Device。
@@ -117,9 +118,8 @@ acl.rt.reset_device(device_id)
 acl.finalize()
 ```
 
-来源：`samples/chapter4/check_ascend_device/check_ascend_device.py` 与教材资源生命周期示例。
+按创建顺序的逆序释放 Stream、Context 和 Device。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h9"><code>src/book/chapter4.md</code>「运行管理资源生命周期」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/check_ascend_device/check_ascend_device.py"><code>samples/chapter4/check_ascend_device</code></a></div>
 
 <!--
 真实工程必须检查每个 ret；这里突出顺序。显式资源按 Stream、Context、Device 逆序释放，最后 acl.finalize。
@@ -140,7 +140,6 @@ acl.finalize()
 
 Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规格完成布局、精度和连续内存准备。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h10"><code>src/book/chapter4.md</code>「异构内存管理」</a></div>
 
 <!--
 记住数据流而不是死背常量。无论同步还是异步，Host 可读之前必须有明确的完成条件。
@@ -158,13 +157,14 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 - `stream_wait_event` 在设备侧建立跨流依赖，不阻塞 Host。
 - `synchronize_device` 范围最大，通常只用于调试或退出。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h11"><code>src/book/chapter4.md</code>「同步等待机制」</a></div>
 
 <!--
 向学生区分“Host 等待”与“Stream 等待”。异步任务投递成功不代表数据已经可读，也不代表资源可以立即释放。
 -->
 
 ---
+
+<!-- header: "第4章：PyACL应用开发　›　**OM 模型推理**" -->
 
 <!-- _class: section -->
 
@@ -180,7 +180,6 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 ![PyACL 模型推理应用开发与运行全流程](../book/img4/inference.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img4/inference.png"><code>src/book/img4/inference.png</code></a>；出处：<a href="../book/chapter4.html#src-book-chapter4-h21"><code>src/book/chapter4.md</code>「模型推理开发流程解析」</a></div>
 
 <!--
 主流程开发与应用运行逻辑要分开。运行阶段从导入、初始化、资源申请、数据传输，到执行、后处理、释放和去初始化。
@@ -198,13 +197,14 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 - 将缓冲封装成 Dataset，调用模型执行接口。
 - 取回结果后销毁描述、卸载模型并释放资源。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h28"><code>src/book/chapter4.md</code>「核心实现：模型推理脚本」</a></div>
 
 <!--
 模型描述是内存申请和结果解析的依据。不要根据训练脚本猜输入大小，也不要把任意长度的 NumPy 数组直接送进 Device。
 -->
 
 ---
+
+<!-- header: "第4章：PyACL应用开发　›　**分类与目标检测**" -->
 
 <!-- _class: center -->
 
@@ -216,14 +216,12 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 | 输出 | `1×200` 分类 logits |
 | 入口 | `samples/chapter4/resnet18/inference_npu.py` |
 | 后处理 | Softmax、Top-K 与类别映射 |
-| 双板状态 | 本次未部署模型与数据，完整推理 `untested` |
 
 训练和 ONNX 导出在 GPU 服务器完成，板端只负责 ATC 转换后的 PyACL 推理。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h24"><code>src/book/chapter4.md</code>「实例分析（ResNet-18）」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/resnet18/inference_npu.py"><code>samples/chapter4/resnet18</code></a></div>
 
 <!--
-ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执行它。课件只能展示代码路径和模型输入输出规格，不能写成已在两板通过。
+根据模型的输出维度选择后处理，指出类别映射与检测框解码的区别。
 -->
 
 ---
@@ -236,82 +234,65 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 |---|---|---|
 | SSD300 | `300×300`，边界框与类别分数多输出 | Decode、NMS、COCO 评估 |
 | SSDLite320 | `320×320`，boxes `1×4×3234`、scores `1×81×3234` | Decode、NMS、可视化 |
-| 双板状态 | 资产未部署 | ResNet18、SSD、SSDLite 均 `untested` |
 
 分类只做单向量解析；检测必须理解多输出、候选框和 NMS，不能用 ResNet18 结果替代。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h31"><code>src/book/chapter4.md</code>「目标检测推理」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSD"><code>samples/chapter4/SSD</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/SSDLite"><code>samples/chapter4/SSDLite</code></a></div>
 
 <!--
-两个检测模型的输入尺寸、输出张量和后处理不同。双板运行记录没有部署这些资产，因此不能从设备枚举推导检测通过。
+根据模型的输出维度选择后处理，指出类别映射与检测框解码的区别。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 双板环境先固定，再启动测试
+## 怎样从输出张量读出检测框？
 
-| 项目 | 8T 板 | 20T 板 |
+<div class="split lesson"><div><h3>坐标张量</h3><p>形状为 1 × 4 × 3234。</p><p>沿最后一维取第 k 项，得到同一候选的四个坐标分量。</p></div><div><h3>类别张量</h3><p>形状为 1 × 81 × 3234。</p><p>沿最后一维取同一个 k，得到该候选的类别分数。</p></div></div>
+
+> 若先将分数排序，怎样保证取到的仍是同一个框？
+
+
+<!--
+保留排序前的候选索引，用索引同时取分数和坐标。坐标还要按模型定义解码。
+-->
+
+---
+
+## 两个候选框都指向同一辆车，保留哪一个？
+
+课堂算例中，同一类别的两个框 A、B 面积各为 100，交叠面积为 80。得分分别是 0.92 和 0.81。
+
+<div class="split lesson"><div><h3>计算交并比</h3><p>并集面积为 100 + 100 − 80 = 120。</p><p>IoU = 80 ÷ 120 ≈ 0.67。</p></div><div><h3>执行非极大值抑制</h3><p>先保留得分较高的 A。</p><p>若阈值为 0.5，B 与 A 的重叠超过阈值，删除 B。</p></div></div>
+
+> 将阈值调到 0.75 后，结果里还剩几个框？
+
+<!-- 此时两个框均保留。按类别分别执行 NMS 时，异类候选不会在这一步相互抑制。 -->
+
+---
+
+## 如何在重复推理中安全地复用内存？
+
+| 时机 | 执行操作 | 哪些对象还需要保留？ |
 |---|---|---|
-| SoC | `Ascend310B4` | `Ascend310B1` |
-| 计算档位 | 8T | 20T |
-| 系统 | Ubuntu 22.04.3，aarch64 | Ubuntu 22.04.3，aarch64 |
-| CANN 与驱动 | 8.0.0，25.2.0 | 8.0.0，25.2.0 |
-| Python | 3.9.2 | 3.9.2 |
+| 加载模型后 | 按模型描述分配输入输出缓冲 | 模型、缓冲区与数据集 |
+| 处理一帧 | 拷贝新输入，执行推理 | 本帧使用的输入和输出 |
+| 读取结果 | 等待执行完成，将结果拷回 | 下一帧仍可复用缓冲区 |
+| 全部结束 | 销毁数据集并释放所分配的内存 | 随后卸载模型、释放上下文 |
 
-两块板的环境字段相同，仍是两个独立独立记录；后续模型和性能结果不能合并排名。
+> 异步推理尚未结束就写入下一帧，会覆盖哪些数据？
 
-<div class="source">环境：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2.2</a>；原始快照：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>8T</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>20T</code></a></div>
-
-<!--
-双板环境相同不等于硬件相同。检查时也保留 Health Alarm 和温度背景，但它们不能单独决定推理成败。
--->
+<!-- 说明数据集、数据缓冲描述与实际内存的区别。若多帧并行，应给在途请求独立的存储或等待同步。 -->
 
 ---
 
-<!-- _class: center -->
-
-## 现有双板证据只到设备枚举
-
-| 板卡 | 实际样例 | 原始输出 | 结论 |
-|---|---|---|---|
-| 8T / `Ascend310B4` | `check_ascend_device.py` | `Found 1 Ascend devices.` | 设备枚举通过 |
-| 20T / `Ascend310B1` | `check_ascend_device.py` | `Found 1 Ascend devices.` | 设备枚举通过 |
-
-本次最小部署只复制了设备检查目录。ResNet18、SSD、SSDLite 的模型和数据集未部署，因此完整推理状态是 `untested`。
-
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §2.1、§4 chapter4</a>；原始输出：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>8T log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/docs/README.md"><code>20T log</code></a></div>
-
-<!--
-这张表是本章的关键记录。两行 Found 1 只能支持枚举结论。没有 OM、没有输入、没有 execute、没有输出，就不能写推理通过。
--->
-
----
-
-<!-- _class: center -->
-
-## “Found 1”是一条窄证据
-
-- 它说明 ACL 初始化和设备计数接口返回成功。
-- 它不证明设备能加载指定 OM。
-- 它不证明模型输入输出规格正确。
-- 它不证明模型执行产生有效结果。
-- 它不证明业务精度、吞吐或长期稳定性。
-
-<div class="source">结论范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter4、§5</a>；教材：<a href="../book/chapter4.html#src-book-chapter4-h7"><code>src/book/chapter4.md</code>「环境验证」</a></div>
-
-<!--
-逐条让学生说明缺失了哪一级证据。特别禁止把设备检查、CPU ONNX 推理或 API 健康响应写成 NPU 完整推理。
--->
-
----
+<!-- header: "第4章：PyACL应用开发　›　**推理排障**" -->
 
 <!-- _class: center -->
 
 ## 完整推理的排障阶梯
 
-| 层级 | 检查 | 停止条件 |
+| 层级 | 检查 | 通过条件 |
 |---|---|---|
 | 环境 | CANN、`acl`、板卡档位 | 导入与设备可见 |
 | 资源 | Device、Context、Stream | 生命周期创建成功 |
@@ -319,12 +300,11 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 | 执行 | Host→Device、execute、Device→Host | 单次输出有限且形状正确 |
 | 应用 | 预处理、后处理、接口、释放 | 业务链路与资源回收通过 |
 
-不要跳到下一层。当前证据只完成了第一层的前半部分。
+遇到第一处失败时，先检查该步骤的返回值和输入参数。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h21"><code>src/book/chapter4.md</code>「模型推理开发流程解析」</a></div>
 
 <!--
-排障顺序对应验证层级。当前双板记录停在设备枚举，所以不能出现“模型加载失败”或“精度差异”的结论。
+从第一处返回异常的接口向前检查输入，避免把后续清理错误当作起点。
 -->
 
 ---
@@ -343,29 +323,22 @@ ResNet18 是完整 PyACL 流程的教学实例，但当前双板记录没有执�
 
 错误码、命令行、板卡档位和版本必须一起保存。
 
-<div class="source">教材：<a href="../book/chapter4.html#src-book-chapter4-h4"><code>src/book/chapter4.md</code>「PyACL应用开发环境」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter4/README.md"><code>samples/chapter4/README.md</code></a></div>
 
 <!--
-每一类故障先停在对应层。没有日志和版本时，只能写 blocked 或 unknown，不能写 unsupported。
+让学生给出能区分路径错误和版本不匹配的检查。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 课堂交付：一张四级验证记录表
+## 练习：分类结果每次都一样，怎样排查？
 
-| 证据 | 必须提交 |
-|---|---|
-| 枚举 | 命令、设备数输出、板卡档位 |
-| 工件 | OM 路径、大小、哈希、目标 SoC |
-| 单次推理 | 输入输出规格、execute、输出形状与数值 |
-| 应用 | 后处理结果、资源释放和失败日志 |
+<div class="split lesson"><div><h3>输入端</h3><p>选两张内容明显不同的测试图。</p><p>比较预处理后张量的形状和数值，检查是否重复送入上一帧。</p></div><div><h3>输出端</h3><p>在同步完成后取回两组原始分数。</p><p>对照类别索引与标签表，检查是否重复读取同一缓冲区。</p></div></div>
 
-在现有双板记录上只能勾选“枚举”。其余三级必须补做后才能称为完整推理通过。
+> 如果原始分数不同，但第一名相同，能判定程序出错吗？
 
-<div class="source">任务：<a href="../book/chapter4.html#src-book-chapter4-h35"><code>src/book/chapter4.md</code>「总结」</a>；双板证据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
-课堂任务不是再跑一遍设备查询，而是补齐从 OM 到单次推理再到应用输出的证据。没有完成的格子必须保留 untested。
+不能。先看分数排序及输入内容，再判断两张图是否可能属于同一类别。
 -->

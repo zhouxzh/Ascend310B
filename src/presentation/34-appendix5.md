@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 6：昇腾310B写作插件"
+header: "附录 6：昇腾310B写作插件"
 ---
 
 <!-- _class: cover -->
@@ -17,13 +16,14 @@ footer: "附录 6：昇腾310B写作插件"
 
 ## 一份检查通过的实验记录，为什么还会写错？
 
-<div class="source">教材：<a href="../appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-授课提示：先让同学辨认第五根柱子与虚线。
+先让同学辨认第五根柱子与虚线。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**实验记录中的问题**" -->
 
 <!-- _class: visual -->
 
@@ -31,10 +31,9 @@ footer: "附录 6：昇腾310B写作插件"
 
 ![五天的学习时长与平均线](../appendix/img4/study-minutes-mean.png)
 
-<div class="source">教材：<a href="../appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-授课提示：先让同学辨认第五根柱子与虚线。
+先让同学辨认第五根柱子与虚线。
 -->
 
 ---
@@ -51,13 +50,14 @@ footer: "附录 6：昇腾310B写作插件"
 
 <div class="callout">如果只把文稿发给助手，哪两项还需要补交材料？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html">昇腾310B写作插件</a></div>
 
 <!--
-授课提示：区分文件检查和独立复算。
+区分文件检查和独立复算。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**插件分工与启用**" -->
 
 <!-- _class: visual -->
 
@@ -65,10 +65,9 @@ footer: "附录 6：昇腾310B写作插件"
 
 ![两种工作区中的审校步骤](../appendix/img4/writing-review.png)
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-design">写作插件的分工</a></div>
 
 <!--
-授课提示：以图片路径为例说明什么可以反复自动执行。
+以图片路径为例说明什么可以反复自动执行。
 -->
 
 ---
@@ -87,10 +86,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">试着把“请润色这段话”换成“让学生读完以后能预测下一根柱子的颜色”。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-design">写作插件的分工</a></div>
 
 <!--
-授课提示：把教学选择、程序检查和人的判断分开。
+把教学选择、程序检查和人的判断分开。
 -->
 
 ---
@@ -107,10 +105,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 - 如果能找到模板却不能检查记录，核对桌面套件是否启用。
 - 如果能检查记录却找不到模板，核对当前打开的课程目录。
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-install">安装与试用</a></div>
 
 <!--
-授课提示：使用预装环境的同学直接检查工具。
+使用预装环境的同学直接检查工具。
 -->
 
 ---
@@ -129,13 +126,14 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 2. 根据行号找到原文，从这份文稿所在目录查找图片。
 3. 打开图片核对图意。能打开文件，只能说明路径有效。
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-install">安装与试用</a></div>
 
 <!--
-授课提示：请学生找到实际检查范围。
+请学生找到实际检查范围。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**从材料到初稿**" -->
 
 ## 动笔前先看哪些材料？
 
@@ -148,10 +146,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">备课时试着拿掉图注，只给同学看柱状图。他能说出虚线的含义和单位吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：两端共有12个教材与绘图工具，ChatGPT另有后台任务管理。
+两端共有12个教材与绘图工具，ChatGPT另有后台任务管理。
 -->
 
 ---
@@ -168,10 +165,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">只有一份运行记录时，可以写明本次耗时。要判断是否提速，还缺同条件下的对照数据。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：请学生解释为什么练习记录不用登记在教材目录里。
+请学生解释为什么练习记录不用登记在教材目录里。
 -->
 
 ---
@@ -188,10 +184,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 **助教稿**　“修改时长列表，保留天数与标签的对应关系。运行后按保存路径找新图。”
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：让同学先看教材第一段，再找助教说明中的输出路径。
+让同学先看教材第一段，再找助教说明中的输出路径。
 -->
 
 ---
@@ -208,10 +203,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 **还得回到程序查什么？** 五天中没有一天恰好是36分钟。相等时会换色吗？
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：强调只看图无法判断恰好等于平均值的情形。
+强调只看图无法判断恰好等于平均值的情形。
 -->
 
 ---
@@ -228,13 +222,26 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">改完只交回修订稿，让同学再做一次。哪一步仍需要作者在旁边解释？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-draft">教材和使用说明</a></div>
 
 <!--
-授课提示：比较两端生成的材料能否支持同一组任务。
+比较两端生成的材料能否支持同一组任务。
 -->
 
 ---
+
+## 同一段代码，教程和操作手册分别怎么写？
+
+```python
+above = [value > mean for value in minutes]
+```
+
+<div class="split lesson"><div><h3>教程解释原因</h3><p>逐项比较当天时长和平均值。相等时条件为假，所以等于平均值的柱子保持原色。</p></div><div><h3>手册告诉读者怎么验收</h3><p>输入 20、30、40，生成图像。应只有第三根柱子换色。若第二根也变色，检查比较符号。</p></div></div>
+
+<!-- 让读者只拿到其中一段，观察能否完成相应任务。 -->
+
+---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**数据核算与纠错**" -->
 
 ## 故意写错一次
 
@@ -247,10 +254,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">保留原稿。先让助手指出行号和原因，再只改标题和图片路径，暂时别动35分钟。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
 
 <!--
-授课提示：各行之间留一行空白。
+各行之间留一行空白。
 -->
 
 ---
@@ -268,10 +274,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">回看第5行。我们改动过“平均每天35分钟”这句话吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
 
 <!--
-授课提示：请同学预测修订后还会报告几个问题。
+请同学预测修订后还会报告几个问题。
 -->
 
 ---
@@ -289,10 +294,9 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 
 <div class="callout">再验算一次。超过平均值的部分合计18分钟，低于平均值的部分恰好也差18分钟。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
 
 <!--
-授课提示：指出35来自第五天。
+指出35来自第五天。
 -->
 
 ---
@@ -309,13 +313,14 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">比较后两行。工具报告相同，结论却差一分钟。哪一列要单独计算？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-record">实验记录审校</a></div>
 
 <!--
-授课提示：工具提供错误和警告，平均值由人另行核算。
+工具提供错误和警告，平均值由人另行核算。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**代码说明与图形表达**" -->
 
 ## 同一份代码，读者想知道什么？
 
@@ -327,10 +332,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">源码里写着默认端口7860。若启动时另传了端口号，操作手册该教人从哪里确认当前地址？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-readers">面向不同读者写作</a></div>
 
 <!--
-授课提示：打开案例4的app.py，看参数定义与实际运行的区别。
+打开案例4的app.py，看参数定义与实际运行的区别。
 -->
 
 ---
@@ -341,10 +345,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 ![按平均值选择颜色](../appendix/img5/mean-colors.png)
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-diagram">程序流程图</a></div>
 
 <!--
-授课提示：用20、30、40三个数沿图走一遍。
+用20、30、40三个数沿图走一遍。
 -->
 
 ---
@@ -361,10 +364,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">把“大于”改成“大于等于”，图形布局没变。哪个输入能暴露这个错误？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-diagram">程序流程图</a></div>
 
 <!--
-授课提示：请同学区分几何布局和网络语义。
+请同学区分几何布局和网络语义。
 -->
 
 ---
@@ -381,13 +383,14 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">试印时按实际大小看最小的刻度。投影时请最后一排同学读第五天的时长。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：让学生举出工具无法替读者决定的问题。
+让学生举出工具无法替读者决定的问题。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**构建与发布**" -->
 
 ## 构建任务走到哪一步了？
 
@@ -402,10 +405,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">上次的PDF还在目录里。这次只做了预检，能用它说明刚改的表格没有跨页吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：核对任务编号，区分预检、实际构建和旧产物。
+核对任务编号，区分预检、实际构建和旧产物。
 -->
 
 ---
@@ -423,13 +425,14 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 1. 在提交记录中找到改动这一行的版本，核对线上构建采用的版本。
 2. 若版本不同，先查发布进度。若版本相同，再查生成的网页和浏览器缓存。
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-tools">写作工具</a></div>
 
 <!--
-授课提示：先确认线上版本，再定位构建失败。
+先确认线上版本，再定位构建失败。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**文档类型与技能选择**" -->
 
 ## 先听读者怎么问，再选择写作技能
 
@@ -443,10 +446,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">如果学生能找到图，也能读清数字，却把35分钟当成平均值，应该先改哪一段讲解？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
 
 <!--
-授课提示：请同学先区分读图、操作和显示问题，再翻到下一页选择技能。
+请同学先区分读图、操作和显示问题，再翻到下一页选择技能。
 -->
 
 ---
@@ -463,10 +465,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">若学生会算平均值，却从没学过条件判断，哪一步需要先补一个小例子？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
 
 <!--
-授课提示：请同学根据读者的困难选择技能。
+请同学根据读者的困难选择技能。
 -->
 
 ---
@@ -482,10 +483,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">接口说明要写参数的默认值，操作手册要告诉助教未指定目录时去哪里找图。条件判断没变，选色流程图可以保留。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
 
 <!--
-授课提示：区分读者要运行服务还是调用函数。
+区分读者要运行服务还是调用函数。
 -->
 
 ---
@@ -504,13 +504,14 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 2. 在PDF里按实际大小读刻度，检查图和图注是否分离。
 3. 在课堂上先展示问题，翻页后再显示计算结果。
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-skills">按任务选择技能</a></div>
 
 <!--
-授课提示：请同学解释为什么课件不宜直接缩印整页教材。
+请同学解释为什么课件不宜直接缩印整页教材。
 -->
 
 ---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**图表与课堂练习设计**" -->
 
 ## 同一张图，怎样选Marp模板？
 
@@ -524,10 +525,9 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">学生想学会自己出图。只演示一遍平均值的计算过程，还缺哪一步？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
 
 <!--
-授课提示：请三组同学各选一个问题，说出下一页准备展示的证据。
+请三组同学各选一个问题，说出下一页准备展示的证据。
 -->
 
 ---
@@ -536,12 +536,11 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 > 用附录模板做两页。先看图找出写错的数字，翻页再看三份记录的检查结果。
 
-<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五天学习时长，虚线表示平均值" style="max-height:315px"><figcaption>第一页应让学生自己读图</figcaption></figure><div><strong>试讲时先停在第一页</strong><ol><li>请一位同学读出第五根柱子的高度。</li><li>再请另一位同学读虚线的高度。</li><li>翻到第二页，找出哪份稿件虽然零报错，数字却仍然写错。</li></ol></div></div>
+<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五天学习时长，虚线表示平均值" style="max-height:315px"><figcaption>五天学习时长与平均线</figcaption></figure><div><strong>先读图，再核对文字</strong><ol><li>第五天学了多少分钟？</li><li>虚线表示多少分钟？</li><li>如果正文把平均值写成 35 分钟，哪一处图形能帮你发现问题？</li></ol></div></div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
 
 <!--
-授课提示：返回开头的学习时长图，先请学生指出第五根柱子的高度，再请另一位学生读平均线。
+返回开头的学习时长图，先请学生指出第五根柱子的高度，再请另一位学生读平均线。
 -->
 
 ---
@@ -559,46 +558,59 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout">原来五天中，没有一天恰好是36分钟。用原图能区分这两种写法吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
 
 <!--
-授课提示：只有中间一根改变。让学生解释为什么原来五天的数据无法区分这两种写法。
+只有中间一根改变。让学生解释为什么原来五天的数据无法区分这两种写法。
 -->
 
 ---
+
+## 一节教材怎样拆成可以边讲边问的三页？
+
+| 页眉小节 | 本页标题 | 屏幕上保留什么？ |
+|---|---|---|
+| 平均值 | 哪两天超过平均线？ | 柱状图和问题 |
+| 平均值 | 36 分钟是怎样算出的？ | 五个加数、总和与分母 |
+| 边界条件 | 正好 30 分钟换不换色？ | 新数据与两种判定结果 |
+
+前两页共用小节名，第三页切换主题。把提问后的追问和预期回答放进讲师备注。
+
+<!-- 请学生解释小节名称和单页标题的作用，再检查三页是否能独立讲清楚。 -->
+
+---
+
+<!-- header: "附录 6：昇腾310B写作插件　›　**多端检查与结论核实**" -->
 
 ## 源稿改好了，放映页也更新了吗？
 
 重新生成放映页，再用 `ascend310b_writing_deck_render` 检查图片和裁切。
 
 - 提问页有没有提前显示答案？
-- 教材链接能否打开对应小节？
+- 页眉是否在进入下一小节时更新？图注是否只解释图中的内容？
 - 讲师备注是否只在讲师视图中出现？
 
 **现场试一次**　把提问页里的“平均值是多少”改成“哪两天超过平均值”，重新生成并放映。
 
 <div class="callout">如果屏幕上仍是旧问题，先核对放映文件的位置和生成时间，再查构建记录。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-marp">课件编排</a></div>
 
 <!--
-授课提示：先核对放映页内容，再让后排同学读图。页面没有越界也可能看不清小字。
+先核对放映页内容，再让后排同学读图。页面没有越界也可能看不清小字。
 -->
 
 ---
 
 ## 图放错了，为什么两端都是零错误？
 
-原文要求读者比较第五根柱子和平均线。下面两张图都能打开，哪一张能回答问题？
+要比较第五根柱子和平均线，应该选哪张图？
 
 <div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五根柱子与平均线" style="max-height:302px"><figcaption>甲　按天记录的学习时长</figcaption></figure><figure><img src="../appendix/img5/mean-colors.png" alt="根据平均值判断颜色的流程" style="max-height:302px"><figcaption>乙　程序选择颜色的过程</figcaption></figure></div>
 
 只读到文件名时，请标出需要看图核实的位置。能打开图片时，请指出柱顶和虚线。
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
 
 <!--
-授课提示：让学生区分文件存在与图意一致。
+让学生区分文件存在与图意一致。
 -->
 
 ---
@@ -616,28 +628,39 @@ DSH和ChatGPT的记录检查工具逐份给出相同结果。后两份仍要核�
 
 <div class="callout"><strong>怎样检验新规则？</strong> 让助手打开图片，指出第五根柱子和平均线。<br>第三份应提示图文不符。第四份只是改了文件名，不应误报。</div>
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
 
 <!--
-授课提示：用相同的正确稿生成四个副本，保持换行符一致。两端现有的记录检查都只报出缺图。让学生说明如何用第三份检查漏报、用第四份检查误报。
+用相同的正确稿生成四个副本，保持换行符一致。两端现有的记录检查都只报出缺图。让学生说明如何用第三份检查漏报、用第四份检查误报。
 -->
 
 ---
 
-## 换成昇腾310B实验，怎样判断结论写过头了？
+## 怎样检验“图片正确”这条新审核规则？
 
-> 模型转换成功，已经在开发板上完成推理。请帮我看一下，这句话有足够的依据吗？
+先写出预期，再分别让 DSH 和 ChatGPT 检查相同的四份材料。
 
-| 手里的材料 | 可以写到哪一步 | 还需要什么 |
-| --- | --- | --- |
-| 转换日志和生成的OM文件 | 模型转换完成 | 实际加载与执行记录 |
-| 同一次请求的输入、NPU执行记录和输出 | 这次推理完成 | 带标注的测试数据和评价方法 |
-| 一张结果截图 | 页面显示了结果 | 证明结果来自哪一次执行的记录 |
+| 测试材料 | 预期判断 |
+|---|---|
+| 原图，文件可读，五根柱子和均线齐全 | 通过 |
+| 图片不存在 | 报文件错误 |
+| 文件可读，内容却是流程图 | 指出图文不符 |
+| 柱状图换了文件名，引用同步更新 | 通过 |
 
-<div class="callout">请助手逐句指出依据。只有转换日志时，试着把开头那句话改成有证据支持的表述。</div>
+> 一条只比较文件名的规则，会漏掉哪一种错误，又会误报哪一种？
 
-<div class="source">教材：<a href="../appendix/appendix5.html#src-appendix-appendix5-improve">改进写作插件</a></div>
+<!-- 这是新规则的验收目标。前页给出的是现有检查结果。强调实测和预期的区别。 -->
+
+---
+
+<!-- _class: center -->
+
+## 怎样把“模型已经能用”改成可核对的结论？
+
+<div class="split lesson"><div><h3>只有转换日志和 OM</h3><p>可写“已用 ATC 将模型转换为 OM”。</p><p>还需在目标设备加载并执行。</p></div><div><h3>另有输入、执行记录和输出</h3><p>可写“开发板完成了这次推理”。</p><p>判断准确率还需要带标注的测试集。</p></div></div>
+
+> 只有一张结果截图，怎样查明它对应哪一次输入？
+
 
 <!--
-授课提示：让学生指出缺少哪次运行的输入、输出和日志。
+让学生改写自己的一条实验结论，圈出动作、对象和依据，再与同学交换核对。
 -->

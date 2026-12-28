@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 215" preserveAspectRatio="none" fill="none" stroke-width="3" stroke-linecap="round">
+  <path d="M-10 75 C300 265 430 52 710 120 S1060 -90 1300 56" stroke="#247e9a"/>
+  <path d="M-10 81 C300 259 430 63 710 124 S1060 -74 1300 62" stroke="#247e9a" stroke-dasharray="1 10"/>
+  <path d="M-10 87 C300 253 430 74 710 128 S1060 -58 1300 68" stroke="#247e9a" stroke-dasharray="1 10"/>
+  <path d="M-10 93 C300 247 430 85 710 132 S1060 -42 1300 74" stroke="#ff806e" stroke-width="5" stroke-dasharray="1 10"/>
+  <path d="M-10 99 C300 241 430 96 710 136 S1060 -26 1300 80" stroke="#247e9a"/>
+  <path d="M-10 105 C300 235 430 107 710 140 S1060 -10 1300 86" stroke="#247e9a" stroke-dasharray="1 10"/>
+  <path d="M-10 111 C300 229 430 118 710 144 S1060 6 1300 92" stroke="#68e4cf" stroke-dasharray="1 10"/>
+  <path d="M-10 117 C300 223 430 129 710 148 S1060 22 1300 98" stroke="#68e4cf" stroke-dasharray="1 10"/>
+  <path d="M-10 123 C300 217 430 140 710 152 S1060 38 1300 104" stroke="#68e4cf"/>
+  <path d="M-10 129 C300 211 430 151 710 156 S1060 54 1300 110" stroke="#68e4cf" stroke-dasharray="1 10"/>
+  <path d="M-10 135 C300 205 430 162 710 160 S1060 70 1300 116" stroke="#68e4cf" stroke-dasharray="1 10"/>
+  <path d="M-10 141 C300 199 430 173 710 164 S1060 86 1300 122" stroke="#205487" stroke-dasharray="1 10"/>
+  <path d="M-10 147 C300 193 430 184 710 168 S1060 102 1300 128" stroke="#205487"/>
+  <path d="M-10 153 C300 187 430 195 710 172 S1060 118 1300 134" stroke="#205487" stroke-dasharray="1 10"/>
+  <path d="M-10 159 C300 181 430 206 710 176 S1060 134 1300 140" stroke="#205487" stroke-dasharray="1 10"/>
+  <path d="M-10 165 C300 175 430 217 710 180 S1060 150 1300 146" stroke="#205487" stroke-dasharray="1 10"/>
+  <path d="M-10 171 C300 169 430 228 710 184 S1060 166 1300 152" stroke="#205487"/>
+</svg>

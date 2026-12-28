@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第9章：模型量化"
+header: "第9章：模型量化"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "第9章：模型量化"
 ## 从 400 张对齐样本到可回退的量化决策
 
 
-<div class="source">依据：<a href="../book/chapter9.html">src/book/chapter9.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9</code></a></div>
 
 <!--
-本章不只讲怎么生成 INT8，而是讲量化前如何判断、FP16如何验证、INT8缺哪一层证据，以及失败时如何回退。
+请学生分别预测降低精度对模型大小、运行时间和分类结果的影响。
 -->
 
 ---
+
+<!-- header: "第9章：模型量化　›　**量化前的瓶颈判断**" -->
 
 <!-- _class: center -->
 
@@ -37,11 +37,11 @@ footer: "第9章：模型量化"
 
 > 本讲步骤：建立基线 → 检查FP16 → 做INT8校准 → 必要时回退
 
-<div class="source">教材：<a href="../book/chapter9.html"><code>src/book/chapter9.md</code></a></div>
 
 <!--
-
+先用一个误分类样本说明预测一致和分类正确的区别。
 -->
+
 ---
 
 <!-- _class: center -->
@@ -49,18 +49,19 @@ footer: "第9章：模型量化"
 ## 先确认瓶颈是否在模型执行
 
 - 采集、解码、CPU 预处理、H2D、后处理都可能主导端到端时间。
-- 只有模型执行成为主要瓶颈时，量化才值得进入优化路径。
+- 若目标是缩短延迟，先估算模型执行在总时间中的占比。
 - FP16 是风险较低的第一阶段。
 - INT8 需要校准，风险和验证成本更高。
 - 每一阶段都要同时看输出、精度和耗时。
 
-<div class="source">教材：<a href="../book/chapter9.html#src-book-chapter9-h1"><code>src/book/chapter9.md</code> §9.1</a></div>
 
 <!--
 先排除预处理、拷贝和后处理瓶颈。如果模型 execute 占比很小，INT8 即使更快也未必改善业务帧率。
 -->
 
 ---
+
+<!-- header: "第9章：模型量化　›　**量化路线与数值格式**" -->
 
 <!-- _class: section -->
 
@@ -76,7 +77,6 @@ footer: "第9章：模型量化"
 
 ![模型量化总流程](../book/img9/quantization_workflow.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img9/quantization_workflow.png"><code>src/book/img9/quantization_workflow.png</code></a>；出处：<a href="../book/chapter9.html#src-book-chapter9-h1"><code>src/book/chapter9.md</code> 章首</a></div>
 
 <!--
 按三层读图：建立 FP32/FP16 基准、快速输出与性能验证、INT8 PTQ 和完整验证。校准 sweep 只有在需要解释波动时才启用。
@@ -96,13 +96,14 @@ footer: "第9章：模型量化"
 
 低精度会降低数据宽度和访存压力，但不会自动保证端到端加速或精度不下降。
 
-<div class="source">教材：<a href="../book/chapter9.html#src-book-chapter9-h2"><code>src/book/chapter9.md</code> §9.2</a></div>
 
 <!--
 FP16 和 INT8 的风险不同。FP16 通常不需要校准；INT8 必须通过代表性数据估计激活范围。
 -->
 
 ---
+
+<!-- header: "第9章：模型量化　›　**校准数据与浮点基线**" -->
 
 <!-- _class: center -->
 
@@ -116,7 +117,6 @@ FP16 和 INT8 的风险不同。FP16 通常不需要校准；INT8 必须通过�
 
 预处理必须统一为 RGB、64×64、NCHW、float32 和同一 mean/std。验证图不得进入校准。
 
-<div class="source">教材：<a href="../book/chapter9.html#src-book-chapter9-h4"><code>src/book/chapter9.md</code> §9.4</a>、§9.5</div>
 
 <!--
 400张训练图用于校准和快速输出对齐，不是精度验证集。10000张验证图才用于Top1/Top5。
@@ -126,7 +126,6 @@ FP16 和 INT8 的风险不同。FP16 通常不需要校准；INT8 必须通过�
 
 ## FP32/FP16 先建立可比基线
 
-来源：`samples/chapter9/README.md` 第 2 节。
 
 ```bash
 atc --model=model/resnet18_tiny_imagenet.onnx --framework=5 \
@@ -137,14 +136,24 @@ atc --model=model/resnet18_tiny_imagenet.onnx --framework=5 \
 # 20T 必须改为 Ascend310B1，并单独保存 OM
 ```
 
-FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp16`；`--output` 必须另取文件名。
-
-<div class="source">B4 命令：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9/README.md</code> 第2节</a>；教材：<a href="../book/chapter9.html#src-book-chapter9-h6"><code>src/book/chapter9.md</code> §9.6</a></div>
-
-本页只给出 8T 示例。20T 后续结果没有保留 ATC 命令和 B1 专用 OM provenance，因此不能用 B4 命令推断跨 SoC 复用成立；20T 要按 `Ascend310B1` 单独转换、记录哈希并重跑。
 
 <!--
-两份 OM 从同一个 FP32 ONNX 生成，但目标 SoC 的归属必须逐板记录。不能因为文件名相同就推断 B1 可以复用 B4 OM，也不能替 20T 补造未保留的转换命令。
+先确认输入形状、目标芯片和精度参数。
+-->
+
+---
+
+## 切换精度与目标芯片时要改哪些参数？
+
+FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp16`；`--output` 必须另取文件名。
+
+
+
+为 Ascend310B1 单独设置目标芯片并生成 OM。使用相同输入复核两种精度的输出。
+
+
+<!--
+同一份 ONNX 可以针对不同芯片分别转换。用清晰的输出文件名区分目标与精度。
 -->
 
 ---
@@ -160,13 +169,14 @@ FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp1
 
 400张对齐样本说明“候选模型像不像 FP32”，不说明分类质量是否达标。
 
-<div class="source">教材：<a href="../book/chapter9.html#src-book-chapter9-h7"><code>src/book/chapter9.md</code> §9.7</a></div>
 
 <!--
 强调两种“准确率”的区别。Top1 match 是模型间一致性，不是候选模型相对真标签的 accuracy。
 -->
 
 ---
+
+<!-- header: "第9章：模型量化　›　**预测一致性与精度**" -->
 
 
 <!-- _class: section -->
@@ -179,62 +189,40 @@ FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp1
 
 <!-- _class: center -->
 
-## 双板 FP16 输出对齐：400张图
+## 400 张图上，有多少张的第一名发生变化？
 
-| 指标 | 8T 观测 | 20T 观测 | 样本 |
+教材表 4 和表 10 均以 FP32 输出为参照，使用 400 张校准图。
+
+| 比较对象 | 第一名相同 | 前五名平均重合数 | 平均绝对误差 |
 |---|---:|---:|---:|
-| Top1 match | 100.00% | 100.00% | 400 |
-| Mean Top5 overlap | 4.9975 | 4.9975 | 400 |
-| Max absolute diff | 0.008928298950195312 | 0.008928298950195312 | 400 |
+| FP16 | 100.00% | 4.9975 | 0.000405 |
+| INT8 | 99.75% | 4.9075 | 0.016629 |
 
-两板结果来自同次工具执行记录，但仍是两个独立板卡记录。这里比较的是 FP32 OM 与 FP16 OM 的输出一致性。
+> INT8 有一张图改变了第一名。怎样判断它改对了还是改错了？
 
-<div class="source">原始结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/docs/README.md"><code>chapter9-task-tool.txt</code> board-8t/board-20t</a></div>
 
 <!--
-三个值必须带“400张图”。100% 是模型间Top1匹配，不是验证集准确率；最大误差也不能用截图或均值替代。
+400 × 0.25% = 1。取出该样本核对真实标签。校准样本的输出一致率不能替代独立验证集准确率。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 双板 10 个计时样本的性能记录
+## 预测一致，为什么还要看真实标签？
 
-| 精度 | 8T Execute mean | 20T Execute mean | 计时样本 | warmup/命令 |
-|---|---:|---:|---:|---|
-| FP32 | 6.8647 ms | 5.4605 ms | 10 | 均未记录 |
-| FP16 | 6.2755 ms | 6.0932 ms | 10 | 均未记录 |
+<div class="split lesson"><div><h3>课堂算例</h3><p>真实标签是猫。</p><p>FP32 和 FP16 都把狗排在第一位，猫排在第二位。</p></div><div><h3>两种计分方式</h3><p>两个模型选了同一类，Top-1 一致。</p><p>与标签比较，两者的 Top-1 都错误。</p></div></div>
 
-这里的 10 是计时样本数，不是总执行次数。工具记录只保留 `count=10`，没有保存实际 warmup、启动命令、CANN/driver 和逐样本板况；脚本默认 `warmup=5`、`runs=100` 不能反推本次参数。
+> 把猫移到第一位后，一致率和准确率一定同时提高吗？
 
-这是同一模型路径的 Execute 统计，不含完整端到端业务链路。20T 的 FP16 在这次记录中高于自身 FP32，不能据此推导完整基准或硬件排名。
-
-<div class="source">原始结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/docs/README.md"><code>chapter9-task-tool.txt</code>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3 chapter9</a></div>
 
 <!--
-严格保留四个均值与“10个计时样本”。warmup 缺失必须明确写出。Execute 均值不是端到端，也不是完整性能基准；两板不能混算。
+假设只改 FP16，预测一致率下降，而 FP16 准确率上升。
 -->
 
 ---
 
-<!-- _class: center -->
-
-## 这些数字不能扩大解释
-
-- 400张只覆盖输出对齐，不是10000张验证集精度。
-- 10次只覆盖 Execute，不代表长稳、p95 或业务 FPS。
-- 8T 与20T是独立记录，不能平均或合成排名。
-- FP16 结果不能证明 INT8 可用。
-- 当前记录未包含 INT8 OM 输出、精度或性能。
-
-<div class="source">范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3、§5</a></div>
-
-<!--
-性能与精度都必须绑定样本数、阶段和板卡。没有这些字段，数字不可复用。
--->
-
----
+<!-- header: "第9章：模型量化　›　**INT8 校准与验证**" -->
 
 <!-- _class: visual -->
 
@@ -242,10 +230,9 @@ FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp1
 
 ![INT8 PTQ 量化流程](../book/img9/int8_ptq_pipeline.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img9/int8_ptq_pipeline.png"><code>src/book/img9/int8_ptq_pipeline.png</code></a>；出处：<a href="../book/chapter9.html#src-book-chapter9-h9"><code>src/book/chapter9.md</code> §9.9</a></div>
 
 <!--
-图中路径是文档化流程：FP32 ONNX 与校准集，经配置生成、激活校准、deploy ONNX，再由 ATC 转 INT8 OM。当前双板记录没有执行后续 INT8 步骤。
+让学生指出校准集在哪一步使用，以及独立验证集何时参与。
 -->
 
 ---
@@ -261,7 +248,6 @@ FP16 使用同一输入格式，把 `--precision_mode` 改为 `allow_fp32_to_fp1
 
 校准、输出对齐、性能测试和完整验证必须复用同一套预处理。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/03_prepare_quantization.py"><code>samples/chapter9/03_prepare_quantization.py</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/04_calibrate_quantization.py"><code>04_calibrate_quantization.py</code></a></div>
 
 <!--
 PTQ不重新训练，只利用校准数据估计激活范围。校准集与验证集混用会污染精度结论。
@@ -269,72 +255,77 @@ PTQ不重新训练，只利用校准数据估计激活范围。校准集与验�
 
 ---
 
-## INT8 流程命令：文档路径，当前未执行
+<!-- _class: center -->
 
-来源：`samples/chapter9/README.md` 第 4 节。
+## 怎样选择 INT8 校准范围？
 
-```bash
-python 03_prepare_quantization.py
-python 04_calibrate_quantization.py
-atc --model=model/resnet18_tiny_imagenet_int8_deploy.onnx \
-  --framework=5 --output=model/resnet18_tiny_imagenet_int8 \
-  --input_format=NCHW --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 --log=info
+<div class="split lesson"><div><h3>范围偏窄</h3><p>以对称量化为例，少量大幅值会被截断。</p><p>观察哪些输入出现饱和。</p></div><div><h3>范围偏宽</h3><p>相同数量的整数刻度覆盖更大区间，刻度间距变大。</p><p>比较小幅值的舍入误差。</p></div></div>
+
+> 若用 −127 到 127 表示 −1 到 1，范围扩大一倍后步长怎样变？
+
+
+<!--
+步长从 1/127 增至 2/127。用独立验证集评估任务指标，避免用校准样本估计泛化能力。
+-->
+
+---
+
+<!-- header: "第9章：模型量化　›　**完整验证与校准集选择**" -->
+
+## 预测接近，真实分类准确率也接近吗？
+
+ResNet18 在 Tiny-ImageNet 完整验证集上使用相同的预处理。每张图片都与真实类别比较。
+
+| 模型 | Top-1 | Top-5 | 平均推理耗时 | P95 |
+|---|---:|---:|---:|---:|
+| FP32 | 62.43% | 82.68% | 3.4808 ms | 3.5081 ms |
+| FP16 | 62.43% | 82.68% | 3.1410 ms | 3.1659 ms |
+| INT8 | 62.44% | 82.67% | 1.4999 ms | 1.5196 ms |
+
+本轮 INT8 的平均推理加速比约为 **2.32 倍**。Top-1 与 FP32 相差 0.01 个百分点。
+
+<!-- 先让学生区分 400 张输出对齐与完整验证集准确率。这里的加速比只按模型推理均值计算。 -->
+
+---
+
+## 校准图片加倍，准确率一定会提高吗？
+
+固定验证集，更换用于估算激活范围的校准集大小。每一组都重新校准和转换，再评测同一组指标。
+
+| 校准图片数 | INT8 Top-1 | INT8 Top-5 | P95（ms） |
+|---|---:|---:|---:|
+| 20 | 62.44% | 82.73% | 1.5195 |
+| 50 | 62.59% | 82.73% | 1.5441 |
+| 100 | 62.53% | 82.73% | 1.5236 |
+| 200 | 62.60% | 82.78% | 1.5290 |
+| 400 | 62.44% | 82.67% | 1.5351 |
+
+> 如何检查 200 张这一组的优势能否在重新抽样后保持？
+
+<!-- 多次更换抽样种子，保持类别覆盖和验证集不变，比较各组波动。 -->
+
+---
+
+## 从一幅图的预测得到整套验证集的准确率
+
+```python
+order = np.argsort(-scores, axis=1)
+top1 = (order[:, 0] == labels).mean()
+hits = order[:, :5] == labels[:, None]
+top5 = hits.any(axis=1).mean()
 ```
 
-命令存在不代表本次双板已经运行。当前执行集只完成 FP32/FP16 输出对齐与性能记录。
+每行是同一张图的各类分数，labels 是按相同顺序排列的一维真实类别数组。类别编号从 0 开始。
 
-<div class="source">命令：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9/README.md</code> 第4节</a>；教材：<a href="../book/chapter9.html#atc-转-int8-om"><code>src/book/chapter9.md</code> §9.9.5</a></div>
+> 如果两个模型都把猫认成狗，它们的预测一致率和准确率分别是多少？
 
-<!--
-这页展示怎样做，不是展示已经完成。INT8没有deploy ONNX、OM、输出对齐、性能或验证集结果，不能写成板端通过。
--->
+<!-- 以这一张图为例，一致率为 100%，Top-1 准确率为 0%。这里用 NumPy 解释指标，不含推理耗时。 -->
 
 ---
 
 <!-- _class: center -->
 
-## 当前 INT8 证据状态
-
-| 证据层 | 当前状态 | 缺失内容 |
-|---|---|---|
-| AMCT 配置与校准 | `untested` | 校准运行与 deploy ONNX |
-| INT8 ATC 与 OM | `untested` | 转换日志与 OM 工件 |
-| 400张输出对齐 | `untested` | FP32 vs INT8 输出 |
-| 10次性能 | `untested` | INT8 Execute 记录 |
-| 完整验证集 | `untested` | FP32/FP16/INT8 Top1/Top5 |
-
-结论只有一句：本轮完成 FP32/FP16，INT8 流程与板端结果未测试。
-
-<div class="source">官方记录范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3 chapter9</a></div>
-
-<!--
-这是本章最重要的边界页。不能把文档中的历史INT8数据搬进本轮双板证据，也不能把PTQ流程写成实测通过。
--->
-
----
-
-<!-- _class: center -->
-
-## 完整验证与 sweep 只用于后续计划
-
-- 完整验证必须在独立10000张验证集上计算 Top1/Top5。
-- FP32、FP16、INT8 必须在同一循环、同一预处理下比较。
-- `mismatches` 用于检查边界样本排序变化。
-- 校准 sweep 是可选实验，不是主流程必需步骤。
-- 每个 sweep 点都要重新校准并生成独立 INT8 OM。
-
-<div class="source">流程：<a href="../book/chapter9.html#src-book-chapter9-h11"><code>src/book/chapter9.md</code> §9.11、§9.12</a></div>
-
-<!--
-完整验证与400张输出对齐是两种证据。sweep用于解释不同校准规模，不用于把已有INT8 OM复用成多个点。
--->
-
----
-
-<!-- _class: center -->
-
-## 回退顺序应保持证据可追踪
+## 量化后精度下降，先查哪一步？
 
 | 现象 | 优先检查 | 回退动作 |
 |---|---|---|
@@ -344,32 +335,24 @@ atc --model=model/resnet18_tiny_imagenet_int8_deploy.onnx \
 | 小样本正常、全量异常 | 验证集与统计口径 | 重新跑同口径完整验证 |
 | 结果波动 | 校准样本、seed、环境 | 固定协议并重复实验 |
 
-如果 INT8 证据不完整或指标不达标，部署回退到已验证的 FP16，而不是继续调参掩盖问题。
+在候选模型满足任务指标之前，保留已经验证的版本。
 
-<div class="source">教材：<a href="../book/chapter9.html#src-book-chapter9-h13"><code>src/book/chapter9.md</code> §9.13</a></div>
 
 <!--
-回退不是失败，而是风险控制。任何 INT8 优化都必须保留原始日志、模型哈希、样本数量和失败原因。
+从误差首次出现的位置判断是重新校准还是暂时保留上一精度。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 课堂任务：提交一张量化记录表
+## 练习：选出满足时延要求的模型
 
-| 项目 | 必填内容 |
-|---|---|
-| 基准 | FP32 OM、路径、哈希、输入格式 |
-| 快速对齐 | 400张样本、Top1/Top5 overlap、最大误差 |
-| 性能 | 10次 Execute mean，各自板卡单列 |
-| INT8 | 校准、OM、对齐、性能、全量验证状态 |
-| 结论 | 采用、回退 FP16 或继续测试 |
+<div class="split lesson"><div><h3>假设验收条件</h3><p>每帧最多 12 ms。</p><p>相对原模型，准确率下降不超过 1 个百分点。</p></div><div><h3>候选结果（算例）</h3><p>甲用时 11 ms，准确率从 90% 降至 89.5%。</p><p>乙用时 8 ms，准确率降至 88%。</p></div></div>
 
-当前可填 FP32/FP16 的400张对齐和10次性能；INT8 五项必须保留为 `untested`。
+> 哪一个能用于交付？若两者都超出限制，应回到哪一步？
 
-<div class="source">作业：<a href="../book/chapter9.html#src-book-chapter9-h1"><code>src/book/chapter9.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter9/README.md"><code>samples/chapter9/README.md</code></a></div>
 
 <!--
-最后逐项检查样本数和验证层级。没有INT8原始日志、工件和输出，就不能把流程页当成结果页。
+甲同时满足两项要求。若都失败，保留原模型并复查瓶颈、校准样本和预处理。
 -->

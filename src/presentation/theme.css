@@ -1,17 +1,20 @@
 /* @theme ascend310 */
-/* 教室投影配色。橙色用于分隔线，文字使用高对比度深色。 */
+/* @auto-scaling false */
+/* 教室投影配色。时钟鱼与算力海。亮色仅作装饰，所有版式共享正文字号。 */
 @import 'default';
 
 :root {
-  --ink: #17212b;
-  --heading: #102a43;
-  --muted: #394b5d;
+  --ink: #031628;
+  --heading: #08273b;
+  --muted: #18394c;
   --paper: #ffffff;
-  --panel: #f1f4f7;
-  --link: #134a78;
-  --emphasis: #913500;
-  --amber: #dc670c;
-  --line: #8795a4;
+  --panel: #edf6fa;
+  --link: #205487;
+  --emphasis: #075c58;
+  --ocean: #247e9a;
+  --mint: #68e4cf;
+  --coral: #ff806e;
+  --line: #638492;
 }
 
 section {
@@ -19,7 +22,7 @@ section {
   width: 1280px;
   height: 720px;
   overflow: hidden;
-  padding: 62px 72px 84px;
+  padding: 78px 72px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -27,7 +30,7 @@ section {
   color: var(--ink);
   background: var(--paper);
   font-family: "Fira Sans", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  font-size: 26px;
+  font-size: 32px;
   line-height: 1.24;
   letter-spacing: 0;
 }
@@ -38,54 +41,56 @@ section::before {
   left: 0;
   top: 0;
   width: 100%;
-  height: 5px;
-  background: var(--amber);
+  height: 8px;
+  background: linear-gradient(to right, var(--link) 72%, var(--ocean) 72% 87%, var(--mint) 87% 96%, var(--coral) 96%);
 }
 
 section::after {
   color: var(--muted);
   right: 40px;
   bottom: 20px;
-  font-size: 17px;
-}
-
-header,
-footer {
-  position: absolute;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.15;
-  letter-spacing: 0;
+  font-size: 20px;
 }
 
 header {
-  top: 24px;
+  position: absolute;
+  color: var(--muted);
+  font-size: 24px;
+  letter-spacing: 0;
+  top: 22px;
+  background: url("../clock-fish-whale.svg") left center / contain no-repeat;
+  padding-left: 54px;
+  line-height: 42px;
   left: 72px;
   font-weight: 600;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
-footer {
-  left: 72px;
-  right: 96px;
-  bottom: 20px;
-  text-align: left;
+section.cover header {
+  display: none;
+}
+
+header strong {
+  font-size: 26px;
+  font-weight: 750;
+  vertical-align: top;
 }
 
 h1,
 h2,
 h3 {
   flex: 0 0 auto;
-  margin: 0 0 0.4em;
+  padding: 0;
+  margin: 0 0 0.32em;
   color: var(--heading);
   font-weight: 750;
   line-height: 1.08;
   letter-spacing: 0;
 }
 
-h1 { font-size: 44px; }
-h2 { font-size: 36px; }
-h3 { font-size: 28px; }
+h1 { font-size: 52px; }
+h2 { font-size: 48px; }
+h3 { font-size: 34px; }
 
 p,
 ul,
@@ -94,7 +99,7 @@ blockquote,
 table,
 pre {
   flex: 0 0 auto;
-  margin: 0.35em 0;
+  margin: 0.24em 0;
 }
 
 ul,
@@ -113,7 +118,7 @@ section :is(h1, h2, h3, h4, h5, h6) :is(strong, code, a) {
 
 blockquote {
   padding: 14px 20px 14px 22px;
-  border-left: 7px solid var(--amber);
+  border-left: 7px solid var(--coral);
   background: var(--panel);
   color: var(--ink);
 }
@@ -124,7 +129,7 @@ section table {
   border-collapse: collapse;
   background: var(--paper);
   color: var(--ink);
-  font-size: 23px;
+  font-size: 30px;
   line-height: 1.18;
 }
 
@@ -136,9 +141,9 @@ section td {
 }
 
 section th {
-  color: #101820;
-  background: #e2e7ed;
-  border-bottom: 2px solid var(--amber);
+  color: var(--heading);
+  background: #def5f2;
+  border-bottom: 3px solid var(--ocean);
   font-weight: 700;
   text-align: left;
 }
@@ -147,6 +152,8 @@ section td { background: var(--paper); }
 section tr:nth-child(even) td { background: #f5f7fa; }
 
 section code {
+  font-size: inherit;
+  overflow-wrap: anywhere;
   color: var(--heading);
   background: #e9eef3;
   border-radius: 3px;
@@ -157,21 +164,22 @@ section code {
 section pre {
   box-sizing: border-box;
   width: 100%;
-  max-height: 430px;
-  overflow: hidden;
+  max-height: none;
+  overflow: visible;
   padding: 14px 18px;
   border: 0;
-  border-left: 6px solid var(--amber);
+  border-left: 8px solid var(--ocean);
   border-radius: 0;
   background: var(--panel);
   color: var(--ink);
   font-family: "Fira Code", "Cascadia Mono", Consolas, monospace;
-  font-size: 22px;
+  font-size: 30px;
   line-height: 1.22;
   white-space: pre-wrap;
 }
 
 section pre code {
+  white-space: pre-wrap;
   color: inherit;
   background: transparent;
   padding: 0;
@@ -198,7 +206,7 @@ figure {
 figcaption {
   margin-top: 0.2em;
   color: var(--muted);
-  font-size: 18px;
+  font-size: 26px;
   line-height: 1.15;
 }
 
@@ -206,36 +214,24 @@ section.cover,
 section.title,
 section.section {
   justify-content: center;
-}
-
-section.cover::before,
-section.title::before,
-section.section::before {
-  height: 10px;
+  padding-bottom: 212px;
+  background: white url("../compute-sea-wave.svg") center bottom 78px / 100% 175px no-repeat;
 }
 
 section.cover h1,
-section.title h1 {
-  font-size: 58px;
-  border-bottom: 5px solid var(--amber);
-  padding-bottom: 0.36em;
-  margin-bottom: 0.32em;
-}
+section.title h1 { font-size: 68px; }
 
 section.cover h2,
 section.title h2 {
-  font-size: 32px;
-  font-weight: 600;
+  font-size: 38px;
+  color: var(--link);
+  line-height: 1.25;
 }
 
-section.cover .byline,
-section.title .byline {
-  margin: 0.1em 0 0.9em;
-  color: var(--ink);
-  font-size: 23px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 0;
+section .byline {
+  order: 1;
+  font-size: 26px;
+  margin-top: 12px;
 }
 
 section.section h1 {
@@ -244,11 +240,11 @@ section.section h1 {
   margin-bottom: 24px;
   padding-bottom: 18px;
   width: 156px;
-  border-bottom: 7px solid var(--amber);
+  border-bottom: 7px solid var(--coral);
 }
 
 section.section h2 {
-  font-size: 46px;
+  font-size: 48px;
   font-weight: 750;
   line-height: 1.2;
 }
@@ -265,6 +261,7 @@ section.visual h2,
 section.visual h3 { margin-bottom: 0.22em; }
 
 section.visual img { max-height: 420px; }
+section.visual > p:has(img):has(+ p) img { max-height: 400px; }
 
 section.screenshot {
   justify-content: flex-start;
@@ -295,28 +292,8 @@ section.screenshot .screenshot-grid img {
 section.screenshot figcaption {
   margin-top: 8px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 26px;
   line-height: 1.2;
-}
-
-.source {
-  position: absolute;
-  right: 72px;
-  bottom: 43px;
-  left: 72px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.1;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.source a {
-  color: var(--link);
-  text-decoration: none;
 }
 
 .split {
@@ -324,46 +301,33 @@ section.screenshot figcaption {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 28px;
   align-items: center;
-  min-height: 0;
+  flex: none;
 }
 
 .split > * { min-width: 0; }
 
-.split img { max-height: 430px; }
+/* 两栏用同一条基线起读，下面留出全班共同讨论的问题。 */
+section .lesson {
+  align-items: stretch;
+  margin: 12px 0 22px;
+}
+section .lesson > div {
+  border-top: 4px solid var(--ocean);
+  padding: 16px 8px 0;
+}
+section .lesson h3 { color: var(--link); }
+section .lesson p { margin: 10px 0; }
+
+.split img { max-height: 402px; }
 
 .callout {
   padding: 14px 18px;
-  border-left: 7px solid var(--amber);
+  border-left: 7px solid var(--coral);
   background: var(--panel);
 }
 
-.compact {
-  font-size: 26px;
-  line-height: 1.14;
-  padding-top: 58px;
-  padding-bottom: 84px;
-}
-
-section.compact h1 { font-size: 36px; }
-section.compact h2 { font-size: 28px; }
-section.compact h3 { font-size: 22px; }
-section.compact table { font-size: 20px; }
-section.compact th,
-section.compact td { padding: 5px 7px; }
-section.compact pre { max-height: 460px; font-size: 20px; line-height: 1.2; }
-section.compact img { max-height: 420px; }
-section.compact .compact-note { font-size: 18px; line-height: 1.2; }
-
-section.tight {
-  font-size: 26px;
-  line-height: 1.1;
-}
-
-section.tight h1 { font-size: 34px; }
-section.tight h2 { font-size: 26px; }
-section.tight table { font-size: 20px; }
-section.tight pre { font-size: 20px; }
-
-/* Keep content clear of the fixed source/footer strip. */
-section > :not(header):not(footer):not(.source) { max-width: 100%; }
-section > :last-child { margin-bottom: 0; }
+blockquote p { margin: 0; }
+section > :not(header, footer) { max-width: 100%; overflow-wrap: anywhere; }
+section > :nth-last-child(1 of :not(header, footer)) { margin-bottom: 0; }
+section > p:has(> img:only-child), section img { margin-block: 0; }
+section :is(th, td) { overflow-wrap: anywhere; }

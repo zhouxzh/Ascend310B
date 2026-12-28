@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第2章：CANN软件栈"
+header: "第2章：CANN软件栈"
 ---
 
 <!-- _class: cover -->
@@ -15,34 +14,37 @@ footer: "第2章：CANN软件栈"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 ONNX 转换到 OM 运行
+## 从模型转换到推理与性能分析
 
 
-<div class="source">依据：<a href="../book/chapter2.html">src/book/chapter2.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/sample_resnet_quick_start/README.md"><code>samples/chapter2/sample_resnet_quick_start</code></a></div>
 
 <!--
-本章不只讲“把模型转过去”，而是讲模型如何经过 CANN、ATC、OM 和 msame 形成可以回查的验证记录。
+让学生预测从一份 ONNX 到第一次分类结果，需要准备哪些文件。
 -->
 
 ---
+
+<!-- header: "第2章：CANN软件栈　›　**学习目标**" -->
 
 <!-- _class: center -->
 
 ## 本讲目标与路线
 
-- 分清 CANN 五层架构与 ONNX、ATC、OM、msame 三种证据
+- 沿着 ONNX → ATC → OM → msame 解释五层架构的分工
 - 读懂 ATC 的输入约定并完成版本检查
 - 用 msame 把 OM 变成可观察的运行结果
-- 保留 8T 与 20T 各自的单次记录
+- 区分编译耗时、模型执行耗时和端到端耗时
 
-> 本讲步骤：核对模型输入 → 转换OM → 运行并取回输出
+> 核对输入 → 转换 OM → 运行推理 → 用 msprof 定位耗时
 
-<div class="source">教材：<a href="../book/chapter2.html"><code>src/book/chapter2.md</code></a></div>
 
 <!--
-
+请学生先画出 ONNX 到 OM 的箭头，再指出 ATC 和 msame 分别在何处使用。
 -->
+
 ---
+
+<!-- header: "第2章：CANN软件栈　›　**CANN 软件架构**" -->
 
 
 <!-- _class: section -->
@@ -55,7 +57,7 @@ footer: "第2章：CANN软件栈"
 
 <!-- _class: center -->
 
-## 一条链路，三种不能互相替代的证据
+## 从 ONNX 到分类结果，怎样检查每一步？
 
 | 阶段 | 关键输入 | 核心动作 | 产物 | 首先证明什么 |
 |---|---|---|---|---|
@@ -66,10 +68,9 @@ footer: "第2章：CANN软件栈"
 
 ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有记录，都不能用下一项的结果替代。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h1"><code>src/book/chapter2.md</code> §CANN异构计算架构、ATC模型转换详解</a></div>
 
 <!--
-先建立证据分层。学生最容易把 ATC 打印 success 当成推理已经通过，后面用双板记录纠正这个误解。
+请学生在图上圈出 ATC 与 msame，分别指出它们的输入和产物。
 -->
 
 ---
@@ -80,7 +81,6 @@ ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有�
 
 ![CANN 异构计算软件栈与生态层次图](../book/img2/CANN_Architecture.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img2/CANN_Architecture.png"><code>src/book/img2/CANN_Architecture.png</code></a>；出处：<a href="../book/chapter2.html#src-book-chapter2-h4"><code>src/book/chapter2.md</code>「CANN的架构」</a></div>
 
 <!--
 从上到下带读：应用、AscendCL、服务层、编译层、执行层和基础层。强调 ATC 只属于编译层，不负责应用服务和运行时资源生命周期。
@@ -102,7 +102,6 @@ ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有�
 
 CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪一层。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h4"><code>src/book/chapter2.md</code>「CANN的架构」</a></div>
 
 <!--
 让学生用自己的话说明 ATC、Runtime、AIPP 和 DVPP 各自在哪一层，避免把所有问题都归因于 NPU。
@@ -123,13 +122,30 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 共同点是都需要把模型或程序转换成设备指令。差异在抽象层次、硬件耦合和软件生态。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h3"><code>src/book/chapter2.md</code>「CANN与CUDA」</a></div>
 
 <!--
 不要把生态成熟度描述成单一输赢。课堂重点是理解两套栈的抽象对象和证据工具不同。
 -->
 
 ---
+
+<!-- header: "第2章：CANN软件栈　›　**开发环境与工具检查**" -->
+
+## 安装 Toolkit 后，还要检查哪些组件？
+
+<div class="split lesson"><div><h3>开发工具</h3><p>Toolkit 提供转换和分析工具。加载环境脚本后，在同一终端查找 atc 和 msprof。</p></div><div><h3>板端运行</h3><p>核对驱动、固件和 CANN 的版本配套，再确认已安装对应 310B 的算子包。</p></div></div>
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+command -v atc
+command -v msprof
+```
+
+<!-- 先让学生判断找不到命令与模型转换时缺少算子分别需要查哪一层。 -->
+
+---
+
+<!-- header: "第2章：CANN软件栈　›　**ONNX 与 ATC 转换**" -->
 
 <!-- _class: center -->
 
@@ -141,7 +157,6 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 - **Tensor Proto** 保存权重、形状和数据类型。
 - ATC 只支持目标 CANN 版本实际覆盖的算子、控制流和数据类型。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h10"><code>src/book/chapter2.md</code>「ONNX格式介绍」</a></div>
 
 <!--
 让学生区分“ONNX 文件能打开”和“ONNX 要求能被目标 CANN/ATC 接受”。动态控制流、自定义算子和极端 Shape 都要单独核对。
@@ -153,7 +168,6 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 <div class="split"><figure><img src="../book/img2/atc.png" alt="ATC 流程与图优化示意图"><figcaption>ATC 将框架模型解析为统一 IR，再经图优化生成 OM。</figcaption></figure><div><ol><li>环境准备并确认目标 SoC。</li><li>解析 ONNX，形成统一 IR Graph。</li><li>执行图准备、拆分、融合与编译。</li><li>生成离线模型，交给运行时执行。</li></ol></div></div>
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img2/atc.png"><code>src/book/img2/atc.png</code></a>；出处：<a href="../book/chapter2.html#src-book-chapter2-h9"><code>src/book/chapter2.md</code>「ATC工具介绍」</a></div>
 
 <!--
 图中左侧是模型输入，右侧是单算子路径；下方汇入 OM。课堂强调 ATC 是编译阶段，不是运行时服务。
@@ -171,15 +185,12 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 - 规划权重重排与内存复用。
 - 输出 OM，并留下转换日志和融合摘要。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h11"><code>src/book/chapter2.md</code>「ATC工具使用流程」</a></div>
 
 <!--
 转换成功是编译结果，不是精度或性能结果。融合摘要只能说明图优化发生了什么，不能替代运行和数值验证。
 -->
 
 ---
-
-
 
 <!-- _class: center -->
 
@@ -192,9 +203,8 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 | Toolkit 与 Kernels | 同一发布号 | 同一发布号 | 版本不混装 |
 | 模型输入输出规格 | `1×3×224×224` | `1×3×224×224` | 名称、布局和精度一致 |
 
-`Name` 为 `310B4` 或 `310B1` 时，目标参数分别追加 `Ascend` 前缀。健康状态单独记录，不能替代版本检查。
+目标参数在 `310B4` 或 `310B1` 前加 `Ascend`。健康状态另记。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h5"><code>src/book/chapter2.md</code>「CANN的快速安装」</a>；环境：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §2.2</a></div>
 
 <!--
 先确认板卡和环境，再运行 ATC。8T 与 20T 用各自的 soc_version，不能复用同一个编译目标来掩盖版本身份。
@@ -202,7 +212,7 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 ---
 
-## 读懂一条真实的 ATC 命令
+## 在 model 目录中将 ResNet50 转成 OM
 
 ```bash
 export TE_PARALLEL_COMPILER=1
@@ -215,9 +225,8 @@ atc \
   --soc_version=Ascend310B4
 ```
 
-<div class="source">命令：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/sample_resnet_quick_start/README.md"><code>samples/chapter2/sample_resnet_quick_start</code></a>；教材：<a href="../book/chapter2.html#src-book-chapter2-h12"><code>src/book/chapter2.md</code>「模型转换-以ResNet50为例」</a></div>
 
-8T 使用 `Ascend310B4`；20T 使用 `Ascend310B1`。命令结构相同，不代表 OM 字节相同或结果可以互相继承。
+在样例的 model 目录执行。20T 将目标改为 `Ascend310B1`。
 
 <!--
 逐项解释 framework=5、静态 input_shape、output 前缀和 soc_version。两个并行度变量用于降低编译资源压力，不是性能优化结论。
@@ -225,61 +234,74 @@ atc \
 
 ---
 
-
-
+<!-- header: "第2章：CANN软件栈　›　**模型输入与首次推理**" -->
 
 <!-- _class: section -->
 
 # 02
 
-## 从 ATC 到 msame 的运行证据
+## 从模型转换到第一次推理
 
 ---
 
 <!-- _class: center -->
 
-## 第一层证据：ATC 编译成功
+## ATC 返回成功后，怎样找到正确的模型？
 
-| 板卡 | 目标 SoC | 退出码 | 原始 stdout 关键行 |
-|---|---|---:|---|
-| 8T | `Ascend310B4` | 0 | `ATC run success, welcome to the next use.` |
-| 20T | `Ascend310B1` | 0 | `ATC run success, welcome to the next use.` |
+<div class="split lesson"><div><h3>转换前</h3><p>核对 ONNX 输入名、形状和数据布局。</p><p>目标芯片为 8T 时选 Ascend310B4，20T 时选 Ascend310B1。</p></div><div><h3>转换后</h3><p>根据输出前缀找到生成的 OM 文件。</p><p>记录目标芯片和文件摘要，与板上文件核对。</p></div></div>
 
-这两行证明本次 ATC 进程成功结束，并分别记录了两块板的目标 SoC。它仍不证明 OM 文件完整、推理正确或结果准确。
+> 同名的两个 OM 文件，怎样判断哪一个来自刚才的转换？
 
-<div class="source">原始记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>samples/chapter2/docs/README.md</code> 的 ATC 验收摘要</a></div>
 
 <!--
-只把 exitCode 0 和 ATC 成功行作为编译层证据。不要从“ATC 成功”跳到“模型可用”。
+让学生在转换命令中圈出输出路径和目标芯片，再把文件摘要与转换记录配对。
 -->
 
 ---
 
-## 第二层证据：OM 工件必须能被追踪
+<!-- _class: center -->
+
+## 输入文件的字节数对吗？
+
+输入为 `1 × 3 × 224 × 224`，每个 FP32 元素占 4 字节。
 
 ```bash
-ls -lh model/resnet50.om
-sha256sum model/resnet50.om
+wc -c < ./data/dog1_224_float32.bin
 ```
 
-<div class="source">命令依据：<a href="../book/chapter2.html#src-book-chapter2-h11"><code>src/book/chapter2.md</code>「ATC工具使用流程」</a>；加载证据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>tool-matrix.json</code> 的 `msame8`、`msame20`</a></div>
+预期字节数为 1 × 3 × 224 × 224 × 4 = **602,112**。
 
-- 路径要能对应转换批次和目标 SoC。
-- 文件大小必须非零，哈希用于区分同名的不同工件。
-- 当前双板记录能证明运行时加载了各自板上的 `model/resnet50.om`。
-- 但原始 JSON 没有保留该文件的独立大小与 SHA-256，不能补造这两项。
+> 如果把 RGB 写成 BGR，文件大小会改变吗？
 
-因此，本轮能确认“该路径的 OM 被 msame 成功加载”，不能宣称已经完成完整的工件身份核验。
 
 <!--
-这是本章最重要的证据缺口。现有记录已证明路径可加载，但缺独立 size/hash。课堂上要明确写“未记录”，不能从一次成功加载推导内容一致。
+通道次序不改变元素总数。还要核对训练时的颜色顺序、归一化和布局。
 -->
+
+---
+
+<!-- header: "第2章：CANN软件栈　›　**构建与运行 msame**" -->
+
+## 怎样从源码得到 msame 可执行文件？
+
+在开发板下载 Ascend tools 的源码，进入其中的 msame 目录。以下命令按默认安装路径设置编译环境。
+
+```bash
+cd tools/msame
+export DDK_PATH=/usr/local/Ascend/ascend-toolkit/latest
+export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
+./build.sh g++
+```
+
+将生成的 `out/msame` 复制到包含 model 和 data 的样例目录。
+
+<!-- 解释编译阶段为什么要能找到头文件与链接库。构建工具完成后，还需加载目标 OM 并检查输出。 -->
 
 ---
 
 <!-- _class: center -->
 
-## 第三层证据：msame 把 OM 变成可观察的运行
+## msame 怎样完成一次推理？
 
 - 初始化 ACL，打开设备并创建上下文与流。
 - 加载 OM，读取模型输入输出描述。
@@ -287,7 +309,6 @@ sha256sum model/resnet50.om
 - 执行推理，把结果写到指定目录。
 - 卸载模型，并按顺序释放流、上下文和设备。
 
-<div class="source">教材：<a href="../book/chapter2.html#src-book-chapter2-h14"><code>src/book/chapter2.md</code>「msame工具概览」</a></div>
 
 <!--
 把 msame 定位成运行时烟测工具。它证明加载和执行链，不证明数据预处理一致，也不替代完整精度和性能基准。
@@ -295,11 +316,12 @@ sha256sum model/resnet50.om
 
 ---
 
+<!-- header: "第2章：CANN软件栈　›　**图像预处理与结果分析**" -->
+
 ## 一张 JPG 不能直接喂给 msame
 
 <div class="split"><figure><img src="../book/img2/dog1_1024_683.jpg" alt="ResNet50 示例输入图片"><figcaption>教材中的示例图片，仅用于说明输入预处理。</figcaption></figure><div><ol><li>读取为 RGB。</li><li>缩放到 256×256。</li><li>中心裁剪到 224×224。</li><li>转为 float32 并按通道归一化。</li><li>变为 NCHW，加入 batch 维。</li></ol></div></div>
 
-<div class="source">图片与流程：<a href="../book/chapter2.html#src-book-chapter2-h16"><code>src/book/chapter2.md</code>「图片预处理」</a>；<code>src/book/img2/dog1_1024_683.jpg</code></div>
 
 <!--
 预处理必须与训练和 ATC 的输入规格一致。顺序、均值、方差、颜色通道或布局任一改变，都可能让 msame 正常执行但输出异常。
@@ -307,9 +329,9 @@ sha256sum model/resnet50.om
 
 ---
 
-## msame 命令与成功链
+## 怎样把预处理后的输入交给 msame？
 
-命令来源：`src/book/chapter2.md`「图片预处理」
+回到包含 `model` 和 `data` 的样例目录，确认 msame 位于当前目录。
 
 ```bash
 ./msame \
@@ -318,7 +340,16 @@ sha256sum model/resnet50.om
   --output "./out" --outfmt BIN
 ```
 
-日志来源：`src/book/chapter2.md`「图片预处理」
+
+<!--
+请学生先指出模型、输入和输出目录，再预测哪些日志能说明执行完成。
+-->
+
+---
+
+## 从 msame 日志核对执行顺序
+
+从教材样例中找出加载、执行、输出和资源释放四个阶段。
 
 ```text
 [INFO] acl init success
@@ -331,76 +362,127 @@ sha256sum model/resnet50.om
 
 关键不是某一行单独出现，而是加载、执行、输出和释放按顺序完成。
 
-<div class="source">双板结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>tool-matrix.json</code></a></div>
 
 <!--
-可以让学生指出每一行属于哪个阶段。只有前后顺序完整，才能排除只加载未执行、只执行未取回或未释放资源。
+沿日志找出加载、执行、取回与卸载四步。请学生指出若缺少执行行，还需查什么。
 -->
 
 ---
 
 
 
+<!-- header: "第2章：CANN软件栈　›　**msprof 性能分析**" -->
+
+<!-- _class: section -->
+
+# 03
+
+## 一次推理的时间花在哪里？
+
+---
+
 <!-- _class: center -->
 
-## 双板运行环境：同版本，不同独立记录
+## 用性能分析工具解释一次慢请求
 
-| 项目 | 8T 板 | 20T 板 |
+<div class="split lesson"><div><h3>先画清计时范围</h3><p>从收到图片到返回类别，依次标出预处理、传输、执行与后处理。</p></div><div><h3>再读时间线</h3><p>在 msprof 中找出耗时长的算子和空闲间隔。</p><p>用同一批输入复测改动。</p></div></div>
+
+> 模型执行只占 4 ms，整个请求用了 20 ms。执行提速一倍能省多少？
+
+
+<!--
+课堂假设各段串行且其他部分不变。只省 2 ms，端到端耗时变为 18 ms。
+-->
+
+---
+
+## 用固定输入准备一次可重复的测量
+
+在板端进入性能样例目录。将已核验的 ResNet50 模型放在 model 目录，下面以 8T 为例。
+
+```bash
+cd samples/chapter2/msprof_resnet50
+python scripts/prepare_input.py \
+  --output data/resnet50_input_1x3x224x224.bin
+SOC_VERSION=Ascend310B4 bash scripts/convert_model.sh \
+  model/resnet50.onnx reports/build/resnet50_bs1
+```
+
+固定随机输入能减少轮次间差异。评估分类准确率还要换用带标签的图片。
+
+<!-- 模型输入为一个 1×3×224×224 的 float32 张量。让学生核算输入文件的字节数。 -->
+
+---
+
+## 先单独运行推理程序，检查输出
+
+```bash
+python -B scripts/run_om.py \
+  --model reports/build/resnet50_bs1.om \
+  --input data/resnet50_input_1x3x224x224.bin \
+  --output reports/smoke/output.bin \
+  --summary reports/smoke/run_summary.json \
+  --warmup 5 --loops 20
+```
+
+每个输出值占 4 字节。若模型输出 1000 个 float32，文件应有 **4000 字节**。还要检查数值是否有限。
+
+<!-- 文件大小正确时，仍需排除 NaN 和无穷大。程序只对同步模型执行调用计时。 -->
+
+---
+
+## 采集 110 次，为什么只统计 100 次？
+
+```bash
+bash scripts/run_msprof.sh \
+  reports/build/resnet50_bs1.om \
+  data/resnet50_input_1x3x224x224.bin \
+  reports/run1 10 100
+```
+
+<div class="split lesson"><div><h3>前 10 次预热</h3><p>程序先执行相同的输入，让首次执行的额外开销与稳定阶段分开。</p></div><div><h3>后 100 次测量</h3><p>在设备迭代记录中排除预热，再统计中位数、P95 和最大值。</p></div></div>
+
+<!-- 重复实验时更换输出目录。脚本调用 msprof 启动 Python 程序，末尾两个参数由推理程序使用。 -->
+
+---
+
+<!-- header: "第2章：CANN软件栈　›　**性能报告判读**" -->
+
+## 四种视图分别能回答什么问题？
+
+| 想弄清的问题 | 查看哪一项 | 先看什么 |
 |---|---|---|
-| SoC | `Ascend310B4` | `Ascend310B1` |
-| 系统 | Ubuntu 22.04.3，aarch64 | Ubuntu 22.04.3，aarch64 |
-| CANN | 8.0.0 | 8.0.0 |
-| 驱动与 npu-smi | 25.2.0 | 25.2.0 |
-| 健康快照 | Alarm，80 C | Alarm，70 C |
+| 设备何时空闲？ | Timeline | 主机提交与设备执行的间隔 |
+| 哪个接口耗时长？ | api_statistic | 加载、拷贝与执行调用 |
+| 哪次推理突然变慢？ | step_trace | 迭代编号与耗时 |
+| 优先优化哪种算子？ | op_statistic | 各类算子的累计时间占比 |
 
-相同软件版本降低了一部分干扰，但不能把两个 SoC 的结果合成一个硬件排名。
+> 设备长时间空闲时，先沿时间线往前找，看看它在等哪一步。
 
-<div class="source">环境：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2.2</a>；原始快照：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>8T meta</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>20T meta</code></a></div>
-
-<!--
-两块板处于同一 CANN 和驱动版本，但 SoC、内存和算力档位不同。Alarm 只记录为已知板况，不直接判定程序失败。
--->
+<!-- 迭代耗时字段单位为微秒。请学生把 13000 微秒换算成毫秒。 -->
 
 ---
 
+## 一次 32 ms 的迭代会怎样影响判断？
 
+ResNet50，Ascend310B4（8T），CANN 8.0.0，FP16，批量为 1。每轮预热 10 次，再统计 100 次设备迭代。
 
-<!-- _class: center -->
+| 轮次 | 中位数（ms） | P95（ms） | 最大值（ms） |
+|---|---:|---:|---:|
+| 1 | 12.974 | 13.048 | 32.163 |
+| 2 | 12.984 | 13.038 | 13.105 |
+| 3 | 12.995 | 13.072 | 13.127 |
 
-## 双板 msame：保留各自的单次结果
+三轮的中位数都在 13 ms 左右。要解释首轮峰值，需查看那次迭代附近的时间线。
 
-| 板卡 | SoC | 运行状态 | msame 报告值 | 测试范围 |
-|---|---|---|---:|---|
-| 8T | `Ascend310B4` | 加载、执行、输出、释放成功 | 13.232 ms | 单模型、单输入、单次 |
-| 20T | `Ascend310B1` | 加载、执行、输出、释放成功 | 11.748 ms | 单模型、单输入、单次 |
-
-这两块板各有独立的 ATC 目标与 OM 路径。11.748 ms 只表示本次 20T 记录中的一次 `msame` 报告值，不能外推成整机性能，也不能据此宣布 20T 全面更快。
-
-<div class="source">原始结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>tool-matrix.json</code> 的 `msame8`、`msame20`</a>；结论边界：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3、§5</a></div>
-
-<!--
-必须把 13.232 ms 和 11.748 ms 读成两个独立记录，而不是平均值、吞吐或端到端时延。这里不重跑板端，只引用已有原始记录。
--->
+<!-- 请学生分别用典型耗时和最慢一次回答客户的问题。首轮异常的原因还不能从表中确定。 -->
 
 ---
 
+## 卷积占算子时间的九成，能省下多少？
 
+<div class="split lesson"><div><h3>第一轮的算子统计</h3><p>Conv2D 累计耗时约 1297 ms，占全部算子时间的 91.6%。</p><p>先检查卷积的输入布局与融合情况。</p></div><div><h3>估算优化收益</h3><p>假设卷积耗时减半，其余算子不变，累计算子时间可减少约 45.8%。</p><p>端到端收益还受预处理、传输和等待影响。</p></div></div>
 
-<!-- _class: center -->
+> 课堂任务：用同一输入复测，分别报告设备迭代耗时和请求总耗时。
 
-## 从日志到结论：先核证据，再下判断
-
-| 检查项 | 必须看到什么 | 本轮已有记录 |
-|---|---|---|
-| ATC | 退出码、目标 SoC、成功行 | 两板均为 0，并打印成功 |
-| OM 工件 | 路径、大小、SHA-256、目标平台 | 路径被加载；大小与哈希未记录 |
-| msame | 加载、执行、输出、释放完整链 | 两板均成功 |
-| 范围 | 单次还是重复、是否含预处理 | 单模型、单输入、单次运行 |
-
-原始 `run1` 日志保留了首次 `./msame: Permission denied`；后续成功结果来自 `tool-matrix.json`。失败记录不能删除，也不能仅凭这一行判定 NPU 故障。
-
-<div class="source">失败与修正：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>8T raw log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>20T raw log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter2/docs/README.md"><code>记录说明</code></a></div>
-
-<!--
-最后归纳四项检查。缺失的 OM size/hash 必须保持“未记录”，不能为了让课件看起来完整而编数字。课堂作业要求学生逐项补齐记录。
--->
+<!-- 引导学生区分算子累计时间、设备迭代时间与应用端请求时间的分母。 -->

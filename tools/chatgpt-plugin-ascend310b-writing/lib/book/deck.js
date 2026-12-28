@@ -162,7 +162,7 @@ export function auditDeckText({ file, text }) {
 				severity: 'warning',
 				file,
 				line: slide.startLine,
-				message: `${where}代码 ${measured.codeLines} 行，超过 ${LIMITS.codeLines} 行；改成关键片段并链接到 samples/ 全文`
+				message: `${where}代码 ${measured.codeLines} 行，超过 ${LIMITS.codeLines} 行；保留关键片段，将完整代码的位置放入讲师备注`
 			});
 		}
 		if (measured.tableColumns > LIMITS.tableColumns || measured.tableRows > LIMITS.tableRows) {

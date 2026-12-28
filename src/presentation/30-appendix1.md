@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 1：开发板环境"
+header: "附录 1：开发板环境"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "附录 1：开发板环境"
 ## 从开箱检查到可复现的运行环境
 
 
-对应教材：`src/appendix/appendix1.md`
 
 <!--
-授课提示：用一句话说明本讲要解决的工程问题，再核对教材和样例路径。
+用第一次远程登录串起本讲任务。
 -->
 
 ---
+
+<!-- header: "附录 1：开发板环境　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -37,12 +37,14 @@ footer: "附录 1：开发板环境"
 
 > 本讲步骤：认识硬件 → 配置系统 → 检查网络 → 远程连接 → 验证环境
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
-
+请学生在实物上辨认启动介质和网络接口。
 -->
+
 ---
+
+<!-- header: "附录 1：开发板环境　›　**接口与配件**" -->
 
 <!-- _class: section -->
 
@@ -53,66 +55,76 @@ footer: "附录 1：开发板环境"
 
 <!-- _class: center -->
 
-## 昇腾310B开发板介绍
+## 在正面图上找到显示、网络和调试接口
 
-- 子主题：开发板详细视图
-- 子主题：开发板硬件规格
+![h:365 Orange Pi AIpro 正面接口标注](../appendix/img1/1.png)
 
+沿着三根线看，分别找出显示器、网线和调试串口的连接位置。
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 昇腾310B开发板介绍</div>
 
 <!--
-
+对照实物上的丝印辨认接口，其他型号请查对应板卡说明。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 配件准备
+## 上电前需要哪些配件？
 
-- 为了顺利进行开发，请准备以下配件：
-- 建议使用容量64GB及以上、速率为Class10级以上的闪迪（SanDisk）品牌TF卡。虽然最小支持32GB，但为了避免开发过程中出现磁盘空间不足的问题，推荐使用更大容量。
-- 用于在电脑上读写TF卡以刷写系统镜像。建议选择USB 3.0速率的读卡器，以减少系统刷写的等待时间。
+<div class="split lesson"><div><h3>准备启动介质</h3><p>核对板卡型号、镜像版本与存储卡容量。</p><p>用读卡器连接电脑，先备份卡上资料。</p></div><div><h3>准备观察手段</h3><p>接好适配的显示器、键盘和网络。</p><p>按板卡说明选择电源，核对供电接口。</p></div></div>
 
+> 电脑同时接着两块移动存储设备，怎样辨认要写入的卡？
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 配件准备</div>
 
 <!--
-
+对照容量、设备名称和插拔前后的设备列表。目标不清时暂停写入。
 -->
+
+---
+
+<!-- header: "附录 1：开发板环境　›　**系统安装与首次启动**" -->
+
+<!-- _class: center -->
+
+## 从镜像文件到启动卡，要核对哪两次？
+
+<div class="split lesson"><div><h3>下载后</h3><p>核对产品型号与系统版本。</p><p>按发布页提供的算法计算文件摘要，与该版本的值比对。</p></div><div><h3>写入前后</h3><p>确认目标存储卡已备份，检查所选磁盘。</p><p>完成写入和校验后安全弹出。</p></div></div>
+
+> 摘要一致能证明选对了板卡型号吗？
+
+
+<!--
+摘要用于比对文件内容。型号与启动介质仍需单独核对。
+-->
+
 ---
 
 <!-- _class: center -->
 
-## 操作系统安装
+## 启动时没有画面，先看哪里？
 
-- 首先，访问香橙派官网的技术支持页面。
-- 在页面下方找到“官方镜像”区域。官方提供了预装昇腾NPU应用环境及软件的Ubuntu和openEuler镜像，极大地方便了开发者快速上手。
-- #### Ubuntu
+![h:295 启动介质拨码开关示意](../appendix/img1/bootswitch.png)
 
+断电后按板卡说明核对启动介质和拨码位置。确认显示器输入源与板上 HDMI 输出口对应，再上电观察。
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 操作系统安装</div>
 
 <!--
-
+图示适用于教材中的板型。显示器没有信号时，可通过调试串口区分启动故障和显示问题。
 -->
+
 ---
 
-<!-- _class: center -->
+## 显示器没有画面，怎样用串口区分启动故障？
 
-## 启动开发板
+<div class="split lesson"><div><h3>电脑端</h3><p>连接调试串口后，在设备管理器确认新出现的 COM 端口。选择 Serial，按本例设为 115200 波特。</p></div><div><h3>观察启动过程</h3><p>出现登录提示后核对主机名。若能正常登录，转查 HDMI 接口和显示器输入源。</p></div></div>
 
-- 将刷写好的TF卡插入开发板插槽。
-- 确认拨码开关均拨至右侧（TF卡启动模式）。
-- 将HDMI线连接至HDMI0接口（靠近USB 3.0接口的那个）。
+> 同学电脑上显示 COM3，自己的电脑也一定是这个端口吗？
 
-
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 启动开发板</div>
-
-<!--
-
--->
+<!-- 使用设备管理器里当前识别到的端口。没有输出时先核对调试口、数据线、端口选择和波特率。 -->
 ---
+
+<!-- header: "附录 1：开发板环境　›　**联网与远程登录**" -->
 
 <!-- _class: section -->
 
@@ -123,65 +135,120 @@ footer: "附录 1：开发板环境"
 
 <!-- _class: center -->
 
-## 网络连接
+## 在开发板上连接无线网络
 
-- 开发板板载了WiFi模块，可以通过命令行工具nmcli轻松连接无线网络。
-- 输入实际 Wi-Fi 名称，使用 `nmcli --ask` 按提示输入密码。
-- 如果不熟悉命令参数，也可以使用nmtui提供的终端图形界面连接WiFi：
+```bash
+nmcli dev wifi list
+read -r -p "Wi-Fi SSID: " wifi_ssid
+nmcli --ask dev wifi connect "$wifi_ssid"
+ip -br addr
+```
 
+在交互提示中输入密码。找到无线网卡对应的地址，下一步从电脑连接。
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 网络连接</div>
 
 <!--
-
+先辨认网卡名和连接状态。投影时不展示真实密码和设备地址。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 远程连接 (SSH)
+## 怎样确认登录的是目标开发板？
 
-- 为了方便开发，通常我们会使用个人电脑通过SSH远程连接到开发板。
-- 使用上述ip addr命令获取开发板的IP地址（通常在wlan0或eth0接口下）。
-- 使用SSH客户端连接
+在电脑终端输入实际用户名和开发板地址。下行使用文档示例地址。
 
+```bash
+ssh HwHiAiUser@192.0.2.10
+hostname
+whoami
+pwd
+```
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 远程连接 (SSH)</div>
+首次连接时通过可信渠道核对主机指纹。登录后对照主机名与账号。
+
 
 <!--
-
+提示学生 SSH 前后命令执行的位置不同。遇到主机密钥变化应先核实设备身份。
 -->
+
+---
+
+<!-- header: "附录 1：开发板环境　›　**设备与环境验证**" -->
+
+<!-- _class: center -->
+
+## 在板端检查设备和 Python 环境
+
+在已经配置好课程环境的开发板终端中执行。
+
+```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+npu-smi info
+python -c "import sys, acl; print(sys.version, acl.__file__)"
+```
+
+分别查看芯片型号、Python 版本和 PyACL 导入位置。
+
+
+<!--
+课程环境采用 Python 3.9.25。设备可见和绑定可以导入之后，还需运行选定案例验证模型。
+-->
+
+---
+
+<!-- header: "附录 1：开发板环境　›　**案例环境与板卡配置**" -->
+
+## 怎样检查九个案例共用的 Python 环境？
+
+在开发板的仓库根目录运行环境检查。先看缺少哪一类依赖，再决定是否需要维护环境。
+
+```bash
+cd ~/Ascend310B
+bash dependencies/setup_ascend.sh --check
+```
+
+| 检查对象 | 预期 |
+|---|---|
+| 解释器 | ascend 环境，Python 3.9.25 |
+| 系统与设备 | 对应的系统依赖和外设权限 |
+| 运行库 | 当前终端可以导入 PyACL |
+
+
+
+<!-- 区分环境检查和实际推理。若已有服务正在运行，不在它下面更换环境。 -->
+
+---
+
+## 同是 8T，为什么能运行的任务规模会不同？
+
+教材的五块开发板按芯片与内存分成三组。
+
+| 芯片 | NPU 算力 | 标称内存 | 样本数 |
+|---|---:|---:|---:|
+| Ascend310B4 | 8T | 8 GB | 3 |
+| Ascend310B4 | 8T | 16 GB | 1 |
+| Ascend310B1 | 20T | 24 GB | 1 |
+
+加载模型后还要为中间张量、图像和缓存留空间。即使算力相同，能同时保留的模型数量也可能不同。
+
+<!-- 五块板的规格不代表五块都完成同一套测试。让学生区分标称容量、系统可见内存与当前可用内存。 -->
+
 ---
 
 <!-- _class: center -->
 
-## 验证开发环境
+## 练习：能登录，为什么还运行不了案例？
 
-- 系统启动并连接网络后，我们需要验证昇腾AI处理器的状态以及开发环境是否正常。
-- 使用npu-smi工具查看NPU的详细信息，包括温度、功耗、算力利用率等。
-- 如果能看到类似以下的输出，说明NPU工作正常：
+<div class="split lesson"><div><h3>电脑端</h3><p>确认能连接目标地址。</p><p>检查远程终端显示的主机名和登录用户。</p></div><div><h3>板端</h3><p>检查当前环境是否为 ascend，Python 是否为 3.9.25。</p><p>核对 CANN 环境和 PyACL 路径。</p></div></div>
 
+> 若新开一个终端就无法导入 acl，先比对哪两项？
 
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a> · 验证开发环境</div>
 
 <!--
-
--->
----
-
-<!-- _class: center -->
-
-## 本章小结
-
-- 先确认硬件与配件，再安装系统
-- 网络与 SSH 是后续所有实验的入口
-- 环境验证必须保留命令输出
-- 未验证项必须标为 untested 或 blocked。
-
-> 下一讲：进入 Ubuntu 与 Linux 基础操作。
-
-<div class="source">教材：<a href="../appendix/appendix1.html"><code>src/appendix/appendix1.md</code></a></div>
-
-<!--
-用三句话收束；提醒学生把未验证项写成 untested 或 blocked。
+先比较解释器路径，再看当前 shell 是否加载了 CANN 环境。
 -->

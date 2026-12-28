@@ -57,18 +57,19 @@ function stageImage(target, sourceName) {
 }
 
 function repositoryLink(target, sourceName) {
+  const textbook = target?.match(/^(?:https:\/\/310b\.cn\/|\.\.\/|\/)((?:book|experiment|appendix)\/[\w-]+)\.(?:html|md)(#.*)?$/u);
+  if (textbook) {
+    const [, page, anchor = ""] = textbook;
+    if (!fs.existsSync(path.resolve(sourceDir, "..", page + ".md"))) {
+      throw new Error(sourceName + ": missing textbook page " + target);
+    }
+    return "https://310b.cn/" + page + ".html" + anchor;
+  }
   if (!target || /^(?:https?:|mailto:|data:|#|assets\/)/i.test(target)) {
     return null;
   }
   const match = target.match(/^([^#]+)(#.*)?$/);
   const pathTarget = (match?.[1] ?? target).replace(/^<|>$/g, "");
-  // 课件与教材部署在同一站点。检查教材源文件，但保留浏览器相对地址。
-  if (/^\.\.\/(book|experiment|appendix)\/[\w-]+\.html$/u.test(pathTarget)) {
-    if (!fs.existsSync(path.resolve(sourceDir, pathTarget.replace(/\.html$/, ".md")))) {
-      throw new Error(`${sourceName}: missing textbook page ${target}`);
-    }
-    return null;
-  }
   if (/^\.\.\/experiment\/img\d+\/[\w.-]+$/u.test(pathTarget) &&
       fs.existsSync(path.resolve(sourceDir, "../.vuepress/public", pathTarget.slice(3)))) {
     return null;
@@ -118,8 +119,7 @@ function stageMarkdown(entry) {
     return `${prefix}${stageImage(target, entry.source)}${suffix}`;
   });
 
-  // Relative source links point at the generated presentation directory. Turn
-  // them into stable repository links while retaining the visible source path.
+  // 教材链接指向公开阅读页，示例代码链接指向仓库。
   markdown = markdown.replace(markdownLinkPattern, (whole, prefix, targetToken, suffix) => {
     const target = targetToken.replace(/^<|>$/g, "");
     const rewritten = repositoryLink(target, entry.source);

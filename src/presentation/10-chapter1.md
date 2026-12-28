@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第1章：边缘计算基础"
+header: "第1章：边缘计算基础"
 
 ---
 
@@ -18,14 +17,15 @@ footer: "第1章：边缘计算基础"
 
 ## 根据数据位置和时延选择算力
 
-<div class="source">依据：<a href="../book/chapter1.html">src/book/chapter1.md</a>、<a href="../appendix/appendix1.html">src/appendix/appendix1.md</a></div>
 
 <!--
-开场先说明本章不是产品参数朗读课，而是一条从任务约束到 310B 档位选择的决策链。
+请学生想一个断网时仍须立即响应的任务，再讨论哪些数据需要送到云端。
 -->
 
 
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -34,11 +34,10 @@ footer: "第1章：边缘计算基础"
 - 判断任务应放在云、边还是端，而不是先比较芯片。
 - 理解边缘 AI 卡从连接到专用推理的演进。
 - 认识 OrangePi AIpro 8T 整板与 310B 两档资源。
-- 用双板证据做一次可复现的档位选择。
+- 估算相机数据量和处理时限，选择需要试验的档位。
 
 > 本讲步骤：列约束 → 列候选 → 查记录 → 做选择。
 
-<div class="source">教材：<a href="../book/chapter1.html"><code>src/book/chapter1.md</code></a></div>
 
 <!--
 先给学生一张路线图；后面每一段都对应这里的一行，最后回到这四步收束。
@@ -46,6 +45,8 @@ footer: "第1章：边缘计算基础"
 
 
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**云、边、端的分工**" -->
 
 <!-- _class: section -->
 
@@ -69,12 +70,10 @@ footer: "第1章：边缘计算基础"
 
 > 云和边不是替代关系；合理系统会同时使用端、边、云。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h1"><code>src/book/chapter1.md</code>「边缘计算简介」</a></div>
 
 <!--
 让学生先按数据源、时延和网络条件判断，不要从“哪个芯片更强”开始。
 -->
-
 
 ---
 
@@ -91,7 +90,6 @@ footer: "第1章：边缘计算基础"
 
 > 下沉理由必须能被时延、带宽、隐私或离线能力量化，否则应先留在云端。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h5"><code>src/book/chapter1.md</code>「何时采用边缘计算」</a></div>
 
 <!--
 强调“边缘优先”不是默认答案，任何下沉决定都要有可量化指标。
@@ -99,6 +97,8 @@ footer: "第1章：边缘计算基础"
 
 
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**边缘计算卡的演进与选型**" -->
 
 <!-- _class: section -->
 
@@ -121,12 +121,10 @@ footer: "第1章：边缘计算基础"
 
 > 技术路线的差异，最终体现在它能完成哪类系统任务。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h6"><code>src/book/chapter1.md</code>「边缘计算卡的发展历史」</a></div>
 
 <!--
 带学生比较技术路线的目标，而不是背厂商时间线。
 -->
-
 
 ---
 
@@ -142,12 +140,10 @@ footer: "第1章：边缘计算基础"
 
 > 选型时先写清模型、接口和实时约束，再比较具体型号。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h7"><code>src/book/chapter1.md</code>「常见的边缘计算卡」</a></div>
 
 <!--
 不要用跨厂商的单一 TOPS 数字直接排序，先确认各自能完成什么系统工作。
 -->
-
 
 ---
 
@@ -163,7 +159,6 @@ footer: "第1章：边缘计算基础"
 
 > 每项都要有对应记录；缺少一项就暂不纳入比较。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h11"><code>src/book/chapter1.md</code>「昇腾310B简介」</a></div>
 
 <!--
 把五项条件写在黑板上，要求后续每个硬件选择都引用对应记录。
@@ -171,6 +166,8 @@ footer: "第1章：边缘计算基础"
 
 
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**开发板接口与算力档位**" -->
 
 <!-- _class: section -->
 
@@ -187,22 +184,19 @@ footer: "第1章：边缘计算基础"
 
 ![Orange Pi AIpro 8T 开发板](../appendix/img1/aipro.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/appendix/img1/aipro.png"><code>src/appendix/img1/aipro.png</code></a>；说明：<a href="../appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 这张图只证明 OrangePi AIpro 8T 整板外观，不代表 20T 板。正文的 310B 8T 模块表列出 LPDDR4X 4GB，而画册材料写整板可配 8GB/16GB，课堂必须区分模块规格与整板配置。
 -->
 
-
 ---
 
 <!-- _class: center -->
 
-## 接口决定实验能否成立
+## 显示器、摄像头和调试线接在哪里？
 
-<div class="split"><figure><img src="../appendix/img1/1.png" alt="Orange Pi AIpro 前面板接口标注图"><figcaption>真实开发板的正面接口标注，不代表其他板卡型号。</figcaption></figure><div><ul><li>显示：两路 HDMI，另有 MIPI-DSI。</li><li>视觉：两路 MIPI-CSI，可外接兼容摄像头。</li><li>调试：Micro USB 串口，不依赖图形桌面。</li><li>扩展：TF、M.2、千兆网口与 USB 3.0。</li></ul></div></div>
+<div class="split"><figure><img src="../appendix/img1/1.png" alt="Orange Pi AIpro 前面板接口标注图"><figcaption>Orange Pi AIpro 正面接口</figcaption></figure><div><ul><li>显示器接 HDMI，兼容屏幕也可接 MIPI-DSI。</li><li>两路 MIPI-CSI 可接兼容摄像头。</li><li>没有显示器时，可通过 Micro USB 串口调试。</li><li>扩展接口包括 TF、M.2、千兆网口和 USB 3.0。</li></ul></div></div>
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/appendix/img1/1.png"><code>src/appendix/img1/1.png</code></a>；接口：<a href="../appendix/appendix1.html#src-appendix-appendix1-h1"><code>src/appendix/appendix1.md</code></a></div>
 
 <!--
 先问实验需要哪些接口，再看板子是否具备。Type-C 的 USB 3.0 兼容边界、MIPI 摄像头型号和供电规格都要单独核对。
@@ -225,7 +219,6 @@ footer: "第1章：边缘计算基础"
 
 > 两档共享核心架构与接口，但硬件资源不同；最终档位以 `npu-smi` 和实际板卡配置为准。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h12"><code>src/book/chapter1.md</code>「昇腾310B技术规格详解」</a></div>
 
 <!--
 表格只说明模块规格。不能把 20T 的理论参数直接换算成某个模型的帧率，也不能把模块内存与整板内存混写。
@@ -234,55 +227,42 @@ footer: "第1章：边缘计算基础"
 
 ---
 
+<!-- header: "第1章：边缘计算基础　›　**数据量与时延预算**" -->
+
 <!-- _class: section -->
 
 # 04
 
-## 用双板证据选档：记录、比较与回退
-
+## 从数据量和时延预算选择算力
 
 ---
 
 <!-- _class: center -->
 
-## 双板证据：从第一天就分栏
+## 两路相机同时接入，要传多少数据？
 
-| 项目 | 8T 独立记录 | 20T 独立记录 |
-|---|---|---|
-| SoC | `Ascend310B4` | `Ascend310B1` |
-| 计算档位 | 8T | 20T |
-| 系统与 CANN | Ubuntu 22.04.3，CANN 8.0.0 | 同左，但仍是独立独立记录 |
-| 驱动与 `npu-smi` | 25.2.0 | 25.2.0 |
-| 健康与温度快照 | Alarm，78 °C | Alarm，70 °C |
-| chapter1 样例状态 | `N/A` | `N/A` |
+<div class="split lesson"><div><h3>原始画面</h3><p>每路 1280 × 720，RGB 每像素 3 字节，每秒 25 帧。</p><p>两路每秒产生 138,240,000 字节。</p></div><div><h3>只传检测结果</h3><p>假设每帧有 10 个目标，每个目标用 32 字节描述。</p><p>两路每秒传 16,000 字节。</p></div></div>
 
-> 第 1 章本身没有可执行样例，因此不产生本章性能数字。
+> 若值班员还需要回看现场，哪些画面必须另行保存？
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2</a></div>
 
 <!--
-8T 与 20T 的每行都要分开保存。Alarm 是已知板况，只能作为诊断背景，不能当作通过或失败结论，也不能把两块板的数字合并排名。
+这是未压缩的课堂算例，按十进制字节计算，不含协议开销。请学生分别指出本地处理和网络传输的代价。
 -->
 
-
 ---
 
 <!-- _class: center -->
 
-## 本次双板记录：方向并不单一
+## 一帧的时间预算怎样分配？
 
-| 同一测试协议 | 8T 观测 | 20T 观测 | 能说明什么 |
-|---|---:|---:|---|
-| chapter2 `msame` 单次推理 | 13.232 ms | 11.748 ms | 本次该模型路径 20T 较低 |
-| chapter3 NPU 50 epochs 墙钟 | 56.908 s | 78.532 s | 本次任务 20T 反而较慢 |
-| chapter8 ResNet18 Execute mean | 4.9787 ms | 3.7255 ms | 本次该基线 20T 较低 |
+<div class="split lesson"><div><h3>课堂算例</h3><p>相机每秒送来 25 帧，相邻帧相隔 40 ms。</p><p>假设采集、预处理和显示共用 15 ms。</p></div><div><h3>串行处理</h3><p>留给模型的时间为 40 − 15 = 25 ms。</p><p>若推理需要 30 ms，处理一帧就要 45 ms。</p></div></div>
 
-> 这些是两块板的记录值，不是第 1 章基准，也不是纯算子性能。
+> 每帧多用 5 ms，连续处理 100 帧会积压多长时间？
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §3、§5</a></div>
 
 <!--
-重点讲“方向不同”，不要做整机排行榜。墙钟时间包含编译、数据管线和后台负载，不能把 78.532 s 解释成 NPU 算子慢了同样比例。
+假设不丢帧且无并行，累计落后 500 ms。讨论只取最新帧对延迟和漏检的影响。
 -->
 
 
@@ -300,7 +280,6 @@ footer: "第1章：边缘计算基础"
 
 > 只有固定模型、输入、版本与测量协议，TOPS 才具有比较意义。
 
-<div class="source">依据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §1、§5</a></div>
 
 <!--
 用具体测试路径解释差异来源。不要把“TOPS 更高”写成任何场景都更快。
@@ -308,6 +287,8 @@ footer: "第1章：边缘计算基础"
 
 
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**算力选型实践**" -->
 
 <!-- _class: center -->
 
@@ -322,7 +303,6 @@ footer: "第1章：边缘计算基础"
 
 > “8T 足够”与“20T 更快”都不是结论，而是需要被测试验证的候选假设。
 
-<div class="source">教材：<a href="../book/chapter1.html#src-book-chapter1-h13"><code>src/book/chapter1.md</code>「其他边缘计算卡对比」</a></div>
 
 <!--
 让学生把场景写成候选和验证项，而不是只写一个型号。强调具体模型、输入和协议决定结果。
@@ -343,7 +323,6 @@ footer: "第1章：边缘计算基础"
 
 > 样机阶段忽略的现场约束，通常会在部署阶段以停机形式暴露。
 
-<div class="source">依据：<a href="../appendix/appendix1.html#src-appendix-appendix1-h4"><code>src/appendix/appendix1.md</code>「配件准备」</a></div>
 
 <!--
 现场约束往往在样机阶段被忽略，到部署阶段才暴露。让学生先列硬约束，再看算力。
@@ -362,14 +341,28 @@ footer: "第1章：边缘计算基础"
 4. 在 8T、20T 上分别执行同一套烟测与测量。
 5. 记录版本、原始日志、失败原因和回退边界。
 
-> 失败、N/A 和 blocked 都是选型结论的一部分，不能删掉后只保留最好看的数据。
+> 先排除无法满足现场约束的方案，再比较剩余方案的实测结果。
 
-<div class="source">依据：<a href="../book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §6</a></div>
 
 <!--
-强调双板实验要分开留证。失败、N/A 和 blocked 都是选型结论的一部分，不能删掉后只保留最好看的数据。
+用同一个任务对照两套配置，逐项检查哪些条件足以排除一个候选。
 -->
 
+---
+
+## 两路相机共用一块板，怎样判断能否实时处理？
+
+沿用每路 25 帧/秒的例子。假设两路轮流使用一个推理队列，采集和显示已经独立运行。
+
+| 一次推理用时 | 40 ms 内处理两帧 | 队列变化 |
+|---|---|---|
+| 16 ms | 32 ms | 每周期余下 8 ms |
+| 20 ms | 40 ms | 没有余量吸收抖动 |
+| 24 ms | 48 ms | 每周期积压 8 ms |
+
+> 若每路每隔一帧检测一次，最容易漏掉哪一类事件？
+
+<!-- 这是串行推理算例。两路共 50 帧每秒，平均每帧只有 20 ms。再让学生考虑检测间隔内一闪而过的目标。 -->
 
 ---
 
@@ -386,14 +379,14 @@ footer: "第1章：边缘计算基础"
 
 > 完成标准：别人能按记录复现测试，并能说明结果为什么不能跨档位外推。
 
-<div class="source">作业要求：<a href="../book/chapter1.html#src-book-chapter1-h14"><code>src/book/chapter1.md</code>「实践任务」</a>；证据口径：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
-收尾时让学生复述“场景、候选、证据、决策”四张卡。没有板端证据的部分必须标为 untested 或 blocked。
+请各组说出一个会改变选择的现场约束，并说明怎样测量。
 -->
 
-
 ---
+
+<!-- header: "第1章：边缘计算基础　›　**本章小结**" -->
 
 <!-- _class: center -->
 
@@ -406,7 +399,6 @@ footer: "第1章：边缘计算基础"
 
 > 下一章：CANN 软件栈如何把模型转换为OM并完成运行。
 
-<div class="source">教材：<a href="../book/chapter1.html"><code>src/book/chapter1.md</code></a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
 用三句话收束：约束选择、档位范围和记录要求。下一章从模型转换进入 CANN。

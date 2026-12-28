@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第7章：自定义算子开发"
+header: "第7章：自定义算子开发"
 ---
 
 <!-- _class: cover -->
@@ -15,16 +14,17 @@ footer: "第7章：自定义算子开发"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 TBE DSL 原型到 Ascend C 硬件证据
+## 从 TBE DSL 表达式到 Ascend C 内核
 
 
-<div class="source">依据：<a href="../book/chapter7.html">src/book/chapter7.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_tbe/add.py"><code>samples/chapter7</code></a></div>
 
 <!--
-本章既讲算子怎么写，也讲“什么证据才算算子真的编译并在 NPU 上执行”。后一层是本次双板记录没有完成的边界。
+以两次加法为例，先确定每个元素应该得到什么结果，再讨论数据如何搬运。
 -->
 
 ---
+
+<!-- header: "第7章：自定义算子开发　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -37,12 +37,14 @@ footer: "第7章：自定义算子开发"
 
 > 本讲步骤：写接口说明 → 做TBE原型 → 检查AscendC运行
 
-<div class="source">教材：<a href="../book/chapter7.html"><code>src/book/chapter7.md</code></a></div>
 
 <!--
-
+先区分计算表达式、分块策略和真正执行的代码。
 -->
+
 ---
+
+<!-- header: "第7章：自定义算子开发　›　**算子开发路线**" -->
 
 
 <!-- _class: section -->
@@ -64,7 +66,6 @@ footer: "第7章：自定义算子开发"
 
 典型路径是先用 TBE DSL 快速验证功能，再决定是否用 Ascend C 重写热点。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h6"><code>src/book/chapter7.md</code>「算子开发的两条主流路径」</a></div>
 
 <!--
 自定义算子不是默认选项。先确认内置算子、图优化或模型改写不能解决问题，再承担编译、注册和验收成本。
@@ -82,7 +83,6 @@ footer: "第7章：自定义算子开发"
 - Global Memory 经 L1 或 Unified Buffer 进入计算单元。
 - MTE 负责多级缓冲之间的搬运、对齐与格式重排。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h2"><code>src/book/chapter7.md</code>「昇腾310B处理器与达芬奇架构」</a></div>
 
 <!--
 把“算力”拆成计算单元与数据搬运。很多算子瓶颈不是 Cube 算得慢，而是数据无法及时、安全地进入片上缓冲。
@@ -102,9 +102,8 @@ footer: "第7章：自定义算子开发"
 | 适合阶段 | 原型、标准算子 | 性能热点、特殊数据流 |
 | 渐进路线 | 先验证功能 | 再优化底层实现 |
 
-两条路线不是互斥关系。本次双板记录只完成了第一条路线的功能验证。
+让学生比较同一个加法在两种实现中由谁安排数据搬运。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h17"><code>src/book/chapter7.md</code>「声明式 vs 命令式」</a></div>
 
 <!--
 明确两条路线的抽象层级。TBE 代码短不代表平台自动完成 NPU 编译，Ascend C 源码存在也不代表已在硬件运行。
@@ -112,16 +111,17 @@ footer: "第7章：自定义算子开发"
 
 ---
 
+<!-- header: "第7章：自定义算子开发　›　**TBE DSL 向量加法**" -->
+
 <!-- _class: visual -->
 
 ## TBE DSL 把声明、调度和编译分层
 
 ![TBE DSL 体系结构](../book/img7/dsl_architecture.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img7/dsl_architecture.png"><code>src/book/img7/dsl_architecture.png</code></a>；出处：<a href="../book/chapter7.html#src-book-chapter7-h12"><code>src/book/chapter7.md</code>「TBE DSL快速概览」</a></div>
 
 <!--
-从上到下带读计算描述层、调度层、编译层、TVM 和 CCE 后端。图展示的是设计路径，不等于本次双板已经完成对应硬件编译。
+沿图依次找到计算表达式、调度和编译入口，对照说明它们各自的职责。
 -->
 
 ---
@@ -140,7 +140,6 @@ footer: "第7章：自定义算子开发"
 
 原型或 `.ini` 写错时，计算代码可能正确，但图引擎仍无法找到或正确调用算子。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h34"><code>src/book/chapter7.md</code>「理解算子开发的核心概念」</a></div>
 
 <!--
 让学生先写接口卡片，再写代码。OpType、输入输出、属性和信息库必须一致，否则后面编译和注册会脱节。
@@ -158,7 +157,6 @@ footer: "第7章：自定义算子开发"
 4. 用 `auto_schedule` 生成调度。
 5. 用 `build` 与 `run` 进入验证路径。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_tbe/add.py"><code>samples/chapter7/add_tbe/add.py</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_tbe/run.py"><code>run.py</code></a>；教材：<a href="../book/chapter7.html#src-book-chapter7-h11"><code>src/book/chapter7.md</code> 第7.2节</a></div>
 
 <!--
 分清 add.py 和 run.py。前者描述算子实现与编译入口，后者验证等价 TBE DSL 计算；两者都不能代替 Ascend C 自定义算子包安装。
@@ -170,16 +168,16 @@ footer: "第7章：自定义算子开发"
 
 ```python
 data_c = dsl.vadd(data_a, data_b)
-schedule = tvm.create_schedule(data_c.op)
+data_d = dsl.vadd(data_c, data_b)
+schedule = tvm.create_schedule(data_d.op)
 build(schedule, [data_a, data_b, data_d], name="AddTest")
 run(a, b, d)
 tvm.testing.assert_allclose(
     d.asnumpy(), a.asnumpy() + b.asnumpy() + b.asnumpy())
 ```
 
-这段代码验证计算逻辑与参考值一致，但日志中的 `debug enter` 不能自动等同于 NPU Kernel 已安装并执行。
+这是 CPU 调试片段。中间结果是 a + b，最终输出是 a + 2b。
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_tbe/run.py"><code>samples/chapter7/add_tbe/run.py</code></a>；教材：<a href="../book/chapter7.html#src-book-chapter7-h27"><code>src/book/chapter7.md</code>「编写验证代码（run.py）」</a></div>
 
 <!--
 注意 run.py 使用 TBE testing/debug 环境。它证明等价 DSL 计算的数值断言通过，不是 Ascend C 算子包加载或 NPU 执行证据。
@@ -187,31 +185,29 @@ tvm.testing.assert_allclose(
 
 ---
 
-## 双板 `run.py` 实际输出
+<!-- _class: center -->
 
-```text
-======================== debug enter ========================
-The value of data_c is the same as the expected value.
-The actual output is the same as the expected output.
-======================== debug exit ========================
-```
+## 怎样给向量加法准备一组可手算的输入？
 
-8T 与 20T 的 `add_tbe/run.py` 都打印上述关键断言。它证明 TBE DSL 功能验证通过，不证明 Ascend C 硬件算子通过。
+<div class="split lesson"><div><h3>输入</h3><p>a = [2, −3, 0, 4]</p><p>b = [1, 3, −2, 5]</p></div><div><h3>两次逐元素相加</h3><p>c = a + b = [3, 0, −2, 9]</p><p>d = c + b = [4, 3, −4, 14]</p></div></div>
 
-<div class="source">原始日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/docs/README.md"><code>8T chapter7_tbe.log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/docs/README.md"><code>20T chapter7_tbe.log</code></a></div>
+> 如果最后一个元素总是出错，怎样改变长度来检查尾块？
+
 
 <!--
-日志只保留关键行。两个板的随机输入不同，但都在各自输入上完成数值断言，不能据此比较速度或硬件能力。
+在分块边界前后各取一个长度，对照整块、差一个和多一个元素的结果。
 -->
 
 ---
+
+<!-- header: "第7章：自定义算子开发　›　**Ascend C 内核**" -->
 
 
 <!-- _class: section -->
 
 # 02
 
-## Ascend C 与硬件证据
+## Ascend C 内核与分块计算
 
 ---
 
@@ -225,7 +221,6 @@ The actual output is the same as the expected output.
 - 每个 Tile 执行 CopyIn、Compute、CopyOut。
 - 多核偏移、双缓冲和 UB 容量由开发者管理。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h43"><code>src/book/chapter7.md</code>「Ascend C的编程模型」</a></div>
 
 <!--
 将 Ascend C 的控制点与 TBE 自动调度对比。重点是开发者要负责数据搬运与多核分配，而不只是写一个加法表达式。
@@ -241,7 +236,18 @@ for (int32_t i = 0; i < loopCount; i++) {
     Compute(i);  // Add on Local Tensor
     CopyOut(i);  // Local Memory -> Global Memory
 }
+```
 
+
+<!--
+按一次循环追踪搬入、计算和搬出的数据位置。
+-->
+
+---
+
+## Ascend C 入口怎样启动分块计算？
+
+```cpp
 extern "C" __global__ __aicore__ void add_custom(
     GM_ADDR x, GM_ADDR y, GM_ADDR z,
     GM_ADDR workspace, GM_ADDR tiling) {
@@ -252,13 +258,14 @@ extern "C" __global__ __aicore__ void add_custom(
 }
 ```
 
-<div class="source">源码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_ascendc/add_custom.cpp"><code>samples/chapter7/add_ascendc/add_custom.cpp</code></a>；教材：<a href="../book/chapter7.html#src-book-chapter7-h49"><code>src/book/chapter7.md</code>「向量加法的Ascend C实现」</a></div>
 
 <!--
 这段源码证明实现骨架存在，不证明它已通过 msopgen、自定义算子包安装、ACL 加载和 NPU 执行。
 -->
 
 ---
+
+<!-- header: "第7章：自定义算子开发　›　**分块计算与板端验证**" -->
 
 <!-- _class: center -->
 
@@ -273,7 +280,6 @@ extern "C" __global__ __aicore__ void add_custom(
 
 Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、对齐和边界尾部。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h37"><code>src/book/chapter7.md</code>「Tiling（分片计算）的基本思想」</a></div>
 
 <!--
 用矩阵加法的 128×256 数据说明：数据超出 UB 时需要分片；Ascend C 的 Tiling 参数由 Host 计算并传给 Kernel。
@@ -283,49 +289,55 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 <!-- _class: center -->
 
-## 矩阵加法 PASSED 仍是 TBE 等价验证
+## 分块计算怎样处理最后一块？
 
-`mat_add_tiling/run.py` 的输出包含：
+<div class="split lesson"><div><h3>能整除</h3><p>每块 128 个元素。</p><p>长度 512 需要 4 块，每块完整处理。</p></div><div><h3>不能整除</h3><p>长度 515 仍有 4 个完整块。</p><p>最后一块只有 3 个有效元素，写回应限制在有效范围。</p></div></div>
 
-- `Matrix add verification: PASSED`
-- 输入形状 `(128, 256)`，共 32768 个元素。
-- 128KB 数据超过 UB，日志说明由 TBE DSL 自动处理 Tiling。
-- 日志同时提示 Ascend C 手工 Tiling 源码是 `mat_add_custom.cpp`。
+> 从零开始编号，最后一块应该写回哪些位置？
 
-因此这次 PASSED 验证的是 TBE DSL 的等价矩阵加法与自动调度，不是手工 Tiling Kernel 的 NPU 执行。
-
-<div class="source">日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/docs/README.md"><code>8T chapter7_tiling.log</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/docs/README.md"><code>20T chapter7_tiling.log</code></a>；源码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/mat_add_tiling/run.py"><code>samples/chapter7/mat_add_tiling/run.py</code></a></div>
 
 <!--
-这是最容易误读的一页。输出里的 PASSED 和 TBE DSL auto-tiling 必须连在一起读，不能把它升级为手写 Ascend C Tiling 已在两板通过。
+下标为 512、513、514。块大小仅作算例，实际实现还需满足硬件对齐要求。
 -->
+
+---
+
+## 片上缓冲能同时装下几块数据？
+
+向量加法需要两份输入和一份输出。假设每块 1024 个 FP16 元素，每个元素占 2 字节。
+
+| 占用项 | 单缓冲 | 双缓冲 |
+|---|---:|---:|
+| 输入 A 和 B | 4 KiB | 8 KiB |
+| 输出 C | 2 KiB | 4 KiB |
+| 总计 | 6 KiB | 12 KiB |
+
+双缓冲可以让下一块的搬入与当前块计算重叠。还要为对齐和临时变量留出空间。
+
+<!-- 这是容量算例，不代表板卡可用容量。让学生把 FP16 换成 FP32 重新计算。 -->
+
+---
+
+## 四个计算核怎样分完 10 块数据？
+
+按连续块划分。每核先分 2 块，剩余 2 块各交给前两个核中的一个。
+
+| 核编号 | 起始块号 | 块数 | 最后一块 |
+|---|---:|---:|---:|
+| 0 | 0 | 3 | 2 |
+| 1 | 3 | 3 | 5 |
+| 2 | 6 | 2 | 7 |
+| 3 | 8 | 2 | 9 |
+
+> 全部核都用“核编号 × 2”作为起点，会重复处理哪几块？
+
+<!-- 错误区间是 0 至 2、2 至 4、4 至 5、6 至 7。块 2 与 4 重复，块 8 与 9 遗漏。 -->
 
 ---
 
 <!-- _class: center -->
 
-## 双板证据表：只记通过到哪一层
-
-| 样例 | 8T / 20T 结果 | 实际验证层 |
-|---|---|---|
-| `add_tbe/run.py` | 两板均通过 | TBE DSL 功能断言 |
-| `add_ascendc/run.py` | 两板均通过 | TBE DSL 等价验证 |
-| `mat_add_tiling/run.py` | 两板均通过 | TBE DSL 自动 Tiling 验证 |
-| Ascend C Kernel | 未编译、未安装、未执行 | `untested` |
-
-双板环境均记录 `Health: Alarm`，只作诊断背景。本记录没有运行 `msopgen`，也没有生成或安装自定义算子包。
-
-<div class="source">结论：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §1、§4 chapter7</a>；原始说明：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/docs/README.md"><code>20T chapter7_ascendc.log</code></a></div>
-
-<!--
-这张表把结论封死：三个脚本、两块板都通过，但三行都是 TBE DSL 层。Ascend C 未完成 msopgen、算子包安装、ACL 加载和 NPU 执行，必须写 untested。
--->
-
----
-
-<!-- _class: center -->
-
-## 补齐 Ascend C 硬件证据的五步
+## 从内核源码到板端调用
 
 1. 用 `msopgen` 生成算子工程与注册骨架。
 2. 对齐算子原型、`.ini` 信息库和 Kernel 实现。
@@ -333,7 +345,6 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 4. 在真实板卡用 AscendCL 加载和执行，保存退出码与原始日志。
 5. 对同一输入比较 CPU 参考值、NPU 输出与边界 shape。
 
-<div class="source">教材：<a href="../book/chapter7.html#src-book-chapter7-h50"><code>src/book/chapter7.md</code>「编译与运行」</a>；结论范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter7</a></div>
 
 <!--
 给出可执行的五步流程。每步都要有产物和日志；仅生成 C++ 源码、打印 PASSED 或运行 TBE DSL 等价脚本都不够。
@@ -343,19 +354,13 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 <!-- _class: center -->
 
-## 课堂任务：三层证据逐项勾选
+## 练习：怎样识别一次错误的写回？
 
-| 证据层 | 当前状态 | 通过标准 |
-|---|---|---|
-| TBE DSL 功能 | 双板已记录 | 数值断言通过 |
-| Ascend C 编译 | `untested` | 有工程、算子包和产物清单 |
-| NPU 执行 | `untested` | ACL 执行成功且输出对齐 |
-| 复杂 Tiling | `untested` | 大 shape、边界与多核结果一致 |
+<div class="split lesson"><div><h3>构造输入</h3><p>让 x 的值等于元素下标，y 的每一项都是 1。</p><p>为不同分块选择不同的首元素。</p></div><div><h3>检查输出</h3><p>比较每块首尾与参考值。</p><p>若第二块重复第一块，检查搬入与写回的偏移量。</p></div></div>
 
-课堂报告中必须分别写三行结论，禁止把三行合并成一句“算子已在 NPU 上通过”。
+> 所有输入都填成 1，会漏掉哪一类错误？
 
-<div class="source">依据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4 chapter7</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/add_ascendc"><code>samples/chapter7/add_ascendc</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter7/mat_add_tiling"><code>mat_add_tiling</code></a></div>
 
 <!--
-最终要求学生按证据层逐项勾选。当前能勾的只有 TBE DSL 功能，Ascend C 编译与 NPU 执行都必须保留为 untested。
+各块数据一样时，读错块也可能得到相同数值。用递增输入能让偏移量错误显现。
 -->

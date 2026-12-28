@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 7：昇腾310B调试插件"
+header: "附录 7：昇腾310B调试插件"
 ---
 
 <!-- _class: cover -->
@@ -17,13 +16,14 @@ footer: "附录 7：昇腾310B调试插件"
 
 ## 开发板在线，为什么打不开掌纹识别页面？
 
-<div class="source">教材：<a href="../appendix/appendix6.html">昇腾310B调试插件</a></div>
 
 <!--
-授课提示：让学生讨论重启能否修复旧书签。
+让学生讨论重启能否修复旧书签。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**故障定位与工具分工**" -->
 
 ## 换了一间实验室，网页一直在等
 
@@ -35,10 +35,9 @@ footer: "附录 7：昇腾310B调试插件"
 
 <div class="callout">如果书签指向原来那间教室里的板，重启眼前的服务会怎样？<br>请先选一项不改动设备、又能区分原因的检查。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html">昇腾310B调试插件</a></div>
 
 <!--
-授课提示：让学生讨论重启能否修复旧书签。
+让学生讨论重启能否修复旧书签。
 -->
 
 ---
@@ -49,10 +48,9 @@ footer: "附录 7：昇腾310B调试插件"
 
 ![两端调试插件的工作方式](../appendix/img6/debug-design.png)
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-design">调试插件的分工</a></div>
 
 <!--
-授课提示：请学生指出两端都能做的事和需要现场确认的操作。
+请学生指出两端都能做的事和需要现场确认的操作。
 -->
 
 ---
@@ -65,17 +63,14 @@ footer: "附录 7：昇腾310B调试插件"
 2. **再查条件。** 用 `ascend_board_exec` 做获准的只读查询，核对视频节点与格式。
 3. **最后看画面。** 经确认后用 `ascend_camera_capture` 取一帧，请现场同学判断。
 
-DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具。
-
-<div class="callout">技能安排检查顺序。若还没认清镜头对准哪里，就停在第二步。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-design">调试插件的分工</a></div>
 
 <!--
-授课提示：让学生说明同一个相机技能为何需要探测、只读查询和采集三个工具。
+先按设备、格式和画面三步说明各自的检查目标。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**设备选择与只读检查**" -->
 
 ## 在DSH里选对设备
 
@@ -89,30 +84,24 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">刚选中一台新板，右侧却显示昨天的报告。你会用哪两个信息确认报告属于这次实验？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-install">安装与试用</a></div>
 
 <!--
-授课提示：提醒学生历史报告的日期可能早于本次实验。
+提醒学生历史报告的日期可能早于本次实验。
 -->
 
 ---
 
-## 在ChatGPT中先读一条旧记录
+<!-- _class: center -->
 
-> 帮我装好项目里的昇腾310B调试插件。先读同学发来的记录，别连开发板。
+## 让 ChatGPT 读旧记录，怎样确认它没有连板？
 
-在能访问课程仓库的ChatGPT桌面端或Codex里启用插件。新建对话，展开工具调用。
+<div class="split lesson"><div><h3>交给插件</h3><p>提供一段已脱敏的日志，要求只解析这段文字。</p><p>展开调用详情，核对输入原文。</p></div><div><h3>核对来源</h3><p>查看返回的 rawText 和调用的工具。</p><p>确认没有发起设备连接或现场采集。</p></div></div>
 
-1. **核对输入。** 找到刚才提供的那行文字，看看助手有没有换成另一份记录。
-2. **核对来源。** 返回的 `rawText` 表示解析已有文本，无法说明设备今天的状态。
-3. **核对连接方式。** 本机标准输入输出通道（stdio）有17个工具，HTTP入口有5个。
+> 旧记录显示设备在线，能据此判断今天的网络状态吗？
 
-<div class="callout">普通聊天也能解释告警。要确认插件参与了检查，请找出这次调用的输入和返回结果。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-install">安装与试用</a></div>
 
 <!--
-授课提示：请同学说说技能与工具的区别。
+请同学指出记录生成时间，再说明需要哪条新的只读查询。
 -->
 
 ---
@@ -127,10 +116,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">两份报告都写着310B4，能认定是同一台板吗？<br>型号只能区分产品，认设备还得回到实验室的设备记录。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-install">安装与试用</a></div>
 
 <!--
-授课提示：不在对话中提供密码和私钥。
+不在对话中提供密码和私钥。
 -->
 
 ---
@@ -149,13 +137,30 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">只拿到昨天的日志，能回答最后一个问题吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：名称用于读懂调用记录，学生直接用自然语言提问。
+名称用于读懂调用记录，学生直接用自然语言提问。
 -->
 
 ---
+
+## 旧截图与现场结果冲突，先核对哪三个字段？
+
+课堂情境：昨天保存的截图显示服务正常，今天同一地址却打不开。
+
+| 字段 | 要确认的问题 |
+|---|---|
+| 设备 | 当前连到的是哪一台板？主机名与芯片型号是否一致？ |
+| 时间 | 这次查询在服务重启之前还是之后？ |
+| 对象 | 检查的是网页、健康接口，还是一次识别请求？ |
+
+> 只拿到一张没有日期的截图，可以确定服务现在还在运行吗？
+
+<!-- 让学生在 DSH 和 ChatGPT 两端分别说明读到的是已有材料还是现场查询结果。 -->
+
+---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**外设操作与权限**" -->
 
 ## 确认前，先看摄像头会拍什么
 
@@ -171,10 +176,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">ChatGPT的预览编号由助手传递，五分钟内有效。换设备、改参数或重启插件后要重新预览。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：由助手传递编号，用户核对操作范围。
+由助手传递编号，用户核对操作范围。
 -->
 
 ---
@@ -185,16 +189,15 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 **先数工具。** 只有5项时，核对是否连到了HTTP入口。这个入口不能拍照。
 
-**再看预览。** 本机插件的十二项受控操作都需要本人通过MCP表单确认。客户端不支持表单时，只能预览。取消、拒绝或超时后，若要再试就重新预览。
+**再看预览。** 遇到需要确认的操作，先核对 MCP 表单中的目标和参数。客户端不支持表单时，只能预览。取消、拒绝或超时后，若要再试就重新预览。
 
 **最后看结果。** 如果已经确认，检查采集是否成功、文件是否保存。
 
 <div class="callout">预览里写的是计划保存的位置。请找出实际返回的测试帧，再判断镜头里有什么。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：让同学分别指出预览编号、本人确认和返回帧各能说明什么。
+让同学分别指出预览编号、本人确认和返回帧各能说明什么。
 -->
 
 ---
@@ -209,10 +212,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">只有管理者批准修改登录方式后，才考虑用<code>ascend_ssh_key_setup</code>配置公钥。先核对目标账号和变更预览，密码与私钥留在本机。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：比较DSH面板与ChatGPT的本机串口配置。
+比较DSH面板与ChatGPT的本机串口配置。
 -->
 
 ---
@@ -227,13 +229,14 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">换成相机也一样。用<code>ascend_camera_capture</code>采集一帧，先核对实际尺寸，再请现场同学辨认画面中的测试物。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：在DSH面板核对输入与输出设备，在ChatGPT中读录音统计。只讨论模拟情形，不自动开启麦克风。
+在DSH面板核对输入与输出设备，在ChatGPT中读录音统计。只讨论模拟情形，不自动开启麦克风。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**实验记录与异常分析**" -->
 
 ## 运行一次案例，要留下哪些结果？
 
@@ -241,15 +244,24 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 - **运行样例**　`ascend_board_run` 先预览工作目录和输入，执行后查退出状态、日志与输出。
 - **获取模型**　`ascend_model_download` 先核对来源和版本，完成后查文件大小与校验值。
+
+
+<!--
+比较运行样例和下载模型的输出，各自需要保留什么记录？
+-->
+
+---
+
+## 安装系统包与保存截图分别要核对什么？
+
 - **安装系统包**　`ascend_apt_install` 只安装获准的软件包，装完还要复查原故障。
 - **保存截图**　`ascend_ui_capture` 在电脑上打开指定网址，核对本机保存的图片。
 
 <div class="callout">服务说找不到Python模块。先查服务用了哪个解释器，仅凭这句话还不能判断缺少系统包。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-tools">调试工具</a></div>
 
 <!--
-授课提示：区分只读查询与需要写入的操作。
+区分只读查询与需要写入的操作。
 -->
 
 ---
@@ -266,10 +278,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">两端都只读这段文本。同学昨天的报错，不能用眼前另一块板的环境报告补齐。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-alarm">离线分析告警</a></div>
 
 <!--
-授课提示：这是一行模拟信息。
+这是一行模拟信息。
 -->
 
 ---
@@ -288,10 +299,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">8T和20T的记录分开保存。超出插件范围，不能据此判定设备故障。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-alarm">离线分析告警</a></div>
 
 <!--
-授课提示：范围外只说明当前插件不适用。
+范围外只说明当前插件不适用。
 -->
 
 ---
@@ -310,13 +320,30 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 <div class="callout">课程案例使用ascend环境和Python 3.9.25。程序在导入时已经退出，换模型或调阈值都检验不了这个问题。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-alarm">离线分析告警</a></div>
 
 <!--
-授课提示：不要用新开的终端代替已经退出的进程。
+不要用新开的终端代替已经退出的进程。
 -->
 
 ---
+
+## 在同一个终端比较解释器和模块位置
+
+在课程开发板的服务启动环境中，逐项查看路径。让 DSH 和 ChatGPT 分别解释同一组结果。
+
+```bash
+command -v python
+python -c "import sys; print(sys.executable)"
+python -c "import importlib.util as u; print(u.find_spec('acl'))"
+```
+
+找到模块位置后再检查能否导入。若导入时提示缺少共享库，下一步检查 CANN 环境与动态库路径。
+
+<!-- find_spec 只执行定位。能够定位、能够导入、能够初始化设备是三个单独的问题。 -->
+
+---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**连接与服务诊断**" -->
 
 <!-- _class: visual -->
 
@@ -324,10 +351,9 @@ DSH 1.22.0和ChatGPT本机插件0.3.1各有16个同名技能、17个同名工具
 
 ![服务排查流程](../appendix/img6/service-check.png)
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：向右转时先查清原因，左侧向下才继续。
+向右转时先查清原因，左侧向下才继续。
 -->
 
 ---
@@ -344,10 +370,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">如果记录最后一行写的是“用户取消”，哪一步还没有完成？这能证明开发板发生了故障吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：本机取消操作不能证明板卡发生故障。
+本机取消操作不能证明板卡发生故障。
 -->
 
 ---
@@ -365,10 +390,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">监听端口只能说明有程序在接收连接。怎样确认它就是刚启动的掌纹识别服务？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：说明回环接口的可达范围。
+说明回环接口的可达范围。
 -->
 
 ---
@@ -386,52 +410,43 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">如果前三项都有，第四项缺失，先找这次请求的第一条异常。现有材料最多支持写到哪一步？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：请同学说明静态页面和推理请求的差别。
+请同学说明静态页面和推理请求的差别。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**单图推理验证**" -->
 
 ## 让DSH先展示运行计划
 
 > 先告诉我会用哪块板、哪个模型和哪份样例，结果存在哪里。等我看过再跑。
 
-**从DSH任务预览里找出三项信息。**
+**运行前查三项，确认后再将本次输出与预览路径核对。**
 
 1. 所选设备和档位是否与本组实验一致？模型版本能否对应这块板？
 2. 是否使用课程的ascend环境？任务会在哪个工作目录运行？
 3. 是否只用一张非个人测试图？生成文件会不会覆盖上次结果？
 
-> 这次预览没问题，只跑这一张。把对应的设备执行记录和输出找给我看。
-
-<div class="callout">预览只能说明即将执行什么。运行后，把实际输出与预览列出的目标文件逐一对照。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：预览不产生推理结果。
+请学生指着预览说明设备、目录和输出路径，确认之后再运行。
 -->
 
 ---
 
-## 让ChatGPT核对这一次推理
+<!-- _class: center -->
 
-> 早上的启动信息和刚才的请求混在一起了。哪几行能说明这张图真的跑过模型？
+## 同一张图在 ChatGPT 中怎样复核？
 
-用与DSH练习相同的板、模型和测试图。核对任务预览，在MCP表单中确认一次执行。
+<div class="split lesson"><div><h3>执行前</h3><p>沿用 DSH 练习的板、模型和测试图。</p><p>核对预览，在 MCP 表单中确认这一次调用。</p></div><div><h3>执行后</h3><p>按请求标识或时间找到对应记录。</p><p>核对设备、模型、执行状态和输出，排除上次结果。</p></div></div>
 
-- **找请求。** 用提交时间或请求标识找到这次输入，排除早上的模型初始化记录。
-- **找执行。** 核对实际加载的模型、执行设备和本次调用的返回状态。
-- **找输出。** 把返回内容与这张测试图对应起来，检查是否误用了上次保存的结果。
+> 只有早上的模型加载信息，还缺哪一段记录？
 
-<div class="callout">若只找到“模型加载成功”，请助手明确指出还缺哪一次执行记录，不要据此写成推理通过。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：一次性预览编号五分钟有效。参数变化后须重新预览。
+需要该请求触发的执行与输出，不能把启动信息当成当前推理。
 -->
 
 ---
@@ -449,13 +464,14 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">8T的转换记录和20T的运行截图能写成同一次实验吗？两档记录要分开保存。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-request">沿着请求查找故障</a></div>
 
 <!--
-授课提示：强调本次请求与历史日志的区别。
+强调本次请求与历史日志的区别。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**页面更新与复查**" -->
 
 ## 服务已经报错，页面为什么还在转圈？
 
@@ -469,10 +485,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">为什么还要做第三步？只测试失败，看不出错误提示会不会留到下一次请求。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-delivery">交付一次改动</a></div>
 
 <!--
-授课提示：本机检查只说明页面怎样处理模拟响应。
+本机检查只说明页面怎样处理模拟响应。
 -->
 
 ---
@@ -485,19 +500,46 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 | 部署时 | 授权后按部署流程更新，保留可恢复版本 | 由获授权人员部署，复核实际资源 |
 | 启动后 | 查看启动任务和同一次请求的日志 | 确认任务预览后运行样例，对照日志和页面 |
 
-两端都要确认浏览器加载了新版资源。请现场同学观察失败提示和下一次成功后的页面。
-
-<div class="callout">没有获准使用的失败样例时，报告中分开写清“本地模拟已验证”和“板上失败提示待验证”。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-delivery">交付一次改动</a></div>
 
 <!--
-授课提示：没有可控失败样例时，只能记录模拟测试结果。
+逐行对照部署前、部署时、启动后的检查对象。
 -->
 
 ---
 
-## 十五个技能怎样选？先找程序停在哪一步
+## 页面更新后，怎样复查失败提示？
+
+两端都要确认浏览器加载了新版资源。请现场同学观察失败提示和下一次成功后的页面。
+
+<div class="callout">没有获准使用的失败样例时，报告中分开写清“本地模拟已验证”和“板上失败提示待验证”。</div>
+
+
+<!--
+没有可控失败样例时，只能记录模拟测试结果。
+-->
+
+---
+
+## 怎样检验旧请求不会覆盖新结果？
+
+模拟一组乱序响应。让 A 请求先发出、最后返回，观察当前界面属于哪一次识别。
+
+| 时刻 | 事件 | 界面应显示 |
+|---|---|---|
+| 0 ms | 提交 A | 等待 A |
+| 50 ms | 改用新图，提交 B | 等待 B |
+| 90 ms | B 成功 | B 的结果 |
+| 150 ms | A 失败 | 保留 B 的结果 |
+
+> 如果最后出现 A 的报错，应在更新界面前比较哪两个编号？
+
+<!-- 比较返回结果所属的请求编号与当前有效编号。可在本地用模拟响应完成，避免占用板端设备。 -->
+
+---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**进程、设备与性能排查**" -->
+
+## 程序停在哪一步，先用哪个调试技能？
 
 两端技能名都以 `ascend310b-` 开头。下表省略前缀，按手头线索选择。
 
@@ -506,16 +548,29 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 | 接手一份旧报告 | `debug`、`npu-arch` | 属于哪块芯片，先查哪一层？ |
 | 换板后无法复现 | `env-check`、`case-testing` | 环境、版本和输入是否相同？ |
 | 初始化失败 | `cann-development`、`runtime-debug` | 最先失败的是哪一步？ |
+
+
+<!--
+从旧报告、环境差异和初始化三个入口选择技能。
+-->
+
+---
+
+## 进程退出、接口调用与并行任务怎样排查？
+
+下表继续省略技能名前缀 `ascend310b-`。
+
+| 线索 | 先用哪些技能 | 要回答的问题 |
+| --- | --- | --- |
 | 进程突然退出 | `crash-debug` | 退出前执行到了哪里？ |
 | 核对接口 | `code-review`、`api-best-practices` | 参数和资源使用是否正确？ |
 | 排查并行任务 | `sync-audit` | 读写顺序和等待条件是否正确？ |
 
 <div class="callout">读到模块导入异常时，先查解释器。若进程突然中断却没有异常信息，再追查退出前的调用。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-skills">调试技能</a></div>
 
 <!--
-授课提示：让学生区分模块导入失败和进程崩溃。
+让学生区分模块导入失败和进程崩溃。
 -->
 
 ---
@@ -532,10 +587,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">缺少录音或性能记录时，先说清要补什么。仅凭技能名称无法判断测试结果。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-skills">调试技能</a></div>
 
 <!--
-授课提示：说明技能名称与实际执行采集的工具有什么区别。
+说明技能名称与实际执行采集的工具有什么区别。
 -->
 
 ---
@@ -550,14 +604,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 | 查格式 | 对照支持的格式和设备占用情况 | 比较支持格式、当前格式与目标尺寸 |
 | 取一帧 | 核对预览后采集，查看实际画面 | 通过表单确认后，核对帧尺寸和内容 |
 
-取景范围只放非个人测试物。结束后释放设备，再检查能否重新打开。
-
-<div class="callout">可见光和红外相机重新插拔后，可能先后占用同一个设备编号。只记住编号会漏掉什么？</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-skills">调试技能</a></div>
 
 <!--
-授课提示：同一个设备编号可能对应另一台相机。
+先让学生停在格式检查，说明经过确认才可以取帧。
 -->
 
 ---
@@ -576,13 +625,14 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">即使把推理耗时减半，在其余时间不变的条件下，这一帧也只会提前5毫秒显示。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-skills">调试技能</a></div>
 
 <!--
-授课提示：按同一时钟计算四段耗时，依次为1960、15、10、15毫秒。只有设备执行耗时占主要部分时，再用msprof分析。
+按同一时钟计算四段耗时，依次为1960、15、10、15毫秒。只有设备执行耗时占主要部分时，再用msprof分析。
 -->
 
 ---
+
+<!-- header: "附录 7：昇腾310B调试插件　›　**故障分类与技能改进**" -->
 
 ## 三次都说“打不开”，先查的地方一样吗？
 
@@ -596,10 +646,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">如果三次都建议重启，说明技能忽略了已有线索。下一版应补上哪些判断条件？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-improve">改进调试插件</a></div>
 
 <!--
-授课提示：让学生各自提出一次能区分故障的检查。
+让学生各自提出一次能区分故障的检查。
 -->
 
 ---
@@ -616,17 +665,16 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout">给助手多加一个拍照工具，能解释昨天那两帧为什么相同吗？</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-improve">改进调试插件</a></div>
 
 <!--
-授课提示：让学生举出一个无需新增工具就能改进的例子。
+让学生举出一个无需新增工具就能改进的例子。
 -->
 
 ---
 
 ## 同一个模块名，加上引号还认得出来吗？
 
-把三条文本分别交给已安装插件的排查计划函数。不指定排查方向，也不连接开发板。
+离线比较三条报错。若只匹配连续文本 `No module named acl`，哪两条会漏掉？
 
 | 输入的异常文本 | DSH命中条目 | ChatGPT排查起点 |
 | --- | --- | --- |
@@ -634,14 +682,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 | `ModuleNotFoundError: No module named 'acl'` | PyACL导入失败 | CANN环境 |
 | `No module named "acl"` | PyACL导入失败 | CANN环境 |
 
-**离线重放结果**　三种写法的模块名都是acl，两端都从CANN环境开始排查。
-
-<div class="callout">如果程序只找连续出现的文字“No module named acl”，哪两条会被漏掉？</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-plan-test">模块名对照实验</a></div>
 
 <!--
-授课提示：在两端分别输入原始报错和简写，不预先指定方向。请学生解释导入失败发生在模型执行之前。
+逐一比较原始文本，找出模块名前后的引号。
 -->
 
 ---
@@ -656,14 +699,9 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 | `No module named aclruntime` | 否 | 默认设备层 |
 | `No module named 'numpy'` | 否 | 默认设备层 |
 
-默认起点不能证明设备有故障。先核对完整模块名与启动解释器，再决定要补查什么。
-
-<div class="callout">两端共用匹配规则。更新后既要重放带引号的acl，也要重放这两条不应命中的对照记录。</div>
-
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-plan-test">模块名对照实验</a></div>
 
 <!--
-授课提示：在DSH修改匹配规则，同步到ChatGPT插件，分别用两端的排查计划复测。
+先预测另外两个包是否会命中 PyACL，再看表中结果。
 -->
 
 ---
@@ -680,8 +718,7 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 <div class="callout"><strong>回到开头的旧书签。</strong> 让助手先解释绿灯能证明什么，再提出一次足以区分原因的检查。<br>最后由现场同学打开正确地址，验证页面和实际请求是否恢复。</div>
 
-<div class="source">教材：<a href="../appendix/appendix6.html#src-appendix-appendix6-improve">改进调试插件</a></div>
 
 <!--
-授课提示：请学生说明哪些现场判断仍然要由人负责。
+请学生说明哪些现场判断仍然要由人负责。
 -->

@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第3章：PyTorch模型迁移"
+header: "第3章：PyTorch模型迁移"
 ---
 
 <!-- _class: cover -->
@@ -15,16 +14,17 @@ footer: "第3章：PyTorch模型迁移"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 PyTorch 脚本到 NPU 训练证据
+## 把 PyTorch 训练脚本迁移到 NPU
 
 
-<div class="source">依据：<a href="../book/chapter3.html">src/book/chapter3.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/README.md"><code>samples/chapter3</code></a></div>
 
 <!--
-本章不要求背 API，而是让已有 PyTorch 代码在明确版本、设备和结论范围下迁移到NPU。
+先让学生预测哪些代码不用改，再对照实际的数据流检查迁移位置。
 -->
 
 ---
+
+<!-- header: "第3章：PyTorch模型迁移　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -33,16 +33,18 @@ footer: "第3章：PyTorch模型迁移"
 - 分清 PyTorch、torch_npu 与 CANN 三层
 - 核对版本并用最小烟测看见 NPU 张量
 - 完成线性回归、MLP、LeNet、AlexNet 迁移
-- 按同一协议记录双板训练结果
+- 用相同输入比较迁移前后的数值和训练曲线
 
 > 本讲步骤：查环境 → 做烟测 → 改代码 → 记录结果
 
-<div class="source">教材：<a href="../book/chapter3.html"><code>src/book/chapter3.md</code></a></div>
 
 <!--
-
+先让学生区分模型参数、训练数据和损失计算各自所在的设备。
 -->
+
 ---
+
+<!-- header: "第3章：PyTorch模型迁移　›　**PyTorch 与 NPU 的连接**" -->
 
 
 <!-- _class: section -->
@@ -65,7 +67,6 @@ footer: "第3章：PyTorch模型迁移"
 
 迁移问题时，先判断失败在 PyTorch 语义、torch_npu 桥接，还是 CANN 与硬件执行层。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h1"><code>src/book/chapter3.md</code>「架构速览」</a></div>
 
 <!--
 学生经常只看到一个 Python 异常，就把问题归到 NPU。先按三层定位，后面的验证才有意义。
@@ -83,13 +84,14 @@ footer: "第3章：PyTorch模型迁移"
 - 可通过 `torch_npu.npu` 访问设备状态与同步接口。
 - 复杂模型仍要核对算子、精度和内存是否受支持。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h2"><code>src/book/chapter3.md</code>「核心能力纵览」</a></div>
 
 <!--
 强调 PyTorch 兼容性降低代码改写量，但不会自动保证所有算子在目标 CANN 和精度下都可用。
 -->
 
 ---
+
+<!-- header: "第3章：PyTorch模型迁移　›　**环境检查与首次运行**" -->
 
 <!-- _class: center -->
 
@@ -105,7 +107,6 @@ footer: "第3章：PyTorch模型迁移"
 
 教材示例使用统一 `ascend` 环境的 Python 3.9.25，并要求 PyTorch、torch_npu、CANN 与 ABI 精确匹配；具体 wheel 必须从官方配套页选择。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h3"><code>src/book/chapter3.md</code>「PyTorch安装教程」</a></div>
 
 <!--
 版本组合必须来自可核对的配套表，不能从“最新版”推断兼容。双板旧记录也不能拿来替代当前安装核对。
@@ -115,21 +116,15 @@ footer: "第3章：PyTorch模型迁移"
 
 <!-- _class: center -->
 
-## 两套记录不能拼成一个版本结论
+## 能导入 PyTorch，怎样确认用上了 NPU？
 
-| 项目 | 教材安装示例 | 双板原始记录 |
-|---|---|---|
-| Python | 3.11 | 3.9.2 |
-| CANN | 8.3.RC1 | 8.0.0 |
-| PyTorch | 2.8.0 | 本轮日志未保留版本号 |
-| torch_npu | 7.2.0 | 本轮日志未保留版本号 |
+<div class="split lesson"><div><h3>核对安装位置</h3><p>在运行训练脚本的终端中检查 Python 路径。</p><p>核对 torch 和 torch_npu 的版本与导入位置。</p></div><div><h3>核对计算位置</h3><p>把输入和模型放到同一设备。</p><p>计算后检查结果张量的 device，再取回数值。</p></div></div>
 
-安装示例用于说明配套关系；双板记录只支持当次 `torch_npu` 训练结果。两者不能互相补成“已完全匹配”。
+> 如果模型在 NPU 上，标签还在 CPU 上，应先检查哪一行？
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h7"><code>src/book/chapter3.md</code>「安装昇腾torch_npu插件」</a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/docs/README.md"><code>8T meta</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/docs/README.md"><code>20T meta</code></a></div>
 
 <!--
-这页专门防止证据拼接。教材中的版本是安装示例，双板实际记录是 Python 3.9.2 和 CANN 8.0.0，且日志没有保留框架插件版本号。
+请学生沿数据加载、设备迁移、损失函数的调用顺序查找标签所在设备。
 -->
 
 ---
@@ -143,7 +138,6 @@ a = torch.randn(3, 4).npu()
 print(a + a)
 ```
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/README.md"><code>samples/chapter3/README.md</code></a>；教材：<a href="../book/chapter3.html#src-book-chapter3-h8"><code>src/book/chapter3.md</code>「torch_npu安装后测试」</a></div>
 
 输出中的 `device='npu:0'` 比“导入成功”更有价值。若出现 CANN 路径所有者警告，先记录它；若运算失败或没有 NPU 张量，不能把普通 CPU 结果当作迁移成功。
 
@@ -152,6 +146,8 @@ print(a + a)
 -->
 
 ---
+
+<!-- header: "第3章：PyTorch模型迁移　›　**训练脚本迁移**" -->
 
 
 <!-- _class: section -->
@@ -172,7 +168,6 @@ print(a + a)
 4. 检查 `.item()`、`.cpu()`、`.numpy()` 引起的同步与拷贝。
 5. 核对算子、数据类型和内存是否被当前版本支持。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h9"><code>src/book/chapter3.md</code>「torch_npu插件的使用」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/linear_regression/linear_regression_npu.py"><code>samples/chapter3/linear_regression</code></a></div>
 
 <!--
 迁移要保持算法不变，只替换设备与必要兼容点。任何算子替换、精度改变和 batch 改变都要进入实验记录。
@@ -180,13 +175,14 @@ print(a + a)
 
 ---
 
+<!-- header: "第3章：PyTorch模型迁移　›　**线性回归与多层感知机**" -->
+
 <!-- _class: visual -->
 
 ## 第一个训练实验：线性回归损失下降
 
 ![线性回归训练损失曲线](../book/img3/linear_regression_training_loss.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img3/linear_regression_training_loss.png"><code>src/book/img3/linear_regression_training_loss.png</code></a>；代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/linear_regression/linear_regression_npu.py"><code>samples/chapter3/linear_regression</code></a></div>
 
 <!--
 曲线证明这组代码在该记录中完成训练并收敛，不证明推理性能或整机吞吐。横轴是 epoch，纵轴是训练 MSE。
@@ -196,37 +192,30 @@ print(a + a)
 
 <!-- _class: center -->
 
-## 双板 50 epochs：保留同一协议的两个结果
+## 损失下降了，怎样手算一次验证？
 
-| 板卡 | SoC | 结果 | 任务墙钟 | 最终拟合参数 |
-|---|---|---|---:|---|
-| 8T | `Ascend310B4` | 50/50 | 56.908 s | R=118.6330，b=0.7559 |
-| 20T | `Ascend310B1` | 50/50 | 78.532 s | R=118.6330，b=0.7559 |
+<div class="split lesson"><div><h3>课堂算例</h3><p>两个样本的标签为 3 和 5，模型预测为 2 和 7。</p><p>两项平方误差为 1 和 4，均值为 2.5。</p></div><div><h3>更新参数后</h3><p>预测变为 3 和 6。</p><p>两项平方误差为 0 和 1，均值降至 0.5。</p></div></div>
 
-两块板使用同一份样例源码与同一套测试命令。时间来自任务工具墙钟，包含预热、图编译、数据处理和板端后台负载，不是纯 NPU 算子耗时。
+> 若程序第二次打印的损失是 1，先核对哪个归约选项？
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §4 chapter3</a></div>
 
 <!--
-严格保留 8T 的 56.908 s 和 20T 的 78.532 s，不能互换，不能平均。最终参数相同说明本次训练路径得到了同组拟合值，不说明速度排名。
+比较求和与求平均。保持样本和损失定义一致，再解释损失曲线。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 20T 较慢，不等于“算力更低”
+## 训练相同的轮数，时间差在哪里？
 
-- 训练任务包含首次图编译和运行时准备。
-- 小模型计算量低，调度和拷贝可能主导墙钟时间。
-- 数据管线、批大小和同步频率会影响每个 epoch。
-- 板端后台负载、温度和系统状态会改变实测结果。
-- `torch_npu` 的图编译策略与版本也会影响启动阶段。
+<div class="split lesson"><div><h3>整次任务</h3><p>用同一时钟记录脚本启动到退出的时间。</p><p>单列数据准备和首轮开销。</p></div><div><h3>稳定训练阶段</h3><p>固定批大小、样本顺序和轮数。</p><p>在计时边界等待设备完成，重复测量。</p></div></div>
 
-<div class="source">记录边界：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §4、§5</a></div>
+> 如何设计对照实验，区分首轮开销与每批计算时间？
+
 
 <!--
-这页解释为什么更高档位的单次墙钟可能更长。不能把总时间除以 epoch 就称为 NPU 算子性能。
+先记录第一轮，再比较随后各轮。若缺少分段数据，不能直接把耗时差归因于某个算子。
 -->
 
 ---
@@ -237,7 +226,6 @@ print(a + a)
 
 ![多层感知机结构图](../book/img3/mlp_network.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img3/mlp_network.png"><code>src/book/img3/mlp_network.png</code></a>；代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/california_housing/california_housing_mlp.py"><code>samples/chapter3/california_housing</code></a></div>
 
 <!--
 MLP 通过隐藏层和非线性激活突破线性模型限制。迁移时要继续检查每层算子、激活函数和输入维度，而不是只把设备改成 NPU。
@@ -245,13 +233,14 @@ MLP 通过隐藏层和非线性激活突破线性模型限制。迁移时要继�
 
 ---
 
+<!-- header: "第3章：PyTorch模型迁移　›　**卷积网络迁移**" -->
+
 <!-- _class: visual -->
 
 ## LeNet：卷积链与 FP16 适配
 
 ![LeNet 训练准确率与损失曲线](../book/img3/accuracy_loss_curve.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img3/accuracy_loss_curve.png"><code>src/book/img3/accuracy_loss_curve.png</code></a>；代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/LeNet/lenet_npu.py"><code>samples/chapter3/LeNet</code></a></div>
 
 <!--
 LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该配置在记录中完成训练，不能替代兼容性测试和最终质量评估。
@@ -261,21 +250,15 @@ LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该�
 
 <!-- _class: center -->
 
-## 兼容性测试要覆盖算子和边界
+## 池化层怎样做兼容性测试？
 
-| 测试区域 | 覆盖内容 | 教材记录 |
-|---|---|---|
-| 基础算子 | Add、MatMul 的 FP16/FP32 | 大部分通过 |
-| 网络层 | Linear、Conv2d、激活、归一化、池化 | 多数通过，池化有失败 |
-| 边界结果 | AvgPool 奇数核与 padding | 13 项失败 |
-| 总分 | pytest 汇总 | 76 passed，13 failed |
+<div class="split lesson"><div><h3>固定输入</h3><p>选用取值已知的小张量，先手算池化窗口的结果。</p><p>固定核大小、步长和填充。</p></div><div><h3>逐项改变</h3><p>分别测试平均池化与最大池化。</p><p>每次只改变数据类型或一个参数，对照输出形状和数值。</p></div></div>
 
-失败集中在 FP16 `AvgPool2d` 和 FP32 `MaxPool2d`。这说明“模型能训练”不能替代逐算子兼容性验证。
+> 给窗口加一圈零填充，计算平均值时分母会变化吗？
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h15"><code>src/book/chapter3.md</code>「torch_npu插件兼容性测试套件」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/test"><code>samples/chapter3/test</code></a></div>
 
 <!--
-这里记录的是教材中的 CANN 8.3.RC1 + PyTorch 2.8.0 环境，不是双板任务记录。失败项和通过项都必须保留，不能用“多数通过”掩盖阻塞问题。
+先核对 count_include_pad 的设置及边界窗口，再对照 CPU 与 NPU。
 -->
 
 ---
@@ -286,11 +269,27 @@ LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该�
 
 ![AlexNet NPU FP16 训练指标曲线](../book/img3/training_metrics.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img3/training_metrics.png"><code>src/book/img3/training_metrics.png</code></a>；代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/AlexNet/alexnet_npu.py"><code>samples/chapter3/AlexNet</code></a></div>
 
 <!--
-这条曲线是教材历史训练结果，不属于本次双板 50 epochs 线性回归记录。它说明该配置曾完成训练，不能与双板墙钟或其他硬件直接排名。
+观察训练和验证曲线开始分离的时刻，讨论下一轮如何检查泛化能力。
 -->
+
+---
+
+## AlexNet 训练得更快，验证集表现怎样？
+
+CIFAR-10，昇腾 310B，均训练 20 轮。分别观察训练用时和验证集准确率。
+
+| 精度 | 总用时 | 训练集准确率 | 验证集准确率 |
+|---|---:|---:|---:|
+| FP32 | 652.7 分钟 | 96.93% | 82.19% |
+| FP16 | 240.1 分钟 | 87.70% | 80.44% |
+
+本次 FP16 训练少用约 413 分钟，验证集准确率低 **1.75 个百分点**。
+
+> 如果验证集准确率至少要达到 82%，本次哪一组满足要求？
+
+<!-- 比较同一网络的两次训练。若要将差异归因于精度，还需控制初始化、样本顺序与随机种子并重复实验。 -->
 
 ---
 
@@ -306,7 +305,6 @@ LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该�
 
 三者共用训练骨架，但算子替换、输入尺寸、精度和内存门槛必须分别记录。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h19"><code>src/book/chapter3.md</code>「现代卷积神经网络的移植」</a></div>
 
 <!--
 不能用一个网络通过就推断另一个网络可用。尤其关注池化替换、BN 与 FP16 稳定性，以及更深的图编译内存。
@@ -314,23 +312,24 @@ LeNet 教材实现把 Sigmoid 调整为 ReLU，并使用 FP16。曲线说明该�
 
 ---
 
+<!-- header: "第3章：PyTorch模型迁移　›　**迁移验证与排障**" -->
+
 <!-- _class: center -->
 
-## 每类结果只能证明自己的那一层
+## 怎样判断迁移后的程序确实在训练？
 
 | 证据 | 可以证明 | 不能证明 |
 |---|---|---|
-| `device='npu:0'` | 张量请求到达 NPU | 训练精度与性能 |
+| `device='npu:0'` | 张量所在的设备 | 训练精度与性能 |
 | 损失或精度曲线 | 该配置完成了训练 | 整机吞吐或跨板排名 |
 | CPU 数值对照 | 结果可作为数值基线 | CPU 运行能证明 NPU 可用 |
-| 双板任务墙钟 | 当次任务的端到端时间 | 纯算子耗时或普遍快慢 |
+| 任务总耗时 | 当次任务的端到端时间 | 纯算子耗时或普遍快慢 |
 
 CPU 路径可以用于语义参考，但任何 NPU 结论都必须来自 NPU 设备张量和板端日志。
 
-<div class="source">依据：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3、§5</a>；测试边界：<a href="../book/chapter3.html#src-book-chapter3-h16"><code>src/book/chapter3.md</code>「测试目标与验证维度」</a></div>
 
 <!--
-这是本章的证据纪律。CPU 能跑、Python 能导入、曲线好看，都不能替代 NPU 设备路径和板端原始记录。
+比较张量设备、梯度、损失和验证指标，区分计算位置与训练质量。
 -->
 
 ---
@@ -345,7 +344,6 @@ CPU 路径可以用于语义参考，但任何 NPU 结论都必须来自 NPU 设
 4. 缩小 batch 与输入，判断是否由图编译或内存触发。
 5. 再恢复完整训练，记录设备、版本、日志和指标。
 
-<div class="source">教材：<a href="../book/chapter3.html#src-book-chapter3-h15"><code>src/book/chapter3.md</code>「兼容性测试套件」</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/test"><code>samples/chapter3/test</code></a></div>
 
 <!--
 排查顺序从环境到设备，再到最小算子，最后才进完整模型。这样可以避免把 OOM、算子缺陷和版本不匹配混成同一个问题。
@@ -355,7 +353,7 @@ CPU 路径可以用于语义参考，但任何 NPU 结论都必须来自 NPU 设
 
 <!-- _class: center -->
 
-## 课堂交付：一页迁移记录表
+## 如何判断训练脚本迁移成功？
 
 | 交付项 | 必须包含 |
 |---|---|
@@ -363,12 +361,11 @@ CPU 路径可以用于语义参考，但任何 NPU 结论都必须来自 NPU 设
 | 设备 | `npu:0` 输出与最小算子结果 |
 | 模型 | 代码路径、输入形状、精度与 batch |
 | 训练 | 原始日志、损失曲线与验证指标 |
-| 边界 | CPU 对照、失败项、未验证项和双板墙钟范围 |
+| 边界 | CPU 对照、首次运行开销与稳定训练耗时 |
 
 完成标准是另一位同学能按卡片复现同一路径，并解释哪些数字不能跨设备、跨版本或跨精度外推。
 
-<div class="source">作业：<a href="../book/chapter3.html#src-book-chapter3-h32"><code>src/book/chapter3.md</code>「总结」</a>；原始记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/docs/README.md"><code>samples/chapter3/docs</code></a></div>
 
 <!--
-最后检查学生是否同时提交通过证据和失败边界。没有 NPU 设备证据、没有版本、没有原始日志的结果不计为完成。
+让学生指着损失曲线解释训练是否在继续，再对照设备输出。
 -->

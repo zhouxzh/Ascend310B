@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "案例 3：智能电子琴"
+header: "案例 3：智能电子琴"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "案例 3：智能电子琴"
 ## 神经网络控制量，CPU 合成声音
 
 
-<div class="source">依据：<a href="../experiment/case3.html">src/experiment/case3.md</a>；实现：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/README.md"><code>samples/case3</code></a></div>
 
 <!--
 本案例把实时演奏、MIDI文件渲染和麦克风音色转换分成三条链。神经网络只预测控制量，波形合成与设备路由在CPU侧完成。
 -->
 
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -37,13 +37,14 @@ footer: "案例 3：智能电子琴"
 
 > 为什么按键需要逐帧计算，渲染 MIDI 却要先读完整首曲子？
 
-<div class="source">教材：<a href="../experiment/case3.html"><code>src/experiment/case3.md</code></a></div>
 
 <!--
-
+让学生分别说出按键、文件和麦克风三种输入。
 -->
 
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**音符合成与 DDSP**" -->
 
 <!-- _class: section -->
 
@@ -65,7 +66,6 @@ footer: "案例 3：智能电子琴"
 
 设备页只查看和测试资源，不参与音乐生成。三条链共享NPU与音频设备，但状态和验收协议不同。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-capabilities"><code>src/experiment/case3.md</code>「系统功能」</a></div>
 
 <!--
 先让学生建立三种任务模型。实时演奏关注毫秒级反馈，文件渲染关注整曲上下文，DDSP-VST关注实体音频双工链路。
@@ -81,7 +81,42 @@ footer: "案例 3：智能电子琴"
 
 网络逐帧预测幅度、谐波和噪声，CPU 在音频采样率下合成波形。
 
+
+<!--
+沿图分辨网络输出的控制量与最后合成的波形。
+-->
+
 ---
+
+## 一个谐波在相邻采样之间走过多少相位？
+
+设采样率为 16 000 Hz，基频为 400 Hz。一个基频周期有 40 个采样点。
+
+| 分量 | 频率 | 每个采样间隔的相位增量 |
+|---|---:|---:|
+| 基频 | 400 Hz | 360° ÷ 40 = 9° |
+| 第二谐波 | 800 Hz | 18° |
+| 第三谐波 | 1200 Hz | 27° |
+
+合成器逐点累加相位，再按各分量的幅度叠加波形。跨帧保留相位能减少波形突跳。
+
+<!-- 引导学生写出第 k 个谐波每步增加 360° × k × 基频 ÷ 采样率。 -->
+
+---
+
+## 音高升高，能保留的谐波为什么变少？
+
+继续用 16 kHz 采样。只保留频率低于 8 kHz 的谐波。
+
+<div class="split lesson"><div><h3>基频 400 Hz</h3><p>第 19 次谐波为 7600 Hz。第 20 次已到上限，保留前 19 次。</p></div><div><h3>基频 800 Hz</h3><p>第 9 次谐波为 7200 Hz。第 10 次已到上限，只能保留前 9 次。</p></div></div>
+
+> 若把 8800 Hz 的分量直接采样，它会混叠到哪个频率？
+
+<!-- 折回到 7200 Hz。说明音高改变时为何还要调整可合成的频谱范围。 -->
+
+---
+
+<!-- header: "案例 3：智能电子琴　›　**三种音色模型**" -->
 
 <!-- _class: visual -->
 
@@ -90,6 +125,11 @@ footer: "案例 3：智能电子琴"
 <img src="../experiment/img3/piano-ddsp-architecture-textbook.png" alt="Piano-DDSP 怎样同时演奏多个音符" style="max-height:430px;max-width:100%;object-fit:contain">
 
 每个声部保留自己的循环状态。松开琴键后，声音还会继续衰减。
+
+
+<!--
+请学生找出按键事件如何进入钢琴控制网络。
+-->
 
 ---
 
@@ -101,6 +141,11 @@ footer: "案例 3：智能电子琴"
 
 先利用整曲上下文预测演奏表情，再逐声部合成并混音。
 
+
+<!--
+按声部追踪从音符事件到整段渲染的过程。
+-->
+
 ---
 
 <!-- _class: visual -->
@@ -110,6 +155,11 @@ footer: "案例 3：智能电子琴"
 <img src="../experiment/img3/ddsp-vst-architecture-textbook.png" alt="DDSP-VST 怎样保留音高并改变音色" style="max-height:430px;max-width:100%;object-fit:contain">
 
 Feature 提取音高等特征，Control 结合上一帧状态预测目标音色。
+
+
+<!--
+对照麦克风输入与合成输出，找出控制音高和响度的位置。
+-->
 
 ---
 
@@ -127,7 +177,6 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 模型名称相近，不表示输入、状态或输出格式可以互相替代。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-model-comparison"><code>src/experiment/case3.md</code>「三套网络对比」</a></div>
 
 <!--
 重点比较时间模型与上下文。MIDI-DDSP需要完整前后文，不能直接塞入4ms实时按键路径；DDSP-VST只处理单音输入。
@@ -147,13 +196,14 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 三套网络先导出 ONNX，在板端转换成对应算力的 OM，再逐帧核对输出。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-model-deployment"><code>src/experiment/case3.md</code></a></div>
 
 <!--
 上游来源决定迁移方法。把循环状态显式化，并在连续多帧上对齐输出，是两类TFLite模型进入ONNX和OM前的关键。
 -->
 
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**模型转换与推理耗时**" -->
 
 <!-- _class: section -->
 
@@ -178,6 +228,11 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 数值更接近参考输出后，还要在相同音量下试听。
 
+
+<!--
+先核对比较对象，再请学生解释误差大小与主观听感的区别。
+-->
+
 ---
 
 <!-- _class: center -->
@@ -194,6 +249,11 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 - 同一首 30 音符的曲子，两板都生成了 12.936 秒的 WAV。
 - 输入 440 Hz 数字单音，预热 30 帧，计时 300 帧。变声控制周期为 20 ms。
 
+
+<!--
+先确认输入相同，再分别读出两块板的结果。
+-->
+
 ---
 
 <!-- _class: visual -->
@@ -204,7 +264,14 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 固定零输入，预热 10 次，计时 150 次。这里不含音频合成和播放缓冲。
 
+
+<!--
+找出一次模型调用之外仍会增加延迟的环节。
+-->
+
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**实时变声与整曲渲染**" -->
 
 <!-- _class: visual -->
 
@@ -214,15 +281,25 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 两板的 Control 耗时 P95 都低于 0.5 ms。还要为 Feature 和音频处理留出时间。
 
+
+<!--
+询问切换音色时会改变哪条模型路径。
+-->
+
 ---
 
 <!-- _class: visual -->
 
 ## 渲染整首曲子，时间花在哪里
 
-<img src="../experiment/img3/midi-performance.png" alt="渲染整首曲子，时间花在哪里" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/midi-performance.png" alt="渲染整首曲子，时间花在哪里" style="max-height:402px;max-width:100%;object-fit:contain">
 
 分母为八个组件的累计推理时间。20T 的音色预测只调用一次，就用了约 4.05 秒。
+
+
+<!--
+用调用次数乘单次耗时，对照只执行一次的长序列任务。
+-->
 
 ---
 
@@ -234,7 +311,14 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 固定零输入下采集 5 次迭代。20T 音色预测的任务间等待累计约 1.69 秒。
 
+
+<!--
+从时间线找到最长的一段，核对它对应的网络。
+-->
+
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**工作台架构与设备共享**" -->
 
 <!-- _class: section -->
 
@@ -250,7 +334,6 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/runtime-boundary-textbook.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/experiment/img3/runtime-boundary.png"><code>src/experiment/img3/runtime-boundary.png</code></a>；出处：<a href="../experiment/case3.html#src-experiment-case3-runtime-boundary"><code>src/experiment/case3.md</code>「开发电脑与开发板的职责边界」</a></div>
 
 <!--
 左侧负责源码、固定revision、ONNX检查与前端构建；右侧负责ATC、OM、PyACL、音频和FastAPI。不要把CANN或实体音频操作搬到开发电脑。
@@ -260,18 +343,15 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <!-- _class: center -->
 
-## 后端用资源互斥保护硬件
+## 麦克风测试为什么会占用演奏资源？
 
-- 实时钢琴与VST Effect共享同一资源锁。
-- MIDI-DDSP播放、麦克风测试和扬声器测试也需独占。
-- 冲突请求明确拒绝，不自动切换设备或推理后端。
-- 停止、异常和设备断开都释放模型、音频与MIDI资源。
-- 浏览器只提交目录ID和有界参数，服务端解析真实路径。
+<div class="split lesson"><div><h3>开始一项任务</h3><p>实时钢琴、麦克风效果和播放任务都需要音频设备。</p><p>已有任务运行时，先检查占用提示。</p></div><div><h3>切换任务</h3><p>停止当前任务，等待模型和音频设备释放。</p><p>重新选择输入、输出设备，再开始下一项。</p></div></div>
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-resource-coordinator"><code>src/experiment/case3.md</code>.2、§7.4</a></div>
+> 刚结束试奏，下一项测试却提示设备忙，应先看哪里？
+
 
 <!--
-资源锁不是性能优化，而是正确性条件。多个任务同时打开OM或音频设备会产生无法归因的状态。
+检查后端任务状态与资源锁，再检查设备占用。避免重复点击启动。
 -->
 
 ---
@@ -289,7 +369,6 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 客户端提交目录ID与有界参数，服务端负责真实模型和设备解析。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-api"><code>src/experiment/case3.md</code>.4</a></div>
 
 <!--
 状态快照与事件流配合使用。断线恢复先读快照，再接续事件；浏览器永远不提交任意文件路径或设备命令。
@@ -310,13 +389,14 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 放大后开启自动跟随，曲中光标稳定在视窗约 30% 处。暂停、跳转和循环后再核对声音。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-canvas"><code>src/experiment/case3.md</code>.2</a></div>
 
 <!--
 实时卷帘服务于现场反馈，文件卷帘服务于整曲定位。引擎和状态必须分开，否则刷新或回放会造成错误轨迹。
 -->
 
 ---
+
+<!-- header: "案例 3：智能电子琴　›　**工作台部署**" -->
 
 <!-- _class: section -->
 
@@ -338,6 +418,20 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 python -m pip install -r requirements.txt
+```
+
+
+<!--
+完成环境准备后，保持当前终端和工作目录。
+-->
+
+---
+
+## 下载并校验模型与曲目
+
+继续在开发板的 `samples/case3` 目录中执行。
+
+```bash
 python scripts/download_models.py
 python scripts/download_models.py --check
 python scripts/download_datasets.py
@@ -345,6 +439,11 @@ python scripts/download_datasets.py --check
 ```
 
 脚本按芯片选择 8T 或 20T 文件，检查大小和 SHA-256。
+
+
+<!--
+让学生分别指认模型和数据集的下载命令及对应的离线检查命令。
+-->
 
 ---
 
@@ -367,6 +466,11 @@ python scripts/run_webui.py
 
 电脑浏览器打开启动日志中的局域网地址，端口为 8765。
 
+
+<!--
+先区分电脑端的构建和板端的启动命令。
+-->
+
 ---
 
 <!-- _class: center -->
@@ -379,7 +483,6 @@ python scripts/run_webui.py
 - 设备丢失时明确停止，不静默切换到另一台设备。
 - 蓝牙延迟属于音频链路，不能归因于NPU推理。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-ui-midi-keyboard"><code>src/experiment/case3.md</code>.2、§9.10</a></div>
 
 <!--
 设备路径必须显式。尤其PulseAudio monitor只是回放监视，不是麦克风；自动改路会破坏实验归因。
@@ -387,32 +490,19 @@ python scripts/run_webui.py
 
 ---
 
+<!-- header: "案例 3：智能电子琴　›　**键盘与触屏演奏**" -->
+
 <!-- _class: screenshot -->
 
 ## 8T 上的实时演奏工作台
 
-![8T当前运行中的智能电子琴实时演奏页面](screenshots/cases/case3-performance-main-1920x1080.png)
+![8T 上的智能电子琴实时演奏页面](screenshots/cases/case3-performance-main-1920x1080.png)
 
 在实时演奏工作区选择输入方式和音色，开始演奏后可在卷帘上查看音符。
 
+
 <!--
-截图说明
-
-本轮在8T上采集当前Web服务页面；仓库另保留6张历史UI验收派生图。
-
-- 本轮截图：证明页面、服务状态和前端资产可由8T加载。
-- 历史派生图：证明当时的功能布局，不冒充本轮音频、时延或模型验收。
-- 两组都不替代API、OM、音频设备和听感证据。
-
-<div class="source">本轮清单：`capture-manifest.json`；历史派生清单：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/historical-derivations.json"><code>historical-derivations.json</code></a>；教材：<a href="../experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code> §9</a></div>
-
-
-先总说明再展示。学生必须把“界面可用”与“模型、音频、时延可用”分开，不能根据截图填写性能或音质结论。后续当前截图是唯一本轮8T证据，历史图不得改变这个边界。
-
-截图登记 ID 为 case3-performance-main，板型为 Ascend310B4 / 8T，尺寸为 1920×1080，文件大小为 94106 字节。
-SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
-
-截图来自8T当前运行的服务，系统状态条在截图时隐藏。页面能加载不等于音频设备、Piano OM、MIDI输入或端到端时延已通过；空卷帘只说明当前没有音符事件。
+先找输入方式和音色选择，再看卷帘区域。没有按键事件时卷帘应当为空。
 -->
 
 ---
@@ -424,6 +514,11 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 <img src="../experiment/img3/ui-computer-keyboard.png" alt="电脑键盘与浏览器出声" style="max-height:430px;max-width:100%;object-fit:contain">
 
 选择「电脑键盘」和「当前浏览器」，点「开始演奏」。按 Z 弹出 C4。
+
+
+<!--
+确认浏览器获得键盘焦点，并指出播放声音的是哪台设备。
+-->
 
 ---
 
@@ -440,20 +535,24 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 2. 按住逗号再按 Q，两键共用 C5，最后一个键松开才停音。
 3. 方向键左右移八度，空格延音。试奏后点「停止」。
 
+
+<!--
+沿两排按键找出相邻音区的衔接位置。
+-->
+
 ---
 
 <!-- _class: visual -->
 
 ## 实时演奏：触摸屏模式
 
-<img src="screenshots/cases/historical/case3-touch-performance-redacted.png" alt="既有UI验收截图：实时演奏触摸屏模式" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-touch-performance-redacted.png" alt="实时演奏触摸屏模式" style="max-height:430px">
 
 点按屏幕琴键，实时卷帘显示演奏音符。
 
-<!--
-历史 UI 验收截图 case3-touch-performance-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-touch-performance-redacted.png）。裁去含设备信息的页眉和页脚。
 
-页面主体展示实时卷帘、13/25键选择和触控钢琴。截图不证明按键延迟、音频设备实际出声或Piano OM推理性能。
+<!--
+观察一次按下与松开怎样改变卷帘上的音符长度。
 -->
 
 ---
@@ -462,14 +561,13 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ## 实时演奏：实体MIDI模式
 
-<img src="screenshots/cases/historical/case3-midi-keyboard-redacted.png" alt="既有UI验收截图：实时演奏实体MIDI模式" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-keyboard-redacted.png" alt="实时演奏实体MIDI模式" style="max-height:430px">
 
 选择实体 MIDI 输入端口，查看实时演奏卷帘。
 
-<!--
-历史 UI 验收截图 case3-midi-keyboard-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-keyboard-redacted.png）。裁去含设备信息的页眉和页脚。
 
-该模式与触摸屏共享Piano-DDSP会话，但键数和输入来源不同。截图只证明界面状态，不证明实体MIDI端口当前仍连接或音符已被听到。
+<!--
+先检查 MIDI 端口，再观察实体按键能否触发页面事件。
 -->
 
 ---
@@ -482,7 +580,6 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 2. 调低输出音量，触屏按一个键。观察卷帘是否出现并结束一次音符事件。
 3. 确认所选扬声器有声音，记录非静音PCM、欠载与削波。无声时先核对输出设备、静音和会话。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-deploy">页面与状态接口</a> · <a href="../experiment/case3.html#src-experiment-case3-acceptance-order">功能验收顺序</a></div>
 
 <!--
 一次单音只验证触控、会话和发声链路。实体MIDI、整曲渲染和DDSP-VST双工需各自验证。
@@ -490,18 +587,19 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ---
 
+<!-- header: "案例 3：智能电子琴　›　**曲目渲染与实时变声**" -->
+
 <!-- _class: visual -->
 
 ## MIDI-DDSP：新建整曲渲染
 
-<img src="screenshots/cases/historical/case3-midi-ddsp-render-redacted.png" alt="既有UI验收截图：MIDI-DDSP新建渲染" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-ddsp-render-redacted.png" alt="MIDI-DDSP新建渲染" style="max-height:430px">
 
 在「新建渲染」选择 ddsp-test.mid，核对声部和音色，点「开始渲染」。
 
-<!--
-历史 UI 验收截图 case3-midi-ddsp-render-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-render-redacted.png）。裁去含设备信息的页眉和页脚。
 
-页面展示声部分离、乐器分配和文件卷帘。渲染任务完成图不等于模型数值一致性或输出音频已在实体设备验收。
+<!--
+请学生依次定位声部选择、乐器分配和渲染入口。
 -->
 
 ---
@@ -510,14 +608,13 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ## MIDI-DDSP：音频库
 
-<img src="screenshots/cases/historical/case3-midi-ddsp-library-redacted.png" alt="既有UI验收截图：MIDI-DDSP音频库" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-ddsp-library-redacted.png" alt="MIDI-DDSP音频库" style="max-height:430px">
 
 选中刚渲染的版本，将「播放位置」设为「当前浏览器」，点「浏览器播放」。
 
-<!--
-历史 UI 验收截图 case3-midi-ddsp-library-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-midi-ddsp-library-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
-音频库按MIDI源组织多个渲染版本，卷帘与播放目标必须同步切换。截图不证明WAV已完成、可播放或音质合格。
+<!--
+选择同一输入的两个渲染版本，核对当前卷帘与播放对象。
 -->
 
 ---
@@ -526,14 +623,13 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ## DDSP-VST：实时音色控制
 
-<img src="screenshots/cases/historical/case3-vst-tone-redacted.png" alt="既有UI验收截图：DDSP-VST音色控制" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-vst-tone-redacted.png" alt="DDSP-VST音色控制" style="max-height:430px">
 
 停止钢琴会话，选择板端 USB 麦克风、音色和「当前浏览器」，点「启动」。
 
-<!--
-历史 UI 验收截图 case3-vst-tone-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-vst-tone-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
-页面展示音高、响度和音色控制区域。截图中实体输入未形成可听内容，不能证明Feature/Control OM、麦克风或音箱路径已验收。
+<!--
+分清音高、响度和音色三个控制量，每次只改变一项。
 -->
 
 ---
@@ -542,17 +638,33 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 
 ## DDSP-VST：输入门与安全状态
 
-<img src="screenshots/cases/historical/case3-vst-gate-redacted.png" alt="既有UI验收截图：DDSP-VST输入门" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-vst-gate-redacted.png" alt="DDSP-VST输入门" style="max-height:430px">
 
 安静等待校准，再用独立声源播放持续单音。听完点「停止」。
 
-<!--
-历史 UI 验收截图 case3-vst-gate-redacted.png（https://github.com/zhouxzh/Ascend310B/blob/main/src/presentation/screenshots/cases/historical/case3-vst-gate-redacted.png）。裁去页眉和页脚，并遮盖设备信息区域。
 
-输入门负责底噪校准、开启阈值、迟滞、保持与开闭时间。截图只证明控件和默认状态，不代表麦克风采到真实声音或安全静音已实测。
+<!--
+沿输入电平变化解释开启阈值和迟滞如何避免频繁开关。
 -->
 
 ---
+
+## 模型赶上了每帧的期限，为什么还听到回声？
+
+假设每块音频覆盖 20 ms。采集端积压 3 块，播放端还排着 4 块，模型与合成共耗时 15 ms。
+
+**估算等待与计算耗时 = (3 + 4) × 20 + 15 = 155 ms**
+
+- 先分别记录采集、推理结束和播放时刻，找到最长的一段。
+- 每次只缩短一端缓冲，观察是否出现采集溢出或播放欠载。
+
+> 如果只把计算时间减半，排队时间会自动减半吗？
+
+<!-- 这是固定队列深度的算例。缩短缓冲时注意音频连续性与延迟的取舍。 -->
+
+---
+
+<!-- header: "案例 3：智能电子琴　›　**功能验证与排障**" -->
 
 <!-- _class: section -->
 
@@ -569,13 +681,12 @@ SHA-256 为 dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f。
 | 证据层 | 需要证明 |
 |---|---|
 | 前端 | 布局、控件状态、卷帘与错误提示 |
-| API/WebSocket | 请求要求、事件顺序和资源锁 |
+| API/WebSocket | 请求参数、事件顺序和资源锁 |
 | 模型 | 连续状态数值、OM加载与输入输出 |
 | 音频 | 非静音PCM、设备路由、欠载、削波和听感 |
 
-电脑键盘与浏览器出声、MIDI 渲染播放、麦克风变声均已通过人工验收。
+先看按键事件，再看音频输出和实际听感，找出最先没有响应的一步。
 
-<div class="source">教材：<a href="../experiment/case3.html#src-experiment-case3-board-evidence">板端实测记录</a> · <a href="../experiment/case3.html#src-experiment-case3-measured-results">长稳评价方法</a></div>
 
 <!--
 四个证据层不能互相替代。尤其HTTP 200或页面动画不能证明OM推理和实体音频输出。
@@ -597,42 +708,37 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 
 把输出交给 ChatGPT，或在案例目录用 DSH 查看。请它区分键盘输入、会话状态和播放位置，逐项给出验证方法。最后按键试听。
 
----
-
-<!-- _class: center -->
-
-## 隐私与证据发布边界
-
-- 截图裁去IP、主机名、设备序列号和账号信息。
-- 不展示真实麦克风波形、录音、说话内容或环境音。
-- MIDI曲目只使用公开或确定性测试素材。
-- 日志不保留用户音频、模型路径和完整环境变量。
-- 发布截图时同时记录页面、视口和结论范围。
-
-<div class="source">AGENTS约束：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/AGENTS.md#documentation-workflow"><code>AGENTS.md</code>「Documentation workflow」</a>；教材：<a href="../experiment/case3.html#src-experiment-case3-ui-guide"><code>src/experiment/case3.md</code></a></div>
 
 <!--
-本轮截图隐藏系统状态条；历史图使用物理裁切/脱敏派生文件，原图不再直链。两类截图都没有真实音频内容；发布新增截图时仍要重新核对设备和隐私字段。
+让学生指出状态接口能检查的部分，以及需要现场听辨的部分。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 课堂练习：从按键到出声
+## 按键亮了却没有声音，怎样缩小范围？
 
-| 交付项 | 必填内容 |
-|---|---|
-| 工作流卡 | 输入、模型、状态、输出与时间尺度 |
-| 资源卡 | 共享锁、冲突拒绝、停止与释放 |
-| 界面卡 | 截图来源、视口、已有结论范围 |
-| 模型卡 | ONNX/OM要求、连续状态对齐 |
-| 音频卡 | 设备路由、PCM非零、欠载与削波 |
+<div class="split lesson"><div><h3>先看输入</h3><p>确认页面收到按下和松开事件。</p><p>核对当前演奏模式和 MIDI 输入设备。</p></div><div><h3>再看输出</h3><p>区分浏览器播放与开发板输出。</p><p>核对所选设备，观察是否生成了非静音音频。</p></div></div>
 
-如果卷帘出现了音符，扬声器却没有声音，你会先检查哪一项？
+> 如果界面没有收到按键事件，第一项检查应该放在哪一端？
 
-<div class="source">作业：<a href="../experiment/case3.html#src-experiment-case3-reproduction"><code>src/experiment/case3.md</code></a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md"><code>samples/case3/docs/02-webui.md</code></a></div>
 
 <!--
-收尾再次强调“既有UI截图”标签。任何模型、音频或时延结论都需要本轮设备、命令、原始日志和对应验收协议。
+从键盘输入和网页焦点开始。使用课堂测试素材，避免采集或展示个人录音。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 课堂练习：卷帘里有音符，为什么没有声音？
+
+<div class="split lesson"><div><h3>从输入往后查</h3><p>观察一次按下与松开，核对卷帘上的音符和时长。</p><p>再看当前任务和模型输出。</p></div><div><h3>从播放端往回查</h3><p>确认声音应从电脑还是开发板输出。</p><p>核对设备、静音状态和音频数据。</p></div></div>
+
+> 若合成结果里有非零采样，下一步怎样区分设备选择与播放故障？
+
+
+<!--
+让一组从按键向后追踪，另一组从输出端反查，比较两组找到的异常位置。
 -->

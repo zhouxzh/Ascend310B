@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 3：Python 基础"
+header: "附录 3：Python 基础"
 ---
 
 <!-- _class: cover -->
@@ -18,15 +17,14 @@ footer: "附录 3：Python 基础"
 ## 从语法基础到可运行的数据处理脚本
 
 
-对应教材：`src/appendix/appendix3.md`
-
-配套样例：`samples/case1/fusion_result.json`
 
 <!--
-授课提示：用一句话说明本讲要解决的工程问题，再核对教材和样例路径。
+从模型清单出发，最后写出一个可以检查的统计函数。
 -->
 
 ---
+
+<!-- header: "附录 3：Python 基础　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -39,12 +37,14 @@ footer: "附录 3：Python 基础"
 
 > 本讲步骤：处理数据 → 编写控制流 → 组织函数 → 读写文件 → 调试验证
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
 
 <!--
-
+让学生先猜一行 JSON 文本读入后是什么类型。
 -->
+
 ---
+
+<!-- header: "附录 3：Python 基础　›　**数据类型与容器**" -->
 
 <!-- _class: section -->
 
@@ -55,83 +55,149 @@ footer: "附录 3：Python 基础"
 
 <!-- _class: center -->
 
-## 数据、类型与容器
+## 数字 10 和文本 "10" 相加会发生什么？
 
-- 变量是给值起的名字。Python 中每个值都有类型，类型决定它可以参与哪些运算。检查类型用 type()，查看结果用 print()。
-- str 是文本，int 是整数，float 是小数，bool 是布尔值。模型 ID 适合存成 str，嵌入维度适合存成 int。
-- 模型文件大小经常需要在字节和 MiB 之间换算。/ 是普通除法，// 是向下取整，% 是取余数，round() 控制显示精度。
+```python
+value = "10"
+print(value + "2")
+print(int(value) + 2)
+```
 
+第一行输出 `102`，第二行输出 `12`。
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1. 数据、类型与容器</div>
+> 如果文件里读到的是空字符串，怎样在转换之前发现它？
+
 
 <!--
-
+要求学生先说出类型。可以用 repr 查看空格和空字符串，再决定缺失值策略。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 列表与元组
+## 用元组表示形状，用列表收集结果
 
-- 模型输入形状、预处理均值和标准差通常是有序数值。list 保存可增删的有序数据，tuple 保存创建后不修改的固定组合。
-- 列表索引从 0 开始，-1 表示最后一个元素。len() 返回元素个数。
-- 模型清单由多个字段组成，每个字段用一个键和对应的值表示。dict 保存键值对，适合描述一个模型条目。
+```python
+shape = (1, 3, 224, 224)
+results = []
+results.append("cat")
+results.append("dog")
+print(shape[-1], len(results), results[0])
+```
 
+预测输出，再把 `results[0]` 改为 `results[-1]`。
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.3 列表与元组</div>
 
 <!--
-
+先输出 224、2 和 cat。负索引从末尾计数，修改后最后一项为 dog。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 字典
+## 用字典描述一个模型
 
-- 模型清单由多个字段组成，每个字段用一个键和对应的值表示。dict 保存键值对，适合描述一个模型条目。
-- 键通常使用字符串，值可以是字符串、数字、列表或另一个字典。
-- 需要知道模型清单中出现过哪些精度模式时，用 set 去重。
+```python
+model = {"model_id": "demo", "precision_mode": "fp16"}
+print(model["model_id"])
+print(model.get("status", "待检查"))
+```
 
+必填字段直接按键读取，可选字段用 `get` 指定默认值。
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 1.4 字典</div>
 
 <!--
-
+区分键不存在和键存在但值为空。默认值不能当作实测状态。
 -->
+
+---
+
+## 怎样找出同一批记录里重复的模型编号？
+
+```python
+ids = ["a", "b", "a", "c"]
+seen = set()
+for i, name in enumerate(ids):
+    if name in seen:
+        print(i, name)
+    seen.add(name)
+```
+
+第二次遇到 a 时输出 `2 a`。集合适合判断一个编号是否出现过，列表保留输入顺序。
+
+> 只保留 set(ids)，还能找出重复项原本位于哪一行吗？
+
+<!-- 比较集合去重和逐项检查。下标从零开始，给用户显示行号时注意偏移。 -->
+
+---
+
+<!-- header: "附录 3：Python 基础　›　**遍历与统计**" -->
+
+<!-- _class: center -->
+
+## 遍历清单，只选择 FP16 条目
+
+```python
+models = [{"precision_mode": "fp16"},
+          {"precision_mode": "fp32"},
+          {"precision_mode": "fp16"}]
+for i, model in enumerate(models):
+    if model["precision_mode"] == "fp16":
+        print(i)
+```
+
+输出下标为 0 和 2。若只想找第一项，应在哪里加 `break`？
+
+
+<!--
+在条件内打印后退出循环。下一页继续用这份清单。
+-->
+
 ---
 
 <!-- _class: center -->
 
-## 控制流
+## 按精度统计模型数量
 
-- if 处理一个条件，elif 处理“否则如果”，else 是兜底。判断从上往下执行，先命中的分支生效。
-- 比较运算符 == 判断是否相等，结果是一个布尔值。
-- for 循环依次取出列表中的元素，重复执行缩进块。累加前先设置 total = 0，这个初始值必须写在循环外。
+```python
+def count_by_precision(models):
+    result = {}
+    for model in models:
+        mode = model["precision_mode"]
+        result[mode] = result.get(mode, 0) + 1
+    return result
+```
 
+把上一页的列表传给函数。为什么第二次读到 fp16 时计数会变成 2？
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 2. 控制流</div>
 
 <!--
-
+第一次 get 使用默认值零，第二次返回已有的 1。让学生手写每轮循环后的字典。
 -->
+
 ---
 
-<!-- _class: center -->
+## 默认值在哪些情况下会生效？
 
-## 函数与模型清单
+```python
+def label(name, precision="fp16"):
+    return f"{name}: {precision}"
 
-- 函数把重复逻辑打包成可复用单元。下面函数接收模型列表，返回按精度模式统计的字典。
-- dict.get(key, 0) 在键不存在时返回默认值 0。sorted() 让输出顺序稳定。
-- 默认参数让调用更简洁，同时允许按名字覆盖默认值。
+print(label("net_a"))
+print(label("net_b", precision="fp32"))
+print(label("net_c", None))
+```
 
+省略第二个参数时使用 fp16。显式传入 None 时，函数会收到 None。
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3. 函数与模型清单</div>
+> 如果不允许空精度，应在函数的哪里检查？
 
-<!--
-
--->
+<!-- 在拼接字符串前验证类型和允许的取值。比较省略参数、空字符串与 None 三种输入。 -->
 ---
+
+<!-- header: "附录 3：Python 基础　›　**文件与 JSON**" -->
 
 <!-- _class: section -->
 
@@ -142,81 +208,228 @@ footer: "附录 3：Python 基础"
 
 <!-- _class: center -->
 
-## dataclass
+## 用 dataclass 给每条记录固定字段
 
-- dataclass 自动生成初始化、比较和打印方法，适合保存结构清晰的记录。
-- __init__ 是实例创建时执行的方法，self 指向当前实例。
-- 子主题：3.8 class 与 self
+```python
+from dataclasses import dataclass
 
+@dataclass
+class ModelRecord:
+    model_id: str
+    embedding_dim: int
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 3.7 dataclass</div>
+record = ModelRecord("demo", 512)
+print(record.embedding_dim)
+```
+
+再建一条维度为 256 的记录，两条记录分别保存自己的属性。
+
 
 <!--
-
+对照字典的键访问与对象的属性访问。说明实例方法中的 self 指向当前对象。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 文件、JSON、命令行与异步
+## 读取文件时，哪个步骤可能失败？
 
-- 模型清单可能来自不同版本的脚本，字段并不总是一致。直接读取缺失字段会触发 KeyError，用 dict.get() 可以提供默认值。
-- 把字符串转成数字时，输入内容决定转换是否成功。int("fp16") 会触发 ValueError，可以用 try/except 捕获。
-- None 表示没有有效数值。统计前应先检查它，不要把 None 当成 0。
+```python
+import json
+from pathlib import Path
 
+path = Path("models.json")
+text = path.read_text(encoding="utf-8")
+models = json.loads(text)
+print(count_by_precision(models))
+```
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4. 文件、JSON、命令行与异步</div>
+假设文件保存了前面的模型列表，函数已定义。先预测文件不存在时程序会停在哪一行。
+
 
 <!--
-
+依次讨论 FileNotFoundError、JSONDecodeError 和缺少 precision_mode 引起的 KeyError。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## json.loads 与 json.dumps
+## JSON 文本怎样变回列表？
 
-- 模型配置常以 JSON 保存。json.loads() 把 JSON 文本转回 Python 对象，json.dumps() 把 Python 对象转成 JSON 文本。
-- else 在没有异常时执行，finally 无论是否异常都会执行。
-- argparse 用来解析命令行参数，样例脚本中常用来接收模型 ID、精度和路径。
+模型列表中的每个元素都用一条字典表示。
 
+```python
+import json
+rows = [{"precision_mode": "fp16"}]
+text = json.dumps(rows, ensure_ascii=False)
+restored = json.loads(text)
+print(type(text), type(restored))
+assert restored == rows
+```
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 4.3 json.loads 与 json.dumps</div>
+若把 text 直接交给统计函数，循环会依次取出什么？
+
 
 <!--
-
+字符串循环逐个取字符。让学生用 type 确认类型，再用断言比较内容。
 -->
+
+---
+
+<!-- header: "附录 3：Python 基础　›　**命令行、异常与异步**" -->
+
+## 把模型编号变成命令行参数
+
+```python
+import argparse
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model-id", required=True)
+    args = parser.parse_args()
+    print(args.model_id)
+```
+
+选项名为 `--model-id`，解析后使用属性 `args.model_id` 读取。
+
+<!-- 让学生先找出哪一行规定参数不能为空，再预测省略它时会发生什么。 -->
+
+---
+
+## 为什么要单独判断程序入口？
+
+在 pick.py 的 main 函数定义之后添加以下两行。
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+| 运行方式 | 发生什么？ |
+|---|---|
+| `python pick.py --model-id demo` | 执行 main，打印 demo |
+| `python pick.py` | 提示缺少必需参数 |
+| `import pick` | 定义函数，等待调用 |
+
+<!-- 保存为 pick.py。再省略必需参数，观察帮助信息和退出状态。导入模块时不会自动执行 main。 -->
+
+---
+
+## 坏文件和坏数据，怎样分别提示？
+
+```python
+import json
+from pathlib import Path
+
+try:
+    text = Path("models.json").read_text(encoding="utf-8")
+    rows = json.loads(text)
+except FileNotFoundError:
+    print("找不到清单")
+except json.JSONDecodeError as err:
+    print("格式错误，行号", err.lineno)
+```
+
+解析成功后，还要检查顶层类型和每个条目的必需字段。
+
+<!-- 分别准备不存在的文件、少一个右括号的文本和合法的空列表，比较三种结果。 -->
+
+---
+
+## 调用另一个程序，怎样知道它是否成功？
+
+```python
+import subprocess
+import sys
+
+result = subprocess.run(
+    [sys.executable, "--version"],
+    capture_output=True, text=True)
+print(result.returncode)
+print(result.stdout, result.stderr)
+```
+
+程序返回后，先读退出码，再分别查看标准输出和错误输出。使用当前解释器可避免误用另一套 Python。
+
+<!-- 让学生把版本参数改成一个不存在的选项，观察非零退出码。 -->
+
+---
+
+## 两个任务都在等待时，怎样让它们交替推进？
+
+```python
+import asyncio
+
+async def read_status(name):
+    await asyncio.sleep(1)
+    return name
+
+async def main():
+    jobs = [read_status("A"), read_status("B")]
+    print(await asyncio.gather(*jobs))
+
+asyncio.run(main())
+```
+
+两次等待可以重叠。把等待换成长时间的同步计算会怎样？
+
+<!-- sleep 模拟等待，gather 按输入顺序返回结果。同步计算会阻塞事件循环。 -->
+
+---
+
+<!-- header: "附录 3：Python 基础　›　**函数测试与练习**" -->
+
+<!-- _class: center -->
+
+## 用三个输入检查统计函数
+
+```python
+assert count_by_precision([]) == {}
+row = {"precision_mode": "fp16"}
+assert count_by_precision([row, row]) == {"fp16": 2}
+print(count_by_precision([{}]))
+```
+
+最后一行有意省略必填字段。读异常类型和出错行，定位缺少的键。
+
+
+<!--
+前两条断言应通过。第三个调用抛出 KeyError，请学生决定缺字段时是拒绝条目还是单独计数。
+-->
+
+---
+
+<!-- header: "附录 3：Python 基础　›　**输入检查与单元测试**" -->
+
+## 统计前先验证每条记录
+
+```python
+def validate(rows):
+    if not isinstance(rows, list):
+        raise TypeError("需要列表")
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise TypeError(f"第 {i} 项需要字典")
+        mode = row.get("precision_mode")
+        if not isinstance(mode, str) or not mode.strip():
+            raise ValueError(f"第 {i} 项精度无效")
+```
+
+<!-- 把不同错误放入第二项，检查提示是否准确指出下标。空列表是允许的。 -->
+
 ---
 
 <!-- _class: center -->
 
-## 调试与验证
+## 练习：给模型清单增加输入检查
 
-- 出错时先确认对象的真实内容，不要只看报错文字。repr() 可以显示字符串中的空格和引号。
-- 如果逻辑复杂，可以在可疑位置使用 breakpoint() 进入调试器，或把中间变量打印出来。脚本保存后，先在仓库根目录执行：
-- py_compile 只检查语法，不运行板端逻辑。昇腾 310B 的 CANN、ATC 和 ACL 检查仍应在真实开发板上完成。
+<div class="split lesson"><div><h3>先约定规则</h3><p>每条记录都需要精度字段。</p><p>空列表返回空字典，缺少字段时指出出错下标。</p></div><div><h3>再验证程序</h3><p>测试空列表、两条同精度记录和一条缺字段记录。</p><p>从 JSON 文本恢复后再测一次。</p></div></div>
 
+> 如果有人把数字写成字符串，应该在哪一步检查类型？
 
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a> · 5. 调试与验证</div>
 
 <!--
-
--->
----
-
-<!-- _class: center -->
-
-## 本章小结
-
-- 先让数据格式清楚，再写逻辑
-- 函数和 dataclass 让脚本可维护
-- 调试输出要能定位输入、分支和异常
-- 未验证项必须标为 untested 或 blocked。
-
-> 下一讲：进入 Vibe Coding 与 DSH。
-
-<div class="source">教材：<a href="../appendix/appendix3.html"><code>src/appendix/appendix3.md</code></a></div>
-
-<!--
-用三句话收束；提醒学生把未验证项写成 untested 或 blocked。
+在读取和解析成功后、业务计算之前检查字段。练习把解析与统计分成两个函数。
 -->

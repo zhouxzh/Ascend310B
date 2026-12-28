@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第5章：MindSpore应用开发"
+header: "第5章：MindSpore应用开发"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "第5章：MindSpore应用开发"
 ## 从 Tensor 与 Cell 到 MindIR 交付边界
 
 
-<div class="source">依据：<a href="../book/chapter5.html">src/book/chapter5.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/README.md"><code>samples/chapter5</code></a></div>
 
 <!--
-本章把 MindSpore、MindSpore Lite、MindNLP 和 CANN 拆开讲，并分别保存 8T 与 20T 的证据。
+从张量乘法开始，追踪参数怎样参与训练、保存和重新加载。
 -->
 
 ---
+
+<!-- header: "第5章：MindSpore应用开发　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -33,16 +33,18 @@ footer: "第5章：MindSpore应用开发"
 - 区分 MindSpore、MindSpore Lite、MindNLP 与 CANN
 - 用 Tensor、Cell 与 ops 建最小网络
 - 完成训练、CKPT 与 MindIR 保存
-- 说明 Lite 与双板结果的结论范围
+- 核对 MindIR 格式与 Lite 运行时版本
 
 > 本讲步骤：认识运行时 → 训练 → 保存模型 → 检查端侧加载
 
-<div class="source">教材：<a href="../book/chapter5.html"><code>src/book/chapter5.md</code></a></div>
 
 <!--
-
+从一个线性层出发，比较训练保存和部署推理分别需要什么。
 -->
+
 ---
+
+<!-- header: "第5章：MindSpore应用开发　›　**MindSpore 运行环境**" -->
 
 
 <!-- _class: section -->
@@ -66,7 +68,6 @@ footer: "第5章：MindSpore应用开发"
 
 四个组件各有版本和 ABI。一个组件导入成功，不能证明另一组件的执行路径可用。
 
-<div class="source">教材：<a href="../book/chapter5.html#src-book-chapter5-h2"><code>src/book/chapter5.md</code> §本章组件边界</a></div>
 
 <!--
 先拆词再写代码。全量 MindSpore 与 Lite 是两个运行时；MindNLP 是上层模型与加载器，不是设备运行时。
@@ -80,7 +81,6 @@ footer: "第5章：MindSpore应用开发"
 
 ![MindSpore 与 Ascend 310B 软件栈关系图](../book/img5/mindspore_ascend_stack.png)
 
-<div class="source">图片：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/src/book/img5/mindspore_ascend_stack.png"><code>src/book/img5/mindspore_ascend_stack.png</code></a>；出处：<a href="../book/chapter5.html#src-book-chapter5-h3"><code>src/book/chapter5.md</code>「从框架到硬件的纵向分层」</a></div>
 
 <!--
 从上向下看用户代码、MindSpore、MindIR/算子图、CANN、驱动固件和硬件。图编译失败与 ACL 初始化失败属于不同层。
@@ -90,45 +90,20 @@ footer: "第5章：MindSpore应用开发"
 
 <!-- _class: center -->
 
-## 8T 基础环境先固定版本与导入路径
+## 同一段程序为什么会导入不同的包？
 
-| 项目 | 实测值 |
-|---|---|
-| 板卡 | `Ascend 310B4 / 8T` |
-| Python / CANN | `3.9.2` / `8.0.0` |
-| MindSpore / Lite | `2.4.10`，用户 site / `2.2.11` |
-| MindNLP / NumPy | `0.4.1` / `1.22.4` |
-| 设备状态 | `Health: Alarm`；最小加法 `observed-pass` |
+<div class="split lesson"><div><h3>解释器</h3><p>查看 sys.executable，确认脚本和终端使用同一环境。</p><p>用该解释器运行包管理命令。</p></div><div><h3>运行时</h3><p>查看 mindspore.__file__ 和版本号。</p><p>在独立进程中检查 Lite 的导入位置。</p></div></div>
 
-同板可能残留其他版本的 `dist-info`，因此必须同时记录解释器和导入路径。
+> 如果终端运行正常而服务启动失败，应比较哪些路径？
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/01-board-validation-record-20261016.md"><code>samples/chapter5/docs/01-board-validation-record-20261016.md</code> §硬件与软件环境</a></div>
 
 <!--
-Alarm 不单独构成失败。版本与导入路径决定实际加载的是哪个包，不能只看版本字符串。
+核对启动脚本、解释器、用户包搜索路径以及动态库环境。
 -->
 
 ---
 
-<!-- _class: center -->
-
-## 三组证据必须分栏保存
-
-| 记录组 | 板卡与软件 | 允许的结论 |
-|---|---|---|
-| 8T 基础环境组 | 310B4/8T，MindSpore 2.4.10，Lite 2.2.11 | Tensor、训练、导出、Lite 阻断 |
-| 双板基础子集 | 8T 与 20T，同源 MindSpore 样例 | 只比较本次基础子集 |
-| 20T 大模型 | 310B1/20T，MindNLP 0.4.1 | 只描述该板该环境的模型状态 |
-
-20T 的基础子集不能证明 MindNLP 大模型可用；8T 的 MindIR 结果也不能外推到 20T。
-
-<div class="source">教材：<a href="../book/chapter5.html#src-book-chapter5-h2"><code>src/book/chapter5.md</code> §两套板端证据</a>；双板记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>docs/release/environment-matrix.md</code> §2</a></div>
-
-<!--
-这是全章的记录分栏规则。后续每张表都要注明来自哪一组，不能把 Qwen 模型状态和 Lite 错误混在一条结论里。
--->
-
----
+<!-- header: "第5章：MindSpore应用开发　›　**张量、网络与数据管道**" -->
 
 ## Tensor 的结果必须以取回数值为准
 
@@ -140,12 +115,11 @@ a = Tensor([[1.0, 2.0], [3.0, 4.0]], ms.float16)
 print(ops.matmul(a, a).asnumpy())
 ```
 
-<div class="source">代码与结果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/01_tensor_ops.py"><code>samples/chapter5/01_tensor_ops.py</code></a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h9"><code>src/book/chapter5.md</code> §5.4</a></div>
 
-同板记录：`fp16` 矩阵乘通过；`fp32` 矩阵乘在取回数值时被 `EZ1001` 拒绝。只打印 shape 会出现 2/2 假阳性。
+先手算第一行。左上角为 1 × 1 + 2 × 3 = 7，右上角为 1 × 2 + 2 × 4 = 10。
 
 <!--
-.asnumpy() 是设备到主机的同步点，也是算子实际执行的证据。只得到 shape 可能没有物化计算结果，不能判定通过。
+输出第二行为 15 和 22。对照形状和实际值，再检查运行设备。
 -->
 
 ---
@@ -163,12 +137,24 @@ class Fp16Linear(nn.Cell):
         return ops.matmul(x, self.weight) + self.bias
 ```
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/chapter5_models.py"><code>samples/chapter5/chapter5_models.py</code></a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h10"><code>src/book/chapter5.md</code> §5.5</a></div>
-
-显式 `fp16` 参数与输入是 8T 记录中的可运行路径。`nn.Dense(...).to_float(fp16)` 出现过多结果不一致，不能作为交付写法。
 
 <!--
-Cell 相当于带参数的模块，construct 是图入口；ops 是不可训练函数。参数漏出 trainable_params() 会表现为梯度算了但权重不更新。
+先在构造函数中圈出两个可训练参数，再沿 construct 找到矩阵乘法。
+-->
+
+---
+
+<!-- _class: center -->
+
+## 手算一次线性层的输出
+
+<div class="split lesson"><div><h3>输入与权重</h3><p>设 x = [2, 3]，权重矩阵有两行，分别为 [1, 0]、[0, 2]。</p><p>偏置 b = [1, −1]。</p></div><div><h3>先乘再加</h3><p>矩阵乘法得到 [2, 6]。</p><p>逐项加上偏置，输出为 [3, 5]。</p></div></div>
+
+> 如果输入换成两个样本，权重形状和输出形状各是什么？
+
+
+<!--
+权重仍为 2 × 2，输出为 2 × 2。请学生指出权重、偏置和输入分别在哪里定义。
 -->
 
 ---
@@ -186,13 +172,14 @@ Cell 相当于带参数的模块，construct 是图入口；ops 是不可训练�
 
 `map` 返回未定型标量会在数据管道阶段失败。不要在这个阶段访问设备上下文。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/03_dataset_pipeline.py"><code>samples/chapter5/03_dataset_pipeline.py</code></a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h13"><code>src/book/chapter5.md</code> §5.6</a></div>
 
 <!--
 数据管道的错误归数据管道，不要归 NPU。固定随机源、dtype 和批次形状，才有可比较的训练曲线。
 -->
 
 ---
+
+<!-- header: "第5章：MindSpore应用开发　›　**训练与参数保存**" -->
 
 
 <!-- _class: section -->
@@ -211,12 +198,11 @@ Cell 相当于带参数的模块，construct 是图入口；ops 是不可训练�
 |---|---|---|
 | PyNative | 逐行执行，便于定位 | 调通张量、网络和错误 |
 | Graph | 先构图再执行 | 验证图模式一致性 |
-| PyNative 与 Graph | 同一计算均返回 `13.0` | 本次 `observed-pass` |
+| PyNative 与 Graph | 同一计算均返回 `13.0` | 两种模式结果一致 |
 | 迁移顺序 | 先动态图，后静态图 | 避免错误混层 |
 
 `ms.jit` 需要真实源码文件；图模式中不要依赖 Python 副作用或随张量值变化的控制流。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/04_graph_mode.py"><code>samples/chapter5/04_graph_mode.py</code></a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h16"><code>src/book/chapter5.md</code> §5.7</a></div>
 
 <!--
 两种模式得到同一个结果，只能证明这段最小计算一致。图模式不等同于更快，本章没有做性能比较。
@@ -231,10 +217,9 @@ Cell 相当于带参数的模块，construct 是图入口；ops 是不可训练�
 - `value_and_grad` 同时返回损失与梯度。
 - `weights=net.trainable_params()` 明确更新对象。
 - `set_train(True/False)` 切换训练与推理状态。
-- 用取回的 loss 数值确认参数真的变化。
+- 保存更新前后的权重副本，逐项比较差异。
 - 图模式与 PyNative 结果要做一致性对照。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/05_autograd_train.py"><code>samples/chapter5/05_autograd_train.py</code></a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h19"><code>src/book/chapter5.md</code> §5.8</a></div>
 
 <!--
 重点解释参数可见性和 dtype。训练结果必须包含 loss 数值和退出状态，不能只看脚本是否启动。
@@ -242,155 +227,131 @@ Cell 相当于带参数的模块，construct 是图入口；ops 是不可训练�
 
 ---
 
-<!-- _class: center -->
+## 一步训练怎样改变权重？
 
-## 8T 训练记录：链路通过，不作性能榜
+用最简单的模型 ŷ = wx。令 x = 2，目标值 y = 6，初始权重 w = 1，损失为 (ŷ − y)²。
 
-| 项目 | 记录 |
-|---|---|
-| 配置 | `Fp16Linear` + Adam，200 步，学习率 0.05 |
-| loss | `4.644531` → 约 `7e-06` |
-| 三轮耗时 | `74.68 s`、`33.46 s`、`30.28 s` |
-| 板况 | 温度由80℃升到95℃，`Health: Alarm` |
-| 判定 | `observed-pass`，只证明训练链路连通 |
+<div class="split lesson"><div><h3>前向与求导</h3><p>预测值为 2，损失为 16。</p><p>损失对 w 的导数为 2 × (2 − 6) × 2 = −16。</p></div><div><h3>梯度下降</h3><p>学习率取 0.1，更新后 w = 1 − 0.1 × (−16) = 2.6。</p><p>再次预测得到 5.2，损失变为 0.64。</p></div></div>
 
-耗时波动与温度和会话背景相关，不能当作稳定性能数字，也不能用 CPU 结果替换 NPU 训练证据。
+> 在计算完梯度之后，哪一次调用真正改变了参数？
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/01-board-validation-record-20261016.md"><code>board-validation-20261016</code> §训练、导出与端侧加载</a></div>
+<!-- 这里用普通梯度下降说明一次更新。Adam 的更新量还与历史梯度统计有关。 -->
 
-<!--
-Health Alarm 只是诊断背景，不是自动失败原因。这里的耗时不能用于不同算法的性能比较，更不能包装成 benchmark。
--->
+---
+
+## 把手算的四个步骤对应到代码
+
+```python
+def forward(x, y):
+    return ops.mse_loss(net(x), y)
+
+weights = net.trainable_params()
+grad_fn = ms.value_and_grad(forward, None, weights)
+loss, grads = grad_fn(x, y)
+optimizer(grads)
+```
+
+`loss` 是更新前的损失。用同一组输入再次前向计算，并比较更新前后的权重。
+
+<!-- 假定已构建网络和使用同一组参数的优化器。让学生分别找到预测、损失、求导和更新的位置。 -->
 
 ---
 
 <!-- _class: center -->
 
-## CKPT 与 MindIR 解决两个问题
+## 怎样区分参数更新和模型泛化？
 
-| 工件 | 用途 | 8T 实测 |
-|---|---|---|
-| CKPT | 继续训练、参数恢复 | 60 bytes，重载误差 `0.0` |
-| MindIR | 跨环境推理交付 | 2796 bytes |
-| 最小核对 | 哈希、形状、dtype、数值 | 已记录 |
-| 版本边界 | MindIR 版本由 MindSpore 决定 | `2.4.10` 导出 version 2 |
+<div class="split lesson"><div><h3>看训练过程</h3><p>固定一小批数据，比较训练前后的损失。</p><p>检查目标参数的数值是否改变。</p></div><div><h3>看新样本</h3><p>留出训练未见的样本。</p><p>固定预处理和评价指标，比较训练前后的预测误差。</p></div></div>
 
-文件很小是因为样例只有一个4×1的 FP16 线性层，不能把文件大小外推为真实模型规模。
+> 训练误差很小，新样本误差很大，下一步检查什么？
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/06_checkpoint_mindir.py"><code>samples/chapter5/06_checkpoint_mindir.py</code></a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/01-board-validation-record-20261016.md"><code>board-validation</code> §训练、导出与端侧加载</a></div>
 
 <!--
-CKPT 是参数字典，MindIR 带计算图和参数。导出成功不等于 Lite 可加载，下一步必须检查运行时版本和数值对齐。
+对照数据划分、预处理和标签，排除输入差异后再讨论过拟合。
 -->
+
+---
+
+<!-- header: "第5章：MindSpore应用开发　›　**端侧部署与验证**" -->
+
+<!-- _class: center -->
+
+## 恢复训练与部署推理，分别保存什么？
+
+<div class="split lesson"><div><h3>CKPT</h3><p>主要保存参数。</p><p>重新建立对应网络，载入参数并核对名称、形状和数值。</p></div><div><h3>MindIR</h3><p>导出计算图与参数。</p><p>在目标运行时加载，使用同一输入比较输出。</p></div></div>
+
+> 如需从上次中断处继续训练，还要恢复哪些状态？
+
+
+<!--
+根据训练过程检查优化器状态、步数、学习率调度和数据进度。
+-->
+
+---
+
+## 保存参数后，如何验证模型能够恢复？
+
+```python
+path = "outputs/chapter5_linear.ckpt"
+ms.save_checkpoint(net, path)
+params = ms.load_checkpoint(path)
+ms.load_param_into_net(reloaded, params)
+net.set_train(False)
+reloaded.set_train(False)
+```
+
+用相同结构创建 reloaded，检查是否有未加载的参数。再将同一个输入送入两个网络，比较输出形状与最大绝对误差。
+
+<!-- 若要继续训练，还需考虑优化器状态与训练进度。导出 MindIR 时必须另外指定输入规格。 -->
 
 ---
 
 <!-- _class: center -->
 
-## 8T 的 Lite 阻断发生在格式校验
+## 为什么能导入 Lite，却打不开 MindIR？
 
 | 检查层 | 8T 记录 | 结论 |
 |---|---|---|
 | Lite 导入 | 2.2.11 可导入 | 运行时存在 |
 | MindIR 版本 | MindSpore 2.4.10 导出 version 2 | 工件已生成 |
-| CPU 后端 | 仅支持到 version 1 | `blocked` |
+| CPU 后端 | 仅支持到 version 1 | 格式校验未通过 |
 | Ascend 后端 | 同样停在格式校验 | 未进入后端 |
 
-这不是“Lite 在 310B 上不可用”，而是 MindSpore 与 Lite 的 MindIR 版本不配套。
+此例在读取文件格式时已停止。先核对导出端和读取端的版本。
 
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/01-board-validation-record-20261016.md"><code>board-validation</code> §端侧加载</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/07_lite_inference.py"><code>samples/chapter5/07_lite_inference.py</code></a></div>
 
 <!--
-CPU 后端先失败说明问题在格式版本检查，不能拿它证明 Ascend 后端不可用。双板 2026-10-17 环境还出现 Lite import undefined symbol，那是另一条版本问题记录。
+让学生按加载顺序区分格式解析和后端执行。此处应先核对导出与读取版本。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 双板基础子集：只比较这组 MindSpore 结果
+## MindNLP 加载语言模型要经过哪些步骤？
 
-| 板卡 | SoC | 选定子集 | 任务墙钟 | 结果 |
-|---|---|---|---:|---|
-| 8T | `Ascend310B4` | 03/04/05/06 | 258.832 s | 全部通过 |
-| 20T | `Ascend310B1` | 03/04/05/06 | 344.313 s | 全部通过 |
+<div class="split lesson"><div><h3>从配置到权重</h3><p>根据模型配置选择对应的网络类。</p><p>核对权重格式、参数形状与分词器。</p></div><div><h3>从输入到回答</h3><p>先用固定短句得到词元编号。</p><p>运行一次生成，解码后检查文本是否完整。</p></div></div>
 
-两块板执行同源 MindSpore 基础子集，不代表 20T 的 MindNLP 大模型通过。双板任务墙钟包含环境、编译和数据流程，不当作纯算子性能。
+> 网络类找不到时，程序是否已经执行了模型计算？
 
-2026-10-17 两板环境日志另报 `mindspore_lite` 导入失败（`undefined symbol`）；该轮子集不包含 Lite，不能与前述 MindIR v2/v1 格式阻断合并。
-
-<div class="source">记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3 chapter5、§4 chapter5</a>；原始日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/README.md"><code>8T subset</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/docs/README.md"><code>20T subset</code></a></div>
 
 <!--
-这是第二组证据：同源基础子集。它只覆盖 03、04、05、06。2026-10-17 两板环境中的 Lite 导入另有 undefined symbol，不能与本章 8T 的 MindIR 格式阻断合并。
--->
-
----
-
-<!-- _class: compact -->
-
-## 20T 最新隔离复测：只列这六个模型
-
-| Profile | run ID | 机器协议与稳定性 | 中文探测 | 判定 |
-|---|---|---|---|---|
-| Qwen1.5-0.5B | `qwen15-timeout-control-20t-20261016` | 11/11，10/10 | 10/10 | `experimental_isolated` |
-| Qwen1.5-1.8B | `qwen15-18b-20t-20261016` | 11/11，10/10 | 中英各5/5 | `experimental_isolated` |
-| Qwen2-0.5B | `qwen2-05-timeout-retest-20t-20261016` | JSON/SSE/64-token/10轮通过 | 9/10，加法项含`U+FFFD` | `blocked`，UTF-8失败 |
-| Qwen2-1.5B | `qwen2-15b-20t-retry2-20261016` | JSON/SSE/64-token/10轮通过 | 中4/5、英5/5；加法项含`U+FFFD` | `blocked`，UTF-8失败 |
-| Qwen2.5-0.5B | `qwen25-05-timeout-retest-20t-20261016` | 11/11，10/10 | 10/10 | `experimental_isolated` |
-| Qwen2.5-1.5B | `qwen25-15-low-occupancy-retry-20t-20261016` | JSON/SSE/64-token/10轮通过 | 9/10，加法项含`U+FFFD` | `blocked`，UTF-8失败 |
-
-环境为 20T / `Ascend310B1`、Python 3.9.25、MindSpore 2.4.10、MindNLP 0.4.1、CANN 8.0.0，`PYTHONNOUSERSITE=1`。
-
-<div class="source">逐行来源：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/archive/legacy-pre-release/56-mindspore-20t-isolated-rerun-20261016.md"><code>56-mindspore-20t-isolated-rerun-20261016.md</code> L15-L22；旧超时因果：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/archive/legacy-pre-release/54-mindspore-watchdog-timeout-analysis-20261016.md"><code>54号记录</code></a></div>
-
-<!--
-这是最新 20T 隔离复测，不混用旧 dirty-base 结论。早期 30 秒客户端超时与后续 TBE 清理日志存在因果混淆，不能直接把旧日志写成模型崩溃。experimental_isolated 仍需人工质量与准入签字；8T 对这些模型尚未独立复测。
+此时先检查加载器版本与模型类型。加载权重、生成首个词元和回答质量分别验证。
 -->
 
 ---
 
 <!-- _class: center -->
 
-## 8T Qwen3 loader 检查是另一记录组
+## 换一台设备后，先验证哪一步？
 
-| 检查项 | 8T 观测 |
-|---|---|
-| 板卡与环境 | `Ascend310B4 / 8T`；Python 3.9.2；MindSpore 2.4.10；MindNLP 0.4.1；CANN 8.0.0 |
-| loader 可用性 | Qwen2、MiniCPM3 与 `Qwen2ForCausalLM` 存在 |
-| loader 缺失 | `qwen3`、`Qwen3ForCausalLM` 不存在 |
-| 实际执行范围 | 只做只读 loader 探针；未下载权重、未加载模型、未启动 worker |
-| 结论 | Qwen3-0.6B/1.7B 在该组合中 `blocked` |
+<div class="split lesson"><div><h3>继续训练</h3><p>恢复网络参数，核对参数名和形状。</p><p>如需延续原训练进度，还要恢复优化器状态。</p></div><div><h3>部署推理</h3><p>检查导出格式和目标运行时版本。</p><p>用同一输入对照导出前后的输出。</p></div></div>
 
-这页只说明 8T 当前 MindNLP loader 能力，不是“Qwen3 在 310B4 上永久不可运行”的硬件结论。
+> 同样的输入，导出前后第一名一致，还能怎样比较？
 
-<div class="source">来源：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/archive/legacy-pre-release/35-qwen3-loader-compatibility-check-20260903.md"><code>35-qwen3-loader-compatibility-check-20260903.md</code> L3-L14、L29-L43</a>；教材：<a href="../book/chapter5.html#src-book-chapter5-h28"><code>src/book/chapter5.md</code> §5.11</a></div>
 
 <!--
-Qwen3 检查发生在 8T，不属于上一页的 20T 模型表。它没有下载或加载权重，因此只能证明 loader 缺失，不能扩写成模型运行失败或硬件不支持。
--->
-
----
-
-<!-- _class: center -->
-
-## 一次实验必须留下六类证据
-
-| 类别 | 最少记录 |
-|---|---|
-| 硬件与软件 | 板卡档位、CANN、Python、MindSpore、Lite、MindNLP |
-| 工件 | 文件名、字节数、SHA-256、revision |
-| 命令 | 完整命令、工作目录与环境变量 |
-| 数值 | shape、实际输出、loss、误差或协议结果 |
-| 判定 | `observed-pass`、`observed-fail`、`blocked`、`not-run` |
-| 路径 | 原始报告与日志位置 |
-
-缺任何一项都不能把一次运行当作可复用结论。
-
-<div class="source">教材：<a href="../book/chapter5.html#src-book-chapter5-h31"><code>src/book/chapter5.md</code> §5.12</a></div>
-
-<!--
-要求学生按六类证据记录。失败与阻断必须保留；CPU 结果可以作数值参考，但不能填补 NPU 证据。
+比较每个分量的差值、最大绝对误差和接近决策边界的样本。
 -->
 
 ---
@@ -403,10 +364,9 @@ Qwen3 检查发生在 8T，不属于上一页的 20T 模型表。它没有下载
 2. 用取回数值的最小张量确认设备执行。
 3. 再验证数据管道、网络、图模式和梯度。
 4. 导出 CKPT/MindIR，记录哈希；Lite 先过格式检查。
-5. MindNLP 按模型、loader、工件与 8T/20T 记录组记录。
+5. 用同一短句检查分词、生成和解码结果。
 
-<div class="source">任务：<a href="../book/chapter5.html#src-book-chapter5-h36"><code>src/book/chapter5.md</code> §5.15</a>；记录规范：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter5/README.md"><code>samples/chapter5/README.md</code></a></div>
 
 <!--
-最后检查记录组标签。8T基础、双板基础子集、20T MindNLP三者不能共用性能数字，也不能互相替代通过结论。
+让每组选择一个失败位置，说清需要检查的输入和成功时应看到的结果。
 -->

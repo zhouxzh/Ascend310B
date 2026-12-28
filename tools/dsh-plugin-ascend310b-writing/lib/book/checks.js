@@ -864,7 +864,7 @@ const FROZEN_SHAPE = /^(?:第\d+章|案例 \d+|附录 \d+)：/u;
  * Both are *freshness* questions — a deck whose built HTML predates it, or a
  * site whose `dist` predates its sources, is what makes a preview show the old
  * thing. The decks also carry the textbook's frozen unit names in their cover
- * heading and footer, so a renamed unit that was updated in the manuscript but
+ * heading and header, so a renamed unit that was updated in the manuscript but
  * not in the deck is reported here.
  *
  * @param {object} options - check inputs.
@@ -893,11 +893,11 @@ export function collectAssetFindings({ root, settings }) {
 			const relSource = relative(root, file).split(sep).join('/');
 			const sourceTime = statSync(file).mtimeMs;
 
-			// A deck names a unit in its cover heading and its footer.
+			// A deck names a unit in its cover heading and its header.
 			const text = readFileSync(file, 'utf8');
 			const cover = /^#\s+(.+)$/mu.exec(text)?.[1]?.trim() ?? '';
-			const footer = /^footer:\s*"?([^"\n]+)"?\s*$/mu.exec(text)?.[1]?.trim() ?? '';
-			for (const value of [cover, footer]) {
+			const header = /^header:\s*"?([^"\n]+)"?\s*$/mu.exec(text)?.[1]?.trim() ?? '';
+			for (const value of [cover, header]) {
 				if (!isFrozenShape(value) || frozenTitles.size === 0 || frozenTitles.has(value)) continue;
 				findings.push({
 					rule: 'deck-frozen-mismatch',

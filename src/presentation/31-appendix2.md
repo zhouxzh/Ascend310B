@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "附录 2：Ubuntu 教程"
+header: "附录 2：Ubuntu 教程"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "附录 2：Ubuntu 教程"
 ## 从终端操作到可复现的远程开发环境
 
 
-对应教材：`src/appendix/appendix2.md`
 
 <!--
-授课提示：用一句话说明本讲要解决的工程问题，再核对教材和样例路径。
+从找不到文件的例子引出路径和用户权限。
 -->
 
 ---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -37,12 +37,14 @@ footer: "附录 2：Ubuntu 教程"
 
 > 本讲步骤：使用命令 → 管理权限 → 配置网络 → 远程连接 → 排查故障
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
 
 <!--
-
+分清本地与远程终端，先读路径再操作。
 -->
+
 ---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**终端与文件路径**" -->
 
 <!-- _class: section -->
 
@@ -53,83 +55,160 @@ footer: "附录 2：Ubuntu 教程"
 
 <!-- _class: center -->
 
-## Ubuntu 与 Linux 基础
+## 打开终端后，先确认自己在哪里
 
-- 退出临时 root 状态或当前 shell 可使用：
-- 也可以按 Ctrl+D 发送文件结束符。不要为了省事长期保留 root 终端，更不要在 root 终端中编辑项目文件。
-- 脚本或排障会话可以使用严格模式：
+```bash
+hostname
+whoami
+id
+pwd
+```
 
+前两行确认主机与账号，后两行查看用户组和当前目录。
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 2. Ubuntu 与 Linux 基础</div>
+> 两个终端都显示同一个用户名，怎样判断哪一个连着开发板？
+
 
 <!--
-
+将主机名和远程连接目标对应起来。退出远程终端后再次运行 hostname。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 文件系统、路径与常用命令
+## 为什么相同的相对路径有时找不到？
 
-- 绝对路径从 / 开始，例如 /home//Documents/ascend310。相对路径从当前工作目录开始，例如 models/example.om。使用 .. 返回上一层：
-- cd 不带参数时返回用户主目录，cd - 返回上一个工作目录。进入服务、转换或同步命令之前，先执行 pwd，确认没有在错误目录中运行。
-- realpath 和 readlink -f 适合在复制、删除、挂载和部署前确认符号链接真实指向。路径中包含空格时，变量和参数应使用双引号：
+```bash
+cd ~/Ascend310B/samples/case1
+pwd
+realpath .
+ls -lh models
+cd ..
+pwd
+```
 
+在两次 `pwd` 输出的目录后分别接上 `models`，比较完整路径。
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 3. 文件系统、路径与常用命令</div>
 
 <!--
-
+第一次位于案例目录，第二次进入 samples。相对路径随当前目录变化。
 -->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**权限与软件安装**" -->
+
+<!-- _class: center -->
+
+## 打开文件被拒绝，应该改哪里？
+
+<div class="split lesson"><div><h3>检查身份</h3><p>用 id 查看用户和所属组。</p><p>用 ls -l 查看文件的所有者、组和权限位。</p></div><div><h3>检查路径</h3><p>用 ls -ld 查看父目录。</p><p>进入目录要有执行权限，读取文件还要有读权限。</p></div></div>
+
+> 文件对所有人可读，为什么仍可能打不开？
+
+
+<!--
+任一上级目录缺少路径遍历权限都可能阻止访问，先定位具体目录。
+-->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**编辑配置与软件环境**" -->
+
+## 同一份配置，怎样用两种编辑器修改并确认？
+
+先在练习目录复制一份配置，保留原件。只修改副本中的一行，保存后比较差异。
+
+| 编辑器 | 进入编辑 | 保存并退出 |
+|---|---|---|
+| nano | 打开后直接输入 | Ctrl+O，回车，再按 Ctrl+X |
+| vim | 按 i 进入插入模式 | 按 Esc，输入 :wq 后回车 |
+
+```bash
+cp -i config.yaml practice.yaml
+nano practice.yaml
+diff -u config.yaml practice.yaml
+```
+
+<!-- 练习前确认有 config.yaml，且副本文件名可用。diff 中减号和加号分别指原行与新行。 -->
+
 ---
 
 <!-- _class: center -->
 
-## 用户、组、权限、sudo 与安全删除
+## 为什么装了包，脚本还是找不到？
 
-- Ubuntu 安装时会创建一个普通用户，同时保留具有更高权限的 root 用户。普通用户在自己的主目录中通常不需要 sudo，访问 /etc、安装软件包或修改系统服务时才需要提权。
-- 每个文件都有三组权限：
-- 每组权限包含读 r、写 w、执行 x：
+```bash
+command -v python
+python -c "import sys; print(sys.executable)"
+python -m pip --version
+```
 
+比较解释器与 pip 所在目录。若服务由另一个环境启动，还要检查服务实际使用的 Python。
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 4. 用户、组、权限、sudo 与安全删除</div>
 
 <!--
-
+对照系统软件包与虚拟环境中的 Python 包。判断原因前无需重复安装。
 -->
+
 ---
+
+## APT、Conda 和 pip 各管哪一层？
+
+| 想解决的问题 | 检查方法 |
+|---|---|
+| 系统装了哪个版本的工具？ | `apt-cache policy git` |
+| 当前激活了哪个环境？ | `conda env list` |
+| 当前解释器能找到哪个包？ | `python -m pip show numpy` |
+
+在不同终端重复检查。若同一个包显示两个安装位置，先确认启动脚本实际用的解释器，再决定改哪一处。
+
+> 为什么在一个终端激活环境，已经启动的服务不会跟着改变？
+
+<!-- 环境变量由子进程继承。先检查启动上下文，避免为解决路径问题而重复安装。 -->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**网络与远程连接**" -->
 
 <!-- _class: center -->
 
-## APT、换源、Conda、pip 与 Python 路径
+## 怎样读网卡地址和默认路由？
 
-- APT 操作会改变系统状态。执行前记录 Ubuntu 版本和计划安装的包：
-- apt-get update 获取软件包列表，install 安装软件包，install -f 修复依赖。安装完成后记录命令、版本和输出：
-- 不要为了通过文档示例而重复安装或升级 CANN 相关包。板端已经验证过的 CANN、驱动和 Python 环境应保持原样，变更前先建立回滚方案。
+```bash
+ip -br addr
+ip route
+```
 
+假设电脑为 `192.0.2.10/24`，开发板为 `192.0.2.20/24`。两者网络前缀相同。
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 6. APT、换源、Conda、pip 与 Python 路径</div>
+> 如果开发板改为 `192.0.3.20/24`，应从哪条路由找下一跳？
+
 
 <!--
-
+在路由表中找匹配目标网络的路由，再检查默认路由。地址均为示例。
 -->
+
 ---
 
-<!-- _class: center -->
+## 无线网显示已连接，为什么还找不到开发板？
 
-## 网络、静态 IP、WiFi、热点与同网段检查
+```bash
+nmcli device status
+nmcli connection show --active
+ip -br addr
+ip route
+```
 
-- Ubuntu 图形桌面可以通过 NetworkManager 配置静态 IP。打开连接编辑器：
-- 图形界面通常从右上角网络图标进入 Edit Connections，点击加号，选择 WiFi，再点击 Create。命令行方式可以打开连接编辑器：
-- 在 Wi-Fi 选项卡中设置：
+1. 看实际启用的是无线网、有线网还是热点。
+2. 将活动连接对应到网卡名，读取它当前的地址和网络前缀。
+3. 两端都连接了同名无线网时，仍要确认设备之间允许互访。
 
-
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 7. 网络、静态 IP、WiFi、热点与同网段检查</div>
-
-<!--
-
--->
+<!-- 比较已保存的连接配置与当前启用的连接。在远程会话中只查看状态，不切换当前网络。 -->
 ---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**远程登录与传输**" -->
 
 <!-- _class: section -->
 
@@ -140,66 +219,159 @@ footer: "附录 2：Ubuntu 教程"
 
 <!-- _class: center -->
 
-## SSH 远程命令行控制
+## SSH 连接失败，先分清在哪一端检查
 
-- 在板端确认 SSH 状态：
-- Ubuntu 主机通常自带 SSH 客户端。需要单独安装时执行：
-- 先连接板端 WiFi 或有线网络，再检查同网段和可达性：
+板端查看地址和服务，电脑端使用查到的实际地址。
 
+```bash
+# 开发板 Ubuntu 终端
+ip -br addr
+systemctl status ssh --no-pager
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 8. SSH 远程命令行控制</div>
+# 电脑终端，替换示例地址
+ssh HwHiAiUser@192.0.2.10
+```
+
+连接超时先排查网络，认证失败再检查账号和密钥。
+
 
 <!--
-
+先确认系统使用的服务名称。首次登录需要核对主机指纹。
 -->
+
+---
+
+## 同样是远程操作，SSH 和 VNC 怎样选？
+
+<div class="split lesson"><div><h3>SSH 终端</h3><p>适合检查文件、服务和日志。命令在远端运行，图形窗口通常不会出现在本机桌面。</p></div><div><h3>VNC 桌面</h3><p>适合观察远端图形程序。先确认板端桌面会话和共享设置，再核对显示分辨率。</p></div></div>
+
+> SSH 能登录，VNC 却显示黑屏。此时先检查账号密码，还是桌面会话？
+
+<!-- 先核对连接目标、桌面会话和显示输出。SSH 与 VNC 使用各自的服务和认证。 -->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**文件传输与挂载**" -->
+
+<!-- _class: center -->
+
+## 复制文件与挂载目录有什么区别？
+
+<div class="split lesson"><div><h3>SCP 与 rsync</h3><p>复制后两端各有一份文件。</p><p>目录同步前用 rsync 的试运行选项预览变更。</p></div><div><h3>NFS</h3><p>客户端访问服务器导出的共享目录。</p><p>写入共享目录会改变远端数据，先检查挂载点和权限。</p></div></div>
+
+> 断开网络后还需要阅读的实验说明，适合哪种方式？
+
+
+<!--
+需要离线阅读时复制一份本地文件。辨别本地副本和远程共享对删除操作也很重要。
+-->
+
+---
+
+## 同步之前，怎样看清将要复制哪些文件？
+
+在电脑端准备好已授权访问的目标。示例使用文档地址，实际操作时替换地址和目录。
+
+```bash
+rsync -avn ./lesson/ HwHiAiUser@192.0.2.10:lesson/
+```
+
+- `-n` 只预览，`-v` 列出计划处理的文件。
+- 源路径末尾有斜杠，表示复制目录里的内容。
+- 若只想在远端读取一份共享材料，可先核对 NFS 挂载点。
+
+> 预览列表出现了整个数据集，应该先修改哪个路径？
+
+<!-- 检查源目录和文件筛选条件。这里仅演示预览，不实际同步任何工程。 -->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**容器与服务启动**" -->
+
+## 容器里为什么看不见宿主机的程序？
+
+在宿主机上列出容器，选定运行中的课堂容器，再查看挂载关系。示例容器名为 ros-demo。
+
+```bash
+docker ps -a
+docker inspect --format '{{json .Mounts}}' ros-demo
+docker exec ros-demo pwd
+```
+
+宿主机的源目录和容器内的目标目录可以不同。在容器中查找源码时，从挂载的目标目录开始。
+
+<!-- 检查容器是否运行以及当前用户是否有使用权限。图形程序还需要核对显示环境。 -->
+
+---
+
+## 登录后能运行的脚本，开机时为什么会失败？
+
+| 启动方式 | 触发时机 | 要检查什么 |
+|---|---|---|
+| 桌面启动项 | 用户进入图形会话 | 显示环境与登录用户 |
+| systemd 系统服务 | 启动到指定目标 | 启动依赖、用户与工作目录 |
+
+以名为 demo.service 的练习服务为例，检查实际命令和最近一次启动日志。
+
+```bash
+systemctl cat demo.service
+journalctl -u demo.service -b -n 20 --no-pager
+```
+
+<!-- 让学生从配置里找 ExecStart、WorkingDirectory 和 User，再检查是否依赖了交互终端中的变量。 -->
+
 ---
 
 <!-- _class: center -->
 
-## NFS、SCP 与 rsync
+## 模型文件在磁盘上，程序为什么还找不到？
 
-- 源文档还出现过下面的旧示例：
-- 该路径只是示例，不是 310B 板的默认路径。使用时必须替换为实际共享目录，并确认目录存在、内容范围和客户端权限。
-- exportfs -v 查看当前导出，systemctl status 查看服务状态。修改 /etc/exports 后通常需要重新加载或重启服务。
+<div class="split lesson"><div><h3>核对路径</h3><p>在服务的工作目录中检查相对路径。</p><p>用 realpath 查看符号链接指向。</p></div><div><h3>核对运行身份</h3><p>比较服务用户与当前登录用户。</p><p>检查目录遍历权限和文件读权限。</p></div></div>
 
+> 如果程序已成功打开 OM，随后加载失败，还要检查哪些条件？
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 10. NFS、SCP 与 rsync</div>
 
 <!--
-
+先确认芯片目标、版本配套与文件完整性，再读模型加载返回值。
 -->
+
 ---
+
+## 怎样确认板端服务用的是哪一套开发环境？
+
+在启动案例的板端终端检查。先确认系统与解释器，再查看 CANN 工具路径和 PyACL 模块位置。
+
+```bash
+hostname
+command -v python
+command -v atc
+python -c "import acl; print(acl.__file__)"
+```
+
+> 交互终端能导入 acl，服务日志却提示缺少模块。要把这些结果和哪一份配置比较？
+
+<!-- 检查实际服务的启动脚本、环境、运行用户和工作目录。模块能导入之后还需分别验证设备、模型和输出。 -->
+
+---
+
+<!-- header: "附录 2：Ubuntu 教程　›　**日志与故障定位**" -->
 
 <!-- _class: center -->
 
-## CANN、PyACL、NPU、ATC 与 OM
+## 用时间范围找到刚才的服务错误
 
-- ATC 把 ONNX 等前端模型转换为 OM。下面是最小示例：
-- 脚本可能写入日志、manifest 和中间目录。执行前确认输出路径，执行后保存完整 ATC 命令、CANN 版本、模型输入格式要求、退出码和日志。
-- 转换完成后检查文件存在、字节数和摘要：
+```bash
+systemctl status ssh --no-pager
+journalctl -u ssh --since "10 minutes ago" --no-pager
+```
 
+先看服务状态，再把失败请求的时间与日志对应。注意终端所在主机和时区。
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 13. CANN、PyACL、NPU、ATC 与 OM</div>
 
 <!--
-
+以 Ubuntu 的 SSH 服务为例。若账号没有日志读取权限，应按实验室授权流程获取相关片段。
 -->
----
 
-<!-- _class: center -->
-
-## 板端设备、服务、日志、测试与结论范围
-
-- 这份状态报告用于记录测试环境，不是性能测试。把它和后续 ATC、ACL、精度和性能命令放在同一报告目录中，便于追溯。
-- 重新登录后再验证。不要用 root 启动整个图形程序或 Python 服务来绕开设备权限。
-- 音频设备编号和名称必须以当前板端输出为准。aplay -l 只列出播放设备，arecord -l 列出采集设备。播放测试会改变音量或产生声音，执行前确认扬声器、耳机和实验环境。
-
-
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 14. 板端设备、服务、日志、测试与结论范围</div>
-
-<!--
-
--->
 ---
 
 <!-- _class: center -->
@@ -211,26 +383,22 @@ footer: "附录 2：Ubuntu 教程"
 - rsync --delete 同步到未确认的远端目录，它可能删除模型、数据和报告。
 
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a> · 15. 故障排查与禁止命令模式</div>
 
 <!--
-
+展示命令前先请学生圈出目标路径和可能丢失的文件，不在课堂上执行删除。
 -->
+
 ---
 
 <!-- _class: center -->
 
-## 本章小结
+## 练习：换了终端，脚本却找不到模型
 
-- Linux 命令要绑定具体路径和用户
-- 权限与删除操作必须先确认目标
-- CANN 与设备检查放在最后统一验证
-- 未验证项必须标为 untested 或 blocked。
+<div class="split lesson"><div><h3>先做预测</h3><p>同一用户、同一台主机，两次启动使用不同工作目录。</p><p>程序按相对路径读取文件。</p></div><div><h3>再做验证</h3><p>分别输出 pwd、解释器路径和实际文件位置。</p><p>保持其他条件一致，只改变启动目录。</p></div></div>
 
-> 下一讲：进入 Python 编程基础。
+> 哪项观察能区分路径错误和 Python 环境错误？
 
-<div class="source">教材：<a href="../appendix/appendix2.html"><code>src/appendix/appendix2.md</code></a></div>
 
 <!--
-用三句话收束；提醒学生把未验证项写成 untested 或 blocked。
+路径不存在时先核对工作目录。模块导入失败时比较解释器及包位置。
 -->

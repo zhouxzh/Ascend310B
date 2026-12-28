@@ -5,8 +5,7 @@ paginate: true
 size: 16:9
 author: "周贤中"
 email: "zhouxzh@gdut.edu.cn"
-header: "《昇腾310B实战》教材配套演示"
-footer: "第8章：性能分析与优化"
+header: "第8章：性能分析与优化"
 ---
 
 <!-- _class: cover -->
@@ -18,13 +17,14 @@ footer: "第8章：性能分析与优化"
 ## 先测量，再定位，最后验证优化
 
 
-<div class="source">依据：<a href="../book/chapter8.html">src/book/chapter8.md</a>；样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/README.md"><code>samples/chapter8</code></a></div>
 
 <!--
 本章不只讲“怎么优化”，更强调优化前后的测量协议。没有测量，就无法区分模型慢、拷贝慢、预处理慢还是同步慢。
 -->
 
 ---
+
+<!-- header: "第8章：性能分析与优化　›　**学习目标**" -->
 
 <!-- _class: center -->
 
@@ -39,12 +39,14 @@ footer: "第8章：性能分析与优化"
 
 > 本讲步骤：固定基线 → 测量瓶颈 → 提出改法 → 重复验证
 
-<div class="source">教材：<a href="../book/chapter8.html"><code>src/book/chapter8.md</code></a></div>
 
 <!--
-
+请学生先选一个计时起点和终点，比较是否包含数据搬运。
 -->
+
 ---
+
+<!-- header: "第8章：性能分析与优化　›　**性能基线与计时**" -->
 
 
 <!-- _class: section -->
@@ -71,7 +73,6 @@ footer: "第8章：性能分析与优化"
 
 只看 `execute` 会漏掉预处理、Host 与 Device 拷贝、同步等待和后处理。
 
-<div class="source">教材：<a href="../book/chapter8.html#src-book-chapter8-h1"><code>src/book/chapter8.md</code> §8.1</a></div>
 
 <!--
 先把端到端链路拆开，再决定计时边界。一个“优化”如果只减少 execute，却让端到端 p95 变差，就不能直接验收。
@@ -89,7 +90,6 @@ footer: "第8章：性能分析与优化"
 - 同时记录端到端与分阶段耗时。
 - 固定 CANN、Python、驱动、板卡和运行协议。
 
-<div class="source">教材：<a href="../book/chapter8.html#src-book-chapter8-h1"><code>src/book/chapter8.md</code> §8.1</a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
 10次记录的作用是验证脚本和展示方法，不足以宣布生产 SLA。尤其设备仍有 Health Alarm 等背景因素时必须标注。
@@ -110,13 +110,14 @@ footer: "第8章：性能分析与优化"
 
 Python 分段计时用于快速定位，msprof 用于检查 ACL、内存搬运与 NPU 时间线。
 
-<div class="source">教材：<a href="../book/chapter8.html#src-book-chapter8-h3"><code>src/book/chapter8.md</code> §8.3</a>；工具：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/tools/profile_with_msprof.sh"><code>samples/chapter8/tools/profile_with_msprof.sh</code></a></div>
 
 <!--
 计时工具和 Profiling 不是互相替代关系。先知道哪个阶段可疑，再用 Timeline 解释为什么可疑。
 -->
 
 ---
+
+<!-- header: "第8章：性能分析与优化　›　**优化收益估算**" -->
 
 
 <!-- _class: section -->
@@ -142,7 +143,6 @@ Python 分段计时用于快速定位，msprof 用于检查 ACL、内存搬运�
 
 每个脚本只回答一个优化问题，避免同时改变多个变量。
 
-<div class="source">样例：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/README.md"><code>samples/chapter8/README.md</code> 目录说明</a></div>
 
 <!--
 先让学生把“性能问题”映射到脚本。一个脚本同时改预处理、拷贝和并发，就无法解释收益来源。
@@ -162,7 +162,6 @@ acl.rt.memcpy(host_out, output_size, output_ptr,
               output_size, ACL_MEMCPY_DEVICE_TO_HOST)
 ```
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/01_baseline_resnet_sync.py"><code>samples/chapter8/01_baseline_resnet_sync.py</code></a>；教材：<a href="../book/chapter8.html#src-book-chapter8-h9"><code>src/book/chapter8.md</code> §8.4</a></div>
 
 它每帧申请、执行并释放资源，是为了让 `alloc_dataset` 和 `free_dataset` 的成本暴露出来。
 
@@ -174,42 +173,20 @@ acl.rt.memcpy(host_out, output_size, output_ptr,
 
 <!-- _class: center -->
 
-## 双板 ResNet18：10 个计时样本
+## 先估算一次优化最多能省多少时间
 
-| 板卡 | 计时样本 | Execute mean | End-to-end mean | warmup记录 |
-|---|---:|---:|---:|---|
-| 8T / `Ascend310B4` | 10 | 4.9787 ms | 6.0424 ms | 未记录 |
-| 20T / `Ascend310B1` | 10 | 3.7255 ms | 4.9569 ms | 未记录 |
+<div class="split lesson"><div><h3>课堂算例</h3><p>串行处理一帧共用 20 ms。</p><p>其中预处理 6 ms，模型执行 10 ms，其他操作 4 ms。</p></div><div><h3>只改预处理</h3><p>预处理加速两倍后用时 3 ms。</p><p>整帧用时 17 ms，整体加速比为 20 ÷ 17 ≈ 1.18。</p></div></div>
 
-这 10 是计时样本数，不是总执行次数。两板均为 Tiny-ImageNet ResNet18、64×64 单模型输入、同步路径，不构成完整基准或跨板排名。
+> 即使预处理用时降到零，这一帧最少还要多久？
 
-同批次 meta 记录 Python 3.9.2、CANN 8.0.0、驱动与 `npu-smi` 25.2.0、Health Alarm；8T/20T 温度为 80/70 C。但 baseline 日志自身没有绑定这些快照字段。
-
-<div class="source">日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>8T baseline</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>20T baseline</code></a>；环境：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>8T meta</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>20T meta</code></a></div>
 
 <!--
-原始日志只有 count=10，没有实际 warmup 数、完整命令和逐样本板况。脚本默认 warmup 5/runs 100 不能反推为本次参数，因此这里必须把 warmup 写成“未记录”。四个均值只覆盖 10 个计时样本，不是总执行次数或稳定吞吐。
+其余部分固定为 14 ms。讨论把同样的优化投入模型执行阶段会有什么不同。
 -->
 
 ---
 
-<!-- _class: center -->
-
-## 为什么不能把这10次叫完整基准
-
-- 样本数只有10次，不能代表长稳和周期波动。
-- 只覆盖一个模型、一个输入尺寸和一套同步实现。
-- 板端后台负载、温度和进程状态会改变结果。
-- `Execute` 与端到端包含不同的计时代码边界。
-- 8T与20T是两个独立独立记录，不能合并成一张排名表。
-
-<div class="source">范围：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code> §3、§5</a>；教材：<a href="../book/chapter8.html#src-book-chapter8-h15"><code>src/book/chapter8.md</code> §8.10</a></div>
-
-<!--
-重点训练“数字要带范围”。离开模型、输入、代码路径和板卡版本，性能数字没有可复用意义。
--->
-
----
+<!-- header: "第8章：性能分析与优化　›　**缓冲区与预处理优化**" -->
 
 <!-- _class: center -->
 
@@ -223,7 +200,6 @@ acl.rt.memcpy(host_out, output_size, output_ptr,
 
 判断标准是 `alloc_dataset` 和 `free_dataset` 从循环中消失，同时端到端耗时是否改善。
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/02_buffer_reuse_benchmark.py"><code>samples/chapter8/02_buffer_reuse_benchmark.py</code></a>；教材：<a href="../book/chapter8.html#src-book-chapter8-h10"><code>src/book/chapter8.md</code> §8.5</a></div>
 
 <!--
 Buffer 复用是确定内存生命周期，不是单纯追求一个加速比。必须验证资源没有提前释放，且输出仍然正确。
@@ -233,21 +209,15 @@ Buffer 复用是确定内存生命周期，不是单纯追求一个加速比。�
 
 <!-- _class: center -->
 
-## CPU 预处理：本次双板记录
+## 反复处理同尺寸图片，哪些内存能复用？
 
-| 项目 | 8T 板 | 20T 板 |
-|---|---:|---:|
-| 朴素 NumPy | 0.7756 ms | 0.8391 ms |
-| 工作区复用 | 0.3812 ms | 0.4208 ms |
-| 平均耗时加速比 | 2.034x | 1.994x |
-| 每组样本数 | 20 | 20 |
+<div class="split lesson"><div><h3>循环外</h3><p>根据输入形状创建工作区。</p><p>同一时刻只允许一个任务写入这块内存。</p></div><div><h3>循环内</h3><p>写入本帧像素，完成归一化与布局变换。</p><p>下游读完后再给下一帧使用。</p></div></div>
 
-这组是 CPU 预处理实验，不是 NPU 推理基准。两组比例接近，但仍是各自独立记录。
+> 若预处理和推理同时运行，怎样避免下一帧覆盖上一帧？
 
-<div class="source">原始日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>8T CPU</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>20T CPU</code></a></div>
 
 <!--
-保留 2.034x 和 1.994x，但不要把 CPU 工作区复用写成 NPU 加速。样本数是20，也不能冒充 ResNet18 的10次执行记录。
+用独立缓冲区和明确的完成信号管理读写。比较前后先检查计算结果。
 -->
 
 ---
@@ -262,10 +232,9 @@ Buffer 复用是确定内存生命周期，不是单纯追求一个加速比。�
 - 输入太小时，调用开销可能超过计算收益。
 - 真正的视频链路应尽量复用资源并保持设备侧数据。
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/04_dvpp_resize_vs_cpu.py"><code>samples/chapter8/04_dvpp_resize_vs_cpu.py</code></a>；教材：<a href="../book/chapter8.html#src-book-chapter8-h12"><code>src/book/chapter8.md</code> §8.7</a></div>
 
 <!--
-不要预设“用了 DVPP 就一定更快”。本次课件不加入新的 DVPP 数字，只讲比较方法和固定开销来源。
+让学生把格式转换、搬运和等待时间一起计入比较。
 -->
 
 ---
@@ -281,7 +250,6 @@ Buffer 复用是确定内存生命周期，不是单纯追求一个加速比。�
 
 AIPP 改变了模型输入格式，必须使用对应 AIPP OM 和配置，不能把同一份 float32 输入直接套用。
 
-<div class="source">代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/06_aipp_preprocess_compare.py"><code>samples/chapter8/06_aipp_preprocess_compare.py</code></a>；配置：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/model/resnet18_rgb_static_aipp.cfg"><code>resnet18_rgb_static_aipp.cfg</code></a></div>
 
 <!--
 AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值与输出一致性，再看耗时，不能只换 OM 文件。
@@ -289,25 +257,69 @@ AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值
 
 ---
 
+<!-- header: "第8章：性能分析与优化　›　**流水线与优化验收**" -->
+
 <!-- _class: center -->
 
-## Queue Pipeline：吞吐收益需要足够重的阶段
+## 流水线为什么能提高吞吐量？
 
-| 模式 | 8T 本次记录 | 20T 本次记录 | 参数记录 |
-|---|---|---|---|
-| 串行模拟 | 65.91 FPS | 65.91 FPS | frames、队列深度未记录 |
-| Queue 模拟 | 119.84 FPS | 119.63 FPS | frames、队列深度未记录 |
-| 模拟加速比 | 1.818x | 1.815x | 仅FPS比值 |
+<div class="split lesson"><div><h3>串行</h3><p>假设预处理、推理和后处理分别用 4、8、3 ms。</p><p>每隔 15 ms 完成一帧。</p></div><div><h3>并行流水线</h3><p>三个阶段各占一个独立资源。</p><p>理想稳态下，每隔 8 ms 完成一帧。</p></div></div>
 
-这是 `--simulate` 的线程/队列模拟，不是 PyACL NPU 流水线实测。原始日志只保留 FPS 与 wall，没有实际帧数、队列深度或阶段耗时。
+> 第一帧能在 8 ms 内返回吗？请画出前两帧的起止时刻。
 
-脚本默认 `frames=200`，但日志时长与该默认值不一致，不能把默认值冒充本次参数。因此这两个加速比可以展示趋势，尚不能完整复现测试协议。
-
-<div class="source">原始日志：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>8T queue</code></a>、<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>20T queue</code></a>；代码：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/05_pipeline_queue_demo.py"><code>samples/chapter8/05_pipeline_queue_demo.py</code></a></div>
 
 <!--
-1.818x 和 1.815x 只能归到模拟模式。日志缺实际 frames、queue depth 和 stage sleep，脚本默认 frames=200 又不能解释 wall，因此必须明确协议未完整保留，不能写成 NPU 端到端吞吐或完整可复现基准。
+忽略排队和调度开销，第一帧在 15 ms 返回，第二帧在 23 ms 返回。
 -->
+
+---
+
+<!-- header: "第8章：性能分析与优化　›　**优化实验结果判读**" -->
+
+## 复用缓冲区，平均每帧省下多少时间？
+
+ResNet18 推理实验，两组各测 100 次。比较同一实验中分配策略不同的两组数据。
+
+| 缓冲区策略 | 平均耗时（ms） | P95（ms） |
+|---|---:|---:|
+| 每帧申请和释放 | 4.6047 | 6.8023 |
+| 加载模型后分配并复用 | 3.2072 | 3.3509 |
+
+平均每帧节省 **1.3975 ms**，耗时下降约 30.3%。P95 降幅更大。
+
+> 课堂读数取自设备有告警时的测量，项目验收需在目标环境复测。
+
+<!-- 让学生选择同一组对照值，不能用另一项同步推理实验的均值替代。 -->
+
+---
+
+## 把缩放移到设备上，为什么总耗时反而增加？
+
+同一组 NV12 缩放实验，各测 60 次。下表包含设备路径所需的数据搬运。
+
+| 处理路径 | 平均耗时（ms） | P95（ms） |
+|---|---:|---:|
+| CPU 分别缩放 Y 和 UV | 2.6013 | 2.6659 |
+| 搬入、VPC 缩放、搬回 | 3.5966 | 3.7102 |
+
+> 如果下一步就在 NPU 推理，可以尝试去掉哪一次搬运？怎样验证结果仍然正确？
+
+<!-- 沿用前页有告警时的教学数据。先核对尺寸、步幅和像素差异，再比较完整路径。 -->
+
+---
+
+## 流水线能否让模型处理更多帧？
+
+同一组 PyACL 实验，预处理、推理、后处理共处理 100 帧。
+
+| 调度方式 | 吞吐量（帧/秒） | P95（ms） |
+|---|---:|---:|
+| 串行 | 313.1 | 3.23 |
+| 三段队列 | 250.4 | 100.05 |
+
+本次队列方案吞吐下降，长尾时延上升。下一次实验分别记录入队、出队和执行时刻，计算每帧等待时间。
+
+<!-- 三组数据均来自教材同一次设备告警环境下的实测，限课堂分析。仅凭这张表无法确定线程调度或排队各占多少。 -->
 
 ---
 
@@ -325,7 +337,6 @@ AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值
 
 先证明瓶颈位置，再选择动作。优化名称不能代替证据。
 
-<div class="source">教材：<a href="../book/chapter8.html#src-book-chapter8-h16"><code>src/book/chapter8.md</code> §8.11</a></div>
 
 <!--
 要求学生从症状出发，而不是从 API 出发。每个动作都要说明预期改善哪个指标，以及失败时如何回退。
@@ -343,7 +354,6 @@ AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值
 4. 结果是否绑定模型、输入、板卡和版本？
 5. 失败或退化是否保留原始日志？
 
-<div class="source">教材：<a href="../book/chapter8.html#src-book-chapter8-h1"><code>src/book/chapter8.md</code> §8.1</a>；记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/docs/release/environment-matrix.md"><code>双板记录</code></a></div>
 
 <!--
 验收报告必须让下一位同学能复现。没有运行次数、阶段边界和版本，任何加速比都不能复用。
@@ -363,10 +373,9 @@ AIPP 的比较对象是两种不同输入格式。先校验预处理后的数值
 | 边界 | 模型、输入、板卡、版本 |
 | 结论 | 保留、回退或继续实验 |
 
-在现有记录中，ResNet18 只能填写“本次10次”；CPU 和 Queue 记录必须标注各自模式和样本数。
+用同一组输入各测两种实现，说明预热次数、计时范围和结果变化。
 
-<div class="source">作业：<a href="../book/chapter8.html#src-book-chapter8-h17"><code>src/book/chapter8.md</code> §8.12</a>；工程记录：<a href="https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter8/docs/README.md"><code>samples/chapter8/docs</code></a></div>
 
 <!--
-最后检查学生有没有把不同实验混成一张性能表。正确的结论必须带样本数、阶段边界和记录组。
+请各组指出计时起止点和样本数，并解释这次改动对整帧延迟的影响。
 -->

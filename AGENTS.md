@@ -184,7 +184,7 @@ Public appendix numbers follow the reading order below. Keep the existing source
 | `src/appendix/appendix10.md` | 附录 10：实验异常解析 |
 | `src/appendix/appendix9.md` | 附录 11：CANN 升级 |
 
-## Documentation preview and push policy
+## Documentation release and live review policy
 
 The textbook has two public sites built from the same VuePress and Marp sources.
 Both sites serve from `/`. The canonical domains and build targets are in
@@ -201,10 +201,16 @@ Both sites serve from `/`. The canonical domains and build targets are in
   [`scripts/nginx-310b-site.conf`](scripts/nginx-310b-site.conf) redirect legacy
   `/Ascend310B/` paths on `310b.cn` and serve assets still requested by old pages.
   Keep SSH configuration and credentials outside the repository.
+- Keep `310b.cn` access and error logs on the Tencent Cloud server in
+  `/var/log/nginx/310b.cn/access.log` and `/var/log/nginx/310b.cn/error.log`.
+  The `/etc/logrotate.d/310b.cn-nginx` rule rotates them daily and retains
+  archives for 200 days. The original Nginx log backup is under
+  `/var/backups/310b.cn/`. Preserve restricted access to both locations.
+  Do not enable Tencent Cloud CLS or migrate these logs to a paid service
+  without explicit user approval.
 - For a two-site release, verify both public domains after publication. Check
-  the homepage, a changed page, a presentation, and representative assets.
-  On `310b.cn`, also check the legacy redirect and an asset from the previous
-  release. On `310b.asia`, verify the Pages workflow for the published commit.
+  the homepage, the changed pages, and their current links and assets.
+  On `310b.asia`, verify the Pages workflow for the published commit.
 
 - The domestic site `310b.cn` is an online reading site. Its filing does not
   allow file download services. Do not host downloadable publication files
@@ -216,13 +222,12 @@ Both sites serve from `/`. The canonical domains and build targets are in
 - Before deploying `310b.cn`, run its normal build and check that its output
   contains neither publication downloads nor direct PDF download links.
 
-- For site or manuscript-name changes, run `pnpm run docs:dev` and give the user
-  the local preview URL. Do not push until the user explicitly confirms that
-  the local pages are correct.
-- When Marp sources change, also run `pnpm run docs:slides` before asking for
-  review so the local static decks match the Markdown sources.
-- `pnpm run docs:build` is a local verification step. A successful build does
-  not replace user review and does not authorize a push.
+- Run the relevant local build and automated checks before publication. When
+  Marp sources change, build and check the static decks as part of that work.
+- Publish when the user authorizes release, unless the user requests a local
+  review for that task. The default human review takes place on the live
+  `310b.cn` pages after publication. Give the user direct links to the changed
+  pages. A successful local build alone does not authorize a push.
 
 ## Agent instruction files
 

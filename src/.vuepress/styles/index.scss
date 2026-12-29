@@ -10,17 +10,94 @@
   margin-right: auto;
 }
 
-.vp-page p:has(> img.figure-group, > .textbook-photo > img.figure-group) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2%;
+.vp-page figure.textbook-figure-group {
+  max-width: 38rem;
+  margin: 1.25rem auto 2rem;
+
+  &.textbook-figure-detail {
+    max-width: 100%;
+  }
+
+  > figcaption {
+    margin-top: 0.65rem;
+    text-align: center;
+  }
+}
+
+.textbook-figure-panels {
+  display: grid;
+  grid-template-columns: repeat(var(--panel-count), minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.textbook-figure-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 0.45rem;
+  text-align: center;
+}
+
+.textbook-panel-letter {
+  justify-self: start;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.textbook-panel-media {
+  display: grid;
+  min-width: 0;
+  min-height: 7rem;
+  place-items: center;
+
+  > img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 11rem;
+    height: auto;
+    margin: 0;
+  }
+
+  > .textbook-photo {
+    width: min(100%, 11rem);
+  }
+}
+
+.textbook-figure-detail .textbook-panel-media > img {
+  width: 100%;
+  max-height: none;
+}
+
+.vp-page .textbook-figure-panel > .textbook-panel-title {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 599px) {
+  .textbook-figure-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .textbook-figure-detail .textbook-figure-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .textbook-figure-group:not(.textbook-figure-detail) .textbook-figure-panel:nth-child(3):last-child {
+    grid-column: 1 / -1;
+    width: calc(50% - 0.325rem);
+    justify-self: center;
+  }
 }
 
 .textbook-photo {
   position: relative;
   display: inline-block;
+  width: var(--textbook-photo-width);
   max-width: 100%;
 
   > img {
@@ -35,6 +112,10 @@
     height: 100%;
     pointer-events: none;
   }
+}
+
+.vp-page:has(#src-appendix-appendix1-h4) figure > figcaption {
+  text-align: center;
 }
 
 :where(img.textbook-print-width) {

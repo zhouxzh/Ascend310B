@@ -80,9 +80,21 @@ export default defineUserConfig({
         if (!match) throw new Error("实物照片遮盖坐标无效");
         return '<polygon fill="#' + match[1] + '" points="' + match[2] + '"/>';
       }).join("");
-      return '<span class="textbook-photo" style="width:' + width + '">' + image +
+      return '<span class="textbook-photo" style="--textbook-photo-width:' + width + '">' + image +
         '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
         polygons + '</svg></span>';
+    };
+    md.renderer.rules.textbook_figure_group = (tokens, index, options, env, renderer) => {
+      const { panels, caption, detail } = tokens[index].meta;
+      const content = panels.map((panel: typeof tokens[number], panelIndex: number) => {
+        const letter = String.fromCharCode(97 + panelIndex);
+        return '<div class="textbook-figure-panel"><span class="textbook-panel-letter">(' + letter +
+          ')</span><div class="textbook-panel-media">' + renderer.renderInline([panel], options, env) +
+          '</div><p class="textbook-panel-title">' + md.utils.escapeHtml(panel.content) + '</p></div>';
+      }).join("");
+      return '<figure class="textbook-figure-group' + (detail ? ' textbook-figure-detail' : '') +
+        '"><div class="textbook-figure-panels" style="--panel-count:' + panels.length + '">' + content +
+        '</div><figcaption>' + renderer.renderInline(caption, options, env) + '</figcaption></figure>\n';
     };
     md.core.ruler.before("inline", "case_pdf_page_breaks", (state) => {
       const file = (state.env.filePathRelative ?? "").replaceAll("\\", "/");
@@ -196,6 +208,22 @@ export default defineUserConfig({
         const children = inline.children;
         const open = state.tokens[index - 1];
         const close = state.tokens[index + 1];
+        if (open?.type === "paragraph_open" && close?.type === "paragraph_close"
+          && children[0].attrGet("class")?.split(/\s+/).includes("figure-group")
+          && children.every(token => token.type === "image" || token.type === "softbreak"
+            || (token.type === "text" && !token.content.trim()))) {
+          const group = new state.Token("textbook_figure_group", "figure", 0);
+          const label = new state.Token("text", "", 0);
+          label.content = '图' + (++number) + '　';
+          group.meta = {
+            panels: children.filter(token => token.type === "image"),
+            caption: [label, ...takeCaption(index + 2)],
+            detail: children[0].attrGet("class")?.split(/\s+/).includes("figure-detail"),
+          };
+          state.tokens.splice(index - 1, 3, group);
+          index--;
+          continue;
+        }
         const standaloneImage = open?.type === "paragraph_open" && close?.type === "paragraph_close"
           && children.length === 1;
         if (!standaloneImage && open?.type !== "figure_open") continue;

@@ -775,4 +775,4 @@ ros2 param get /range_monitor threshold
 4. 使用launch启动两个独立传感器实例，编译C++ 订阅者并接收Python节点发布的消息。
 5. 发布静态TF，预测局部点变换后的坐标，使用Python查询与RViz2验证，并录制、回放模拟距离数据。
 
-发布订阅、QoS匹配、Python与C++ 功能包构建、服务与动作客户端、参数、launch、TF2查询以及rosbag2记录回放均已在本地Humble Docker环境复核。进一步学习时可查阅 [ROS 2 Humble文档源码](https://github.com/ros2/ros2_documentation/tree/humble/source/Tutorials)，其中包含命令行工具、功能包、客户端库、launch和TF2的公开教程。
+**注意事项。** 在 Humble Docker 环境中练习时，先加载容器里的 ROS 2 环境和当前工作空间，再检查发布订阅、服务、坐标变换或记录回放。换到实际机器人后，另行核对设备权限和通信配置。进一步学习可查阅 [ROS 2 Humble 文档源码](https://github.com/ros2/ros2_documentation/tree/humble/source/Tutorials)。

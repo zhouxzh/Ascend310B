@@ -186,6 +186,26 @@ Public appendix numbers follow the reading order below. Keep the existing source
 
 ## Documentation preview and push policy
 
+The textbook has two public sites built from the same VuePress and Marp sources.
+Both sites serve from `/`. The canonical domains and build targets are in
+[`scripts/site-config.mjs`](scripts/site-config.mjs).
+
+| Public site | Hosting and publication | Local build output |
+| --- | --- | --- |
+| [310b.cn](https://310b.cn/) | Independent Nginx reading site. Publish through the SSH workflow in the repository README. | `pnpm docs:build:310b` → `dist/310b/` |
+| [310b.asia](https://310b.asia/) | Custom domain for GitHub Pages. A push to `main` runs [Deploy GitHub Pages](.github/workflows/deploy-pages.yml). | `pnpm docs:build:github` → `dist/github/` |
+
+- The public Nginx site serves `/var/www/310b.cn/current`. Keep the active
+  release and the retained fingerprinted assets available when switching
+  versions. The compatibility rules in
+  [`scripts/nginx-310b-site.conf`](scripts/nginx-310b-site.conf) redirect legacy
+  `/Ascend310B/` paths on `310b.cn` and serve assets still requested by old pages.
+  Keep SSH configuration and credentials outside the repository.
+- For a two-site release, verify both public domains after publication. Check
+  the homepage, a changed page, a presentation, and representative assets.
+  On `310b.cn`, also check the legacy redirect and an asset from the previous
+  release. On `310b.asia`, verify the Pages workflow for the published commit.
+
 - The domestic site `310b.cn` is an online reading site. Its filing does not
   allow file download services. Do not host downloadable publication files
   there, serve them through redirects or proxies, or add buttons or direct

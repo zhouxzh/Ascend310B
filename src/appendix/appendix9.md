@@ -13,7 +13,7 @@ lang: zh-cn
 本附录按教程顺序组织两条独立升级路线：
 
 * **路线 A：香橙派 AI Pro 8T**：`20241128`、Ascend 310B4 / 8T、驱动 `23.0.0`、B309，CANN 7.0 升级到 CANN 8.0；驱动和固件保持不变。
-* **路线 B：华为官方 Atlas 310B**：原始 CANN 7.0、驱动/HDK 23.0，升级到固件 `7.8.0.5.216`、驱动/HDK 25.5.0 和 CANN `9.2.0-beta.2`；升级后必须恢复 HDMI/DRM。
+* **路线 B：华为官方 Atlas 310B**：从 CANN 7.0、驱动/HDK 23.0 升级到固件 `7.8.0.5.216`、驱动/HDK 25.5.0 和 CANN `9.2.0-beta.2`。升级后检查 HDMI/DRM 状态和实际显示输出。
 
 两条路线共用版本采集、安装包校验、回滚材料和验收原则，但硬件、内核、驱动、固件、CANN 包及测试结果不可混用。Atlas 的 HDMI/DRM 未恢复时，升级不算完成。
 
@@ -25,11 +25,11 @@ lang: zh-cn
 
 <!-- pdf-needspace: 8 -->
 
-## 教程路线与已验证组合
+## 教程路线与版本示例
 
-**表1　CANN升级路线与已验证环境**
+**表1　CANN 升级路线与版本示例**
 
-| 路线 | 已验证基线 | 目标组合 | 必须通过的结果 |
+| 路线 | 示例基线 | 示例目标组合 | 升级后需检查的功能 |
 | --- | --- | --- | --- |
 | A：香橙派 AI Pro 8T | Ubuntu 22.04.3，`20241128`，310B4，驱动 23.0，B309，CANN 7.0 | CANN 8.0，驱动和固件不变 | ACL、最小 VENC、OM、CANN VENC、case8 WebRTC、回归 |
 | B：华为官方 Atlas 310B | Ubuntu 22.04.5，310B4，CANN 7.0，驱动/HDK 23.0 | 固件 `7.8.0.5.216`、驱动/HDK 25.5.0、CANN 9.2.0-beta.2 | HDMI/DRM、ACL、OM、摄像头、CANN VENC、WebRTC、回归 |
@@ -81,9 +81,9 @@ CANN 也不是一个单一二进制。CANN 9.0.X 的版本说明把组合包分�
 | CANN 8.0 | 以对应 8.0 发布包和目标产品下载页列出的 HDK 为准；本项目香橙派路线固定使用原有驱动/固件组合，不在该路线中升级 HDK |
 | CANN 8.5.X | 26.0.RC1、25.5.X、25.3.X、25.2.X、25.0.X 等版本线，具体以对应小版本说明为准 |
 | CANN 9.0.X | 25.7.RC1、26.0.RC1/RC3、25.5.X、25.3.X、25.2.X、25.0.X 等版本线，具体以对应小版本说明为准 |
-| CANN 9.2.X | 本项目 Atlas 路线实测使用 HDK 25.5.0、固件 `7.8.0.5.216` 和驱动 `25.5.0`；其他 9.2.X 发布包仍需按目标产品下载页重新核对 |
+| CANN 9.2.X | Atlas 路线以 HDK 25.5.0、固件 `7.8.0.5.216` 和驱动 `25.5.0` 为例。其他发布包按目标产品下载页核对 |
 
-表中的 HDK 是版本说明使用的配套标识，不是可以替代驱动包或固件包名称的独立版本号。CANN 8.0 的具体配套必须以实际 8.0 发布包和目标产品下载页为准；CANN 8.5.X 和 CANN 9.0.X 的小版本差异不能被忽略；CANN 9.2.X 在本项目中已经以 HDK 25.5.0/固件 `7.8.0.5.216`/驱动 `25.5.0` 的 Atlas 组合完成实测。正式记录仍需保存包名、实际版本、摘要和板端验收结果。
+表中的 HDK 是版本说明使用的配套标识。安装时，按具体产品和小版本核对驱动与固件包的全名、实际版本和校验值。
 
 ### 组合包与独立子包
 
@@ -291,7 +291,7 @@ chmod +x "$hixl_package" || exit 1
 4. 不刷写驱动或固件，不修改内核、IOMMU 和启动参数，不覆盖旧 OM。
 5. 执行统一验收中的门 2 至门 5，并额外完成 case8 的最小 ACL/VENC、OM、摄像头、CANN VENC 和 WebRTC 流程。
 
-本项目已实际验证 `20241128 + CANN 7.0 -> CANN 8.0` 的 ACL、CANN VENC 和 case8 WebRTC 结果。该结论不外推到 `20250925` 系统或 Atlas 板。
+**注意事项。** 如果使用其他系统镜像或板卡，先重新核对版本配套，再分别验证 ACL、VENC 及案例 8 的 WebRTC 功能。
 
 ### 路线 B：华为官方 Atlas 310B
 
@@ -300,149 +300,17 @@ chmod +x "$hixl_package" || exit 1
 1. 按共用准备保存 CANN 7.0、驱动/HDK 23.0 的版本、配置、模型和日志。
 2. 按“覆盖升级”先升级固件，再升级驱动，重启后执行设备门检查。
 3. 按“升级 CANN Toolkit”配置 CANN 9.2.0-beta.2，执行 PyACL/ATC 检查。
-4. 完成本节后面的 HDMI/DRM 恢复；HDMI 未恢复时不得进入最终业务验收。
-5. HDMI 通过后执行统一验收门 2 至门 5，以及 Atlas 摄像头、OM、CANN VENC 和 WebRTC 回归。
+4. 检查 HDMI/DRM 和实际画面。出现黑屏时，按下文的注意事项排查并恢复显示。
+5. 显示检查通过后，依次验证 PyACL、OM、摄像头、CANN VENC 和 WebRTC。
 
 本路线的升级结果必须记录为完整组合，不得只写“CANN 9.2.0 环境”。
 
-#### Atlas HDMI/DRM 必做恢复
+#### Atlas HDMI/DRM 检查与注意事项
 
-本节针对 Atlas 200I A2 / Ascend 310B4、Ubuntu 22.04.5、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、驱动 25.5.0。先固定启动介质、DTB 和当前显示状态：
-
-~~~bash
-uname -a
-findmnt -no SOURCE /
-cat /proc/cmdline
-npu-smi info
-ls -l /dev/dri 2>&1 || true
-lsmod | grep -E 'ascend_vdp_drm|drm|drv_osal|ascend_qos' || true
-dmesg -T | grep -Ei 'drm|hdmi|vdp|hifb' | tail -n 200
-~~~
-
-本次板标识为 `M100-B51`，根分区为 `/dev/mmcblk1p2`。将 DTB 显示包含从 `hi1910B-vdp.dtsi` 切换到 `hi1910B-drm.dtsi`，并保留：
-
-~~~text
-console=tty1 cma=256M rootfstype=ext4 root=/dev/mmcblk1p2
-~~~
-
-DTB 写入 SD 卡实际启动位置并重启。使用驱动 25.5 SDK 的精确 `KERNEL_OBJ`、内核配置和 `Module.symvers` 构建 `drm_dma_helper.ko`；构建源文件为 `drm_gem_dma_helper.c`、`drm_fbdev_dma.c`、`drm_fb_dma_helper.c`。通用 Linux 6.6 构建会因厂商 ABI 不匹配失败，不能替代 SDK 构建。目标 ABI 为：
-
-~~~text
-6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64 SMP mod_unload modversions aarch64
-~~~
-
-`drv_osal.ko` 和 `ascend_qos.ko` 由 `start-davinci.service` 加载，显示模块必须排在该服务之后。建立 `/etc/systemd/system/ascend-hdmi-drm.service`，保留 `drm`、`drm_kms_helper`、`drm_dma_helper`、`ascend_vdp_drm` 和元数据补丁的加载顺序。其关键单元内容为：
-
-~~~ini
-[Unit]
-Description=Load Ascend HDMI DRM stack
-Wants=systemd-modules-load.service
-Requires=start-davinci.service
-After=systemd-modules-load.service local-fs.target start-davinci.service
-Before=display-manager.service
-ConditionPathExists=/var/davinci/driver/ascend_vdp_drm.ko
-
-[Service]
-Type=oneshot
-ExecStart=/usr/sbin/modprobe drm
-ExecStart=/usr/sbin/modprobe drm_kms_helper
-ExecStart=/usr/sbin/modprobe drm_dma_helper
-ExecStart=/bin/sh -ec 'grep -qw ascend_vdp_drm /proc/modules || /usr/sbin/insmod /var/davinci/driver/ascend_vdp_drm.ko'
-ExecStart=/bin/sh -ec 'grep -qw ascend_drm_metadata_fix /proc/modules || /usr/sbin/insmod /lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko target_data=$(cat /sys/module/ascend_vdp_drm/sections/.data)'
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-~~~
-
-本次 `DRM_IOCTL_VERSION` 的 name/date/description 为空，导致 `libdrm` 的 `drmGetVersion()` 在 Xorg 初始化期间中止。必须使用同一 SDK 构建 `ascend_drm_metadata_fix.ko`。完整源码如下：
-
-~~~c
-// SPDX-License-Identifier: GPL-2.0-only
-#include <linux/errno.h>
-#include <linux/init.h>
-#include <linux/kernel.h>
-#include <linux/module.h>
-#include <linux/moduleparam.h>
-#include <linux/types.h>
-#include <drm/drm_drv.h>
-
-#define ASCEND_VDP_DRM_DRIVER_OFFSET 0xd0UL
-
-static unsigned long target_data;
-module_param(target_data, ulong, 0400);
-
-static char driver_name[] = "ascend_vdp_drm";
-static char driver_desc[] = "atlas-200a2 DRM driver";
-static char driver_date[] = "20261007";
-
-static int __init ascend_drm_metadata_fix_init(void)
-{
-    struct drm_driver *driver;
-
-    if (!target_data)
-        return -EINVAL;
-
-    driver = (struct drm_driver *)(target_data + ASCEND_VDP_DRM_DRIVER_OFFSET);
-    if (!driver->fops || driver->name || driver->desc || driver->date)
-        return -EINVAL;
-
-    driver->major = 1;
-    driver->minor = 0;
-    driver->patchlevel = 0;
-    driver->name = driver_name;
-    driver->desc = driver_desc;
-    driver->date = driver_date;
-    pr_info("ascend_drm_metadata_fix: populated ascend_vdp_drm DRM metadata\\n");
-    return 0;
-}
-
-module_init(ascend_drm_metadata_fix_init);
-
-MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("Populate omitted Ascend VDP DRM driver metadata");
-~~~
-
-`ASCEND_VDP_DRM_DRIVER_OFFSET=0xd0` 是本次 `ascend_vdp_drm.ko` 中本地 `ext_drm_driver` 符号相对于模块 `.data` 段的偏移量。驱动、内核、编译器或结构布局改变后必须重新分析，不能复制到其他版本。模块中的 `driver->fops` 和空字段检查只用于阻止明显错误的重复补丁，不构成跨版本兼容性保证。
-
-本次构建产物及验证输出为：
-
-~~~text
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/drm_dma_helper.ko
-SHA-256: e0847ac4c53b471a8d28bee372fef44547217e8a94ce2c89471e7f349359fa0b
-
-/lib/modules/6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64/updates/ascend-hdmi/ascend_drm_metadata_fix.ko
-SHA-256: ce8f96929d7ad5d198d1019d2c7fc0da4b47ea40e83186f130ca9c3e833106ed
-
-DRM_IOCTL_VERSION: 1.0.0 name=ascend_vdp_drm date=20261007 desc=atlas-200a2 DRM driver
-~~~
-
-恢复原系统的 `SDDM + LXQt + xfwm4` 图形方案。HDMI/DRM 修复不需要额外安装其他桌面环境；显示管理器只需要在 DRM 设备初始化之后启动：
-
-~~~bash
-# 停用当前显示管理器；原系统保留的 SDDM/LXQt 不需要重新安装。
-current_dm="$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null || true)")"
-if [ -n "$current_dm" ]; then sudo systemctl disable --now "$current_dm" || true; fi
-sudo systemctl disable --now lightdm.service || true
-sudo systemctl enable sddm.service
-# SDDM 的启动前检查要求这个文件指向 /usr/bin/sddm。
-printf '%s\n' /usr/bin/sddm | sudo tee /etc/X11/default-display-manager
-sudo systemctl set-default graphical.target
-sudo systemctl daemon-reload
-sudo systemctl enable ascend-hdmi-drm.service
-sudo systemctl restart sddm.service
-~~~
-
-如果 `sddm.service` 因 `ExecStartPre` 失败，先检查 `/etc/X11/default-display-manager` 是否仍指向旧的显示管理器路径，修正后执行：
-
-~~~bash
-sudo systemctl reset-failed sddm.service
-sudo systemctl start sddm.service
-~~~
-
-`/var/lib/sddm/state.conf` 应保留 `Session=/usr/share/xsessions/lxqt.desktop`，登录 `HwHiAiUser` 后进入 LXQt。若换系统时使用了不含原桌面包的最小镜像，只恢复原镜像对应的 SDDM/LXQt 包即可，不要为了验证 HDMI 额外引入新的桌面环境。
-
-验收必须同时包括 `/dev/dri/card0`、三个显示模块、`HDMI-A-1` 的 `connected/enabled/DPMS`、EDID、KMS active CRTC、SDDM 登录界面和 `npu-smi`。登录后再确认会话为 LXQt；最后在显示器前确认实际画面。HDMI 通过后才能继续 Atlas 的 PyACL、OM、摄像头、CANN VENC、WebRTC、回归和性能测试。
+- **升级前保存显示基线。** 核对启动介质、内核、设备树以及显示驱动，保留可启动的旧配置。记录当前 DRM 设备、HDMI 接口和本地显示状态。
+- **黑屏时按顺序检查。** 先通过串口或 SSH 检查内核日志和 `/dev/dri/` 下的设备，再检查 HDMI 接头的连接状态、显示器的 EDID、显示管理器及桌面会话。设备节点缺失时，优先检查设备树和驱动加载；有设备节点却没有登录画面时，再查看显示管理器日志。
+- **恢复时核对内核模块配套。** 显示模块应与当前驱动、SDK 和目标内核匹配。需要替换设备树或内核模块时，使用当前版本的厂商恢复流程或回退到已知可用的组合。其他版本的模块和按内部偏移量修改驱动的补丁不可直接复用。
+- **实际检查显示输出。** 在显示器上确认登录界面和桌面，再继续做 PyACL、OM、摄像头和视频编码检查。远程访问正常或 `npu-smi` 能读到设备，只能说明相应检查项通过。
 
 ## 升级后的统一验收顺序
 

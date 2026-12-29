@@ -72,7 +72,7 @@ header: "附录 11：CANN 升级"
 
 ## 教材中的两条升级路线有什么区别？
 
-<div class="split lesson"><div><h3>香橙派 AI Pro 8T</h3><p>教材基线为 20241128 镜像、驱动 23.0.0、固件 B309。</p><p>从 CANN 7.0 升至 8.0，驱动和固件不变。</p></div><div><h3>Atlas 310B</h3><p>教材目标组合为固件 7.8.0.5.216、驱动 25.5.0 和 CANN 9.2.0-beta.2。</p><p>还要核对 HDMI 与 DRM。</p></div></div>
+<div class="split lesson"><div><h3>香橙派 AI Pro 8T</h3><p>示例基线为 20241128 镜像、驱动 23.0.0、固件 B309。</p><p>从 CANN 7.0 升至 8.0，驱动和固件不变。</p></div><div><h3>Atlas 310B</h3><p>示例目标为固件 7.8.0.5.216、驱动 25.5.0 和 CANN 9.2.0-beta.2。</p><p>升级后检查 DRM 设备和 HDMI 实际画面。</p></div></div>
 
 > 两条路线都使用 310B，为什么不能直接交换安装包？
 

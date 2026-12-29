@@ -62,7 +62,7 @@ pnpm docs:dev
 
 | 站点 | 构建 | 输出目录 | 本地预览 |
 | --- | --- | --- | --- |
-| GitHub Pages | `pnpm docs:build:github` | `dist/github/` | `pnpm docs:preview:github`，打开 `http://127.0.0.1:8181/Ascend310B/` |
+| GitHub Pages（310b.asia） | `pnpm docs:build:github` | `dist/github/` | `pnpm docs:preview:github`，打开 `http://127.0.0.1:8181/` |
 | 310b.cn | `pnpm docs:build:310b` | `dist/310b/` | `pnpm docs:preview:310b`，打开 `http://127.0.0.1:8182/` |
 
 同时生成两站时执行以下命令。课件生成和渲染检查只运行一次，随后分别检查两站的内部链接、锚点和站点地图。预览命令在两个终端分别执行，修改源码后需要重新构建。
@@ -76,11 +76,17 @@ git diff --check
 
 ### 独立发布 310b.cn
 
-可将 `dist/310b/` 的内容交给任意静态网站服务。使用 Linux 服务器时，也可以用 SSH 部署。先准备好可写的专用目录，把网站根目录指向其下的 `current` 软链接。服务器需要 `tar`、`sha256sum` 和 GNU `mv`。在本机确认 SSH 主机密钥并配置密钥登录，在当前终端设置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_ROOT`（例如 `/var/www/310b.cn`），端口 `DEPLOY_PORT` 默认 22。不要提交服务器凭据。
+在 Linux 服务器上准备可写的 `DEPLOY_ROOT`（例如 `/var/www/310b.cn`），把 Nginx 网站根目录指向其下的 `current` 软链接。部署需要 `flock`、`cmp`、`tar`、`sha256sum` 和 GNU `find`、`ln`、`mv`。确保 `releases/` 与 `retained-assets/` 位于同一文件系统。确认 SSH 主机密钥并配置密钥登录，在当前终端设置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_ROOT`，端口 `DEPLOY_PORT` 默认 22。不要提交服务器凭据。
+
+若已核验的主机密钥保存在独立文件中，通过 `DEPLOY_KNOWN_HOSTS` 指定该文件。生产目录由 root 管理时，在已获授权且支持非交互 sudo 的部署账号上设置 `DEPLOY_SUDO=1`。
+
+首次启用兼容规则时，在 `310b.cn` 的 HTTPS `server` 块中引入 [Nginx 配置片段](scripts/nginx-310b-site.conf)，将其中的 `/var/www/310b.cn` 改为实际的 `DEPLOY_ROOT`。如果已有匹配 `/assets/` 或 `/presentation/assets/` 的规则，将片段中的 `try_files` 回退合并进去。运行 `nginx -t` 验证后再重载。旧 `/Ascend310B/` 地址会以 HTTP 301 跳转到对应地址，查询参数会保留。
 
 1. 运行 `pnpm docs:build:310b` 并检查预览。
 2. 运行 `pnpm docs:deploy:310b --dry-run` 检查本地压缩包，不连接服务器。
-3. 确认要发布时再执行 `pnpm docs:deploy:310b`。服务器核对 SHA-256 后解压到新的 `releases/<版本>/`，再切换 `current`。旧版本保留，回滚时把软链接指回原版本。
+3. 确认要发布时再执行 `pnpm docs:deploy:310b`。服务器核对 SHA-256 后解压到新的 `releases/<版本>/`，将当前版本和新版本的带指纹静态资源归档到 `retained-assets/`，再切换 `current`。首次启用时也会归档仍在 `releases/` 内的旧版本资源。保留 `retained-assets/` 供旧页面请求资源。回滚时把 `current` 指回原版本即可。
+
+历史课件图片曾按源路径生成地址。多个旧版本使用同一地址时，归档优先保留首次启用时 `current` 中的图片。新课件图片的地址随文件内容变化。
 
 ## 生成 PDF 和课件
 

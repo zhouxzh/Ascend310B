@@ -289,11 +289,11 @@ header: "附录 7：昇腾310B调试插件"
 
 把三行模拟记录分别交给DSH解析程序和ChatGPT只读工具，离线重放。
 
-| 模拟型号 | DSH解析 | ChatGPT解析 |
-| --- | --- | --- |
-| 310B4 | 8T，告警 | 8T，告警 |
-| 310B1 | 20T，告警 | 20T，告警 |
-| Ascend910B | 档位未知 | 未给出档位 |
+| 模拟型号 | 核对要点 |
+| --- | --- |
+| 310B4 | 按 8T 核对，保留告警 |
+| 310B1 | 按 20T 核对，保留告警 |
+| Ascend910B | 超出插件范围，查看设备资料 |
 
 前两组有告警，仍缺少环境信息。第三组超出本插件范围。
 
@@ -676,11 +676,13 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 离线比较三条报错。若只匹配连续文本 `No module named acl`，哪两条会漏掉？
 
-| 输入的异常文本 | DSH命中条目 | ChatGPT排查起点 |
-| --- | --- | --- |
-| `No module named acl` | PyACL导入失败 | CANN环境 |
-| `ModuleNotFoundError: No module named 'acl'` | PyACL导入失败 | CANN环境 |
-| `No module named "acl"` | PyACL导入失败 | CANN环境 |
+三个写法指向同一个模块：
+
+- `No module named acl`
+- `ModuleNotFoundError: No module named 'acl'`
+- `No module named "acl"`
+
+先核对 Python 解释器、模块路径和 CANN 环境。
 
 
 <!--
@@ -693,15 +695,15 @@ DSH中对照“串口记录”的时间。ChatGPT中核对本机指定的串口�
 
 保留报错形式，换掉模块名。用同一组输入检查两端是否把别的包误认为PyACL。
 
-| 输入 | DSH是否命中PyACL | 两端排查起点 |
-| --- | --- | --- |
-| `No module named acl` | 是 | CANN环境 |
-| `No module named aclruntime` | 否 | 默认设备层 |
-| `No module named 'numpy'` | 否 | 默认设备层 |
+| 输入 | 先核对什么 |
+| --- | --- |
+| `No module named acl` | PyACL 与启动进程的 CANN 环境 |
+| `No module named aclruntime` | `aclruntime` 是否装在运行案例的 Python 环境里 |
+| `No module named 'numpy'` | `numpy` 是否装在当前解释器使用的环境里 |
 
 
 <!--
-先预测另外两个包是否会命中 PyACL，再看表中结果。
+先预测另外两个包是否会被当作 PyACL，再核对工具给出的起点。
 -->
 
 ---

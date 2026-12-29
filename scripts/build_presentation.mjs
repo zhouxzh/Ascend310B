@@ -27,16 +27,19 @@ function ensureDir(dir) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
-function assetKey(relativePath) {
+function assetKey(relativePath, image) {
   const extension = path.extname(relativePath);
   const stem = extension ? relativePath.slice(0, -extension.length) : relativePath;
   const readable = stem
     .replaceAll("\\", "__")
     .replaceAll("/", "__")
     .replace(/[^A-Za-z0-9_.-]/g, "_");
-  // Keep non-ASCII filenames readable while preventing collisions such as
-  // `流程图.png` and `主线图.png` becoming the same staged filename.
-  const digest = createHash("sha256").update(relativePath).digest("hex").slice(0, 10);
+  // Normalize the path across build hosts and give changed image bytes a new URL.
+  const digest = createHash("sha256")
+    .update(relativePath.replaceAll("\\", "/"))
+    .update("\0")
+    .update(image)
+    .digest("hex").slice(0, 16);
   return `${readable}__${digest}${extension}`;
 }
 
@@ -49,10 +52,11 @@ function stageImage(target, sourceName) {
   }
 
   const relativeSource = path.relative(repoRoot, absoluteSource);
-  const key = assetKey(relativeSource);
+  const image = fs.readFileSync(absoluteSource);
+  const key = assetKey(relativeSource, image);
   const destination = path.join(stagingAssetDir, key);
   ensureDir(path.dirname(destination));
-  fs.copyFileSync(absoluteSource, destination);
+  fs.writeFileSync(destination, image);
   return `assets/${key}`;
 }
 
@@ -175,6 +179,14 @@ function publishOutput() {
   for (const name of fs.readdirSync(outputDir)) {
     if (name.endsWith(".html") && !generatedHtml.has(name)) {
       fs.rmSync(path.join(outputDir, name), { force: true });
+    }
+  }
+  const assetOutputDir = path.join(outputDir, "assets");
+  const generatedAssets = new Set(fs.readdirSync(path.join(generatedOutputDir, "assets")));
+  for (const asset of fs.readdirSync(assetOutputDir, { withFileTypes: true })) {
+    if (asset.isFile() && /__(?:[a-f0-9]{10}|[a-f0-9]{16})\.[^.]+$/u.test(asset.name) &&
+        !generatedAssets.has(asset.name)) {
+      fs.rmSync(path.join(assetOutputDir, asset.name));
     }
   }
   fs.rmSync(generatedOutputDir, { recursive: true, force: true });

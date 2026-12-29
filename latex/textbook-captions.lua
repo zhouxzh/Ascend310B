@@ -94,13 +94,69 @@ local function format_figure(block, placement, options, panels, width)
   return latex
 end
 
+-- A row of inline panels can share the next figure caption.
+local function panel_row(block)
+  if block.t ~= 'Para' or #block.content < 3 then return false end
+  local first = block.content[1]
+  if first.t ~= 'Image' or not first.classes:includes('figure-group') then return false end
+  for _, inline in ipairs(block.content) do
+    if inline.t ~= 'Image' and inline.t ~= 'Space' and inline.t ~= 'SoftBreak' then return false end
+  end
+  return true
+end
+
+local function cover_brand_names(latex, panels)
+  local index = 0
+  return latex:gsub('(\\includegraphics%[[^%]]+%]%b{})', function(graphic)
+    index = index + 1
+    local cover = panels[index].attributes['data-brand-cover']
+    if not cover then return graphic end
+    local fills = {}
+    for polygon in cover:gmatch('[^;]+') do
+      local color, coordinates = polygon:match('^(%x%x%x%x%x%x):([%d,%s]+)$')
+      assert(color and coordinates, 'invalid brand cover')
+      local points = {}
+      for x, y in coordinates:gmatch('(%d+),(%d+)') do
+        assert(tonumber(x) <= 100 and tonumber(y) <= 100, 'brand cover outside the photograph')
+        points[#points + 1] = ('(%.2f,%.2f)'):format(tonumber(x) / 100, 1 - tonumber(y) / 100)
+      end
+      assert(#points >= 3, 'brand cover needs at least three points')
+      fills[#fills + 1] = '\\definecolor{photoCover}{HTML}{' .. color .. '}' ..
+        '\\fill[photoCover] ' .. table.concat(points, ' -- ') .. ' -- cycle;'
+    end
+    return '\\begin{tikzpicture}[baseline=(photo.south)]\n' ..
+      '\\node[anchor=south west,inner sep=0,outer sep=0] (photo) at (0,0) {' .. graphic .. '};\n' ..
+      '\\begin{scope}[x={(photo.south east)},y={(photo.north west)}]\n' ..
+      table.concat(fills, '\n') .. '\n\\end{scope}\n\\end{tikzpicture}'
+  end)
+end
+
 function Blocks(blocks)
   local result = pandoc.List()
   local index = 1
   while index <= #blocks do
     local block = blocks[index]
     local next_block = blocks[index + 1]
-    if block.t == 'Figure' then
+    if panel_row(block) then
+      local caption = assert(title(next_block, 'Emph', '图'), 'grouped figure requires a numbered caption')
+      local row = pandoc.Plain(block.content)
+      local labels = {}
+      local panels = {}
+      for _, inline in ipairs(block.content) do
+        if inline.t == 'Image' then
+          panels[#panels + 1] = inline
+          if inline.identifier ~= '' then
+            assert(inline.identifier:match('^[%w:_.%-]+$'), 'invalid grouped figure identifier')
+            labels[#labels + 1] = '\\label{' .. inline.identifier .. '}'
+          end
+        end
+      end
+      local latex = format_figure(pandoc.Figure({row}, pandoc.Caption(caption)), 'H')
+      latex = cover_brand_names(latex, panels)
+      latex = latex:gsub('\\end{figure}', table.concat(labels) .. '\n\\end{figure}', 1)
+      block = pandoc.RawBlock('latex', latex)
+      index = index + 1
+    elseif block.t == 'Figure' then
       local caption = title(next_block, 'Emph', '图')
       if caption then
         block.caption.long = caption

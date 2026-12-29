@@ -66,6 +66,24 @@ export default defineUserConfig({
   ],
   extendsMarkdown: (md) => {
     md.use(markdownItAttrs);
+    const renderImage = md.renderer.rules.image;
+    md.renderer.rules.image = (tokens, index, options, env, renderer) => {
+      const token = tokens[index];
+      const image = renderImage?.(tokens, index, options, env, renderer)
+        ?? renderer.renderToken(tokens, index, options);
+      const cover = token.attrGet("data-brand-cover");
+      if (!cover) return image;
+      const width = token.attrGet("width");
+      if (!width || !/^\d+%$/.test(width)) throw new Error("实物照片遮盖需要百分比宽度");
+      const polygons = cover.split(";").map((entry) => {
+        const match = /^([a-f\d]{6}):((?:\d{1,3},\d{1,3} ){2,}\d{1,3},\d{1,3})$/i.exec(entry);
+        if (!match) throw new Error("实物照片遮盖坐标无效");
+        return '<polygon fill="#' + match[1] + '" points="' + match[2] + '"/>';
+      }).join("");
+      return '<span class="textbook-photo" style="width:' + width + '">' + image +
+        '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+        polygons + '</svg></span>';
+    };
     md.core.ruler.before("inline", "case_pdf_page_breaks", (state) => {
       const file = (state.env.filePathRelative ?? "").replaceAll("\\", "/");
       if (file !== "experiment/case3.md" && file !== "experiment/case8.md") return;

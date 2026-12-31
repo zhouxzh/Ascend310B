@@ -5,6 +5,9 @@ import sidebar from "./sidebar.js";
 import { vuepressSite } from "../../scripts/site-config.mjs";
 
 const site = vuepressSite();
+const filingLinks = site.hostname === "https://310b.cn"
+  ? `<a href="https://beian.miit.gov.cn/">粤ICP备2026213282号-1</a><a class="police-filing" href="https://beian.mps.gov.cn/#/query/webSearch?code=44040302000752" rel="noreferrer" target="_blank"><img src="${site.base}police-filing.png" alt="" width="18" height="20">粤公网安备44040302000752号</a>`
+  : "";
 
 export default hopeTheme({
   hostname: site.hostname,
@@ -27,7 +30,7 @@ export default hopeTheme({
   sidebar,
 
   // 页脚
-  footer: `<a class="book-brand" href="${site.base}"><img src="${site.base}clock-fish-whale-80.webp" alt="" width="32" height="32">昇腾310B实战</a><a href="mailto:zhouxzh@gdut.edu.cn">zhouxzh@gdut.edu.cn</a>`,
+  footer: `<a class="book-brand" href="${site.base}"><img src="${site.base}clock-fish-whale-80.webp" alt="" width="32" height="32">昇腾310B实战</a>${filingLinks}`,
   copyright: `© ${new Date().getFullYear()} 周贤中`,
   displayFooter: true,
   plugins: {

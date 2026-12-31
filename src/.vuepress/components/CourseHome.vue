@@ -99,6 +99,7 @@ const directory = [
       <span>周贤中个人维护的技术教程</span>
       <RouterLink to="/portfolio.html">作者简介</RouterLink>
       <a href="https://github.com/zhouxzh/Ascend310B">查看 GitHub 项目</a>
+      <a href="mailto:zhouxzh@gdut.edu.cn">联系作者</a>
     </div>
   </div>
 </template>

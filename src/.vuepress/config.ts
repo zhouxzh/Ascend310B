@@ -1,5 +1,6 @@
 import { viteBundler } from '@vuepress/bundler-vite'
 import { defineUserConfig } from "vuepress";
+import { rm } from "node:fs/promises";
 // import { hopeTheme } from "vuepress-theme-hope";
 import markdownItAttrs from 'markdown-it-attrs';
 
@@ -11,6 +12,11 @@ const base = site.base as `/${string}`;
 
 export default defineUserConfig({
   base,
+  async onGenerated(app) {
+    if (site.hostname !== "https://310b.cn") {
+      await rm(app.dir.dest("police-filing.png"), { force: true });
+    }
+  },
 
   // Numbered presentation Markdown files are Marp sources. Their generated
   // HTML is copied into the public directory and must not be rebuilt as

@@ -18,12 +18,19 @@ MindSpore 走通一条最小闭环：
 ## 运行前提
 
 ```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter5
+export TE_PARALLEL_COMPILER=1 MAX_COMPILE_CORE_NUMBER=1
+cd ~/Ascend310B/samples/chapter5
 python check_mindspore_env.py
 ```
 
-本章记录到的验证环境：
+以下为历史实验组合，用于解读本文的记录。当前统一使用 `ascend` 和 Python `3.9.25`，
+CANN 8.0.0 的双板复测使用 MindSpore 2.4.10 和 MindSpore Lite 2.4.1。选择
+`cp39-cp39-linux_aarch64.whl`，核对官方 SHA-256 后用 `python -m pip install` 安装在 `ascend`。
+两种运行时各自在独立 Python 进程中检查。 [MindSpore 历史版本](https://www.mindspore.cn/versions/en/)、[Lite 2.4.1 下载](https://www.mindspore.cn/lite/docs/zh-CN/r2.4.1/use/downloads.html)
 
 | 项目 | 值 |
 | --- | --- |
@@ -36,13 +43,8 @@ python check_mindspore_env.py
 | MindNLP | `0.4.1` |
 | NumPy | `1.22.4` |
 
-两点必须确认：
-
-- **解释器选对**。系统自带 `python3` 是 3.10.12，其中没有 MindSpore；样例使用
-  `/usr/local/miniconda3/bin/python`。用 `python check_mindspore_env.py` 打印的
-  `python_executable` 与各模块导入路径确认实际加载的是哪一份。
-- **不要设置 `PYTHONNOUSERSITE=1`**。已验证的 wheel 安装在用户 site，隔离后会出现
-  假的“缺包”结论；同一台板上 conda 目录里可能残留另一个版本的 `dist-info`。
+以 `python check_mindspore_env.py` 输出的解释器和模块文件路径为准。旧实验若从用户 site
+加载框架，当前环境要使用对应的 aarch64/CANN 配套包重新验证。
 
 ## 环境核验
 
@@ -51,9 +53,10 @@ python check_mindspore_env.py                 # 含 Ascend 设备加法探测
 python check_mindspore_env.py --skip-device-probe
 ```
 
-输出解释器、各模块版本与导入路径，并在独立子进程中做一次 `ops.add` 设备探测，
-最后写入 `outputs/env-report.json`。当前板端结果：`mindspore 2.4.10` 与
-`mindspore_lite 2.2.11` 均从用户 site 加载，`acl` 来自 CANN，设备加法探测通过。
+脚本将解释器、模块版本、导入路径和设备探测结果写入 `outputs/env-report.json`。
+2026-12-31 双板都从 `ascend` 导入 MindSpore 2.4.10 和 Lite 2.4.1，并分别通过 FP16、FP32 的
+Ascend `ops.add` 探测。Lite 的 Ascend 构图状态由 `07_lite_inference.py` 单独验证。
+[双板复测](../../docs/audits/20261231-chapter-samples.md)
 
 ## 张量与算子路径
 
@@ -61,11 +64,10 @@ python check_mindspore_env.py --skip-device-probe
 python 01_tensor_ops.py
 ```
 
-四个探测各在独立子进程中执行，因此某个算子路径让进程消失时仍能记录退出码：
-`fp32` 逐元素加法、`fp32` 矩阵乘、`fp16` 矩阵乘、CPU `fp32` 矩阵乘基准。
-当前板端结果：`fp32` 加法通过；**`fp32` 矩阵乘被 cube 单元拒绝**
-（`EZ1001 ... not support under keep type mode`）；`fp16` 矩阵乘通过，且与 CPU
-`fp32` 基准在 `1e-2` 内一致。
+脚本在独立子进程中检查 FP32 加法、原生 FP32 矩阵乘、原生 FP16 矩阵乘、FP32 逐元素乘法加归约，
+以及 CPU FP32 基准。在 CANN 8.0.0 上，原生 FP32 矩阵乘仍报 `EZ1001`。FP16 矩阵乘和 FP32
+逐元素路径分别以 `1e-2` 和 `1e-5` 的绝对误差上限与 CPU 基准对齐。逐元素路径的中间张量尺寸为
+`[M, K, N]`，用于本章的小矩阵实验。
 
 ## 网络：`nn.Cell` 与 `ops`
 
@@ -107,6 +109,9 @@ python 04_graph_mode.py --mode pynative
 python 04_graph_mode.py --mode graph
 ```
 
+可用 `--max-device-memory 2GB` 限制实验使用的设备内存。双板在此限额下运行两种模式，
+`jit value` 和 `plain value` 均为 `13.0`。
+
 同一计算在两种模式下分别执行一次 `ms.jit` 编译函数与普通函数，期望值 `13.0`。
 当前板端结果：两种模式均得到 `13.0`。
 
@@ -117,15 +122,15 @@ python 04_graph_mode.py --mode graph
 ## 自动微分与训练
 
 ```bash
-python 05_autograd_train.py
-python 05_autograd_train.py --steps 50 --log-every 10
+python 05_autograd_train.py --skip-fp32-probe
+python 05_autograd_train.py --steps 50 --log-every 10 --skip-fp32-probe
 ```
 
 用 `value_and_grad` + `nn.Adam` 训练 `Fp16Linear`，数据为固定种子的合成线性回归。
 当前板端结果：`200` 步、学习率 `0.05`，loss 从 `4.644531` 降到约 `7e-06`；
 同一脚本三轮耗时分别为 `74.68 s`、`33.46 s` 与 `30.28 s`，差异与板卡温度
 （`80 ℃` → `95 ℃`）相关，因此这些耗时只能当作连通性证据，不能当性能数字。
-脚本还会在独立子进程里探测 `nn.Dense` 的 `fp32` 梯度路径，实测以 `EZ1001` 结束
+去掉 `--skip-fp32-probe` 可在独立子进程里探测 `nn.Dense` 的 `fp32` 梯度路径，实测以 `EZ1001` 结束
 （也曾超过探测预算不返回），按 `observed-fail` / `blocked` 记录，不影响主训练结论。
 
 ## CKPT 与 MindIR
@@ -141,20 +146,25 @@ python 06_checkpoint_mindir.py
 ## MindSpore Lite 边界
 
 ```bash
-python 07_lite_inference.py
+python 06_checkpoint_mindir.py
+python 07_lite_inference.py --cann8-load-fe --predict
 ```
 
 先用 CPU 后端确认 MindIR 工件本身是否被当前 Lite 接受（这一步会给出可读的版本
-诊断），再用 Ascend 后端在独立子进程中尝试构图。当前板端结果：MindSpore `2.4.10`
-导出的 MindIR 是 version 2，而 Lite `2.2.11` 只支持到 version 1，两个后端都在格式
-校验阶段被拒绝：
+诊断），再用 Ascend 后端在独立子进程中尝试构图。旧版 Lite `2.2.11` 读取
+MindSpore `2.4.10` 导出的 MindIR 时，会停在格式校验阶段：
 
 ```text
 This software can only support the maximum mind ir version: 1,
 please install the latest version to support the mind ir version: 2
 ```
 
-这属于**运行时版本配套问题**，不是 310B 硬件不支持 MindSpore Lite。
+Lite 2.4.1 在 CANN 8.0.0 上走默认 Ascend 初始化时，`build_from_file` 会在图编译插件
+`libfe.so` 的初始化阶段发生 `SIGSEGV`。`--cann8-load-fe` 让 Ascend 子进程在构图前加载
+当前 Toolkit 自带的插件。`--predict` 固定一组 `[1, 4]` 输入，并将 CPU 与 Ascend 输出按
+`1e-3` 比较。去掉 `--cann8-load-fe` 可复测原始问题，JSON 报告保留子进程返回码和失败阶段。
+在 8T 和 20T 的 Lite 2.4.1 复测中，CPU 输出 `-0.2590103149`，Ascend 输出 `-0.2590332031`。
+双板的 `msprof` 报告均记录了设备 0 上实际执行的 `MatMulV2` AI Core 任务。
 
 ## 一次跑完全部样例
 
@@ -164,7 +174,12 @@ python tools/collect_board_env.py       # 采集 npu-smi / CANN / 内存 / 包�
 ```
 
 `run_board_examples.py` 顺序执行全部样例，汇总每条 `RESULT` 到
-`outputs/board-run-<时间戳>.json`，并在有样例没有给出判定时返回非零退出码。
+`outputs/board-run-<时间戳>.json`。每项同时满足退出码为 0 和 `RESULT.status == "pass"`，
+整轮才返回 0。PyNative 和 Graph 两次运行分别保留退出码、原始判定和实际验收结论。
+超过 `--timeout` 的样例记录为 `timeout`，保留已经输出的日志尾部，随后继续执行下一项。单独复测可指定
+`--only 01_tensor_ops.py,02_cell_network.py`。
+批量执行图模式对照时也可用 `--graph-memory-limit 2GB` 为两个模式设置相同的设备内存限额。
+在 CANN 8.0.0 下，可将 `--cann8-load-fe` 传给批量脚本，令 Lite 样例使用修订后的预测路径。
 
 ## 目录说明
 

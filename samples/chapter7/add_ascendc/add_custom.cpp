@@ -1,9 +1,10 @@
 /*
  * Ascend C 向量加法算子
  * 功能: z = x + y
- * 对应章节: chapter6 第4节
+ * 对应章节: 第7章 Ascend C 向量加法
  */
 #include "kernel_operator.h"
+#include "../add_tiling.h"
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;
@@ -74,12 +75,9 @@ private:
     uint32_t tileLength = 0;
 };
 
-extern "C" __global__ __aicore__ void add_custom(GM_ADDR x, GM_ADDR y, GM_ADDR z,
-                                                  GM_ADDR workspace, GM_ADDR tiling) {
-    GET_TILING_DATA(tilingData, tiling);
+extern "C" __global__ __aicore__ void add_custom(GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR tiling) {
+    auto data = reinterpret_cast<__gm__ const AddTiling *>(tiling);
     KernelAdd op;
-    op.Init(x, y, z, tilingData.totalLength, tilingData.tileNum);
-    if (TILING_KEY_IS(1)) {
-        op.Process();
-    }
+    op.Init(x, y, z, data->totalLength, data->tileNum);
+    op.Process();
 }

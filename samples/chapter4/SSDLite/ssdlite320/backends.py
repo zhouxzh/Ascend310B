@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 import numpy as np
 
 ACL_MEM_MALLOC_HUGE_FIRST = 0
@@ -41,18 +43,46 @@ def _check_ret(ret, msg):
     return ret
 
 
-class AclNpuRunner:
-    def __init__(self, model_path: str, device_id: int = 0):
+class AclSession:
+    """Keep the ACL device context alive across sequential model loads."""
+
+    def __init__(self, device_id: int):
+        self.device_id = device_id
+        self.context = None
+        self._resources = ExitStack()
+
+    def __enter__(self):
         global acl
         if acl is None:
             import acl as acl_module
 
             acl = acl_module
 
+        with ExitStack() as resources:
+            ret = acl.init()
+            if ret == 0:
+                resources.callback(acl.finalize)
+            elif ret != 100002:
+                _check_ret(ret, "acl.init")
+            _check_ret(acl.rt.set_device(self.device_id), "acl.rt.set_device")
+            resources.callback(acl.rt.reset_device, self.device_id)
+            context, ret = acl.rt.create_context(self.device_id)
+            _check_ret(ret, "acl.rt.create_context")
+            resources.callback(acl.rt.destroy_context, context)
+            self.context = context
+            self._resources = resources.pop_all()
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        try:
+            self._resources.close()
+        finally:
+            self.context = None
+
+
+class AclNpuRunner:
+    def __init__(self, model_path: str, device_id: int = 0, *, session: AclSession | None = None):
         self.model_path = model_path
-        self.device_id = device_id
-        self.context = None
-        self.stream = None
         self.model_id = None
         self.model_desc = None
         self.input_dataset = None
@@ -60,32 +90,29 @@ class AclNpuRunner:
         self.input_buffers = []
         self.output_buffers = []
         self.output_shapes = []
-        self._acl_initialized = False
-
-        self._init_acl()
-        self._load_model()
-        self._prepare_io_buffers()
-
-    def _init_acl(self):
-        ret = acl.init()
-        if ret not in (0, 100002):
-            raise RuntimeError(f"acl.init failed, ret={ret}")
-        self._acl_initialized = True
-
-        ret = acl.rt.set_device(self.device_id)
-        _check_ret(ret, "acl.rt.set_device")
-
-        self.context, ret = acl.rt.create_context(self.device_id)
-        _check_ret(ret, "acl.rt.create_context")
-
-        self.stream, ret = acl.rt.create_stream()
-        _check_ret(ret, "acl.rt.create_stream")
+        self._resources = ExitStack()
+        try:
+            if session is None:
+                self._resources.enter_context(AclSession(device_id))
+            elif session.context is None or session.device_id != device_id:
+                raise ValueError("The supplied ACL session must be active on the requested device")
+            else:
+                _check_ret(acl.rt.set_context(session.context), "acl.rt.set_context")
+            self._load_model()
+            self._prepare_io_buffers()
+        except BaseException:
+            self.release()
+            raise
 
     def _load_model(self):
         self.model_id, ret = acl.mdl.load_from_file(self.model_path)
         _check_ret(ret, "acl.mdl.load_from_file")
+        self._resources.callback(acl.mdl.unload, self.model_id)
 
         self.model_desc = acl.mdl.create_desc()
+        if not self.model_desc:
+            raise RuntimeError("acl.mdl.create_desc failed")
+        self._resources.callback(acl.mdl.destroy_desc, self.model_desc)
         ret = acl.mdl.get_desc(self.model_desc, self.model_id)
         _check_ret(ret, "acl.mdl.get_desc")
 
@@ -105,32 +132,37 @@ class AclNpuRunner:
         return shape
 
     def _prepare_io_buffers(self):
-        self.input_dataset = acl.mdl.create_dataset()
-        self.output_dataset = acl.mdl.create_dataset()
-
         input_num = acl.mdl.get_num_inputs(self.model_desc)
         output_num = acl.mdl.get_num_outputs(self.model_desc)
+        if input_num != 1 or output_num != 2:
+            raise ValueError(f"SSDLite requires one input and two outputs, got {input_num} and {output_num}")
 
-        for idx in range(input_num):
-            input_size = acl.mdl.get_input_size_by_index(self.model_desc, idx)
-            input_ptr, ret = acl.rt.malloc(input_size, ACL_MEM_MALLOC_HUGE_FIRST)
-            _check_ret(ret, f"acl.rt.malloc input[{idx}]")
-
-            input_buf = acl.create_data_buffer(input_ptr, input_size)
-            ret = acl.mdl.add_dataset_buffer(self.input_dataset, input_buf)
-            _check_ret(ret, f"acl.mdl.add_dataset_buffer input[{idx}]")
-            self.input_buffers.append({"ptr": input_ptr, "size": input_size, "buffer": input_buf})
-
+        self.input_dataset = self._create_dataset()
+        self.output_dataset = self._create_dataset()
+        input_size = acl.mdl.get_input_size_by_index(self.model_desc, 0)
+        self.input_buffers.append(self._add_buffer(self.input_dataset, input_size, "input[0]"))
         for idx in range(output_num):
             output_size = acl.mdl.get_output_size_by_index(self.model_desc, idx)
-            output_ptr, ret = acl.rt.malloc(output_size, ACL_MEM_MALLOC_HUGE_FIRST)
-            _check_ret(ret, f"acl.rt.malloc output[{idx}]")
-
-            output_buf = acl.create_data_buffer(output_ptr, output_size)
-            ret = acl.mdl.add_dataset_buffer(self.output_dataset, output_buf)
-            _check_ret(ret, f"acl.mdl.add_dataset_buffer output[{idx}]")
-            self.output_buffers.append({"ptr": output_ptr, "size": output_size, "buffer": output_buf})
+            self.output_buffers.append(self._add_buffer(self.output_dataset, output_size, f"output[{idx}]"))
             self.output_shapes.append(self._get_output_shape(idx))
+
+    def _create_dataset(self):
+        dataset = acl.mdl.create_dataset()
+        if not dataset:
+            raise RuntimeError("acl.mdl.create_dataset failed")
+        self._resources.callback(acl.mdl.destroy_dataset, dataset)
+        return dataset
+
+    def _add_buffer(self, dataset, size: int, name: str):
+        ptr, ret = acl.rt.malloc(size, ACL_MEM_MALLOC_HUGE_FIRST)
+        _check_ret(ret, f"acl.rt.malloc {name}")
+        self._resources.callback(acl.rt.free, ptr)
+        buffer = acl.create_data_buffer(ptr, size)
+        if not buffer:
+            raise RuntimeError(f"acl.create_data_buffer {name} failed")
+        self._resources.callback(acl.destroy_data_buffer, buffer)
+        _check_ret(acl.mdl.add_dataset_buffer(dataset, buffer), f"acl.mdl.add_dataset_buffer {name}")
+        return {"ptr": ptr, "size": size}
 
     def infer(self, input_np):
         if not isinstance(input_np, np.ndarray):
@@ -140,8 +172,8 @@ class AclNpuRunner:
         input_bytes = input_np.tobytes()
 
         first_input = self.input_buffers[0]
-        if len(input_bytes) > first_input["size"]:
-            raise ValueError(f"Input bytes {len(input_bytes)} exceed model input size {first_input['size']}")
+        if len(input_bytes) != first_input["size"]:
+            raise ValueError(f"Input bytes {len(input_bytes)} differ from model input size {first_input['size']}")
 
         host_in_ptr = acl.util.bytes_to_ptr(input_bytes)
         ret = acl.rt.memcpy(
@@ -182,37 +214,4 @@ class AclNpuRunner:
         return outputs
 
     def release(self):
-        if self.input_dataset is not None:
-            for buf in self.input_buffers:
-                acl.destroy_data_buffer(buf["buffer"])
-                acl.rt.free(buf["ptr"])
-            acl.mdl.destroy_dataset(self.input_dataset)
-            self.input_dataset = None
-
-        if self.output_dataset is not None:
-            for buf in self.output_buffers:
-                acl.destroy_data_buffer(buf["buffer"])
-                acl.rt.free(buf["ptr"])
-            acl.mdl.destroy_dataset(self.output_dataset)
-            self.output_dataset = None
-
-        if self.model_desc is not None:
-            acl.mdl.destroy_desc(self.model_desc)
-            self.model_desc = None
-
-        if self.model_id is not None:
-            acl.mdl.unload(self.model_id)
-            self.model_id = None
-
-        if self.stream is not None:
-            acl.rt.destroy_stream(self.stream)
-            self.stream = None
-
-        if self.context is not None:
-            acl.rt.destroy_context(self.context)
-            self.context = None
-
-        if self._acl_initialized:
-            acl.rt.reset_device(self.device_id)
-            acl.finalize()
-            self._acl_initialized = False
+        self._resources.close()

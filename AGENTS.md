@@ -186,13 +186,14 @@ Public appendix numbers follow the reading order below. Keep the existing source
 
 ## Documentation release and live review policy
 
-The textbook has two public sites built from the same VuePress and Marp sources.
+The textbook has three public domains and two deployment targets built from the same VuePress and Marp sources.
 Both sites serve from `/`. The canonical domains and build targets are in
 [`scripts/site-config.mjs`](scripts/site-config.mjs).
 
 | Public site | Hosting and publication | Local build output |
 | --- | --- | --- |
-| [310b.cn](https://310b.cn/) | Independent Nginx reading site. Publish through the SSH workflow in the repository README. | `pnpm docs:build:310b` → `dist/310b/` |
+| [310b.cn](https://310b.cn/) | Tencent Cloud Nginx reading site. Publish through the SSH workflow in the repository README. | `pnpm docs:build:310b` → `dist/310b/` |
+| [310b.com.cn](https://310b.com.cn/) | Cloudflare HTTP 302 redirect to `https://310b.cn`, preserving request path and query string. | Shares the Tencent Cloud release. No separate build. |
 | [310b.asia](https://310b.asia/) | Custom domain for GitHub Pages. A push to `main` runs [Deploy GitHub Pages](.github/workflows/deploy-pages.yml). | `pnpm docs:build:github` → `dist/github/` |
 
 - The public Nginx site serves `/var/www/310b.cn/current`. Keep the active
@@ -208,9 +209,18 @@ Both sites serve from `/`. The canonical domains and build targets are in
   `/var/backups/310b.cn/`. Preserve restricted access to both locations.
   Do not enable Tencent Cloud CLS or migrate these logs to a paid service
   without explicit user approval.
-- For a two-site release, verify both public domains after publication. Check
-  the homepage, the changed pages, and their current links and assets.
-  On `310b.asia`, verify the Pages workflow for the published commit.
+- Every authorized textbook push to `main` must update both targets from the
+  same commit. Verify the local source and both builds before pushing. After
+  pushing, monitor the Pages workflow for that SHA and deploy the corresponding
+  `dist/310b/` via `pnpm docs:deploy:310b --dry-run` and `pnpm docs:deploy:310b`.
+  GitHub Actions only deploys Pages. The publisher must also complete the
+  Tencent Cloud SSH deployment. Keep credentials outside Git.
+- Check the homepage, changed pages, links, assets and copyright on both sites.
+  Verify the redirect separately with a nested page and a query string.
+  Confirm the Pages workflow SHA and the active Nginx release. If either fails,
+  report which site is stale and retry that target from the same source.
+- Preserve the textbook's first year (2025) in the footer. Use the current
+  calendar year in Asia/Shanghai as the end year on both sites.
 
 - The domestic site `310b.cn` is an online reading site. Its filing does not
   allow file download services. Do not host downloadable publication files

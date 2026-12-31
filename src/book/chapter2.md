@@ -401,7 +401,7 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
     运行 msame 工具时，需确保当前账号拥有目录的执行和写入权限。对于部分动态 Shape 场景，建议选择 BIN 格式输出而非 TXT，以保证兼容性。配置 NPU_HOST_LIB 时应指向 runtime/lib64/stub 目录，并在运行阶段通过 LD_LIBRARY_PATH 正确链接所需依赖库。此外，profiler 和 dump 功能不可同时启用；如涉及动态 Shape，需同步设置合适的输出内存大小以确保推理顺利进行。
 
 ### 图片预处理 {#src-book-chapter2-h16}
-由于 msame 工具不具备图像预处理能力，输入必须是已转换好的 `.bin` 文件。因为之前在模型转换时未显式指定精度，ResNet50 默认接受 FP32 格式的输入；同样地，未设置输入内存布局时 ATC 会采用默认的 NCHW。NCHW 表示批次 N、通道 C、空间高度 H 与宽度 W，意味着同一张图片的三个颜色通道会按通道优先的顺序依次排布，再展开到空间维度。这与 TensorFlow 常见的 NHWC（通道在最后）相对。`sampleResnetQuickStart.py` 中的 `image_rgb.transpose([2, 0, 1])` 正是将 OpenCV 读取的 HWC 布局转换为 CHW，并配合外层批次维得到符合要求的 NCHW。是否必须使用 NCHW 取决于模型导出时的约定。PyTorch 与 CANN 默认使用 NCHW，因此常见的 `resnet50.onnx`/`resnet50.om` 都在此布局下训练与推理。只要导出模型为 NCHW，推理阶段同样必须以 NCHW 喂入数据，否则通道错位会导致结果异常。当然，也可以导出为 NHWC，只需在模型与预处理两端同时调整即可。
+`msame` 读取已完成预处理的 `.bin` 文件。配套脚本 `src/make_bin_resnet224_float32.py` 将 RGB 图片缩放到 256×256，中心裁剪到 224×224，按通道归一化，再转成形状为 `(1, 3, 224, 224)` 的 FP32 NCHW 张量。输入的形状、类型和布局应与导出的 OM 一致。
 由于刚才我们从华为云哪里获取的测试图片“dog1_1024_683.jpg”如下：
 
 <!-- pdf-figure-here -->
@@ -836,7 +836,7 @@ msprof \
 ## 实践任务 {#src-book-chapter2-h18}
 1. 任选一个公开 ONNX 分类模型（如 ResNet50）完成 ATC 转换，提交：命令 + atc.log。
 2. 以 C 或 Python 实现最小推理程序，输出前 5 TopK 结果与 softmax 概率。
-3. 编写对齐脚本比较 50 张图片 ONNX vs OM 输出差异（报告 L1/Top1 差异）。
+3. 用同一批 50 张图片比较 ONNX 与 OM 的输出，记录 logits 平均绝对差和 Top-1 分歧数。配套样例提供 `compare_resnet50.py`。 [运行步骤](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter2/msprof_resnet50)
 4. 收集 Profiling Timeline，列出前 3 耗时算子类型及优化建议。
 5. 输出 `signature.json`、`metrics.json`、`conversion_meta.yaml` 并归档。
 

@@ -10,11 +10,6 @@ def assert_tensors_close(t1, t2, rtol=1e-3, atol=1e-3):
 
 @pytest.mark.skipif(not torch.npu.is_available(), reason="NPU not available")
 class TestNNLayersFloat32:
-    # Add teardown to clean up NPU memory after each test to prevent OOM (Killed)
-    def teardown_method(self):
-        if torch.npu.is_available():
-            torch.npu.empty_cache()
-
     @pytest.mark.parametrize("in_features, out_features", [
         (120, 84),      # LeNet FC2
         (84, 10),       # LeNet FC3
@@ -177,7 +172,7 @@ class TestNNLayersFloat32:
         (3, 1, 1), # Generic AvgPool
         (3, 2, 1), # Downsampling
     ])
-    def test_avgpool_float32_default_behavior(self, kernel_size, stride, padding):
+    def test_avgpool_float32_default_behavior(self, kernel_size, stride, padding, avgpool_on_npu):
         print(f"\nTesting nn.AvgPool2d (float32) [k={kernel_size}, s={stride}, p={padding}]...")
         input_tensor = torch.randn(1, 64, 32, 32, dtype=torch.float32)
         layer = torch.nn.AvgPool2d(kernel_size, stride=stride, padding=padding)
@@ -185,8 +180,7 @@ class TestNNLayersFloat32:
         out_cpu = layer(input_tensor)
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = avgpool_on_npu(layer, input_npu)
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.AvgPool2d (float32) default behavior test passed!")
@@ -197,7 +191,7 @@ class TestNNLayersFloat32:
         (3, 2, 1), # Downsampling
     ])
     @pytest.mark.parametrize("count_include_pad", [False, True])
-    def test_avgpool_float32(self, kernel_size, stride, padding, count_include_pad):
+    def test_avgpool_float32(self, kernel_size, stride, padding, count_include_pad, avgpool_on_npu):
         print(f"\nTesting nn.AvgPool2d (float32) [k={kernel_size}, s={stride}, p={padding}, count_include_pad={count_include_pad}]...")
         input_tensor = torch.randn(1, 64, 32, 32, dtype=torch.float32)
         layer = torch.nn.AvgPool2d(kernel_size, stride=stride, padding=padding, count_include_pad=count_include_pad)
@@ -205,8 +199,7 @@ class TestNNLayersFloat32:
         out_cpu = layer(input_tensor)
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = avgpool_on_npu(layer, input_npu)
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.AvgPool2d (float32) test passed!")
@@ -251,7 +244,7 @@ class TestNNLayersFloat32:
         (3, 2, 0), # AlexNet MaxPool
         (3, 2, 1), # ResNet MaxPool
     ])
-    def test_maxpool_float32_default_behavior(self, kernel_size, stride, padding):
+    def test_maxpool_float32_default_behavior(self, kernel_size, stride, padding, maxpool_fp32_on_npu):
         print(f"\nTesting nn.MaxPool2d (float32) [k={kernel_size}, s={stride}, p={padding}]...")
         input_tensor = torch.randn(1, 64, 112, 112, dtype=torch.float32)
         # MaxPool2d does not support count_include_pad, using ceil_mode as variant
@@ -260,8 +253,8 @@ class TestNNLayersFloat32:
         out_cpu = layer(input_tensor)
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = maxpool_fp32_on_npu(layer, input_npu)
+        assert out_npu.dtype == torch.float32
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.MaxPool2d (float32) default behavior test passed!")
@@ -272,7 +265,7 @@ class TestNNLayersFloat32:
         (3, 2, 1), # ResNet MaxPool
     ])
     @pytest.mark.parametrize("ceil_mode", [False, True])
-    def test_maxpool_float32(self, kernel_size, stride, padding, ceil_mode):
+    def test_maxpool_float32(self, kernel_size, stride, padding, ceil_mode, maxpool_fp32_on_npu):
         print(f"\nTesting nn.MaxPool2d (float32) [k={kernel_size}, s={stride}, p={padding}, ceil_mode={ceil_mode}]...")
         input_tensor = torch.randn(1, 64, 112, 112, dtype=torch.float32)
         # MaxPool2d does not support count_include_pad, using ceil_mode as variant
@@ -281,8 +274,8 @@ class TestNNLayersFloat32:
         out_cpu = layer(input_tensor)
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = maxpool_fp32_on_npu(layer, input_npu)
+        assert out_npu.dtype == torch.float32
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.MaxPool2d (float32) test passed!")

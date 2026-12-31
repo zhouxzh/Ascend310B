@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -94,15 +95,15 @@ def download_file(
     url = build_download_url(endpoint, repo_id, revision, MODEL_FILE)
     print(f"download: {MODEL_FILE} -> {target}")
     request = Request(url, headers={"User-Agent": "ascend310-chapter9/1.0"})
-    tmp_target = target.with_name(target.name + ".tmp")
-    with urlopen(request, timeout=timeout) as response, tmp_target.open("wb") as output:
-        shutil.copyfileobj(response, output)
+    with tempfile.NamedTemporaryFile(dir=output_dir, suffix=".tmp", delete=False) as temporary:
+        tmp_target = Path(temporary.name)
     try:
+        with urlopen(request, timeout=timeout) as response, tmp_target.open("wb") as output:
+            shutil.copyfileobj(response, output)
         verify_sha256(tmp_target)
-    except Exception:
+        tmp_target.replace(target)
+    finally:
         tmp_target.unlink(missing_ok=True)
-        raise
-    tmp_target.replace(target)
     return target
 
 

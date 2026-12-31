@@ -22,7 +22,7 @@ lang: zh-cn
 
 全章沿用本仓库的证据标注：`documented` 表示厂商文档明确给出；`inferred` 表示由配套关系推得但未在目标板验证；`observed-pass` 与 `observed-fail` 表示在记录过的板卡、版本和输入条件下实测成功或失败；`blocked` 表示前置条件未满足，**不等于硬件不支持**；`not-run` 表示尚未执行。
 
-第 5.3 至 5.10 节使用 `samples/chapter5/` 样例，已在 `Ascend 310B4 / 8T` 上验证，环境为 `aarch64`、CANN `8.0.0`、MindSpore `2.4.10` 和 MindSpore Lite `2.2.11`。第 5.11 节的大模型实验使用 `Ascend 310B1 / 20T`。复现时按小节选择对应的板型和软件版本。
+第 5.3 至 5.10 节使用 `samples/chapter5/` 样例。双板复测环境为 `aarch64`、CANN `8.0.0`、MindSpore `2.4.10` 和 MindSpore Lite `2.4.1`。第 5.11 节的大模型实验使用 `Ascend 310B1 / 20T`。复现时按小节选择对应的板型和软件版本。
 
 ## 本章定位与学习路径 {#src-book-chapter5-h1}
 
@@ -90,15 +90,19 @@ lang: zh-cn
 
 ### 环境核验脚本 {#src-book-chapter5-h7}
 
-在板端同一 shell 中先激活 CANN，再运行 `samples/chapter5/check_mindspore_env.py`。它只读取版本与导入来源，并在独立子进程中做一次最小的设备加法探测，不修改任何包：
+在同一个板端 shell 中激活 `ascend` 并加载 CANN，然后运行 `samples/chapter5/check_mindspore_env.py`。脚本分别启动子进程检查各个运行时的导入，再在 Ascend 上比较 FP16 和 FP32 加法的结果：
 
 ```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter5
+export TE_PARALLEL_COMPILER=1 MAX_COMPILE_CORE_NUMBER=1
+cd ~/Ascend310B/samples/chapter5
 python check_mindspore_env.py
 ```
 
-脚本输出解释器、每个模块的版本与导入路径，并写入 `outputs/env-report.json`。本章记录到的板端结果：
+脚本输出解释器、模块版本、导入路径与设备判定，并写入 `outputs/env-report.json`。设备预检以 FP16 加法得到 `[2.0, 4.0]` 为通过条件；FP32 结果单独记录，用于后续算子实验。CANN 8.0.0 的双板复测使用 Python 3.9.25、MindSpore 2.4.10 和独立的 Lite 2.4.1 wheel。下表保留早期实验环境。 [MindSpore Lite 2.4.1 下载](https://www.mindspore.cn/lite/docs/zh-CN/r2.4.1/use/downloads.html)
 
 **表4　MindSpore板端环境核验结果**
 
@@ -142,30 +146,43 @@ a = Tensor([[1.0, 2.0], [3.0, 4.0]], ms.float16)
 print(ops.matmul(a, a).asnumpy())
 ```
 
-这段代码能通过，不是因为“矩阵乘在 310B 上一定能跑”，而是因为 dtype 是 `fp16`。把 dtype 换成 `ms.float32`，同一行在本板上会被拒绝：
+这段代码使用的是当前 CANN 8.0.0 环境中的 FP16 矩阵乘路径。把 dtype 换成 `ms.float32` 并取回结果时，原生 `ops.matmul` 会返回以下错误：
 
 ```text
 RuntimeError: aclnnMatmulGetWorkspaceSize call failed
 EZ1001: ... Self dtype DT_FLOAT or mat2 dtype DT_FLOAT not support under keep type mode.
 ```
 
-`samples/chapter5/01_tensor_ops.py` 把四个探测分别放在独立子进程里执行，本板实测结果：
+对本节的小矩阵，也可以在 Ascend 上保留 FP32，对每个输出项做逐元素乘法和归约。
 
-**表6　张量与设备上下文探测结果**
+```python
+a = Tensor([[1.0, 2.0], [3.0, 4.0]], ms.float32)
+products = ops.expand_dims(a, -1) * ops.expand_dims(a, 0)
+print(ops.sum(products, dim=1).asnumpy())
+```
 
-| 探测 | 结果 | 证据等级 |
-| --- | --- | --- |
-| `ops.add`，`fp32` | 通过 | `observed-pass` |
-| `ops.matmul`，`fp32` | 被 cube 单元拒绝（`EZ1001`） | `observed-fail` |
-| `ops.matmul`，`fp16` | 通过，数值 `[[7.0, 10.0], [15.0, 22.0]]` | `observed-pass` |
-| 同一矩阵乘在 CPU `fp32` 上 | 通过，与上面的 `fp16` 结果在 `1e-2` 内一致 | `observed-pass` |
+这个写法会形成形状为 `[M, K, N]` 的中间张量，适合本节的小矩阵。矩阵较大时，可选用本节的 FP16 矩阵乘路径。激活板端环境后，在 `samples/chapter5` 运行：
 
-**只看形状会得到错误结论。**同一块板上的对照实验是：只取 `value.shape` 而不读数值时，`fp32` 的 `nn.Dense` 前向与 `ops.matmul` 各有 `2/2` 次“通过”；加上 `.asnumpy()` 把结果搬回主机后，同样两条路径各 `2/2` 次失败并给出 `EZ1001`。打印形状不需要设备物化计算结果，而 `.asnumpy()` 必须完成这次同步。因此“某个算子在板上能跑”必须以**取回的实际数值**为依据。
+```bash
+python 01_tensor_ops.py
+```
+
+**表6　张量算子核验方法**
+
+| 检查项 | 如何核对 |
+| --- | --- |
+| Ascend FP32 加法 | 取回数值，核对输出类型为 FP32 |
+| Ascend 原生 FP32 矩阵乘 | 若出现 `EZ1001`，用下面的逐元素路径完成本节的小矩阵练习 |
+| Ascend FP16 矩阵乘 | 核对结果 `[[7.0, 10.0], [15.0, 22.0]]`，与 CPU 基准的绝对误差在 `1e-2` 内 |
+| Ascend FP32 逐元素乘法与归约 | 核对输出保持 FP32，与 CPU 基准的绝对误差在 `1e-5` 内 |
+| CPU FP32 矩阵乘 | 用同一组输入生成数值基准 |
+
+用 `.asnumpy()` 将结果同步到主机后，再核对数值和类型。只查看 `value.shape` 时，设备上的计算可能尚未完成，原生 `ops.matmul` 的错误也可能要到取值时才出现。
 
 其余要点：
 
-- `Tensor` 的 dtype 显式给出，比依赖字面量推断更可靠；本板上 `fp32` 与 `fp16` 的差别不是精度取舍，而是能否执行；
-- `.asnumpy()` 会触发设备到主机的同步拷贝，**不要放在性能敏感的循环里**，但它是唯一能证明算子真正执行的方式；
+- 显式指定 `Tensor` 的 dtype，并按具体算子检查 FP32 和 FP16 的可执行范围；
+- `.asnumpy()` 会同步并拷贝结果，适合本节的数值核验；
 - 逐元素算子（如 `add`）与矩阵算子的 dtype 支持范围不同，不要用一个算子的通过结果推断另一个算子。
 
 `Parameter` 是会被优化器更新的张量，`Tensor` 默认不是。这个区分在第 5.8 节训练循环中会直接影响“为什么梯度算了但权重没变”。
@@ -332,6 +349,9 @@ python 04_graph_mode.py --mode pynative
 python 04_graph_mode.py --mode graph
 ```
 
+如需限制此实验的设备内存，为命令加上 `--max-device-memory 2GB`。两板均用此限额
+运行了 PyNative 与 Graph 对照。
+
 两种模式下 `@ms.jit` 编译函数与普通函数都返回 `13.0`（`observed-pass`）。运行结果分别写入 `outputs/04_graph_mode_pynative.json` 与 `outputs/04_graph_mode_graph.json`。
 
 还有一个容易卡住的细节：`ms.jit` 需要真实源码文件。在 `python -c "..."` 这种临时源码里调用它会直接报 `Mindspore can not compile temporary source code in terminal`，所以凡涉及 `@ms.jit` 的验证都要先落成文件再运行。
@@ -366,32 +386,28 @@ optimizer(grads)
 
 ```python
 import mindspore as ms
-from mindspore import nn, ops, value_and_grad
+from mindspore import nn, ops
+
+from chapter5_models import Fp16Linear, make_linear_dataset
+
+ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend", device_id=0)
+x, y = make_linear_dataset(samples=32, seed=0)
+model = Fp16Linear(in_dim=4, out_dim=1, seed=1)
+weights = model.trainable_params()
+optimizer = nn.Adam(weights, learning_rate=0.05)
 
 
-def build():
-    model = MLP(in_dim=4, hidden=16, out_dim=1)
-    optimizer = nn.Adam(model.trainable_params(), learning_rate=1e-2)
-    return model, optimizer
+def forward_fn(data, target):
+    return ops.mse_loss(model(data), target)
 
 
-def forward_fn(model, x, y):
-    return ops.mse_loss(model(x), y)
-
-
-def run(dataset, epochs: int = 5):
-    model, optimizer = build()
-    grad_fn = value_and_grad(forward_fn)
-    model.set_train(True)
-    for epoch in range(epochs):
-        total, steps = 0.0, 0
-        for x, y in dataset.create_dict_iterator():
-            loss, grads = grad_fn(model, x, y)
-            optimizer(grads)
-            total += float(loss.asnumpy())
-            steps += 1
-        print(f"epoch {epoch}: loss={total / max(steps, 1):.6f}")
-    return model
+grad_fn = ms.value_and_grad(forward_fn, grad_position=None, weights=weights)
+model.set_train(True)
+for step in range(200):
+    loss, grads = grad_fn(x, y)
+    optimizer(grads)
+    if step in (0, 199):
+        print(f"step {step}: loss={float(loss.asnumpy()):.6f}")
 ```
 
 需要记住的三点：
@@ -400,23 +416,23 @@ def run(dataset, epochs: int = 5):
 - `model.trainable_params()` 决定优化器能看到哪些参数，漏掉的层不会更新；
 - 每次取 loss 都用 `.asnumpy()` 会引入设备同步，训练循环里建议按 step 累积后统一取出。
 
-### 本板上的实测训练结果 {#mindspore-board-training}
+### 在开发板上核验训练 {#mindspore-board-training}
 
 `samples/chapter5/05_autograd_train.py` 用 `Fp16Linear` + `nn.Adam` 跑固定种子的合成线性回归，不需要下载任何权重：
 
 ```bash
-python 05_autograd_train.py --steps 200 --lr 0.05
+python 05_autograd_train.py --steps 200 --lr 0.05 --skip-fp32-probe
 ```
 
-本板三轮实测的 loss 都从 `4.644531` 降到约 `7e-06`，`200` 步耗时分别为 `74.68 s`、`33.46 s` 与 `30.28 s`。同样的代码在不同轮次之间有一倍以上差异，与会话中板卡温度从 `80 ℃` 升到 `95 ℃`、`npu-smi` 持续显示 `Health: Alarm` 的状态一致。因此这条基线适合用来确认“自动微分—优化器—设备执行”整条链路是通的，**不适合当作性能数字引用**。
+比较第一步和最后一步的 loss。使用本节固定的输入和随机种子运行 200 步时，训练应使 loss 下降。若两者接近，先核对 `value_and_grad` 求导的权重和优化器接收的参数是否一致。
 
-自动微分对 dtype 比前向更严格。同一个脚本把 `nn.Dense` 的 `fp32` 参数送进 `value_and_grad` 时，多次探测都以 `EZ1001` 结束（`observed-fail`）。错误内容如下：
+去掉 `--skip-fp32-probe` 可在正式训练前额外探测 FP32 梯度。脚本把 `nn.Dense` 的 FP32 参数送进 `value_and_grad` 时，多次探测都以 `EZ1001` 结束（`observed-fail`）。错误内容如下：
 
 ```text
 The soc version does not support bf16 / fp32 for calculations
 ```
 
-也出现过超过 `120 s` 探测预算没有回包的情况（`blocked`）。两者指向同一个结论：**本板上可训练路径必须显式使用 fp16**，不要先写完标准 fp32 训练脚本再指望它跑通。
+也出现过超过 `120 s` 探测预算没有回包的情况（`blocked`）。当前教材的训练入口显式使用已通过复测的 FP16 路径。
 
 ## 保存与加载：CKPT 与 MindIR {#src-book-chapter5-h22}
 
@@ -491,36 +507,24 @@ model.build_from_file("model.mindir", mslite.ModelType.MINDIR, context)
 outputs = model.predict([input_tensor])
 ```
 
-### 310B4 上的实测边界 {#src-book-chapter5-h27}
+### 在 310B 上校验 Lite 推理 {#src-book-chapter5-h27}
 
-`samples/chapter5/07_lite_inference.py` 先用 CPU 后端确认工件本身是否被当前 Lite 接受，再用 Ascend 后端在独立子进程中尝试构图。本板实测：
+使用 CANN 8.0.0 和 Lite 2.4.1 时，先在 `samples/chapter5` 导出本章的 MindIR，再用下列命令分别在 CPU 和 Ascend 子进程中构图和预测：
 
-**表12　310B4运行检查与证据**
-
-| 检查项 | 结果 | 证据等级 |
-| --- | --- | --- |
-| Lite `2.2.11` 导入（cp39/aarch64，用户 site） | 成功 | `observed-pass` |
-| MindSpore `2.4.10` 导出的 MindIR 版本 | version `2` | `observed-pass` |
-| 同一 MindIR 的 CPU 后端 `build_from_file` | 被拒绝：只支持到 version `1` | `observed-fail` |
-| 同一 MindIR 的 Ascend 后端 `build_from_file` | 在同一格式校验处被拒绝 | `observed-fail` |
-| LLM MindIR、placement、端侧性能 | 未执行 | `not-run` |
-
-拒绝信息来自 Lite 自己的格式检查，位置在进入 Ascend 后端之前：
-
-```text
-Build] Catch exception: This software can only support the maximum mind ir version: 1,
-please install the latest version to support the mind ir version: 2
+```bash
+python 06_checkpoint_mindir.py
+python 07_lite_inference.py --cann8-load-fe --predict
 ```
 
-这一点很重要：**这一轮没有测到 Lite 的 Ascend 后端**。失败停在“MindIR 版本 > Lite 支持的版本”这一层，因此它既不能证明 Lite 在 310B4 上不可用，也不能证明可用。要推进必须先做版本配套（换成能导出目标 MindIR 版本的 MindSpore，或换成支持 version 2 的 Lite），而不是反复重试同一个文件。
+`--cann8-load-fe` 指定在 Ascend 子进程构图前加载当前 Toolkit 自带的 `libfe.so`。`--predict` 给两个后端传入相同的 `[1, 4]` 输入。打开 `outputs/07_lite_inference.json`，核对 `cpu_probe` 和 `ascend_probe` 均完成 `predict`，且 `numeric_match` 为 `true`。本例两个标量输出的绝对误差应在 `1e-3` 内。
 
-另一组更早的烟测来自 `Ascend 310B1 / 20T` 板、Lite `2.4.10`/`2.5.0` 与 CANN `8.0.0`：MobileNetV2 与最小 AddNet 的 MindIR 在 CPU 后端构建与预测成功；同一 MindIR 切到 Ascend 后端时进程以 `SIGSEGV`（退出码 `139`）结束；官方 `.ms` 文件在 Lite `2.5.0` 中返回 `Fail to support`。原始记录在 `samples/case9/docs/`。这组结果属于另一台板、另一组 Lite 版本，只能作为对照，不能与本节的版本结论合并。
+**表12　Lite 推理排查顺序**
 
-两条证据合起来给出的工程路径是：
-
-1. 端侧推理前先跑 CPU 后端，把“工件/格式问题”和“Ascend 后端问题”分开；
-2. 两个后端都停在版本校验时，要换版本配套，而不是调参数；
-3. 只有 `build_from_file` 通过之后，讨论 placement 与端侧性能才有意义。
+| 遇到的情况 | 检查步骤 |
+| --- | --- |
+| CPU 构图报 `maximum mind ir version: 1` | 核对导出文件的 MindIR 格式版本与当前 Lite 支持的版本 |
+| CPU 可以加载，Ascend 在 `build_from_file` 收到 `SIGSEGV` | 查看 `ascend_probe` 的失败阶段和退出码。若使用本节的 CANN 8.0.0 与 Lite 2.4.1，确认命令带有 `--cann8-load-fe` 后再试 |
+| 两个后端都能构图 | 执行 `--predict` 并比较输出。若需要核对实际的 NPU 执行路径，在 `msprof` 的 `op_summary` 中检查设备上的 `MatMulV2` 任务 |
 
 ## MindNLP 与大模型加载 {#src-book-chapter5-h28}
 
@@ -592,7 +596,7 @@ MindNLP 在 MindSpore 之上提供 Transformer 类模型实现、分词器和权
 | 板端环境快照 | `samples/chapter5/outputs/board-env-<时间戳>.json` |
 | 各样例报告 | `samples/chapter5/outputs/*.json` |
 
-从样例运行汇总中核对各项的退出码，再用环境快照确认版本组合。工程验收记录见 [MindSpore 样例文档](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter5/docs)。
+从样例运行汇总中核对各项的退出码与 `RESULT.status`。全量入口只有在每项退出码为 0 且判定为 `pass` 时才通过。再用环境快照确认版本组合。
 
 ## 常见错误与排查 {#src-book-chapter5-h34}
 
@@ -625,7 +629,7 @@ MindNLP 在 MindSpore 之上提供 Transformer 类模型实现、分词器和权
 3. 网络用 `nn.Cell` 与 `construct` 定义，训练用 `value_and_grad` 与优化器组织；本板可用路径是**显式 fp16 参数与输入**，`nn.Dense` 的 fp32 前向与梯度路径被 `EZ1001` 拒绝；
 4. `.asnumpy()` 既是同步点，也是执行证据：只报 shape 会在本板上产生假阳性；
 5. CKPT 用于继续训练，MindIR 用于交付，两者都要留存哈希与对齐结果（本板实测 CKPT `60` 字节、对齐误差 `0.0`，MindIR `2796` 字节）；
-6. Lite `2.2.11` 只支持 MindIR version `1`，而 MindSpore `2.4.10` 导出 version `2`，端侧推理当前阻断在格式版本层，**这不是对 310B 硬件的否定**；
+6. 分别检查 MindIR 格式、Ascend 构图和数值预测。Lite 2.2.11 的历史实验停在格式校验。CANN 8.0.0 与 Lite 2.4.1 使用本节的编译插件加载参数验证 Ascend 预测；
 7. MindNLP 决定大模型能否加载，其 loader 覆盖范围随版本变化，缺失属于软件边界；
 8. 所有板端结论必须带硬件档位、版本组合与证据等级，`blocked` 不等于 `unsupported`。
 

@@ -443,7 +443,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 官方Atlas 200I A2（310B4）已有完整运行记录。将用户加入video组，重新登录并拔插摄像头后，程序从 `/dev/video0` 读取MJPG，NPU执行OM，CANN VENC完成H.264编码，浏览器通过WebRTC持续收到视频。该机使用Ubuntu 22.04.5 LTS、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、固件 `7.8.0.5.216`、驱动及npu-smi `25.5.0`（驱动内部版本 `V100R001C23SPC005B219`）、CANN `9.2.0-beta.2`。系统未单列HDK版本。
 
-香橙派 8T 上，`YOLOv10n_gestures.om` 的 NPU 推理与 WebRTC 视频编码是两个独立环节。遇到 `iommu_map failed -34` 时，可手动切换 CPU libx264 验证浏览器接收链路，再按系统和固件组合排查 VENC 通道的缓冲区映射。[编码与系统版本对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/05-known-issues-and-version-compatibility.md)
+香橙派 8T 上，`YOLOv10n_gestures.om` 的 NPU 推理与 WebRTC 视频编码是两个独立环节。遇到 `iommu_map failed -34` 时，可手动切换 CPU libx264 验证浏览器接收链路，再按系统和固件组合排查 VENC 通道的缓冲区映射。若软件编码能显示画面，只能确认浏览器能接收这一路视频。切回硬件编码后，仍须分别检查通道创建、码流输出和浏览器解码。
 
 ### 为什么能打开网页却没有视频
 
@@ -549,4 +549,4 @@ HaGRID 的图片由原站分段提供。若连接中断，保留 `data/` 目录�
 - **区分两个阈值。** 固定同一输入，将Conf从0.25调至0.50，记录被过滤的候选。恢复原值后再单独改变IoU阈值，观察重叠框。若没有重叠候选，说明这次输入为什么难以观察到NMS的效果。
 - **让动作只触发一次。** 用ChatGPT或DSH设计一条规则，连续三次识别为握拳才触发翻页，松开后才能再次触发。用一串模拟标签验证连续握拳只触发一次，再插入一次误识别，解释「推理间隔」如何影响响应时间。
 
-回到开头的问题，一张图只能说明某一瞬间的手势。可靠的控制动作还要结合连续检测结果、响应时间和误触发代价。需要继续研究实现时，可从[工程文档入口](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/README.md)查阅[项目设计](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/01-project-design.md)、[程序解析](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/02-program-analysis.md)、[模型与数据集](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/03-model-dataset-and-conversion.md)及[部署与测试](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case8/docs/04-deployment-and-testing.md)。
+回到开头的问题，一张图只能说明某一瞬间的手势。可靠的控制动作还要结合连续检测结果、响应时间和误触发代价。可以让手在两个手势之间缓慢切换，记录每帧的预测和实际触发的动作。再改变连续确认所需的帧数，比较误触次数与响应时间。

@@ -44,12 +44,10 @@ python download_models.py --om --backbone resnet50
 python download_models.py --onnx --backbone all --dry-run
 ```
 
-限制：
-
-- URL 固定使用 `/resolve/main/`，没有 revision 参数，仓库也没有保存该分支对应 commit。
-- 脚本不做 SHA-256、字节数、ONNX 接口或 OM 来源校验。
-- 已有文件默认跳过，只有 `--force` 才覆盖；旧文件可能被误当作当前发布版本。
-- 下载失败会计数并以状态 1 退出；HTTP 200 的 LFS 指针或错误内容仍可能被保存，需要另做模型校验。
+默认把 `main` 解析到实际 Hub commit，随后按该 commit 下载。用 `--revision` 复测指定版本。
+下载器按 LFS 元数据校验文件字节数和 SHA-256，再替换目标文件。已有文件也要通过校验，
+需要替换已有文件时使用 `--force`。发布的 SSD300 ResNet50 OM 已在两种板型上逐项烟测。
+选择其他 OM 时，仍需核对目标 SoC、CANN 和实际输入输出合同。
 
 正式发布前应固定 Hub commit，记录每个文件的字节数和 SHA-256，并用 ONNX Runtime 或 `onnx` 工具核对输入/输出合同。
 
@@ -114,14 +112,19 @@ conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 cd samples/chapter4/SSD
+export HF_ENDPOINT=https://hf-mirror.com
 python inference_npu.py --device 0 --limit 20 --skip-map
 ```
 
-默认 OM 是 `models/ssd300_resnet50.om`。`--limit` 限制验证样本数，`--skip-map` 只跳过 COCO mAP 汇总，仍会运行 10 张可视化和逐样本推理。完整模式：
+默认 OM 是 `models/ssd300_resnet50.om`。`--limit` 流式读取所需的前几个样本，`--skip-map` 跳过 COCO GT 文件生成和 mAP 计算，仍会运行最多 10 张可视化和逐样本推理。完整模式：
 
 ```bash
-python inference_npu.py --device 0
+python inference_npu.py --device 0 --coco-val "$COCO_ROOT"
 ```
+
+`COCO_ROOT` 应包含 `val2017/` 和 `annotations/instances_val2017.json`。运行前安装
+`pycocotools`。脚本以原图坐标和官方标注评估，`coco_metrics.json` 的 `images` 应为 5000。
+也可用 `--data-files /path/to/val-*.parquet` 读取教材镜像分片，这条路径共覆盖 4952 张图。
 
 [NPU runner](../SSD/inference_npu.py)在构造时创建 context、stream、model、输入/输出 dataset 和复用设备 buffer；每次 `infer()` 只把数据复制到第一个输入 buffer。模型必须只有一个输入。
 
@@ -146,7 +149,7 @@ python inference_npu.py --device 0
 - ONNX 输出名称必须为 `boxes`、`scores`；OM 输出必须可被 shape 启发式识别。
 - NPU 输出 dtype 必须是 FP32。
 - 数据集 bbox 解释不一致时停止比较 mAP。
-- `pycocotools` 缺失或 GT 文件缺失时脚本打印信息；NPU `--skip-map` 时没有 AP 结果。
+- 默认 mAP 模式要求 `pycocotools`。使用 `--skip-map` 时只输出推理和检测结果。
 - 预测为空时不能把 0 条结果写成模型达到 0 AP 的结论；应检查阈值、解码和输出顺序。
 - 任何 310B latency 必须记录 SoC 8T/20T、CANN/驱动/固件、模型 revision、输入、warmup、迭代数、重复次数和原始报告。
 

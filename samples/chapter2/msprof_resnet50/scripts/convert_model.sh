@@ -24,15 +24,20 @@ command -v atc >/dev/null
 test -f "${ONNX_PATH}"
 mkdir -p "${OUTPUT_DIR}"
 
-atc \
-  --model="${ONNX_PATH}" \
-  --framework=5 \
-  --output="${OUTPUT_PREFIX}" \
-  --input_format=NCHW \
-  --input_shape="actual_input_1:1,3,224,224" \
-  --precision_mode=force_fp16 \
-  --soc_version="${SOC_VERSION}" \
-  2>&1 | tee "${ATC_LOG}"
+atc_command=(atc
+  --model="${ONNX_PATH}"
+  --framework=5
+  --output="${OUTPUT_PREFIX}"
+  --input_format=NCHW
+  --input_shape="actual_input_1:1,3,224,224"
+  --precision_mode=force_fp16
+  --soc_version="${SOC_VERSION}"
+)
+{
+  printf '%q ' "${atc_command[@]}"
+  printf '\n'
+  "${atc_command[@]}"
+} 2>&1 | tee "${ATC_LOG}"
 
 test -f "${OUTPUT_PREFIX}.om"
 sha256sum "${OUTPUT_PREFIX}.om" | tee "${OUTPUT_PREFIX}.om.sha256"

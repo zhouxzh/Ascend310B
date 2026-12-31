@@ -1,5 +1,40 @@
 # 依赖、失败语义与证据边界
 
+## CANN 8.0.0 板端准备
+
+在 `ascend`（Python 3.9.25、aarch64）和板载 CANN 环境内运行。准备厂商发布的
+`Ascend-cann-amct_8.0.0_linux-aarch64.tar.gz`，从其 `amct/amct_onnx/` 提取
+`amct_onnx-0.19.3-py3-none-linux_aarch64.whl` 和 `amct_onnx_op.tar.gz`。
+这两个文件分别提供量化工具和 ONNX Runtime 自定义算子的源码。
+
+```bash
+cd ~/Ascend310B/samples/chapter9
+export AMCT_PYTHONPATH="$PWD/outputs/amct-python"
+amct_bundle=/path/to/extracted/amct/amct_onnx
+mkdir -p "$AMCT_PYTHONPATH" outputs/amct-build
+python -m pip install --target "$AMCT_PYTHONPATH" \
+  'numpy<2' onnx==1.14.0 onnxruntime==1.16.0 protobuf==3.20.3
+python -m pip install --no-deps --target "$AMCT_PYTHONPATH" \
+  "$amct_bundle/amct_onnx-0.19.3-py3-none-linux_aarch64.whl"
+tar -xf "$amct_bundle/amct_onnx_op.tar.gz" -C outputs/amct-build
+```
+
+将 ONNX Runtime `v1.16.0` 的 `onnxruntime_c_api.h`、`onnxruntime_cxx_api.h`、
+`onnxruntime_cxx_inline.h`、`onnxruntime_session_options_config_keys.h` 和
+`onnxruntime_float16.h` 放到 `outputs/amct-build/amct_onnx_op/inc/`。版本标签和
+已安装的 ONNX Runtime 应一致。 [ONNX Runtime v1.16.0 头文件](https://github.com/microsoft/onnxruntime/tree/v1.16.0/include/onnxruntime/core/session)
+
+```bash
+cd outputs/amct-build/amct_onnx_op
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" python setup.py build -j 2
+cd ../../..
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" python 03_prepare_quantization.py --check-env
+```
+
+预检成功后执行 README 的量化步骤。自定义算子必须完成编译和注册，才能进行 INT8 校准。
+仅为步骤 03、04 和 sweep 指定 `AMCT_PYTHONPATH`。ATC 和 OM 推理使用板载 Toolkit
+和统一 `ascend` 环境。 [昇腾 AMCT 8.0.0 自定义算子安装说明](https://www.hiascend.com/document/detail/zh/canncommercial/800/devaids/devtools/amct/atlasamct_16_0034.html)
+
 ## 软件依赖
 
 历史记录中的原量化组合是：
@@ -19,15 +54,15 @@
 - `atc`，用于 FP32/FP16/INT8 OM 转换；
 - shell、CSV 和标准库，用于 sweep。
 
-仓库当前运行规则要求使用 Python 3.9.25 的 `ascend` 环境。Python 3.11 只属于上述历史组合，不能当作当前环境的通过证据。AMCT 还必须与 CANN 精确配套；在 Python 3.9.25 上重跑并记录解释器 ABI、包来源和版本前，当前状态保持 `untested`。
+Python 3.11 是上述历史组合的一部分。当前 8T 和 20T 使用 `ascend` 的 Python 3.9.25，
+以 CANN 8.0.0、AMCT 0.19.3 和 ONNX Runtime 1.16.0 重做了自定义算子构建和预检。
+校准、ATC 转换以及 NPU 实际推理的结论分别记录。
 
 ## 共享工具路径
 
-`chapter9_utils.py` 从 `samples/chapter8/perf_utils.py` 复用计时、报告和确定性 RGB 输入工具，并把 `chapter8` 目录加入 `sys.path`。这个路径与工具实际位置一致。
-
-导入检查可在普通开发机上完成；它只证明 Python 模块可以解析，不证明 ATC、AMCT、OM 或验证集流程已经运行。
-
-影响范围包括所有导入 `chapter9_utils.py` 的脚本和工具，可能使它们在建模型之前就因 `ModuleNotFoundError` 退出。由于本次任务限定只写文档，没有修改这个路径。解决时应先明确章节迁移后的唯一共享模块位置，并同步验证章节 8 和 9，不能仅靠临时设置外部 `PYTHONPATH` 当作修复。
+`chapter9_utils.py` 从同一检出中的 `samples/chapter8/perf_utils.py` 复用计时、报告和 RGB 输入工具，
+从 `samples/chapter8/acl_resnet_runner.py` 复用 PyACL 推理。板端从仓库根目录检出代码，保留这两个相邻章节的路径。
+若精简拷贝只带第 9 章，推理入口会因找不到共享模块而在加载模型前退出。
 
 ## 输入与参数失败
 
@@ -57,7 +92,7 @@
 
 ```bash
 python -m py_compile *.py tools/*.py
-python -m json.tool outputs/output_compare.json > NUL
+python -m json.tool outputs/output_compare.json > /dev/null
 ```
 
 第二条仅适用于已存在的输出 JSON。语法检查不会执行 `chapter9_utils.py`，因此不能发现上述缺失模块的运行时导入错误。

@@ -19,6 +19,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run the same computation in PyNative and Graph mode.")
     parser.add_argument("--mode", choices=("pynative", "graph"), default="pynative", help="Execution mode.")
     parser.add_argument("--device-id", type=int, default=0, help="Ascend device id.")
+    parser.add_argument("--max-device-memory", help="Optional Ascend memory limit, for example 2GB.")
     parser.add_argument("--output", default="04_graph_mode.json", help="JSON report file name under outputs/.")
     return parser.parse_args()
 
@@ -30,6 +31,8 @@ def main() -> int:
     from mindspore import Tensor, ops
 
     graph = args.mode == "graph"
+    if args.max_device_memory:
+        ms.set_context(device_target="Ascend", device_id=args.device_id, max_device_memory=args.max_device_memory)
     ms.set_context(mode=ms.GRAPH_MODE if graph else ms.PYNATIVE_MODE, device_target="Ascend", device_id=args.device_id)
 
     @ms.jit
@@ -41,7 +44,7 @@ def main() -> int:
 
     data = Tensor([2.0, 3.0], ms.float32)
     print_section(f"{args.mode} mode")
-    result = {"mode": args.mode, "device_id": args.device_id}
+    result = {"mode": args.mode, "device_id": args.device_id, "max_device_memory": args.max_device_memory}
     status = PASS
     try:
         compiled_value = float(compiled_square_sum(data).asnumpy())

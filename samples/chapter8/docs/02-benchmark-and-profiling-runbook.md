@@ -179,3 +179,9 @@ python tools/summarize_metrics.py \
 ```
 
 汇总器只读取每个 JSON 的 `summary_rows` 并生成 Markdown 表，不验证环境、样本数或报告之间是否属于同一轮实验。跨报告排名前必须先检查输入、设备、模型和命令是否一致。
+
+## 教材性能对照的历史采集环境
+
+2026-06-08 在匿名测试板 A（Orange Pi AI Pro，Ascend 310B4）采集。历史部署目录为 `~/Documents/Ascend310`，历史 Python 入口为 `~/.conda/envs/npu/bin/python`，CANN 从 `/usr/local/Ascend/ascend-toolkit/latest` 加载。`npu-smi` 报告 `Alarm`，温度约 61 °C，测试前后内存占用约 2,939～3,003／7,545 MB。当前复现实验使用统一的 `ascend` 环境。
+
+历史分析输出位于 `outputs/msprof/baseline-remote-latest-20260608-083957/PROF_000001_20260608083959526_RHNMOCNRMNBBHBCC/mindstudio_profiler_output`。

@@ -289,7 +289,7 @@ ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB �
 
 回到图9中超过 33.3 ms 的 MobileNetV2 140。数据类型转换（`Cast`）在 8T 和 20T 上分别占 46.86% 和 48.77%，与卷积（`Conv2D`）接近。排查这款模型时，可以先看哪些层前后反复转换数据类型，再检查格式转换（`TransData`）和特征拼接（`ConcatD`）的开销。
 
-[查看逐模型耗时、算子数据和板端复测命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/11-msprof.md)。
+要找出速度差异来自哪里，可固定同一段视频，先只计时模型推理，再把图像缩放、候选框筛选和绘制加入计时。若两次耗时相差很大，优先检查前后处理。换用更小的检测模型只能缩短其中一部分时间。
 
 ### MobileNet-SSD 用于目标跟踪的优缺点 {#src-experiment-case2-h16}
 
@@ -356,7 +356,7 @@ DeepSORT在SORT的基础上加入外观特征，供遮挡、交叉或再次出�
 
 ## 检测部分代码解析 {#src-experiment-case2-h24}
 
-### detection_app.py 如何组织检测主流程 {#src-experiment-case2-h25}
+### 从视频帧到检测结果 {#src-experiment-case2-h25}
 
 在 scripts/detection_app.py 中，主程序首先解析参数，然后根据 device 选择后端，再进入逐帧推理循环。这一设计体现了很清晰的工程结构：入口脚本只负责流程编排，把模型相关细节下沉到 ssdlite 模块。
 
@@ -387,7 +387,7 @@ while True:
 
 这是一种很清晰的工程拆分方式。
 
-### backend_base.py 如何统一检测后端 {#src-experiment-case2-h26}
+### 用统一接口切换检测后端 {#src-experiment-case2-h26}
 
 ssdlite/backend_base.py 是检测部分最核心的代码之一。它把 CPU 与 NPU 两种后端统一到同一个抽象接口下。这样设计后，入口脚本就不用关心底层到底是 ONNXRuntime 还是 ACL。
 
@@ -434,7 +434,7 @@ detections = decode_detections(
 
 这说明了一个重要的部署原则：模型输入的预处理流程必须与训练阶段的约定保持一致，否则推理结果将发生明显偏移。
 
-### decoder.py 如何体现 SSD 的核心思想 {#src-experiment-case2-h28}
+### 把 SSD 的预测值还原为检测框 {#src-experiment-case2-h28}
 
 ssdlite/decoder.py 直接对应了 SSD 的理论结构，是整条检测链路中的关键部分。
 
@@ -671,7 +671,7 @@ NMS 容易被视为检测模块内部的技术细节，但在目标跟踪系统�
 
 这也体现了一个重要的工程原则：算法主线尽量稳定，硬件适配尽量下沉到后端实现层。
 
-## 从检测到跟踪：tracking_app.py 的桥接作用 {#src-experiment-case2-h39}
+## 从单帧检测到连续跟踪 {#src-experiment-case2-h39}
 
 如果说 detection_app.py 用于建立检测流程，那么 tracking_app.py 的作用就在于将“检测结果如何转化为轨迹”这一过程完整串联起来。
 
@@ -737,7 +737,7 @@ $$
 
 其中 $x, y$ 表示目标中心位置，$v_x, v_y$ 表示速度。这样做的好处是：数学含义直观，代码实现也容易读懂。
 
-### kalman_filter.py 如何实现线性状态估计 {#src-experiment-case2-h43}
+### 用卡尔曼滤波预测和修正目标位置 {#src-experiment-case2-h43}
 
 tracking/kalman_filter.py 中定义了最基础的卡尔曼滤波器。其状态转移矩阵为：
 
@@ -1484,7 +1484,7 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 
 这种改法在数学上更稳定，尤其适合连续多帧递推的视觉跟踪任务，因为协方差矩阵的对称性和正定性更容易保持。
 
-### tracking_app.py 当前支持的实用参数 {#src-experiment-case2-h90}
+### 选择视频源、检测模型和跟踪参数 {#src-experiment-case2-h90}
 
 当前 tracking_app.py 在基础版参数之外，还支持以下跟踪专有参数：
 
@@ -1538,7 +1538,7 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 
 开发板读取USB摄像头，在NPU上检测目标，由跟踪器分配ID，并将标注后的画面发给浏览器。让一个目标缓慢移动，观察检测框是否跟随，以及连续可见时ID是否保留。
 
-从指定GitHub提交下载样例，再从`hf-mirror.com`下载固定修订版ONNX，按板型用ATC生成OM。已有可用的`opencv-python-headless`时保留该包。[固定版本部署步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md)
+在开发板的 `samples/case2` 目录激活 `ascend` 并加载 CANN，依次执行 `python scripts/download_models.py` 和 `python scripts/download_models.py --check`。查看 `models/.active-tier`，确认下方命令读取的是本板对应的 OM。若已安装可正常导入的 `opencv-python-headless`，保留该包，避免同时安装两个提供 `cv2` 的发行包。
 
 进入板端的`samples/case2`，激活`ascend`和CANN。用`v4l2-ctl --list-devices`选定USB摄像头索引，确认设备已释放，再启动网页服务。
 
@@ -1549,7 +1549,7 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 在同一可信局域网内访问`http://开发板IP:5002/`。页面显示「NPU · 实时」后，即可查看检测框和跟踪ID。「暂停预览」会暂停当前浏览器取帧。实验结束后，在启动服务的终端按`Ctrl+C`释放摄像头。
 
-## 板端实测记录 {#src-experiment-case2-board-evidence}
+## 检查跟踪结果是否连续 {#src-experiment-case2-board-evidence}
 
 各板分别将同一份默认 SSDLite320 模型转换为对应算力的 OM，再用同一段短视频测试 NPU 检测与跟踪。验收时应完整解码输出视频，并核对输入、输出帧数一致。
 
@@ -1561,7 +1561,7 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 | Ascend 310B4／8T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
 | Ascend 310B1／20T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
 
-20T 板另外验证了 USB 摄像头跟踪和网页预览。复现时检查浏览器能否持续收到画面、同一目标的 ID 是否连续，以及暂停后能否恢复预览。[三块开发板的验收结果](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case2/docs/08-web-deployment-and-board-acceptance.md#三块开发板的验收结果)
+检查实时跟踪时，让同一目标沿画面缓慢移动，观察框的位置和 ID，再暂停并恢复预览。若画面连续而 ID 发生变化，回看变化前后的检测框，判断是目标短暂漏检，还是相邻两帧的关联出了问题。
 
 ## 章节总结 {#src-experiment-case2-h92}
 

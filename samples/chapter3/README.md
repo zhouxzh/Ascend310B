@@ -5,12 +5,30 @@
 ## 运行前提
 
 ```bash
-# 确保 CANN 环境变量已加载
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-
-# 确认 torch_npu 可用
-python -c "import torch; import torch_npu; print(torch.npu.is_available())"
+python samples/chapter3/check_environment.py --profile all
 ```
+
+从仓库根目录执行。先按实际板载 CANN 的版本选配 PyTorch 和 `torch_npu`，再检查需要的实验。
+`--profile npu` 只检查 PyTorch、`torch_npu` 和 `npu:0` 的 FP16 加法。`operators`
+增加 `pytest`，`vision` 检查图像训练依赖，`housing` 检查 NPU 房价回归所需的
+`scikit-learn` 和训练依赖。
+
+两块 Orange Pi AI Pro 使用 CANN 8.0.0 时，可先核对镜像自带的
+`/opt/pytorch/dist/torch_npu-2.1.0.post2+git64bdab5-cp39-cp39-linux_aarch64.whl`。
+这份 wheel 以 `torch==2.1.0` 为基础，图像样例配套 `torchvision==0.16.0`。
+在已激活的 `ascend` 中补齐依赖，再运行预检：
+
+```bash
+python -m pip install torch==2.1.0 torchvision==0.16.0 pytest tqdm matplotlib scikit-learn
+python -m pip install /opt/pytorch/dist/torch_npu-2.1.0.post2+git64bdab5-cp39-cp39-linux_aarch64.whl
+python samples/chapter3/check_environment.py --profile all
+```
+
+其他镜像或 Toolkit 版本应先查对应的版本配套表。
 
 ## 目录与文件
 
@@ -58,7 +76,8 @@ python -c "import torch; import torch_npu; print(torch.npu.is_available())"
 | `test_nn_layers_float16.py` | FP16 网络层测试 |
 | `pytest_realtime_log.txt` | 测试运行日志 |
 
-运行：`pytest samples/chapter3/test/`
+在仓库根目录运行 `python samples/chapter3/run_operator_tests.py --suite operators --keep-npu-dtype`。
+文件分别运行，日志和退出码保存在 `samples/chapter3/outputs/operator-tests/`。
 
 ### [AlexNet/](AlexNet/) — AlexNet CIFAR-10 分类
 

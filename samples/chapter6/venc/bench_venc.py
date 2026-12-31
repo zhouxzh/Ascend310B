@@ -311,6 +311,8 @@ class CannVenc:
 
 def _encoder_options(codec_name: str, level: str) -> dict[str, str]:
     options = {"level": level, "tune": "zerolatency"}
+    if codec_name == "libx264":
+        options["profile"] = "baseline"
     if codec_name == "libx265":
         options["x265-params"] = "log-level=error"
     return options
@@ -334,8 +336,6 @@ def bench_cpu_encode(w: int, h: int, codec_name: str, bitrate_bps: int,
     codec.framerate = fractions.Fraction(FPS, 1)
     codec.time_base = fractions.Fraction(1, FPS)
     codec.options = _encoder_options(codec_name, level)
-    if codec_name == "libx264":
-        codec.profile = "Baseline"
 
     for i in range(WARMUP_FRAMES):
         y, u, v = make_test_yuv420_frame(i, w, h)

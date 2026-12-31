@@ -166,3 +166,7 @@ python src/postprocess_resnet50.py \
   `label=beagle`。
 
 这些是 fixture 完整性检查和 CPU 后处理证据，不是当前 OM 的 NPU 精度或性能证据。
+
+## 旧版 msame 日志摘要
+
+教材旧示例引用的单次板端日志显示，ResNet50 OM 执行成功并将结果写入 `out/20251213_11_6_52_564388/`。该轮 `Inference time` 为 6.811 ms，`Inference average time` 为 6.811000 ms。这是单次运行记录，复现时应使用当前终端打印的输出目录。

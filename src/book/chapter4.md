@@ -114,7 +114,7 @@ acl.finalize()
 运行该脚本：
 
 ```bash
-(base) board-user@board-example:~/Documents/samples/chapter4$ python check_ascend_device.py
+(ascend) board-user@board-example:~/Ascend310B/samples/chapter4$ python check_ascend_device/check_ascend_device.py
 Found 1 Ascend devices.
 ```
 该示例代码演示了 PyACL 应用的基础生命周期：包括环境初始化、查询硬件资源（NPU 数量）以及最后的资源释放。对于昇腾 310B 处理器的开发板，其可用 NPU 设备数量为 1，程序输出结果与硬件实际情况一致。
@@ -1405,9 +1405,11 @@ python inference_cpu.py --backbone resnet50
 # Ascend 310B NPU 快速烟测，默认读取 models/ssd300_resnet50.om
 python inference_npu.py --device 0 --limit 20 --skip-map
 
-# 全量 COCO 验证集评估
-python inference_npu.py --device 0
+# 对完整 COCO val2017 的 5,000 张图片进行评估
+python inference_npu.py --device 0 --coco-val "$COCO_ROOT"
 ```
+
+`--limit 20` 限制评估样本数。`--skip-map` 跳过 COCO 指标评估和 `pycocotools` 依赖，仍运行模型推理和后处理。可用 `--data-files` 读取已下载的 Parquet 分片。教材用到的两个 Parquet 分片共收录 4,952 张图片。复现完整评估时，将 `COCO_ROOT` 设为包含 `val2017/` 和 `annotations/instances_val2017.json` 的目录，安装 `pycocotools` 后执行上面的命令。评估使用原图坐标、原始类别 ID 和拥挤标注，指标写入 `coco_metrics.json`。 [COCO 数据下载](https://cocodataset.org/#download)
 
 ### SSDLite320（MobileNet 主干） {#src-book-chapter4-h33}
 
@@ -1427,15 +1429,24 @@ SSDLite 是 SSD 的轻量化变体，将标准卷积替换为深度可分离卷�
 
 #### 昇腾 310B 评估口径
 
-Ascend 310B 侧的 CPU/NPU 评估报告由本地脚本生成，不作为本仓库的公开文件发布。读者如果需要复现实测数据，可以在准备好 ONNX/OM 模型和验证集后运行：
+Ascend 310B 侧的 CPU/NPU 评估报告由本地脚本生成。准备好包含官方标注的 `COCO_ROOT` 后，可先在开发板评估默认的 `mobilenetv4_conv_small`：
 
 ```bash
-python scripts/inference_cpu.py --all
+cd samples/chapter4/SSDLite
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-python scripts/inference_npu.py --all --device 0
+python scripts/download_models.py --om mobilenetv4_conv_small
+python scripts/inference_npu.py --device 0 --coco-val "$COCO_ROOT"
 ```
 
-评估脚本默认使用 `img_size=320`、`dbox_min_ratio=0.1`、`dbox_max_ratio=0.9`。报告中的 `FPS infer` 表示评估循环内单样本预处理、模型执行、输出整理和 decode/NMS 的吞吐；`FPS total` 还包含数据读取、JSON 写入和 COCO 评估等完整流程开销，因此更接近 Python 评估脚本的端到端速度。实际部署时，DVPP 预处理、C++/设备侧后处理、多 Stream 异步流水线等工程优化会进一步影响最终帧率。
+需要对比多个主干时，准备各变体的 ONNX 或 OM 后，分别在相应的运行环境评估本地发现的全部模型：
+
+```bash
+python scripts/inference_cpu.py --all --coco-val "$COCO_ROOT"
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+python scripts/inference_npu.py --all --device 0 --coco-val "$COCO_ROOT"
+```
+
+评估脚本默认使用 `img_size=320`、`dbox_min_ratio=0.1`、`dbox_max_ratio=0.9`。CSV 中的 `images` 应为 5,000。`FPS infer` 计入单样本的预处理、模型执行和 decode/NMS；`FPS total` 还计入图像读取和结果 JSON 写入。COCO 指标计算单独进行。
 
 从本地评估趋势看，CUDA 侧 ONNX 与 310B NPU OM 的 mAP 基本一致，说明 ONNX 转 OM 后没有出现明显精度损失。310B CPU 侧 ONNX Runtime 也能用于校验精度和后处理逻辑，但速度明显不足，不适合实时目标检测部署。
 

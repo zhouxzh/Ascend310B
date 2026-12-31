@@ -1,6 +1,8 @@
 import os
+import sys
 import numpy as np
-from datasets import load_dataset
+from itertools import islice
+from pathlib import Path
 from tqdm import tqdm
 import argparse
 import time
@@ -8,8 +10,9 @@ import json
 import acl
 from bbox_utils import scale_xyxy_boxes, xyxy_to_coco_xywh
 from utils_cpu import dboxes300_coco, Encoder, visualize_sample
-from pycocotools.coco import COCO
-from pycocotools.cocoeval import COCOeval
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from coco_val import CocoVal2017, evaluate_coco
 
 
 ACL_MEM_MALLOC_HUGE_FIRST = 0
@@ -224,22 +227,22 @@ def pick_locs_confs(outputs):
 
 def get_coco_ground_truth(val_ds_hf):
     print("Preparing COCO Ground Truth from HF dataset...")
-    coco_gt_dict = {"images": [], "annotations": [], "categories": []}
+    coco_gt_dict = {"info": {}, "images": [], "annotations": [], "categories": []}
     cat_ids = set()
 
     for i in range(len(val_ds_hf)):
         item = val_ds_hf[i]
         img_id = item.get("image_id", i)
         w, h = item["image"].size
-        coco_gt_dict["images"].append({"id": img_id, "width": 300, "height": 300})
+        coco_gt_dict["images"].append({"id": img_id, "width": w, "height": h})
 
         objects = item.get("objects", {})
         if len(objects.get("bbox", [])) > 0:
             for bbox, cat in zip(objects["bbox"], objects["category"]):
-                bx, by, bw, bh = xyxy_to_coco_xywh(bbox, w, h)
+                bx, by, bw, bh = xyxy_to_coco_xywh(bbox, w, h, w, h)
                 coco_gt_dict["annotations"].append(
                     {
-                        "id": len(coco_gt_dict["annotations"]),
+                        "id": len(coco_gt_dict["annotations"]) + 1,
                         "image_id": img_id,
                         "category_id": cat + 1,
                         "bbox": [bx, by, bw, bh],
@@ -256,15 +259,25 @@ def get_coco_ground_truth(val_ds_hf):
     with open(gt_path, "w") as f:
         json.dump(coco_gt_dict, f)
 
-    return COCO(gt_path)
+    return gt_path
 
 
-def load_coco_val():
+def load_coco_val(limit=0, data_files=None):
+    from datasets import Dataset, Image, load_dataset
+
     dataset_name = "zhouxzh/coco-val"
     cache_directory = "./data"
-    print(f"正在加载验证数据集: {dataset_name} ...")
-    dataset = load_dataset(dataset_name, split="val", cache_dir=cache_directory)
-    return dataset
+    print(f"正在加载验证数据集: {data_files or dataset_name} ...")
+    source = {"path": "parquet", "data_files": {"val": data_files}} if data_files else {"path": dataset_name}
+    dataset = load_dataset(**source, split="val", cache_dir=cache_directory, streaming=limit > 0)
+    if data_files:
+        dataset = dataset.cast_column("image", Image())
+    if not limit:
+        return dataset
+    samples = list(islice(dataset, limit))
+    if not samples:
+        raise ValueError("COCO 验证集没有可用样本")
+    return Dataset.from_list(samples, features=dataset.features)
 
 
 def preprocess(image, img_size=300):
@@ -296,6 +309,8 @@ def get_gt_data(item, orig_w, orig_h):
 
 
 def get_category_names(val_dataset):
+    if isinstance(val_dataset, CocoVal2017):
+        return val_dataset.category_names
     objects_feature = val_dataset.features.get("objects")
     category_feature = None
 
@@ -314,7 +329,7 @@ def get_category_names(val_dataset):
 
 def visualize_validation_predictions(args, runner, encoder, val_dataset):
     print("正在选取前 10 个样本进行连续推理和可视化...")
-    indices = range(min(10, len(val_dataset)))
+    indices = range(min(10, len(val_dataset), args.limit or len(val_dataset)))
 
     cats = get_category_names(val_dataset)
 
@@ -351,16 +366,19 @@ def visualize_validation_predictions(args, runner, encoder, val_dataset):
         print(f"已处理图片 ID: {image_id}, 结果保存至 {save_path}")
 
 
-def evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=False):
+def evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=False, limit=0):
     print("\n开始评估全量数据集 mAP 和 推理帧率 ...")
     results = []
+    image_ids = []
 
     start_time = time.time()
     inference_process_time = 0.0
 
-    for item in tqdm(val_dataset, desc="Evaluating"):
+    count = min(len(val_dataset), limit) if limit else len(val_dataset)
+    for item in tqdm(islice(val_dataset, count), total=count, desc="Evaluating"):
         image = item["image"]
         image_id = item["image_id"]
+        image_ids.append(image_id)
 
         t0 = time.time()
         img_input, _, _ = preprocess(image)
@@ -374,27 +392,27 @@ def evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=False):
         p_boxes, p_labels, p_scores = decoded_results[0]
 
         if p_boxes.size > 0:
-            p_boxes = p_boxes.copy() * 300.0
+            p_boxes = p_boxes.copy() * np.array([image.width, image.height] * 2, dtype=np.float32)
             p_boxes[:, 2] -= p_boxes[:, 0]
             p_boxes[:, 3] -= p_boxes[:, 1]
 
             for box, label, score in zip(p_boxes.tolist(), p_labels.tolist(), p_scores.tolist()):
+                category_id = val_dataset.category_ids[label] if isinstance(val_dataset, CocoVal2017) else label
                 results.append(
                     {
                         "image_id": image_id,
-                        "category_id": label,
+                        "category_id": category_id,
                         "bbox": [round(x, 3) for x in box],
                         "score": round(score, 5),
                     }
                 )
 
     total_time = time.time() - start_time
-    count = len(val_dataset)
-    fps_total = count / total_time
+    fps_total = len(image_ids) / total_time
     fps_inference = count / inference_process_time if inference_process_time > 0 else 0
 
     print("\n================ 性能测试结果 ================")
-    print(f"处理图片数量: {count}")
+    print(f"处理图片数量: {len(image_ids)}")
     print(f"总耗时: {total_time:.2f}s")
     print(f"全流程 FPS: {fps_total:.2f}")
     print(f"纯推理+解码 FPS: {fps_inference:.2f}")
@@ -406,26 +424,11 @@ def evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=False):
 
     if skip_map:
         print("已跳过 COCO mAP 计算。")
-    elif os.path.exists(gt_file):
-        try:
-            print(f"正在使用 {gt_file} 计算 mAP ...")
-            coco_gt = COCO(gt_file)
-            coco_dt = coco_gt.loadRes(res_file)
-
-            coco_eval = COCOeval(coco_gt, coco_dt, "bbox")
-            img_ids = sorted([item["image_id"] for item in val_dataset])
-            coco_eval.params.imgIds = img_ids
-
-            coco_eval.evaluate()
-            coco_eval.accumulate()
-            coco_eval.summarize()
-
-        except ImportError:
-            print("未检测到 pycocotools，无法计算 mAP。")
-        except Exception as e:
-            print(f"计算 mAP 时发生错误: {e}")
     else:
-        print(f"未找到 GT 文件 {gt_file}，无法计算 mAP。")
+        print(f"正在使用 {gt_file} 计算 mAP ...")
+        metrics = evaluate_coco(gt_file, results, image_ids)
+        with open("coco_metrics.json", "w", encoding="utf-8") as file:
+            json.dump(metrics, file, indent=2)
 
 
 if __name__ == "__main__":
@@ -433,13 +436,19 @@ if __name__ == "__main__":
     parser.add_argument("--backbone", default="resnet50", help="backbone name")
     parser.add_argument("--device", type=int, default=0, help="Ascend device id")
     parser.add_argument("--model", default="", help="OM model path, e.g. models/ssd300_resnet50.om")
+    dataset = parser.add_mutually_exclusive_group()
+    dataset.add_argument("--data-files", nargs="+", help="Local validation Parquet shards with the COCO validation schema.")
+    dataset.add_argument("--coco-val", help="Directory containing val2017/ and annotations/instances_val2017.json.")
     parser.add_argument("--limit", type=int, default=0, help="Only evaluate the first N samples. 0 means all samples.")
     parser.add_argument("--skip-map", action="store_true", help="Skip COCO mAP calculation for quick smoke tests.")
     args = parser.parse_args()
+    if args.limit < 0:
+        parser.error("--limit must be non-negative")
+    if not args.skip_map:
+        from importlib.util import find_spec
 
-    val_dataset = load_coco_val()
-    if args.limit > 0:
-        val_dataset = val_dataset.select(range(min(args.limit, len(val_dataset))))
+        if find_spec("pycocotools") is None:
+            parser.error("COCO mAP requires pycocotools. Use --skip-map for an inference smoke test.")
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     om_model_path = args.model if args.model else os.path.join(script_dir, "models", f"ssd300_{args.backbone}.om")
@@ -453,12 +462,14 @@ if __name__ == "__main__":
 
     runner = None
     try:
+        val_dataset = CocoVal2017(args.coco_val) if args.coco_val else load_coco_val(args.limit, args.data_files)
         runner = AclModelRunner(om_model_path, device_id=args.device)
         visualize_validation_predictions(args, runner, encoder, val_dataset)
 
-        gt_file = "coco_gt_temp.json"
-        get_coco_ground_truth(val_dataset)
-        evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=args.skip_map)
+        gt_file = None
+        if not args.skip_map:
+            gt_file = val_dataset.annotations if args.coco_val else get_coco_ground_truth(val_dataset)
+        evaluate_dataset(val_dataset, runner, encoder, gt_file, skip_map=args.skip_map, limit=args.limit)
     except Exception as e:
         print(f"执行失败: {e}")
         exit(1)

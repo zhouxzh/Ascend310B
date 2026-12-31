@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -65,11 +66,17 @@ def module_probe(name: str) -> dict[str, Any]:
         module = importlib.import_module(name)
     except Exception as exc:  # import-time ABI failures are evidence, not crashes of this script
         return {"name": name, "found": True, "imported": False, "error": f"{type(exc).__name__}: {exc}"}
+    version = getattr(module, "__version__", None)
+    if version is None:
+        try:
+            version = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            version = "unknown"
     return {
         "name": name,
         "found": True,
         "imported": True,
-        "version": str(getattr(module, "__version__", "unknown")),
+        "version": str(version),
         "file": str(getattr(module, "__file__", "") or ""),
     }
 
@@ -134,32 +141,40 @@ def first_ascend_message(output: str) -> str:
 def run_isolated(code: str, timeout: int = 600) -> dict[str, Any]:
     """Run a snippet in a child interpreter so a crash or hang cannot stop the sample.
 
+    Return the captured output and exit status of that interpreter.
+    """
+    return run_logged_command([sys.executable, "-c", code], timeout)
+
+
+def run_logged_command(command: list[str], timeout: int, *, cwd: Path | None = None) -> dict[str, Any]:
+    """Capture child output and stop the process group at the deadline.
+
     Output goes to a temporary file instead of a pipe: a grandchild process (for
     example a multiprocessing forkserver) can inherit a pipe and keep it open,
     which would make the parent wait forever even after a timeout. The child also
     gets its own session so a timeout can terminate the whole process group.
     """
 
-    with tempfile.TemporaryDirectory(prefix="chapter5-child-") as temp_dir:
-        log_path = Path(temp_dir) / "child.log"
-        with log_path.open("w+b") as log_file:
-            process = subprocess.Popen(
-                [sys.executable, "-c", code],
-                stdout=log_file,
-                stderr=subprocess.STDOUT,
-                start_new_session=hasattr(os, "killpg"),
-            )
-            timed_out = False
+    with tempfile.TemporaryFile() as log_file:
+        process = subprocess.Popen(
+            command,
+            cwd=cwd,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            start_new_session=hasattr(os, "killpg"),
+        )
+        timed_out = False
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            _kill_process_group(process)
             try:
-                process.wait(timeout=timeout)
+                process.wait(timeout=30)
             except subprocess.TimeoutExpired:
-                timed_out = True
-                _kill_process_group(process)
-                try:
-                    process.wait(timeout=30)
-                except subprocess.TimeoutExpired:
-                    pass
-        output = log_path.read_text(encoding="utf-8", errors="replace")
+                pass
+        log_file.seek(0)
+        output = log_file.read().decode("utf-8", errors="replace")
 
     return {
         "returncode": None if timed_out else process.returncode,

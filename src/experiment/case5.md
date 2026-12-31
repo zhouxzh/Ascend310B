@@ -90,7 +90,7 @@ python scripts/download_models.py --check
 | SMA-BNC 连接线 | 把 Little Bee 输出连接到 CH2 |
 | 经确认隔离的教学回路 | 后续双通道扩展实验的被测对象 |
 
-[Hantek 硬件与接线说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01-hantek6022be.md)记录了 6022BE 两个通道共地的边界，不应把它当成隔离示波器。Little Bee 的操作说明也明确限定其为实验室探头，不具备 CAT 测量等级，不得夹持未绝缘导线。[^1] 因此，本章的第一次真实采集只使用 6022BE 自带的 `CAL` 输出；接入 Little Bee 前，必须由设备手册、课程实验规范或负责教师确认被测回路的隔离和允许测量范围。本章不以“低压”一词替代这一确认，也不把磁耦合或电池供电误解为任意共模电压下的隔离保证。
+6022BE 的两个通道共地，不能把它当成隔离示波器。Little Bee 的操作说明也明确限定其为实验室探头，不具备 CAT 测量等级，不得夹持未绝缘导线。[^1] 因此，本章的第一次真实采集只使用 6022BE 自带的 `CAL` 输出；接入 Little Bee 前，必须由设备手册、课程实验规范或负责教师确认被测回路的隔离和允许测量范围。本章不以“低压”一词替代这一确认，也不把磁耦合或电池供电误解为任意共模电压下的隔离保证。
 
 > **安全边界：** 未确认探头量程、接地、隔离、带宽和校准参数之前，禁止接入市电、裸露导体或打开后的市电设备。软件中的量程选择不能弥补错误接线带来的电气风险。
 
@@ -332,7 +332,7 @@ python -m time_frequency_dashboard.model.verify_npu_model \
 
 **检查点：** 通过 PyACL 实际加载 OM、执行 `acl.mdl.execute` 并完成数值验证后，才能记录 `NPU (Ascend 310B)`。PyACL 来自开发板已有的 CANN 环境。`AscendOmRunner` 使用模型描述符读取固定输入输出形状、数据类型与字节数，初始化时建立 ACL 数据集和设备缓冲区。每次推理复用这些缓冲区，将输入从主机复制到设备，执行 OM，再将所有输出复制回主机。
 
-在三块开发板上用同一份 1 kHz 双通道合成窗口对照旧推理封装和 PyACL。每轮预热 20 次、测量 200 次、重复 3 轮，计时包含主机与设备间的数据传输、NPU 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM 的最大绝对误差均满足数值门槛。[数值验证记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)
+在三块开发板上用同一份 1 kHz 双通道合成窗口对照旧推理封装和 PyACL。每轮预热 20 次、测量 200 次、重复 3 轮，计时包含主机与设备间的数据传输、NPU 推理和输出数组返回。三板新旧 OM 输出逐元素相同，ONNX 与 OM 的最大绝对误差均满足数值门槛。比较时先固定输入，再分别核对输出形状和对应位置的值，避免把维度顺序不同的数组直接相减。
 
 | 开发板 | 旧版中位耗时 (ms) | PyACL 中位耗时 (ms) | 旧版 P95 (ms) | PyACL P95 (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -340,7 +340,7 @@ python -m time_frequency_dashboard.model.verify_npu_model \
 | 16 GB / 8T | 1.605 | 1.480 | 1.869 | 1.522 |
 | 24 GB / 20T | 1.262 | 1.152 | 1.316 | 1.184 |
 
-软件测试和 NPU 分析均已验证，实物仪器需要单独测试。8 GB 板仍观测到个别长尾耗时。16 GB 与 24 GB 板的可选 TorchSig YOLO11 模型新旧输出也逐元素一致。[三板迁移复测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/11-pyacl-migration-validation.md)
+软件测试和 NPU 分析均已验证，实物仪器需要单独测试。8 GB 板仍观测到个别长尾耗时。16 GB 与 24 GB 板的可选 TorchSig YOLO11 模型新旧输出也逐元素一致。估算持续采集能力时，除了平均耗时，还应检查最慢的批次是否超过采集窗口。
 
 ### 启动仪表盘并读懂结果 {#src-experiment-case5-run-dashboard}
 
@@ -549,7 +549,7 @@ $$
 
 ### YOLO11s 如何从图像形成候选框 {#src-experiment-case5-yolo-architecture}
 
-这张图解决“`[1,55,21504]` 从哪里来”的问题。它是按输入和输出格式和上游 YOLO11s 架构整理的教学拓扑，而不是由图像生成模型猜测的网络示意。候选模型的输入输出规格见 [`candidate_catalog.py`](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)，工件准入与数值复核过程见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
+图12中的三个尺度各提供 `128×128`、`64×64` 和 `32×32` 个候选位置，相加得到 21504。每个位置有 4 个框参数和 51 个评分，合计 55 个数。于是，一张图的输出形状为 `[1,55,21504]`。核对[候选模型的输入输出规格](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/time_frequency_dashboard/model/candidate_catalog.py)时，要同时检查候选位置和通道的排列顺序。
 
 ![TorchSig YOLO11s 时频目标检测网络结构](img5/yolo11s-architecture-textbook.png){#fig:case5-yolo11s-architecture width=141.6mm .center}
 
@@ -728,7 +728,7 @@ Case 5 用版本化 manifest 保存这些答案。正式入口只展示同时满
 
 [模型检测原理](#src-experiment-case5-neural-detection)已经从数据表示、YOLO11s 结构和后处理解释了这个候选。进入板端前，需要依次完成来源审查、ONNX 与 OM 工件核对、输入预处理复核、数值比较和窗口预算测量；这些信息由 manifest 绑定。部署仓库不包含训练环境和 PyTorch，上游权重只在隔离的准备环境中读取，部署侧只接收经过审查的 ONNX、OM 和 manifest。
 
-若基础混合精度不能满足数值门限，板端准备流程可以采用 CANN 的局部精度保护机制。它只处理已发现的数值敏感边界，不改变模型训练语义，也不能把单类训练权重的通道布局变成多类识别。具体参数、工件名和重建命令随工具链演进，应以[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)为准；不得通过手工修改 `status` 把 candidate 变成 accepted。[^6] [^7]
+若基础混合精度不能满足数值门限，板端准备流程可以采用 CANN 的局部精度保护机制。它只处理已发现的数值敏感边界，不改变模型训练语义，也不能把单类训练权重的通道布局变成多类识别。调整后用同一批输入重新计算参考输出与 OM 输出的误差，再比较阈值筛选和非极大值抑制后保留的框。只有重新验证才能判断调整是否有效。[^6] [^7]
 
 ### 下载并校验 TorchSig 双板模型 {#src-experiment-case5-download-torchsig}
 
@@ -800,13 +800,13 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 汇总器复核 CU8 字节数和 SHA256，要求 metadata、每批和 footer 都记录真实 NPU 后端，并统计 I/Q 直流偏置、端点削顶率和逐阶段 P50/P95/max 时延。它不会重新调用接收机、FFTW 或 NPU，也不会覆盖原始 JSONL、CU8 或已有 QC 文件。
 
-短跑通过后，可以在已接天线或受控线缆的条件下延长到至少 600 秒。持续零丢批且处理时间始终低于窗口预算，才说明这组设置能连续运行。需要归档长时间运行时，见[工程复核方法](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
+短跑通过后，可以在已接天线或受控线缆的条件下延长到至少 600 秒。持续零丢批且处理时间始终低于窗口预算，才说明这组设置能连续运行。例如，窗口为 512 毫秒时，若某一批耗时 600 毫秒，就有 88 毫秒的工作积压。检查下一批能否消化这段积压，并同时观察丢批计数。
 
 ## 性能结果与工程判断 {#src-experiment-case5-performance}
 
 ### Hantek 采集吞吐说明了什么 {#src-experiment-case5-hantek-throughput}
 
-表8给出一次板端采集回调测量的结果。它只统计主机从 `libsigrok 0.5.2` 收到的模拟样本，不包含 Qt 绘制、会话存储或 NPU 推理；完整试验条件见[配套资料 01](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/01-hantek6022be.md)。
+表8给出一次板端采集回调测量的结果。它只统计主机从 `libsigrok 0.5.2` 收到的模拟样本，不包含 Qt 绘制、会话存储或 NPU 推理。复测时用收到的样本数除以采集时长，比较不同通道设置时还要统一每通道的计数口径。
 
 **表8　Hantek单通道与双通道有效采样率**
 
@@ -821,7 +821,7 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 ### RTL-SDR 连续流水线 {#src-experiment-case5-rtl-soak}
 
-使用中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB 和 512 ms 模型窗口时，已验证板端主机流水线可连续运行。后采集时延从主机获得完整 IQ 批次后计时。NPU 调用时延包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制。单次运行的时长、批次和各阶段时延见[配套资料 07](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case5/docs/07-ascend310b-heterogeneous-signal-processing.md)。
+使用中心频率 100 MHz、采样率 2.048 MS/s、固定请求增益 40.2 dB 和 512 ms 模型窗口时，已验证板端主机流水线可连续运行。后采集时延从主机获得完整 IQ 批次后计时。NPU 调用时延包括张量准备、主机到设备传输、OM 执行、设备到主机传输和输出复制。若要估计从第一点采样到结果可见的时间，还要计入收集完整窗口的等待时间和界面刷新时间。
 
 **表9　RTL-SDR 连续采集与推理的检查项目**
 

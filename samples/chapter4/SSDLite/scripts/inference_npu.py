@@ -5,8 +5,9 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
+sys.path.insert(0, str(ROOT_DIR.parent))
 
-from ssdlite320.backends import AclNpuRunner
+from ssdlite320.backends import AclNpuRunner, AclSession
 from ssdlite320.config import backbone_from_model_path, list_model_paths, resolve_model_path
 from ssdlite320.eval import add_common_eval_args, configure_all_run, run_evaluation
 
@@ -23,14 +24,14 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def run_one_model(args, om_path: Path, write_gt: bool, append_report: bool) -> dict:
+def run_one_model(args, om_path: Path, write_gt: bool, append_report: bool, *, session=None) -> dict:
     args.backbone = backbone_from_model_path(om_path)
     args.model_path = om_path
     print(f"OM model: {om_path}")
 
     runner = None
     try:
-        runner = AclNpuRunner(str(om_path), device_id=args.device)
+        runner = AclNpuRunner(str(om_path), device_id=args.device, session=session)
         return run_evaluation(args, runner.infer, write_gt=write_gt, append_report=append_report)
     finally:
         if runner is not None:
@@ -48,11 +49,12 @@ def run_all_models(args) -> int:
     print(f"Combined report: {report_file}")
 
     write_gt = True
-    for index, om_path in enumerate(om_paths, start=1):
-        print(f"[{index}/{len(om_paths)}] Evaluating {om_path.name}")
-        run_one_model(args, om_path, write_gt=write_gt, append_report=True)
-        if not args.skip_eval:
-            write_gt = False
+    with AclSession(args.device) as session:
+        for index, om_path in enumerate(om_paths, start=1):
+            print(f"[{index}/{len(om_paths)}] Evaluating {om_path.name}")
+            run_one_model(args, om_path, write_gt=write_gt, append_report=True, session=session)
+            if not args.skip_eval:
+                write_gt = False
 
     return 0
 

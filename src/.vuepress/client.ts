@@ -1,10 +1,19 @@
-import { defineClientConfig } from "vuepress/client";
+import { defineClientConfig, onContentUpdated } from "vuepress/client";
 import CourseHome from "./components/CourseHome.vue";
 
 const presentationHtmlPath =
   /\/presentation\/(?:\d{2}-|legacy-\d{2}-)[^/]+\.html$/u;
 
 export default defineClientConfig({
+  setup() {
+    // Keep cached pages current across New Year, even before the next build.
+    onContentUpdated(() => {
+      const year = document.querySelector("[data-book-year]");
+      if (year) year.textContent = new Intl.DateTimeFormat("en", {
+        timeZone: "Asia/Shanghai", year: "numeric",
+      }).format(new Date());
+    });
+  },
   enhance({ app }) {
     app.component("CourseHome", CourseHome);
     if (typeof window === "undefined") return;

@@ -13,6 +13,7 @@ ResNet18-TinyImageNet ONNX 模型，演示一条完整但尽量简单的量化�
 
 涉及 ATC、PyACL 和 OM 推理的命令需要在真实 Ascend 310B 开发板上运行。本地
 开发机适合阅读代码和做语法检查，不运行 CANN/OM 推理。
+请保留同一仓库的 `samples/chapter8/` 和 `samples/common/`，本章共用其中的预处理和推理实现。
 
 ## 运行前提
 
@@ -21,7 +22,8 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter9
+cd ~/Ascend310B/samples/chapter9
+export SOC_VERSION=Ascend310B4  # 20T 改为 Ascend310B1
 ```
 
 对于 8GB 及以内内存的 Ascend 310B 开发板，运行 ATC 前建议一定限制并行编译。
@@ -32,10 +34,9 @@ export TE_PARALLEL_COMPILER=1
 export MAX_COMPILE_CORE_NUMBER=1
 ```
 
-INT8 PTQ 还需要安装与 CANN 版本匹配的 AMCT ONNX。历史记录中的原验证组合是：
-CANN 8.3.RC1、aarch64、Python 3.11、ONNX 1.14.0、ONNX Runtime 1.16.0、
-AMCT ONNX 0.23.2。仓库当前统一使用 `ascend` / Python 3.9.25；在 3.9.25 上重新
-完成 AMCT、ATC 和 OM 验证前，不能把 Python 3.11 的历史结果写成当前环境结论。
+INT8 PTQ 需要与板载 CANN 匹配的 AMCT ONNX。CANN 8.0.0 的 aarch64 软件包提供
+`amct_onnx 0.19.3` 和需要单独编译的 ONNX Runtime 自定义算子。安装步骤见[依赖说明](docs/03-dependencies-failures-and-evidence.md)。
+这里用同一个 `ascend` Python，通过 `AMCT_PYTHONPATH` 指向量化工具目录，保留其他章节的 ONNX 版本。
 
 ## 下载模型和 PNG 数据
 
@@ -72,6 +73,7 @@ data/val_list.txt         # 05_validate_accuracy.py 使用，格式为：路径 
 ```
 
 如果只想使用本地 Hugging Face cache，可加 `--offline`。
+也可用 `--data-file` 分别读取已校验的训练或验证 Parquet，`--revision` 可将在线读取固定到指定提交。
 
 ## ATC 转 FP32 和 FP16 OM
 
@@ -84,7 +86,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_fp32 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --precision_mode=force_fp32 \
   --log=info
 ```
@@ -98,7 +100,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_fp16 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --precision_mode=allow_fp32_to_fp16 \
   --log=info
 ```
@@ -127,16 +129,23 @@ python 02_perf_compare.py \
 
 ## AMCT PTQ + ATC 转 INT8 OM
 
-先生成 AMCT 配置和中间 ONNX：
+先检查当前环境中的 AMCT、ONNX 和 ONNX Runtime。检查通过后，再生成 AMCT 配置和中间 ONNX：
 
 ```bash
-python 03_prepare_quantization.py
+CALIB_LIST=data/calib_list.txt
+# 8T 可执行以下两行，使用 100 张校准图
+# python tools/calibration_sweep_helper.py make-subset --source "$CALIB_LIST" --output data/calib_100.txt --count 100 --seed 2024
+# CALIB_LIST=data/calib_100.txt
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" python 03_prepare_quantization.py --check-env
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" \
+  python 03_prepare_quantization.py --calib-list "$CALIB_LIST"
 ```
 
 再用 PNG 校准图片统计激活范围并冻结 deploy ONNX：
 
 ```bash
-python 04_calibrate_quantization.py
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" \
+  python 04_calibrate_quantization.py --calib-list "$CALIB_LIST"
 ```
 
 最后用 ATC 转 INT8 OM。这里不要额外设置 `--precision_mode`：
@@ -148,7 +157,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_int8 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --log=info
 ```
 
@@ -160,6 +169,7 @@ atc \
 python 01_compare_outputs.py \
   --base-model model/resnet18_tiny_imagenet_fp32.om \
   --candidate-model model/resnet18_tiny_imagenet_int8.om \
+  --calib-list "$CALIB_LIST" \
   --output outputs/output_compare_int8.json
 ```
 
@@ -198,6 +208,10 @@ python 05_validate_accuracy.py --samples 200
 bash tools/sweep_calibration_samples.sh 20 50 100 200 400
 ```
 
+8T 可先用 `bash tools/sweep_calibration_samples.sh 100`。它用固定种子从训练校准池取
+100 张，并对量化产物运行验证集。若要缩短复测时间，可设置 `VAL_SAMPLES=200` 做短测。
+需要报告完整 Top-1、Top-5 时，保留默认的 `VAL_SAMPLES=0`。
+
 脚本会为每个样本数单独生成 deploy ONNX、INT8 OM 和验证集报告，最后写出：
 
 ```text
@@ -216,7 +230,7 @@ outputs/calibration_sweep/samples_*/resnet18_tiny_imagenet_int8_s*.om
 | `SAMPLE_COUNTS` | `20 50 100 200 400` | 不传命令行参数时使用的样本数列表 |
 | `VAL_SAMPLES` | `0` | 每个点评估多少张验证图，`0` 表示全部验证集 |
 | `OUT_DIR` | `outputs/calibration_sweep` | sweep 输出目录 |
-| `SOC_VERSION` | `Ascend310B4` | ATC 目标芯片 |
+| `SOC_VERSION` | 识别当前板卡 | ATC 目标芯片，可显式指定 `Ascend310B4` 或 `Ascend310B1` |
 | `SWEEP_SEED` | `2024` | 固定校准子集随机顺序 |
 
 ## 目录说明

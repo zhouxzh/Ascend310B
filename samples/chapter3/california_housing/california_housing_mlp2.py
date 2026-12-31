@@ -1,4 +1,5 @@
 import torch
+import torch_npu
 import torch.nn as nn
 import torch.optim as optim
 from sklearn.datasets import fetch_california_housing

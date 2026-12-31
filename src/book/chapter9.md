@@ -234,7 +234,8 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd ~/Documents/Ascend310/samples/chapter9
+cd ~/Ascend310B/samples/chapter9
+export SOC_VERSION=Ascend310B4  # 20T 改为 Ascend310B1
 ```
 
 对于 8GB 及以内内存的 Ascend 310B 开发板，运行 ATC 前建议一定加上下面的并行
@@ -374,7 +375,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_fp32 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --precision_mode=force_fp32 \
   --log=info
 ```
@@ -388,7 +389,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_fp16 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --precision_mode=allow_fp32_to_fp16 \
   --log=info
 ```
@@ -402,7 +403,7 @@ atc \
 | `--framework=5` | 输入模型是 ONNX |
 | `--input_format=NCHW` | 输入 tensor layout 与预处理输出一致 |
 | `--input_shape="input.1:1,3,64,64"` | 固定 batch、通道和图片尺寸 |
-| `--soc_version=Ascend310B4` | 指定目标芯片 |
+| `--soc_version="$SOC_VERSION"` | 指定目标芯片，8T 为 `Ascend310B4`，20T 为 `Ascend310B1` |
 | `--precision_mode=force_fp32` | 尽量保持 FP32，作为精度参考 |
 | `--precision_mode=allow_fp32_to_fp16` | 允许 ATC 把 FP32 转为 FP16 |
 
@@ -605,22 +606,33 @@ deploy ONNX 转换而来，避免了“PyTorch 模型、ONNX 模型、OM 模型�
 
 ### AMCT ONNX 环境
 
-INT8 PTQ 需要额外安装 AMCT ONNX 工具包。CANN Toolkit 本身不一定自带
-`amct_onnx` Python 包。本章验证环境为：
+INT8 校准需要 AMCT ONNX 提供的量化工具和自定义算子。前者负责准备量化模型，后者供 ONNX Runtime 在校准时调用。只安装 Python 包还不能确认自定义算子可用。
 
-```text
-CANN: 8.3.RC1
-arch: aarch64
-Python: 3.11
-ONNX: 1.14.0
-ONNX Runtime: 1.16.0
-AMCT ONNX: 0.23.2
-```
-
-不同 CANN 版本应以昇腾官方文档中的 AMCT 依赖表为准。安装完成后可简单验证：
+在 CANN 8.0.0 的开发板上，激活 `ascend` 并加载 CANN 环境。将厂商的 `Ascend-cann-amct_8.0.0_linux-aarch64.tar.gz` 解压到本章的 `outputs` 目录，确认 `outputs/amct/amct_onnx` 中有下列安装包。首次安装时，将量化依赖单独放在本章目录中，避免影响其他章节。
 
 ```bash
-python -c 'import amct_onnx as amct, onnx, onnxruntime as ort; print("amct_onnx:", getattr(amct, "__file__", "ok")); print("onnx:", onnx.__version__); print("onnxruntime:", ort.__version__)'
+cd ~/Ascend310B/samples/chapter9
+export AMCT_PYTHONPATH="$PWD/outputs/amct-python"
+mkdir -p "$AMCT_PYTHONPATH" outputs/amct-build
+python -m pip install --target "$AMCT_PYTHONPATH" \
+  'numpy<2' onnx==1.14.0 onnxruntime==1.16.0 protobuf==3.20.3
+python -m pip install --no-deps --target "$AMCT_PYTHONPATH" \
+  outputs/amct/amct_onnx/amct_onnx-0.19.3-py3-none-linux_aarch64.whl
+tar -xf outputs/amct/amct_onnx/amct_onnx_op.tar.gz -C outputs/amct-build
+```
+
+编译自定义算子需要与运行库同版本的头文件。从 [ONNX Runtime v1.16.0](https://github.com/microsoft/onnxruntime/tree/v1.16.0/include/onnxruntime/core/session) 取出 `onnxruntime_c_api.h`、`onnxruntime_cxx_api.h`、`onnxruntime_cxx_inline.h`、`onnxruntime_session_options_config_keys.h` 和 `onnxruntime_float16.h`，放入 `outputs/amct-build/amct_onnx_op/inc/`，再执行编译。
+
+```bash
+cd outputs/amct-build/amct_onnx_op
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" python setup.py build -j 2
+cd ../../..
+```
+
+每次重新打开终端时，在本章目录重新设置 `AMCT_PYTHONPATH`。运行下列命令，确认 Python 从指定目录加载量化工具，ONNX Runtime 能使用 CPU 校准后端并注册自定义算子。
+
+```bash
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" python 03_prepare_quantization.py --check-env
 ```
 
 如果 `import amct_onnx` 失败，优先检查 AMCT 包是否与 CANN 版本匹配、wheel 架构
@@ -628,10 +640,16 @@ python -c 'import amct_onnx as amct, onnx, onnxruntime as ort; print("amct_onnx:
 
 ### 准备阶段：生成量化配置
 
-第一步运行：
+先设置本轮的校准清单。双板复测中，20T 使用完整的 400 张训练校准图，8T 按下面的固定种子取了
+100 张。配置、校准和其后的输出对齐均使用本轮同一份清单。
 
 ```bash
-python 03_prepare_quantization.py
+CALIB_LIST=data/calib_list.txt
+# 8T 可执行以下两行，使用 100 张校准图
+# python tools/calibration_sweep_helper.py make-subset --source "$CALIB_LIST" --output data/calib_100.txt --count 100 --seed 2024
+# CALIB_LIST=data/calib_100.txt
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" \
+  python 03_prepare_quantization.py --calib-list "$CALIB_LIST"
 ```
 
 准备阶段的代码不是直接“量化模型”，而是先回答三个问题：输入 ONNX 能不能被当前
@@ -707,7 +725,8 @@ amct.create_quant_config(
 第二步运行：
 
 ```bash
-python 04_calibrate_quantization.py
+PYTHONPATH="$AMCT_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}" \
+  python 04_calibrate_quantization.py --calib-list "$CALIB_LIST"
 ```
 
 校准阶段的代码是 PTQ 的关键。它先调用 `amct.quantize_model()` 生成带 fake-quant
@@ -799,7 +818,7 @@ atc \
   --output=model/resnet18_tiny_imagenet_int8 \
   --input_format=NCHW \
   --input_shape="input.1:1,3,64,64" \
-  --soc_version=Ascend310B4 \
+  --soc_version="$SOC_VERSION" \
   --log=info
 ```
 
@@ -816,6 +835,7 @@ INT8 转换后，先重复 FP16 阶段的两个快速检查。
 python 01_compare_outputs.py \
   --base-model model/resnet18_tiny_imagenet_fp32.om \
   --candidate-model model/resnet18_tiny_imagenet_int8.om \
+  --calib-list "$CALIB_LIST" \
   --output outputs/output_compare_int8.json
 ```
 
@@ -903,7 +923,9 @@ OM，并用同一份 `data/val_list.txt` 计算 Top1/Top5。
 python 05_validate_accuracy.py --samples 200
 ```
 
-但正式结论应使用完整验证集。本轮 PNG 数据重跑后的结果如下：
+精度报告使用完整验证集。下面两张表是早期的 400 张校准实验记录。CANN 8.0.0 双板复测时，
+8T 使用 100 张校准图，INT8 的 Top-1 和 Top-5 为 62.53% 和 82.73%。20T 使用 400 张，分别为
+62.44% 和 82.67%。两板均评估同一份 10,000 张独立验证图，FP32 和 FP16 的结果均为 62.43% 和 82.68%。
 
 <!-- CH8_ACCURACY_TABLE_START -->
 
@@ -983,7 +1005,7 @@ sweep 程序会为每个样本数单独执行图中的流程：
 | `SAMPLE_COUNTS` | `20 50 100 200 400` | 不传命令行参数时使用的样本数列表 |
 | `VAL_SAMPLES` | `0` | 每个点评估多少张验证图，`0` 表示全部验证集 |
 | `OUT_DIR` | `outputs/calibration_sweep` | sweep 输出目录 |
-| `SOC_VERSION` | `Ascend310B4` | ATC 目标芯片 |
+| `SOC_VERSION` | 识别当前板卡 | ATC 目标芯片，可显式指定 |
 | `SWEEP_SEED` | `2024` | 固定校准子集随机顺序 |
 
 `summary.csv` 中最关键的列是：

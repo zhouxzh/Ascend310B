@@ -86,7 +86,7 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 ### 从 ONNX 到 OM
 
-ONNX是用于交换模型的文件格式，OM是昇腾运行时加载的离线模型文件。先[下载并校验固定版本的两个ONNX](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/01-model-contract.md#从-hugging-face-下载-onnx)，再按[板型选择ATC命令](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/08-onnx-to-om.md#在开发板转换)。检测模型固定输入为`input.1:1,3,640,640`，特征模型固定为`input.1:1,3,112,112`。转换和PyACL推理都在目标板的CANN环境中执行。模型文件、照片、数据库和板端报告保存在实验设备上。
+检测和特征提取使用不同的输入。先在开发板的 `samples/case1` 目录运行 `python scripts/download_models.py --onnx` 获取模型，再用 `npu-smi info` 核对芯片型号。用 ATC 将 ONNX 转成目标板可加载的 OM 时，`--soc_version` 应与芯片型号一致。检测模型的 `--input_shape` 为 `input.1:1,3,640,640`，特征模型为 `input.1:1,3,112,112`。前者接收整幅缩放图，后者接收对齐后的人脸。若直接使用配套 OM，可按后文的下载步骤跳过转换。
 
 归档OM时，在文件名中写明板型、算力和CANN版本，例如`face_detection_ascend310b4-8t-cann7.0.om`。安装到样例时，程序统一读取`models/om/<算力>/face_detection.om`和`models/om/<算力>/face_recognition.om`。
 
@@ -101,11 +101,11 @@ ONNX是用于交换模型的文件格式，OM是昇腾运行时加载的离线�
 
 ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从模型加载、数据复制和执行三个步骤查起。
 
-## 板端实测记录 {#src-experiment-case1-board-evidence}
+## 检查人脸检测和特征提取的输出 {#src-experiment-case1-board-evidence}
 
 ### 模型转换与推理检查
 
-在三套环境上使用相同的两份ONNX生成OM。三套产物分别用PyACL加载，在纯色图上执行检测和特征提取，得到0个人脸框和512维有限数值向量。本轮板端记录来自离线部署。模型的精确字节数、摘要和转换命令见[模型转换记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/08-onnx-to-om.md)。
+先用纯色图检查输出格式。检测器可能返回零个人脸框，这是合理的。再给特征模型单独送入符合尺寸要求的图像，检查输出是否包含 512 个有限数值。即使这两项都符合预期，也还需要用同一人的不同照片和其他人的照片检查识别效果。
 
 **表1　三套板端环境的OM转换与推理结果**
 
@@ -127,7 +127,7 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 | Ascend 310B4 / 8T | 8.0 | 15.340 | 17.582 | 2.139 |
 | Ascend 310B1 / 20T | 8.0 | 9.314 | 11.451 | 3.816 |
 
-这些数据对应各自的板型、CANN与转换产物。设备迭代使用中位数，API与数据复制使用均值，三列不能直接相加。采集从预处理完成后的张量开始，范围限于检测模型推理及其数据复制。采集命令、CANN 7.0的API统计方法与报告位置见[推理性能记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/09-om-inference-performance.md)。
+这些数据对应各自的板型、CANN与转换产物。设备迭代使用中位数，API与数据复制使用均值，三列不能直接相加。采集从预处理完成后的张量开始，范围限于检测模型推理及其数据复制。若要解释用户等待的时间，还需要从摄像头取帧开始计时，直到界面显示识别结果。比较两种设置时，应使用相同的照片、预热次数和重复次数。
 
 ### 同一个人换一张照片，得分会是多少 {#case1-demo-score}
 
@@ -290,7 +290,7 @@ cd ~/Ascend310B/samples/case1 || exit 1
 python -c 'import acl, cv2, numpy, fastapi, uvicorn, multipart; print(cv2.__version__)'
 ```
 
-已有可用的 `opencv-python-headless` 时，保留这套 OpenCV。两个 OpenCV 发行包都提供 `cv2`，同时安装可能覆盖共用文件。恢复依赖后，依次检查 `cv2` 导入、NPU 推理和摄像头取帧。[依赖检查与恢复步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/04-troubleshooting.md#opencv安装冲突)
+已有可用的 `opencv-python-headless` 时，保留这套 OpenCV。两个 OpenCV 发行包都提供 `cv2`，同时安装可能覆盖共用文件。恢复依赖后，依次检查 `cv2` 导入、NPU 推理和摄像头取帧。可用 `python -m pip show opencv-python opencv-python-headless` 查看安装情况，用 `python -c "import cv2; print(cv2.__file__)"` 确认实际加载位置。
 
 模型校验通过后执行 `python app.py --host 127.0.0.1 --port 5000`，从板端打开 `http://127.0.0.1:5000/`。
 
@@ -350,7 +350,7 @@ curl -F 'image=@synthetic-face.jpg' \
 
 同一只USB摄像头逐块接入测试。8T/CANN 7.0与20T/CANN 8.0使用`/dev/video0`，8T/CANN 8.0使用`/dev/video2`。三套环境均读取到视频帧，健康接口显示模型和摄像头就绪，MJPEG收到实际画面。设备索引取决于板端枚举顺序，每次接入后可通过`v4l2-ctl --list-devices`确认。
 
-随后在20T/CANN 8.0板上用GitHub固定提交重新部署。两份ONNX从固定版本下载并校验，在目标板重新转换为OM。设备0运行检测和特征提取，分别返回0个人脸框和512维有限数值向量。健康接口报告模型和摄像头就绪，首页、前端资源与用户接口均返回HTTP 200。应用从`/dev/video0`的MJPEG流连续解码了3帧640×480图像。[20T公开源码部署与验收](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case1/docs/10-20t-github-deployment.md)
+在浏览器中打开首页，检查用户列表能否加载，再观察摄像头画面。移动手中的物体，确认画面连续更新。若页面能打开却没有新画面，先检查摄像头是否被其他程序占用，再核对设备支持的 MJPEG 分辨率。最后用已登记的人脸完成一次识别，并检查考勤记录是否随之更新。
 
 ![8T版考勤机界面（摄像头接入前）](img1/board-8t-home.png){#fig:case1-board-8t-home}
 

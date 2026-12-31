@@ -64,6 +64,8 @@ def make_test_i420(w: int, h: int) -> np.ndarray:
 
 def encoder_options(ffmpeg_codec: str, level: str) -> dict[str, str]:
     options = {"level": level, "tune": "zerolatency"}
+    if ffmpeg_codec == "libx264":
+        options["profile"] = "baseline"
     if ffmpeg_codec == "libx265":
         options["x265-params"] = "log-level=error"
     return options
@@ -81,8 +83,6 @@ def make_test_stream(codec_name: str, ffmpeg_codec: str, level: str) -> bytes:
     codec.framerate = fractions.Fraction(FPS, 1)
     codec.time_base = fractions.Fraction(1, FPS)
     codec.options = encoder_options(ffmpeg_codec, level)
-    if ffmpeg_codec == "libx264":
-        codec.profile = "Baseline"
 
     frame = av.VideoFrame.from_ndarray(make_test_i420(W, H), format="yuv420p")
     data = bytearray()
@@ -161,6 +161,7 @@ def create_vdec_channel(codec_name: str, entype: int, channel_id: int):
     if ret != ACL_SUCCESS:
         import os
         os.system("dmesg | grep -i vdec | tail -5")
+        media.vdec_destroy_channel_desc(desc)
         raise RuntimeError(f"{codec_name} vdec_create_channel 失败: {ret} (0x{ret:x})")
 
     frame_cfg = media.vdec_create_frame_config()
@@ -237,7 +238,9 @@ assert ret == ACL_SUCCESS, f"启动回调线程失败: {ret}"
 try:
     for codec_name, ffmpeg_codec, level, entype in CODECS:
         stream = make_test_stream(codec_name, ffmpeg_codec, level)
-        decode_one_stream(codec_name, stream, entype, channel_id=0)
+        decoded = decode_one_stream(codec_name, stream, entype, channel_id=0)
+        if not decoded or len(decoded) < W * H * 3 // 2:
+            raise RuntimeError(f"{codec_name} 未返回完整 NV12 帧")
 finally:
     running[0] = False
     acl.util.stop_thread(tid)

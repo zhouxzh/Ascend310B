@@ -31,7 +31,7 @@ export default hopeTheme({
 
   // 页脚
   footer: `<a class="book-brand" href="${site.base}"><img src="${site.base}clock-fish-whale-80.webp" alt="" width="32" height="32">昇腾310B实战</a>${filingLinks}`,
-  copyright: `© ${new Date().getFullYear()} 周贤中`,
+  copyright: `© 2025–<span data-book-year>${new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Asia/Shanghai" }).format(new Date())}</span> 周贤中`,
   displayFooter: true,
   plugins: {
     copyCode: { showInMobile: true },

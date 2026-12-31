@@ -59,7 +59,7 @@ def percentile(samples_ms: list[float], value: float) -> float:
 class OmRunner:
     """Own the ACL model, device buffers, and datasets for one input."""
 
-    def __init__(self, model_path: Path, input_path: Path, device_id: int):
+    def __init__(self, model_path: Path, input_path: Path | None, device_id: int):
         self.model_path = model_path
         self.input_path = input_path
         self.device_id = device_id
@@ -107,17 +107,11 @@ class OmRunner:
         )
         input_count = acl.mdl.get_num_inputs(self.model_desc)
         output_count = acl.mdl.get_num_outputs(self.model_desc)
-        if input_count != 1:
-            raise AclError(f"sample requires one model input, got {input_count}")
+        if input_count != 1 or output_count != 1:
+            raise AclError(f"sample requires one model input and output, got {input_count} and {output_count}")
 
         self.input_size = acl.mdl.get_input_size_by_index(self.model_desc, 0)
         self.output_size = acl.mdl.get_output_size_by_index(self.model_desc, 0)
-        actual_input_size = self.input_path.stat().st_size
-        if actual_input_size != self.input_size:
-            raise AclError(
-                f"input size mismatch: model={self.input_size}, "
-                f"file={actual_input_size}"
-            )
 
         self.dev_input = check_ret(
             acl.rt.malloc(self.input_size, ACL_MEM_MALLOC_HUGE_FIRST),
@@ -131,18 +125,8 @@ class OmRunner:
             acl.rt.malloc_host(self.output_size), "acl.rt.malloc_host(output)"
         )
 
-        input_bytes = self.input_path.read_bytes()
-        input_ptr = acl.util.bytes_to_ptr(input_bytes)
-        check_ret(
-            acl.rt.memcpy(
-                self.dev_input,
-                self.input_size,
-                input_ptr,
-                self.input_size,
-                ACL_MEMCPY_HOST_TO_DEVICE,
-            ),
-            "acl.rt.memcpy(H2D)",
-        )
+        if self.input_path is not None:
+            self.write_input(self.input_path.read_bytes())
 
         self.input_dataset = acl.mdl.create_dataset()
         self.input_data_buffer = acl.create_data_buffer(
@@ -174,6 +158,16 @@ class OmRunner:
                 ensure_ascii=False,
             ),
             flush=True,
+        )
+
+    def write_input(self, input_bytes: bytes) -> None:
+        if len(input_bytes) != self.input_size:
+            raise AclError(f"input size mismatch: model={self.input_size}, supplied={len(input_bytes)}")
+        acl = self.acl
+        input_ptr = acl.util.bytes_to_ptr(input_bytes)
+        check_ret(
+            acl.rt.memcpy(self.dev_input, self.input_size, input_ptr, self.input_size, ACL_MEMCPY_HOST_TO_DEVICE),
+            "acl.rt.memcpy(H2D)",
         )
 
     def run(self, warmup: int, loops: int) -> list[float]:

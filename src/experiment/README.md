@@ -59,7 +59,7 @@ python scripts/download_datasets.py --subset rps100
 
 ### 案例 7：智能相册
 [查看案例](case7.md)
-在 Orange Pi AIpro 的 Ascend 310B4 上运行 NPU-only 智能相册：MobileCLIP 和 Chinese-CLIP 提供中英文语义搜索，ResNet50 保留经典相似图兼容模式，SQLite/FAISS 管理多模型向量，并先在 10 寸触摸屏验收，再输出微雪 E6 六色电子墨水 dry-run 帧。配套运行手册是 [samples/case7/README.md](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/README.md)，工程文档从 [samples/case7/docs/README.md](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case7/docs/README.md) 开始。
+先为照片建立图像向量，再用中文和英文描述同一张图片，比较两次检索的排序。选中照片后，观察触摸屏和电子纸相框如何分别处理画面比例、颜色和刷新时机。
 
 ### 案例 8：实时手势识别
 [查看案例](case8.md)

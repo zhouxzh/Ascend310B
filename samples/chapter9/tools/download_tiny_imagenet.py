@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download Tiny-ImageNet train/validation images for chapter 8."""
+"""Download Tiny-ImageNet train/validation images for chapter 9."""
 
 from __future__ import annotations
 
@@ -47,6 +47,8 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     list_arg = "--calib-list" if is_train else "--val-list"
 
     parser.add_argument("--dataset", default=DATASET_ID, help=f"Hugging Face dataset id. Default: {DATASET_ID}.")
+    parser.add_argument("--revision", default="main", help="Hugging Face dataset revision.")
+    parser.add_argument("--data-file", type=Path, help="Read a local Parquet file for the selected split.")
     parser.add_argument("--split", default=default_split, help=f"Dataset split name. Default: {default_split}.")
     parser.add_argument("--output-dir", default=str(default_output_dir), help="Directory for extracted images.")
     parser.add_argument(list_arg, dest="list_path", default=str(default_list), help="Output list path.")
@@ -112,13 +114,16 @@ def split_candidates(split: str) -> list[str]:
     return result
 
 
-def load_dataset_split(dataset_id: str, split: str):
-    from datasets import load_dataset
+def load_dataset_split(dataset_id: str, split: str, revision: str, data_file: Path | None):
+    from datasets import Image, load_dataset
 
+    if data_file is not None:
+        dataset = load_dataset("parquet", data_files={split: str(data_file)}, split=split)
+        return dataset.cast_column("image", Image()), split
     last_error: Exception | None = None
     for candidate in split_candidates(split):
         try:
-            return load_dataset(dataset_id, split=candidate, download_mode="reuse_dataset_if_exists"), candidate
+            return load_dataset(dataset_id, split=candidate, revision=revision, download_mode="reuse_dataset_if_exists"), candidate
         except Exception as exc:  # pragma: no cover - depends on network/dataset metadata.
             last_error = exc
             continue
@@ -204,11 +209,11 @@ def ensure_existing_validation_list_is_png(list_path: Path) -> None:
 
 
 def take_per_class(dataset, per_class: int) -> dict[int, list[int]]:
+    if not {"image", "label"} <= set(dataset.column_names):
+        raise KeyError("Expected dataset examples to contain 'image' and 'label'.")
     class_images: dict[int, list[int]] = {}
-    for index, example in enumerate(dataset):
-        if "image" not in example or "label" not in example:
-            raise KeyError("Expected dataset examples to contain 'image' and 'label'.")
-        label = int(example["label"])
+    for index, value in enumerate(dataset["label"]):
+        label = int(value)
         class_images.setdefault(label, [])
         if per_class <= 0 or len(class_images[label]) < per_class:
             class_images[label].append(index)
@@ -274,13 +279,15 @@ def prepare_train(args: argparse.Namespace, output_dir: Path, list_path: Path) -
             "reused_existing": True,
         }
 
-    dataset, actual_split = load_dataset_split(args.dataset, args.split)
+    dataset, actual_split = load_dataset_split(args.dataset, args.split, args.revision, args.data_file)
     class_images = take_per_class(dataset, args.per_class)
     records, counts = save_images_by_class(dataset, class_images, output_dir, image_format="PNG", suffix=TRAIN_IMAGE_SUFFIX)
     write_calibration_list(list_path, [path for path, _ in records])
     return {
         "mode": "train",
         "dataset_id": args.dataset,
+        "revision": args.revision,
+        "data_file": str(args.data_file) if args.data_file else None,
         "requested_split": args.split,
         "actual_split": actual_split,
         "image_dir": str(output_dir),
@@ -325,13 +332,15 @@ def prepare_val(args: argparse.Namespace, output_dir: Path, list_path: Path) -> 
             "reused_existing": True,
         }
 
-    dataset, actual_split = load_dataset_split(args.dataset, args.split)
+    dataset, actual_split = load_dataset_split(args.dataset, args.split, args.revision, args.data_file)
     class_images = take_per_class(dataset, args.per_class)
     records, counts = save_images_by_class(dataset, class_images, output_dir, image_format="PNG", suffix=".png")
     write_validation_list(list_path, records)
     return {
         "mode": "val",
         "dataset_id": args.dataset,
+        "revision": args.revision,
+        "data_file": str(args.data_file) if args.data_file else None,
         "requested_split": args.split,
         "actual_split": actual_split,
         "image_dir": str(output_dir),

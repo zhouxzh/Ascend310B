@@ -152,6 +152,23 @@ reports/msprof_run/
 
 ## 结果判读
 
+用目录中的前 50 张图片比较 ONNX 与 OM。将 `--image-dir` 指向自己的验证图片目录，
+按文件路径排序取样。两路使用同一份 FP32 NCHW 输入，ONNX 原始批次为 16 时补齐最后
+一个批次，OM 逐张处理。该步骤需要 `Pillow` 和 `onnxruntime`。
+
+```bash
+python scripts/compare_resnet50.py \
+  --onnx model/resnet50.onnx \
+  --om reports/build/resnet50_bs1.om \
+  --atc-log reports/build/resnet50_bs1.atc.log \
+  --image-dir data/validation_images \
+  --output-dir reports/align50
+```
+
+结果包含 `signature.json`、`metrics.json` 和 `conversion_meta.yaml`，分别记录输入
+样本顺序与摘要、logits 绝对差与 Top-1 分歧、模型与转换日志的来源摘要。没有转换日志时，
+省略 `--atc-log`。只准备了少量图片时，可用 `--samples` 降低样本数进行烟测。
+
 - `run_summary.json`中的`execute_ms`是应用侧同步执行区间，包含PyACL调用和等待。
 - `NPU_compute_time`是设备计算区间；`H2D`、`D2H`必须单独查看，不能与设备计算时间混用。
 - `throughput=1000×batchsize/NPU_compute_time.mean`，batchsize必须与转换合同一致。

@@ -1,6 +1,6 @@
 # 第2章 CANN模型转换与ResNet50快速推理样例
 
-本目录配套[第2章 CANN软件栈核心组件解析](../../src/book/chapter2.md)，包含两条
+本目录配套[第2章：CANN软件栈](../../src/book/chapter2.md)，包含两条
 ResNet50 板端链路：
 
 - [`sample_resnet_quick_start/`](sample_resnet_quick_start/)：ATC转换、`msame`

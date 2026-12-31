@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -147,15 +148,15 @@ def download_file(
     url = build_download_url(endpoint, repo_id, revision, filename)
     print(f"download: {filename} -> {target}")
     request = Request(url, headers={"User-Agent": "ascend310-chapter8/1.0"})
-    tmp_target = target.with_name(target.name + ".tmp")
-    with urlopen(request, timeout=timeout) as response, tmp_target.open("wb") as output:
-        shutil.copyfileobj(response, output)
+    with tempfile.NamedTemporaryFile(dir=output_dir, suffix=".tmp", delete=False) as temporary:
+        tmp_target = Path(temporary.name)
     try:
+        with urlopen(request, timeout=timeout) as response, tmp_target.open("wb") as output:
+            shutil.copyfileobj(response, output)
         verify_expected_hash(tmp_target, filename)
-    except Exception:
+        tmp_target.replace(target)
+    finally:
         tmp_target.unlink(missing_ok=True)
-        raise
-    tmp_target.replace(target)
     return target
 
 
@@ -190,21 +191,13 @@ def main() -> int:
     args = parse_args()
     output_dir = Path(args.output_dir).expanduser().resolve()
     endpoints = candidate_endpoints(args.endpoint)
-    repo_files, list_endpoint = fetch_repo_files_with_fallback(args.repo, endpoints, args.timeout)
-
     if args.list:
+        repo_files, list_endpoint = fetch_repo_files_with_fallback(args.repo, endpoints, args.timeout)
         for filename in repo_files:
             print(filename)
         return 0 if list_endpoint else 1
 
     targets = selected_files(args)
-    missing = [filename for filename in targets if filename not in repo_files]
-    if missing:
-        print(
-            "not shown by remote file list, trying direct download anyway: " + ", ".join(missing),
-            file=sys.stderr,
-        )
-
     failed = 0
     for filename in targets:
         try:

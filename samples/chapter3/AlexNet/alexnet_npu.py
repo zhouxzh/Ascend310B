@@ -1,6 +1,7 @@
 import os
 import numpy as np
 import torch
+import torch_npu
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import TensorDataset, DataLoader

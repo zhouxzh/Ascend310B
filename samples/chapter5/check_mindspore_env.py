@@ -1,7 +1,7 @@
 """第5章样例 0：报告 MindSpore 环境、版本与导入来源。
 
-本脚本只读取版本信息和导入路径，不训练、不加载模型、不修改环境。板端需要
-先加载 CANN 环境，再使用与 MindSpore 配套的 Python 解释器运行：
+本脚本记录版本和导入路径，并在独立 Python 进程中验证 Ascend 加法。板端需要先加载
+CANN 环境，再使用与 MindSpore 配套的 Python 解释器运行：
 
     source /usr/local/Ascend/ascend-toolkit/set_env.sh
     python check_mindspore_env.py
@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 from chapter5_utils import (
     BLOCKED,
@@ -17,7 +18,7 @@ from chapter5_utils import (
     emit_result,
     ensure_output_dir,
     env_snapshot,
-    module_probe,
+    first_ascend_message,
     run_isolated,
     parse_last_result,
     print_section,
@@ -30,10 +31,36 @@ import json
 import mindspore as ms
 from mindspore import Tensor, ops
 ms.set_context(mode=ms.PYNATIVE_MODE, device_target="Ascend", device_id={device_id})
-a = Tensor([1.0, 2.0], ms.float32)
+a = Tensor([1.0, 2.0], ms.{dtype})
 value = ops.add(a, a).asnumpy().tolist()
-print("RESULT " + json.dumps({{"value": value}}))
+print("RESULT " + json.dumps({{"device": ms.get_context("device_target"), "value": value}}))
 """
+
+IMPORT_PROBE = """
+import json
+import sys
+sys.path.insert(0, {sample_dir!r})
+from chapter5_utils import module_probe
+print("RESULT " + json.dumps(module_probe({name!r})))
+"""
+
+
+def check_device(device_id, dtype):
+    child = run_isolated(DEVICE_PROBE.format(device_id=device_id, dtype=dtype), timeout=180)
+    result = parse_last_result(child["stdout"]) or {}
+    passed = child["returncode"] == 0 and result == {"device": "Ascend", "value": [2.0, 4.0]}
+    diagnostic = first_ascend_message(child["stdout"]) or tail_lines(child["stdout"], 6)
+    record = {
+        "dtype": dtype,
+        "status": PASS if passed else BLOCKED,
+        "returncode": child["returncode"],
+        "timeout": child["timeout"],
+        **result,
+    }
+    if not passed:
+        record["message"] = diagnostic
+    print(f"Ascend {dtype} add: {record['status'].upper()} {result.get('value', diagnostic)}")
+    return record
 
 
 def parse_args() -> argparse.Namespace:
@@ -55,7 +82,13 @@ def main() -> int:
     print_section("modules")
     modules = {}
     for name in ("mindspore", "mindspore_lite", "mindnlp", "acl"):
-        probe = module_probe(name)
+        child = run_isolated(
+            IMPORT_PROBE.format(name=name, sample_dir=str(Path(__file__).resolve().parent)), timeout=120,
+        )
+        probe = parse_last_result(child["stdout"]) if child["returncode"] == 0 else None
+        if probe is None:
+            probe = {"name": name, "found": True, "imported": False,
+                     "error": tail_lines(child["stdout"], 6), "returncode": child["returncode"]}
         modules[name] = probe
         if not probe.get("found"):
             print(f"{name}: NOT FOUND")
@@ -64,23 +97,13 @@ def main() -> int:
         else:
             print(f"{name}: {probe.get('version')} <- {probe.get('file')}")
 
-    device_probe: dict[str, object] = {"skipped": True}
-    if not args.skip_device_probe:
+    mindspore_ok = bool(modules["mindspore"].get("imported"))
+    device_probe: dict[str, object] = {"skipped": True, "status": "skipped" if args.skip_device_probe else BLOCKED}
+    if not args.skip_device_probe and mindspore_ok:
         print_section("ascend device probe")
-        child = run_isolated(DEVICE_PROBE.format(device_id=args.device_id), timeout=600)
-        result = parse_last_result(child["stdout"] or "")
-        if child["returncode"] == 0 and result:
-            device_probe = {"skipped": False, "status": PASS, "value": result.get("value")}
-            print(f"ascend add fp32: {result.get('value')}")
-        else:
-            device_probe = {
-                "skipped": False,
-                "status": BLOCKED,
-                "returncode": child["returncode"],
-                "message": tail_lines(child["stderr"] or child["stdout"] or "", 6),
-            }
-            print("ascend add fp32: BLOCKED")
-            print(device_probe["message"])
+        fp16 = check_device(args.device_id, "float16")
+        fp32 = check_device(args.device_id, "float32")
+        device_probe = {"skipped": False, "status": fp16["status"], "fp16": fp16, "fp32": fp32}
 
     report = {
         "environment": snapshot,
@@ -90,9 +113,8 @@ def main() -> int:
     report_path = ensure_output_dir() / args.output.split("/")[-1]
     write_json(report_path, report)
 
-    mindspore_ok = bool(modules["mindspore"].get("imported"))
     status = PASS if mindspore_ok and device_probe.get("status") == PASS else BLOCKED
-    if device_probe.get("skipped"):
+    if args.skip_device_probe:
         status = PASS if mindspore_ok else BLOCKED
 
     emit_result(

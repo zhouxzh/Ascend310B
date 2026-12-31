@@ -32,7 +32,7 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-cd /home/HwHiAiUser/Ascend310B/samples/chapter10
+cd ~/Ascend310B/samples/chapter10
 python -c "import sys,site,sysconfig,acl,cv2,numpy; print(sys.version,sysconfig.get_config_var('SOABI'),site.ENABLE_USER_SITE,acl.__file__,cv2.__version__,numpy.__version__)"
 python scripts/download_models.py
 python scripts/download_models.py --check
@@ -42,6 +42,8 @@ python -m unittest discover -s tests -v
 核对 Python 3.9.25、aarch64、用户包隔离和实际导入位置。两次实测中 8T 和 20T 的 NumPy 分别为 1.26.4 和 1.22.4，均使用 opencv-python-headless 4.10.0.84。requirements.txt 给出 8T 的复现版本，已有可用的 cv2 时不要再叠加安装另一个 OpenCV 包。模型取自教材模型库 main，默认经 hf-mirror.com 下载，复用案例 2 的分档文件，不改写其活动档位。
 
 省略 `--profile` 时默认运行 baseline。下载器支持 `--tier 8T`、`--tier 20T`、`--onnx`、`--all`、`--list`、`--missing-only` 和离线 `--check`。未指定 profile 的 all 和 list 覆盖全部模型并去重。启动服务时重新识别设备并校验 OM。
+
+批量验收从当前样例脚本的位置定位仓库。也可使用另一处完整检出进行隔离复测，保留同一仓库中的 `samples/common/` 和 `samples/case2/`。
 
 ## 直接运行摄像头示例
 

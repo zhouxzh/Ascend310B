@@ -17,6 +17,7 @@ ONNX 1.14.0 / opset 16 / ONNX Runtime 1.16.0，因此默认先转换到 opset 16
 from __future__ import annotations
 
 import argparse
+import importlib
 import os
 import sys
 from pathlib import Path
@@ -43,6 +44,7 @@ DEFAULT_WORK_DIR = CHAPTER_DIR / "outputs/int8_amct"
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="INT8 preparation: opset conversion + AMCT config.")
+    parser.add_argument("--check-env", action="store_true", help="Check PTQ imports without reading a model or images.")
     parser.add_argument("--onnx", default=str(DEFAULT_ONNX), help="Input FP32 ONNX model.")
     parser.add_argument("--work-dir", default=str(DEFAULT_WORK_DIR), help="AMCT intermediate output directory.")
     parser.add_argument("--calib-list", default=str(DEFAULT_CALIB_LIST), help="Calibration list path.")
@@ -127,6 +129,27 @@ def prepare_opset(onnx_path: Path, work_dir: Path, target_opset: int, onnx):
 
 def main() -> int:
     args = parse_args()
+    if args.check_env:
+        modules = {}
+        for name in ("onnx", "onnxruntime", "amct_onnx"):
+            try:
+                module = importlib.import_module(name)
+            except Exception as exc:
+                print(f"{name}: {type(exc).__name__}: {exc}", file=sys.stderr)
+                continue
+            modules[name] = module
+            print(f"{name}: {getattr(module, '__version__', '')} {module.__file__}")
+        if len(modules) != 3:
+            return 1
+        ort, amct = modules["onnxruntime"], modules["amct_onnx"]
+        if "CPUExecutionProvider" not in ort.get_available_providers():
+            print("ONNX Runtime lacks CPUExecutionProvider for calibration", file=sys.stderr)
+            return 1
+        if not isinstance(getattr(amct, "AMCT_SO", None), ort.SessionOptions):
+            print("AMCT has no registered ONNX Runtime session options. Build its custom operators first.", file=sys.stderr)
+            return 1
+        print("AMCT calibration environment: PASS")
+        return 0
     if args.samples < 0:
         raise ValueError("--samples must not be negative")
 

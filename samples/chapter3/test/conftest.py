@@ -3,7 +3,9 @@ import datetime
 import pytest
 
 # 日志文件路径
-LOG_FILE = os.path.join(os.path.dirname(__file__), "pytest_realtime_log.txt")
+LOG_FILE = os.environ.get(
+    "ASCEND310_PYTEST_LOG", os.path.join(os.path.dirname(__file__), "pytest_realtime_log.txt")
+)
 
 def log_to_file(msg):
     """写入日志并强制刷新到磁盘"""
@@ -28,8 +30,7 @@ def pytest_runtest_setup(item):
 def pytest_runtest_logreport(report):
     """报告测试结果"""
     if report.when == "call":
-        outcome = "PASSED" if report.outcome == "passed" else "FAILED"
-        log_to_file(f"FINISHED: {report.nodeid} - {outcome}")
+        log_to_file(f"FINISHED: {report.nodeid} - {report.outcome.upper()}")
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
     """测试结束后记录最终统计结果"""

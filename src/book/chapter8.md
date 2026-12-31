@@ -75,6 +75,9 @@ python3 05_pipeline_queue_demo.py --simulate --frames 30
 真实 PyACL、DVPP、`msprof` 和 `npu-smi` 验证必须在 Ascend 310B 上运行：
 
 ```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
 cd ~/Ascend310B/samples/chapter8
 python3 tools/download_model.py
@@ -285,13 +288,15 @@ python3 tools/download_model.py --all
 
 `--all` 会把普通 OM、ONNX、AIPP OM 和 AIPP 配置都下载到 `model/`。如果 Hugging Face 仓库中已经有 `model/resnet18_tiny_imagenet_aipp.om`，可以直接运行后面的对比脚本，不必自己转换。
 
-如果需要在板端重新生成 AIPP OM，再运行独立 shell 脚本：
+如果预编译 OM 下载不成功，或需要为当前板型重建，可以只下载校验过的 ONNX，生成普通 OM 与 AIPP OM：
 
 ```bash
+python tools/download_model.py --onnx
+bash tools/convert_aipp_resnet18.sh --plain
 bash tools/convert_aipp_resnet18.sh
 ```
 
-脚本默认生成 `model/resnet18_tiny_imagenet_aipp.om`。转换或下载完成后，再运行 Python 对比脚本：
+转换脚本读取 `npu-smi` 中的目标 SoC，也可传入 `--soc`。带 AIPP 的工件为 `model/resnet18_tiny_imagenet_aipp.om`。两份 OM 齐备后，运行 Python 对比脚本：
 
 ```bash
 python3 06_aipp_preprocess_compare.py --runs 100

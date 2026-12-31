@@ -586,34 +586,36 @@ npu-smi info: Health = Alarm
 
 ---
 
-### 练习脚本 {#src-book-chapter6-h33}
+### 从单帧编码到连续视频 {#src-book-chapter6-h33}
 
-三个可独立运行的脚本位于 [`samples/chapter6/`](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter6/)，建议按顺序阅读理解。
+要判断开发板能否实时编码，先确认程序能访问设备，再让编码器处理一帧图像，最后观察连续输入时每秒能处理多少帧。这样，即使没有摄像头，也能把编码问题和采集问题分开。
 
-#### 概览 {#src-book-chapter6-h34}
+#### 选择输入和判断标准 {#src-book-chapter6-h34}
 
-**表13　VENC样例文件和学习内容**
+**表13　视频编码练习的三个步骤**
 
-| 文件 | 学习内容 | 运行时间 |
-|------|----------|----------|
-| `check_cann.py` | ACL 初始化的 4 个必要调用 | <1s |
-| `venc_minimal.py` | 原始 VENC API：同一帧 NV12 分别编码为 H.264/H.265 | ~3s |
-| `bench_venc.py` | `CannVenc` 封装类 + H.264/H.265 分辨率扫描对比 | ~20s |
+| 步骤 | 输入 | 观察什么 |
+|---|---|---|
+| 检查运行环境 | 设备编号 0 | 能否创建并绑定执行上下文 |
+| 编码单帧 | 同一幅 NV12 图像 | H.264 和 H.265 是否都返回非空码流 |
+| 连续编码 | 五种分辨率的动态图像 | 相同编码格式和分辨率下，硬件与 CPU 每秒各能处理多少帧 |
 
-> **实现方式**：本节示例直接使用 `acl.media.venc_*` API，不依赖额外封装库。
+在开发板的仓库根目录依次运行以下命令。单帧示例先处理 H.264，再处理 H.265。若第一步编码失败，程序会提前退出，此时还无法判断 H.265 是否可用。遇到这种情况，先对照本章表11检查系统与固件组合。
 
 ```bash
-export LD_LIBRARY_PATH="/usr/local/Ascend/ascend-toolkit/latest/aarch64-linux/lib64:/usr/local/Ascend/driver/lib64:$LD_LIBRARY_PATH"
-export PYTHONPATH="/usr/local/Ascend/ascend-toolkit/latest/python/site-packages:$PYTHONPATH"
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
 
-python samples/chapter6/check_cann.py        # -> ACL init OK  soc=Ascend310B4
-python samples/chapter6/venc/venc_minimal.py      # -> H.264/H.265 关键帧编码结果
-python samples/chapter6/venc/bench_venc.py        # -> H.264/H.265 VENC vs CPU 帧率表
+python samples/chapter6/check_cann.py
+python samples/chapter6/venc/venc_minimal.py
+python samples/chapter6/venc/bench_venc.py
 ```
 
----
+#### 确认当前线程能够访问设备 {#src-book-chapter6-h35}
 
-#### 走读：ACL 初始化 — `check_cann.py` {#src-book-chapter6-h35}
+能导入 `acl` 只说明 Python 找到了接口。示例接着选择设备 0，创建执行上下文，再把上下文绑定到当前线程。阅读下面的调用顺序时，注意每一步都返回状态码，示例程序会逐项检查。
 
 ```python
 import acl
@@ -624,11 +626,11 @@ ctx, ret = acl.rt.create_context(0) # (3) 创建执行上下文
 ret = acl.rt.set_context(ctx)       # (4) 绑定上下文到当前线程
 ```
 
-这四个调用是**固定的**，顺序不能变。任何使用 CANN 的 Python 进程都需要它们。
+如果屏幕上已经出现 `ACL init OK`，却在创建上下文时出错，说明运行时已初始化，设备访问仍有问题。即便能列出 VENC 接口，也要实际提交一帧，才能知道编码器能否返回码流。
 
-#### 走读：最小编码 — `venc_minimal.py` {#src-book-chapter6-h36}
+#### 用同一幅图像分别生成 H.264 和 H.265 码流 {#src-book-chapter6-h36}
 
-这是理解 VENC 的核心文件。脚本用同一帧确定性 NV12 输入，分别创建 H.264 Baseline 与 H.265 Main 通道并编码一帧。两个路径的 API 基本一致，主要差异是 `entype`：
+固定输入图像和目标码率，分别创建两个编码通道。下面每一行依次给出编码格式、通道参数 `entype` 和目标码率（kbps）。
 
 ```python
 ENTYPE_H265_MAIN = 0
@@ -640,40 +642,33 @@ CODECS = [
 ]
 ```
 
-代码分为 5 个阶段：
+**提交一帧后，怎样知道编码已经完成？**
 
-**(1) ACL 初始化** — 与 step1 相同。
+VENC 异步处理图像。`venc_send_frame` 成功返回时，编码请求已提交，主线程还不能读取结果。示例启动一个回调线程，在这个线程中重新绑定上下文，并反复调用 `process_report` 处理完成通知。
 
-**(2) 回调线程** — VENC 是异步的：
 ```python
-cb_queue: queue.Queue = queue.Queue(maxsize=8)
-
-def venc_callback(input_pic_desc, output_stream_desc, _user_data):
-    size = media.dvpp_get_stream_desc_size(output_stream_desc)  # 读取编码后大小
-    ptr  = media.dvpp_get_stream_desc_data(output_stream_desc)  # 读取数据指针
-    host_buf = acl.rt.malloc_host(size)        # 分配主机内存
-    acl.rt.memcpy(host_buf, size, ptr, size, ACL_MEMCPY_DEVICE_TO_HOST)
-    cb_queue.put(ctypes.string_at(host_buf, size))  # 拷贝为 Python bytes
-    acl.rt.free_host(host_buf)
-    media.dvpp_destroy_pic_desc(input_pic_desc)     # 回调负责销毁输入
-
-def callback_thread(_args):                  # 独立线程处理回调
-    acl.rt.set_context(ctx)                  # 必须重新绑定上下文
+def callback_thread(_args):
+    acl.rt.set_context(ctx)
     while running[0]:
-        acl.rt.process_report(300)           # 300ms 轮询
+        acl.rt.process_report(300)
 ```
 
-**(3) 创建通道** — 按当前 codec 设置 `entype`、NV12 格式、分辨率、GOP、帧率和码率后调用 `venc_create_channel()`。H.264 Baseline 使用 `entype=1`，H.265 Main 使用 `entype=0`。
+编码完成后，回调函数从输出描述符读取码流长度，把有效字节从设备复制到主机，再将独立的 Python 字节串放入队列。主线程通过队列取得结果。这样，即使随后释放了临时缓冲区，主线程仍能使用这段码流。
 
-**(4) 发送一帧** — NumPy 生成紧凑 NV12 -> 宽度 padding 到 16 对齐 -> `dvpp_malloc` -> `venc_send_frame` -> `cb_queue.get()` 等待 H.264/H.265 码流结果。
+**沿着一帧图像检查输入和输出**
 
-**(5) 清理** — 销毁通道、描述符、帧配置，释放 DVPP 内存。
+1. 创建通道时指定编码格式、分辨率、帧率、码率和图像组长度。两种编码格式都接收 NV12 输入。
+2. 将每行补齐到 16 字节的整数倍。图像描述符中的宽度记录有效像素数，行跨度记录相邻两行起点之间的字节数。
+3. 将图像复制到设备，要求编码器生成关键帧并提交请求。主线程最多等待 5 秒。若提交成功却等不到结果，先检查回调线程是否绑定了上下文、是否持续处理完成通知。
+4. 分别查看两种格式输出的字节数。两者都应大于零，大小可以不同。若要检查画面是否正确，还需解码并观察图像。
+
+提交成功后，回调函数负责销毁输入图像描述符。若提交失败，回调不会接手，主线程要自行销毁该描述符。区分这两种情况可以避免重复释放。
 
 ---
 
-#### 走读：封装与基准 — `bench_venc.py` {#src-book-chapter6-h37}
+#### 比较硬件与 CPU 的连续编码速度 {#src-book-chapter6-h37}
 
-`bench_venc.py` 将原始 VENC API 封装为可复用的 `CannVenc` 类，然后做 **H.264/H.265 双分辨率扫描** 对比硬件 vs CPU 编码性能。整个文件 ~380 行，分为 6 个部分。
+成功生成关键帧后，还要判断编码器能否跟上每秒 30 帧的输入。连续编码时，后续帧可以利用前面帧的内容。为观察这种差别，下面让画面中的白条连续移动，并按固定间隔请求关键帧。
 
 **(1) 测试参数**
 
@@ -693,31 +688,21 @@ WARMUP_FRAMES = 3
 FPS = 30
 ```
 
-- **90 帧**：3 个完整 GOP，每个 GOP 含 1 个 I 帧 + 29 个 P 帧，I 帧占比 3.3%，与真实视频流一致
-- **固定种子 42**：同一种子下任何机器生成的测试帧内容相同，保证跨运行可复现
-- **3 帧预热**：排除首次编码的驱动初始化开销（比旧版 10 帧更精简）
+正式计时前先编码 3 帧。计时从帧号 0 重新开始，硬件编码在第 0、30、60 帧请求关键帧。画面内容由帧号和分辨率决定，两条路径使用相同的画面。
 
-**(2) 确定性测试帧生成**
+**(2) 为两种编码器准备相同的画面**
 
-```python
-def make_test_yuv420_frame(i: int, w: int, h: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-```
-
-直接生成 YUV420 平面，再按测试路径转换：VENC 路径拼成 NV12，CPU 路径拼成 yuv420p/I420。这样无需 BGR/RGB 转换，测量的是**纯编码性能**。每帧包含：
+先生成亮度平面 Y 和色度平面 U、V。硬件编码将 U、V 交错排列成 NV12，CPU 编码将它们分开排列成 I420。两种布局表达同一幅图像，省去了从 RGB 转换颜色空间的步骤。测试画面包含以下三种图案。
 
 - **水平渐变** + **垂直渐变叠加**
 - **正弦移动白条**：模拟时间相关性，防止编码器走 P 帧"全零残差"捷径
 - **角落棋盘格**：8×8 方块交替，测试空间纹理编码
 
-**(3) `CannVenc` 类详解**
+**(3) 让连续帧共用一个编码通道**
 
-将 `venc_minimal.py` 的原始 API 封装为可复用的同步接口。
+在同一分辨率下，`CannVenc` 只需创建一次通道。每次调用 `encode()` 都提交一帧并等待对应的回调，得到码流后才处理下一帧。下面的片段省略了部分描述符设置和错误处理。
 
-**`__init__`** — 通道创建：与 `venc_minimal.py` 相同逻辑，额外计算 stride 对齐（`((w+15)//16)*16`）和输出缓冲区大小。
-
-**`_venc_callback`** — 编码完成回调：从 `output_stream_desc` 读取编码数据 -> `malloc_host` -> `memcpy` 拷到主机内存 -> 放入 Queue。回调负责销毁输入的 `pic_desc`。
-
-**`encode(nv12, force_keyframe)`** — 编码一帧：
+创建通道时，程序用 `((w + 15) // 16) * 16` 计算行跨度。再看下面两段循环，亮度平面有 `h` 行，交错排列的色度平面只有 `h // 2` 行，两个平面使用相同的行跨度。
 
 ```python
 # (1) NV12 宽度补齐到 stride（16 对齐）—— VENC 硬件约束
@@ -757,27 +742,16 @@ encoded = self._cb_queue.get(timeout=5.0)
 
 **`destroy()`** — 先 `venc_destroy_channel` 再停回调线程，与 VDEC 的销毁顺序要求类似。
 
-**(4) CPU 编码对比 — `bench_cpu_encode()`**
+**(4) 区分 CPU 单线程和自动线程配置**
 
-```python
-def bench_cpu_encode(w: int, h: int, codec_name: str, bitrate_bps: int,
-                     thread_count: int) -> tuple:
-    level = "31" if w * h <= 1280 * 720 else "40"   # <=720p -> 3.1, >=1080p -> 4.0
-    codec = av.CodecContext.create(codec_name, "w")
-    codec.thread_count = thread_count                # 0=自动多线程，1=单线程
-    codec.bit_rate = bitrate_bps                      # bps（注意与 VENC 的 kbps 区分）
-    codec.options = {"level": level, "tune": "zerolatency"}
-    if codec_name == "libx264":
-        codec.profile = "Baseline"                    # H.264 与 VENC entype=1 对应
-```
-
-参数与 VENC 对齐：H.264 使用 Baseline profile、zerolatency tune、相同码率。最新脚本不再生成 BGR/RGB 测试帧，而是统一生成 YUV420 平面：VENC 路径拼成 NV12，CPU 路径拼成 yuv420p/I420 直接交给 PyAV，避免把颜色转换成本混入编码对比。
+CPU 路径通过 PyAV 调用 `libx264` 或 `libx265`。同一段画面编码两次，`thread_count=1` 指定单线程，`thread_count=0` 由编码器选择线程数。比较结果时要分清两列。还要留意码率单位，VENC 使用 kbps，PyAV 使用 bps，设置后者时要乘以 1000。
 
 **(5) 主流程 — 分辨率扫描**
 
 ```python
 for w, h in RESOLUTIONS:
-    bitrate_kbps = max(2000, int(w * h * FPS * 0.1 / 1000))
+    # H.264 的 bitrate_scale 为 1.0，H.265 为 0.7
+    bitrate_kbps = max(2000, int(w * h * FPS * 0.1 / 1000 * bitrate_scale))
     bitrate_bps = bitrate_kbps * 1000
 
     # VENC 测量
@@ -796,27 +770,21 @@ for w, h in RESOLUTIONS:
     _, cpu_st_fps, _ = bench_cpu_encode(w, h, cpu_codec_name, bitrate_bps, thread_count=1)
 ```
 
-**码率自适应公式** `max(2000, w*h*fps*0.1/1000)` kbps：
+以 1920×1080、每秒 30 帧为例，H.264 按每像素每帧 0.1 比特估算，目标码率取整后为 6220 kbps。H.265 使用 0.7 的系数，得到 4354 kbps。两者都设有 2000 kbps 的下限。因此，比较硬件与 CPU 时，应先选定同一种编码格式，再读同一分辨率下的结果。
 
-- 480p：640×480×30×0.1/1000 = 921 -> **2000 kbps**（下限 2 Mbps）
-- 720p：1280×720×30×0.1/1000 = 2764 -> **2764 kbps**
-- 1080p：1920×1080×30×0.1/1000 = 6220 -> **6220 kbps**
-- 4K：3840×2160×30×0.1/1000 = 24883 -> **24883 kbps**
+**(6) 怎样判断编码速度能否满足实时要求**
 
-含义：每像素每秒分配 0.1 bit，按分辨率等比缩放。
+假设处理 90 帧用时 3.6 秒，平均每秒处理 25 帧。若摄像头每秒送入 30 帧，又不丢帧，队列平均每秒就会多积压 5 帧。即使单帧编码成功，画面也会越来越滞后。
 
-**(6) 本文件与 `venc_minimal.py` 的关系**
+**表14　单帧编码和连续编码各能说明什么**
 
-**表14　最小VENC样例与基准程序对照**
-
-| | `venc_minimal.py` | `bench_venc.py` |
+| 观察结果 | 可以判断 | 还需检查 |
 |---|---|---|
-| 目的 | 教学——展示每个 API 调用 | 基准——评估性能 |
-| 帧数 | 1 帧 | 90 帧 × 5 分辨率 |
-| 封装 | 裸 API 直接调用 | `CannVenc` 类 |
-| 对比 | 无 | 与 libx264/libx265 A/B 对比 |
-| 内容 | 确定性 NV12 单帧 | 确定性 YUV420 序列（渐变+条+棋盘） |
-| 输出 | H.264/H.265 关键帧大小 | H.264/H.265 双表格 |
+| 收到一帧非空码流 | 请求已提交，回调已返回数据 | 解码后的画面是否正确 |
+| 连续处理 90 帧 | 这段程序的平均处理速度 | 单帧耗时是否有明显波动 |
+| 平均帧率达到输入帧率 | 在该测试负载下，平均处理速度足够 | 加入采集、网络和浏览器解码后能否保持流畅 |
+
+计时循环还包含画面生成和数据布局转换，硬件路径还要复制数据并等待回调。因此，用总时间除以 90 得到的是程序平均处理一帧的时间，不能据此单独推算编码芯片的耗时。
 
 ---
 
@@ -2598,118 +2566,71 @@ Ascend 310B frame source -> AscendVideoTrack -> aiortc encoder -> RTP/WebRTC -> 
 - `tools/` — H.265 offer/answer 与 VENC 码流验证脚本
 - `test/` — pytest 测试套件
 
-核心设计原则：**设备专属逻辑只写在 `webrtc_app/` 内**，`server.py` 只做会话控制和 HTTP 信令，不承载图像处理逻辑。接入新的视频源只需在 `AscendVideoTrack` 中添加一个 `_init_xxx()` 分支。
+### 从浏览器请求到视频画面 {#src-book-chapter6-h148}
 
-### 关键模块走读 {#src-book-chapter6-h148}
+浏览器能打开页面，却看不到视频，问题可能出在哪里？先看双方是否约定了同一种编码格式，再沿着一帧图像的传递过程，依次检查采集、解码、编码和网络传输。下面先从浏览器发出的请求说起。
 
-#### `server.py` — 会话控制层 {#src-book-chapter6-h149}
+#### 让浏览器和开发板选用同一种编码格式 {#src-book-chapter6-h149}
 
-`server.py` 是整个服务的入口。它不直接操作 VENC/JPEGD 描述符，但负责把 WebRTC 协商结果和硬件编码器绑定起来。
+浏览器通过 `POST /offer` 发送会话描述（SDP），其中列出了它愿意接收的编码格式。假设开发板准备发送 H.265，而浏览器只声明了 H.264 和 VP8，即使开发板能独立生成 H.265 码流，双方也无法按这次请求传送 H.265 视频。
 
-**通用编解码偏好（`_prefer_video_codec_for_sender`）**：当启用硬件编码时，服务端在 offer 处理中强制设置 video transceiver 的 codec preference。H.264 路径只允许 `video/H264`，H.265 路径只允许 `video/H265`。这样可以避免浏览器和 aiortc 协商到 VP8 等软件编码格式，导致硬件 VENC 产出的码流无法被对端消费。
+在浏览器的开发者工具中打开网络面板，找到 `/offer` 请求，检查 SDP 中以 `a=rtpmap:` 开头的行。若选择了 H.265，通常应看到类似 `a=rtpmap:102 H265/90000` 的条目。这里的 102 是本次协商使用的载荷类型编号，实际数值可以不同。90000 是 RTP 时间戳的时钟频率，单位为赫兹。
 
-```python
-def _prefer_video_codec_for_sender(pc, sender, mime_type):
-    codecs = [
-        c for c in RTCRtpSender.getCapabilities("video").codecs
-        if c.mimeType.lower() == mime_type.lower()
-    ]
-    for transceiver in pc.getTransceivers():
-        if transceiver.sender == sender:
-            transceiver.setCodecPreferences(codecs)
-```
+示例在处理请求时检查是否声明了 H.265。若缺少这一项，服务端返回 HTTP 400，提示浏览器未提供相应能力。此时应先核对浏览器支持的格式。若双方都支持 H.264，可改用 H.264 重新建连。调整摄像头分辨率无法补上缺失的编码格式。
 
-**H.264 编码器替换**：`--hardware-encode` 或 `--source dvpp_camera` 会把 aiortc 的 `H264Encoder` 替换为 `CannH264Encoder`。对于 `dvpp_camera` 模式下产出的 NV12 帧，VENC 是必要条件；CANN 或 VENC 失败时直接报告错误。
+服务端还需要为视频发送端选定相同的格式。硬件编码时，H.264 由 `CannH264Encoder` 生成，H.265 由 `CannH265Encoder` 生成。协商成功只说明双方选定了格式，接下来还要确认编码器能连续输出数据。
 
-**H.265 能力注册**：aiortc 1.14.0 默认没有完整的 H.265 编码器路径。服务端在 `--video-codec h265` 模式下调用 `_patch_h265_encoder()`：先确认 CANN ACL 可用，再向 aiortc 的 video codec 列表注册 `video/H265`（clock rate 90000），最后把 encoder factory 指向 `CannH265Encoder`。
+页面中的目标码率在建连时随请求提交。要比较两种码率下的画面，请保持分辨率和帧率一致，断开连接，修改码率后重新连接。关闭连接时，服务端先停止视频源，释放摄像头，再关闭对等连接。
 
-**H.265 offer 校验**：H.265 失败时机不是服务启动，而是浏览器发起 offer。服务端会检查浏览器 SDP 是否包含 `H265/90000`；如果没有，直接返回 `HTTP 400`：
+#### 用三种视频源区分采集和解码问题 {#src-book-chapter6-h150}
 
-```text
-Browser offer does not contain video/H265. Use a WebRTC HEVC-capable browser.
-```
+在接入摄像头之前，可以先发送一幅带有移动白条的合成画面。观察白条是否持续移动，比只看浏览器能否显示第一帧更容易发现视频停顿。
 
-**目标码率是建连参数**：浏览器页面提交的 `bitrate_kbps` 会在 `POST /offer` 时进入服务端。服务端根据分辨率、帧率、编码格式和页面选择解析出本次连接的 VENC 目标码率，并在创建编码器/VENC 通道时使用。当前不支持运行中热调码率；要修改码率，需要断开后重新建连。
+- **合成画面**（`demo`）由程序生成。选用软件编码时，无需摄像头或 CANN，就能检查会话建立和浏览器播放。
+- **摄像头采集与软件解码**（`usb_camera`）通过 V4L2 采集 MJPEG，由 PyAV 在 CPU 上把每帧 JPEG 解码成 RGB。若合成画面正常，这一步却没有图像，先检查摄像头能否按所选分辨率输出 MJPEG。
+- **摄像头采集与硬件解码**（`dvpp_camera`）将采集到的 JPEG 交给 JPEGD，输出 NV12，再交给 VENC 编码。这条路径要求硬件编码可用。初始化失败时，程序会报告错误。
 
-**连接关闭时先停源再关 PeerConnection**：`close_peer_connection()` 先调用 `source_track.stop()` 释放 `/dev/video0`，再 `await pc.close()`。这样下一个 offer 请求到达时可以立即复用摄像头设备。
+三种视频源都通过 `AscendVideoTrack.recv()` 交付视频帧。发送端的 `Track FPS` 表示视频轨道提供帧的速度。若这个数值正常而浏览器画面停顿，还要检查编码输出、网络收包和浏览器解码情况。
 
-#### `ascend_source.py` — 视频源适配层 {#src-book-chapter6-h150}
+#### 把视频帧交给硬件编码器 {#src-book-chapter6-h151}
 
-`AscendVideoTrack` 继承 `MediaStreamTrack`，是 aiortc 获取视频帧的唯一入口。三种模式的差异全部封装在初始化方法和 `_camera_read()` 中。
+VENC 接收 NV12 图像。合成画面和软件解码得到的是 RGB，编码前需要用 `frame.reformat(format="nv12")` 转换。JPEGD 已经输出 NV12，因此可以省去这次颜色转换。
 
-**`demo` 模式**：纯软件合成帧——x/y 颜色渐变 + 正弦移动白条 + 余弦移动白方块，不需要任何外设或 CANN 依赖。用于验证 aiortc + 浏览器接收链路是否畅通。
+还要检查相邻两行在内存中的间隔。若输入已经按编码器要求对齐，便可使用 `pre_padded=True` 跳过逐行补齐。这里节省的是重新排列像素的开销。示例仍会把解码结果复制到主机，再把编码输入复制到设备。
 
-**`usb_camera` 模式（软件基线）**：V4L2 MJPEG 采集 -> PyAV CPU JPEG 解码 -> RGB `VideoFrame`。这是为对比 DVPP 路径准备的软件基线，不依赖 CANN。
+和前面的单帧练习一样，编码线程提交图像后等待回调。编码线程和回调线程都需要绑定相应的 ACL 上下文。若能采集到图像却一直等不到码流，可分别检查通道是否创建成功、请求是否提交成功，以及回调是否返回了非空数据。
 
-**`dvpp_camera` 模式（全硬件管线）**：
+编码器根据相邻帧的显示时间戳估算帧率。以 H.264 为例，分辨率、估算帧率和码率均未变化时，程序复用已有通道。任一参数变化都可能触发通道重建。若推流中频繁停顿，可对照时间戳间隔和通道重建时刻排查。
 
-1. V4L2 通过 `V4l2RawCapture` 直采 MJPEG 码流
-2. `DvppJpegDecoder` 硬件解码为 NV12（含 stride 对齐）
-3. 返回 NV12 `VideoFrame` 给 aiortc -> `CannH264Encoder` 或 `CannH265Encoder` 直通编码
+#### 将 H.265 码流拆分为 RTP 载荷 {#src-book-chapter6-h152}
 
-**V4L2 后端策略**：`dvpp_camera` 只使用 `v4l2_raw.py`（直接 ioctl + mmap）；该后端或摄像头初始化失败时直接报告错误。需要 PyAV CPU 解码时，应显式选择 `usb_camera`。
+编码器输出一段连续的字节，网络发送端却要逐包发送。示例先按 Annex B 起始码找出各个网络抽象层单元（NAL 单元），再根据长度决定是否分片。H.265 的单元头和分片格式与 H.264 不同，因此需要单独处理。
 
-**性能日志**：`recv()` 每 150 帧打印一次 `Track FPS`，方便在设备端直接观察链路帧率；`_camera_read()` 前 5 帧打印单帧解码耗时。
+以示例设置的 1188 字节载荷上限为例，一个 800 字节的 NAL 单元可以完整放进一个 RTP 包。若单元长 2402 字节，去掉原来的 2 字节单元头，还剩 2400 字节。每个分片要留出 3 字节存放分片头，最多携带 1185 字节原始数据。两个分片只能容纳 2370 字节，因此至少需要三个分片。
 
-#### `cann_encoder.py`：VENC 与 aiortc {#src-book-chapter6-h151}
+第一个分片设置开始标志，最后一个设置结束标志。接收端才能据此重组一个完整单元。即使发送端已经产生码流，丢失中间分片也可能使这一单元无法解码。
 
-这是连接 CANN VENC 和 aiortc 的桥接层，包含三个核心组件：
+#### 检查 JPEG 解码后的图像布局 {#src-book-chapter6-h153}
 
-**`CannVenc`** — 同步封装 VENC 异步回调 API。与第 6 章 VENC 教程中的版本相比，WebRTC 版本增加了：
+如果浏览器能收到数据，画面却逐行错位，可以回到编码前检查 NV12 的行跨度。JPEGD 先读取 JPEG 的宽高，估算解码缓冲区大小，再设置输出图像描述符。解码任务在线程池中执行，进入解码函数时要先绑定 ACL 上下文。
 
-- **`pre_padded` 参数**：JPEGD 输出的 NV12 已经是 stride 对齐的（宽度对齐到 16），此时跳过 CPU 侧的 stride 重排循环，直接从 `dvpp_malloc` -> `memcpy` -> `venc_send_frame`。这是实现"NV12 零拷贝管道"的关键——整个 JPEGD->VENC 路径上 NV12 的 stride 布局始终一致。
-- **回调队列残留检测**：`encode()` 发送前 drain 回调队列，若有残留帧则 warn。这能在日志中暴露"上一帧结果未被消费"的问题，避免静默丢帧。
-- **ACL context 线程安全**：每次 `encode()` 和回调线程入口都显式 `set_context(ctx)`，确保线程池中的 executor 线程也能正常访问 ACL 资源。
+假设图像宽 642 像素。对 8 位 NV12 的亮度平面，每行有效数据占 642 字节，按 16 字节对齐后行跨度为 656 字节。第二行从偏移 656 开始。若按 642 字节寻找下一行，就会把第一行末尾的 14 字节填充当成图像内容，越往下错位越明显。
 
-**`bgr_to_nv12()`** — 纯 NumPy 实现的 BGR->NV12 转换。旧版依赖 OpenCV `cv2.cvtColor`，现在完全使用 NumPy 整数运算（ITU-R BT.601 转换公式），消除了 OpenCV 依赖。在 `dvpp_camera` 模式下此函数不会被调用（NV12 已由 JPEGD 产出）；非 NV12 帧走硬件编码时，它负责输入格式转换。
+因此，向下一步传递解码结果时，要同时核对有效宽高、行跨度和缓冲区大小。只看到格式名为 NV12，还不能确定两端对每行起点的理解一致。
 
-**`CannH264Encoder`** — 继承 aiortc 的 `H264Encoder`，只覆盖 `_encode_frame()`：
+#### 从摄像头缓冲区取出完整的一帧 {#src-book-chapter6-h154}
 
-`H264Encoder` (aiortc) 的继承结构——只覆盖 `_encode_frame()`，其余 RTP 封装全部继承：
+最后回到图像的来源。摄像头以 MJPEG 输出时，每帧都是一幅压缩的 JPEG 图像。即使分辨率固定，画面细节不同，压缩后的字节数也会变化。
 
-- `_encode_frame()` -> CANN VENC 编码 **[已覆盖]**
-- `_split_bitstream()` -> Annex-B -> NAL 分割 **[继承]**
-- `_packetize()` -> NAL -> RTP 分包 **[继承]**
-- `pack()` -> RTP 打包逻辑 **[继承]**
-- 其他全部继承
+采集线程用 `VIDIOC_DQBUF` 取得已填充的缓冲区，按 `bytesused` 复制本帧的有效字节，再用 `VIDIOC_QBUF` 将缓冲区交还驱动。先复制再归还，是因为驱动随时可能用下一帧覆盖同一块内存。
 
-关键设计：
-
-- **NV12 直通检测**：检查 `frame.format.name == "nv12"`。DVPP 产出的 NV12 帧直接调用 `to_ndarray`（零格式转换），传入 `pre_padded=True` 跳过 CPU stride 重排。
-- **BGR->NV12 走 PyAV reformat**：非 NV12 帧（如 demo 的 RGB 帧）调用 `frame.reformat(format="nv12")`，由 PyAV 的 C 实现完成色彩空间转换（比手动 `bgr_to_nv12()` 快得多），再 `to_ndarray` 取出。
-- **FPS 自适应**：`_estimate_fps()` 从连续帧的 PTS 时间戳差值实时估算实际帧率，据此调整 VENC 的 `src_rate` 参数。当实际帧率因采集链路抖动而变化时，VENC 的码率控制能跟随调整。
-- **CANN/VENC 失败即终止**：`_CANN_READY` 为 False、通道创建失败或编码失败时抛出错误；硬件路径不会切换到 `super()._encode_frame()`。
-
-**`CannH265Encoder`** — aiortc 兼容的 H.265 编码器。它复用 `CannVenc`，但创建通道时使用 `ENTYPE_H265_MAIN = 0`，输出 HEVC Annex-B 码流。H.265 路径不继承 aiortc 的 H.264 RTP 封装；CANN 初始化或 VENC 创建失败应视为 H.265 模式不可用。
-
-#### `hevc.py` — H.265 RTP 分包 {#src-book-chapter6-h152}
-
-H.265 不能复用 H.264 的 RTP 分包格式。`webrtc_app/hevc.py` 单独实现 HEVC 相关逻辑：
-
-- `split_annexb()`：按 Annex-B 起始码切分 HEVC NAL 单元
-- `hevc_nal_type()`：从 HEVC 两字节 NAL header 中提取 NAL type
-- `packetize_hevc()`：小 NAL 直接作为 single NAL packet，大 NAL 按 RFC 7798 封装为 Fragmentation Unit
-- `has_hevc_keyframe_markers()`：检查 VPS/SPS/PPS/IDR 等关键 NAL，用于验证 VENC H.265 输出是否像合法 HEVC 码流
-
-#### `dvpp_jpegd.py` — DVPP JPEGD 硬件解码器 {#src-book-chapter6-h153}
-
-封装了 JPEGD 的完整生命周期：DVPP 通道创建 -> JPEG->NV12 解码 -> 输出缓冲区管理。关键设计：
-
-- **按需分配**：用 `dvpp_jpeg_get_image_info` 获取宽高，再用 `dvpp_jpeg_predict_dec_size` 预测输出大小并分配设备缓冲区。后续帧复用缓冲区，避免每帧 malloc。
-- **stride 对齐的 NV12 输出**：JPEGD 输出的 NV12 已按 16 宽度对齐，此 stride 布局与 VENC 的 `pre_padded=True` 路径完全匹配。从 JPEGD 到 VENC，NV12 数据无需 CPU 做任何重排。
-- **线程安全**：`decode()` 入口显式 `set_context(ctx)`，因为此方法在线程池的 executor 线程中被调用。
-
-#### `v4l2_raw.py` — 高性能 V4L2 采集 {#src-book-chapter6-h154}
-
-直接在 Python 中通过 `fcntl.ioctl` + `mmap` 操作 V4L2 设备，绕过 PyAV 的封装层。相比 PyAV 路径（1080p 约 15fps），直接 ioctl 路径可达到摄像头原生帧率（1080p 约 24fps）。两套后端通过相同的 `read(timeout)` 接口互换，上层代码无需感知。
-
-> `v4l2_raw.py` 中的 `v4l2_buffer` 结构体布局（88 字节）是针对 aarch64 Linux 的硬编码值。在 x86-64 机器上此模块不可用，`dvpp_camera` 硬件路径会直接报告环境错误；需要软件基线时请显式选择 `usb_camera`。
+如果解码速度跟不上采集速度，示例中的队列装满后会丢弃较早的帧，为新帧腾出位置。这样可以限制预览延迟，但画面可能跳帧。排查时，可先比较采集帧数和丢帧数，再看视频轨道的输出帧率，判断图像是否在编码前就已丢失。
 
 ### 性能实测（1920×1080） {#src-book-chapter6-h155}
 
 测试请求为 `1920×1080@60`，浏览器通过 WebRTC 接收视频流。两组均使用 `20241128` 系统及配套固件，CANN 分别升级到 8.0 和 8.3，两组性能结论一致。使用 `20250925` 系统时，需独立验证 H.264 VENC 路径。
 
-验证硬件路径时，应同时看到 VENC 通道创建、连续编码和浏览器收到视频。低分辨率短测用于确认链路可运行。测量 1080p60 时，需用对应分辨率和帧率单独运行。[验证与故障记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter6/docs/03-testing-failures-and-evidence.md)
+验证硬件路径时，应同时看到 VENC 通道创建、连续编码和浏览器收到视频。低分辨率短测用于确认链路可运行。测量 1080p60 时，需用对应分辨率和帧率单独运行。
 
 **表53　WebRTC样例1080p实际帧率**
 
@@ -2750,7 +2671,7 @@ H.265 不能复用 H.264 的 RTP 分包格式。`webrtc_app/hevc.py` 单独实�
 
 - **DVPP 模块不能孤立优化**——只用 VENC 而保留 CPU JPEG 解码，链路仍会卡在 CPU 解码阶段。DVPP 的收益需要全链路协同才能兑现
 - **JPEGD + VENC 是 1080p 实时推流的关键组合**——同一 `20241128` 旧系统/旧固件下，CANN 7.0 升级到 8.0 与升级到 8.3 的 WebRTC 性能结果一致：纯软件路径约 `15 fps`，全硬件 H.264 管道可以稳定到 `60 fps`；`20250925` 系统的 H.264 VENC 失败时不能使用这条结论
-- **NV12 stride 对齐的零拷贝交付**——JPEGD 输出的 stride 对齐 NV12 直接匹配 VENC `pre_padded` 输入要求，中间不经过任何 CPU 数据重排
+- **对齐行跨度可以减少数据重排**。JPEGD 输出符合 VENC 的布局要求时，可以跳过逐行补齐。当前示例仍需在主机和设备之间复制数据。
 - **H.264 与 H.265 的工程取舍不同**——两组已验证 CANN 软件组合中 H.264 均是稳定的 1080p60 WebRTC 路径；H.265 只走 CANN VENC，依赖浏览器暴露 `video/H265` WebRTC 能力，且历史日志中有偶发掉帧。后续 CANN 版本仍需分别验证
 - **码率在建连时确定**——页面目标码率会影响本次 VENC 通道创建，当前不支持在线热调
 

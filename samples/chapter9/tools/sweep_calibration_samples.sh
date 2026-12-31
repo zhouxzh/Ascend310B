@@ -23,9 +23,17 @@ FP16_OM="${FP16_OM:-model/resnet18_tiny_imagenet_fp16.om}"
 CALIB_LIST="${CALIB_LIST:-data/calib_list.txt}"
 VAL_LIST="${VAL_LIST:-data/val_list.txt}"
 OUT_DIR="${OUT_DIR:-outputs/calibration_sweep}"
-SOC_VERSION="${SOC_VERSION:-Ascend310B4}"
+SOC_VERSION="${SOC_VERSION:-}"
+if [[ -z "$SOC_VERSION" ]]; then
+  SOC_VERSION=$(PYTHONPATH="${CHAPTER_DIR}/..${PYTHONPATH:+:$PYTHONPATH}" python -c \
+    'from common.case_assets import detect_tier; print({"8T": "Ascend310B4", "20T": "Ascend310B1"}[detect_tier()])')
+fi
 VAL_SAMPLES="${VAL_SAMPLES:-0}"
 SWEEP_SEED="${SWEEP_SEED:-2024}"
+amct_path="${PYTHONPATH:-}"
+if [[ -n "${AMCT_PYTHONPATH:-}" ]]; then
+  amct_path="${AMCT_PYTHONPATH}${amct_path:+:$amct_path}"
+fi
 
 # Keep ATC memory usage friendly on 310B boards.
 export TE_PARALLEL_COMPILER="${TE_PARALLEL_COMPILER:-1}"
@@ -55,12 +63,12 @@ for samples in "${SAMPLE_COUNTS[@]}"; do
     --count "${samples}" \
     --seed "${SWEEP_SEED}"
 
-  python 03_prepare_quantization.py \
+  PYTHONPATH="$amct_path" python 03_prepare_quantization.py \
     --onnx "${ONNX_MODEL}" \
     --work-dir "${WORK_DIR}" \
     --calib-list "${SUBSET_LIST}"
 
-  python 04_calibrate_quantization.py \
+  PYTHONPATH="$amct_path" python 04_calibrate_quantization.py \
     --work-dir "${WORK_DIR}" \
     --calib-list "${SUBSET_LIST}" \
     --deploy-onnx "${DEPLOY_ONNX}"

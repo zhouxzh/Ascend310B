@@ -49,7 +49,7 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 处理提示词的阶段称为**预填充**。在常见实现中，模型一次处理提示序列，建立各层的K、V缓存，并得到第一个新token所需的分数。进入解码后，每步只为新输入的token计算各层的K和V，追加到缓存并读取前面保存的数据。KV缓存因此减少了对历史token的重复计算，所需的内存会随缓存容量增加。
 
-选用 PyACL 时，程序使用单token计算图，提示词也逐token写入缓存。本例的 Qwen2.5 OM为24层分别准备K和V缓存，共48个缓存张量，每个张量的形状为`1×2×1024×64`，依次对应批大小、KV头数、缓存位置数和每头维度。这里的1024是该OM的固定窗口。一次请求能生成多长，还要看输入已占用的位置和服务的请求预算。[静态 KV 模型与张量说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md)
+选用 PyACL 时，程序使用单token计算图，提示词也逐token写入缓存。本例的 Qwen2.5 OM为24层分别准备K和V缓存，共48个缓存张量，每个张量的形状为`1×2×1024×64`，依次对应批大小、KV头数、缓存位置数和每头维度。这里的1024是该OM的固定窗口。一次请求能生成多长，还要看输入已占用的位置和服务的请求预算。例如，若输入连同对话模板已占 800 个位置，缓存还剩 224 个位置。即使请求生成 300 个词元，也不能超出剩余空间。
 
 输入和输出共用这段空间。保留的对话轮次越多，输入占去的位置就越多，留给新回答的位置也就越少。
 
@@ -92,7 +92,7 @@ Qwen1.5的每个查询头有独立的一组键和值。Qwen2.5每7个查询头�
 
 读表时要区分“加载成功”和“能回答问题”。例如，8T 能加载 Qwen1.5-1.8B 的权重，但第一次生成时申请内存失败。Qwen2.5-1.5B 则能生成较长文本，中文出现替换字符时可先对照同长度的英文输出，再检查分词和解码。表中各模型还没有统一的人工中文评分。
 
-[20T板端记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/04-validation-and-limitations.md) · [8T长输出记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/16-8t-16gb-mindspore-validation.md) · [8T模型实测矩阵](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/17-8t-16gb-model-validation-matrix.md)
+比较两块板时固定提示词和最大生成长度，分别观察模型能否加载、能否输出首个词元、能否持续生成到指定长度。若只在长文本中出现异常，可逐步增加生成长度，找出问题首次出现的位置。
 
 ### 按模型选择板卡内存 {#case9-model-memory}
 
@@ -136,7 +136,7 @@ Ascend310B4 的 8T 开发板有 8 GB 和 16 GB 两种内存容量。两者算力
 
 复测验证了 8 GB 板的 PyACL 静态 KV 路线，以及满足启动余量时 16 GB 和 24 GB 板的默认 MindSpore 路线。启动失败时，按顺序检查模型文件校验、NPU 空闲记账量、服务就绪和实际生成结果。只读文件系统或模型校验失败应先按存储问题排查；启动超时还需查看预检结果和进程日志。
 
-不同模型的独立内存峰值还需按相同输入、精度、输出预算和采样协议逐一测量。上表的 6,144 MB、8,192 MB 是启动保护值，最低已验证物理容量来自成功生成的离散板卡档位。读取内存时还需区分 Linux 可用内存、NPU 记账余量和实际分配器可用内存。[完整容量与失败记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/18-memory-capacity-validation.md)保留各档位证据。
+不同模型的独立内存峰值还需按相同输入、精度、输出预算和采样协议逐一测量。上表的 6,144 MB、8,192 MB 是启动保护值，最低已验证物理容量来自成功生成的离散板卡档位。读取内存时还需区分 Linux 可用内存、NPU 记账余量和实际分配器可用内存。比如，模型能加载却在生成首个词元时失败，应同时检查推理临时缓冲区与缓存占用，不能只根据权重文件大小选择板卡。
 
 ### 同一个问题，两块板要等多久 {#case9-board-latency}
 
@@ -243,7 +243,41 @@ python -m pip install --no-deps .
 
 ### 给程序指定模型目录和网关密钥
 
-下列步骤适用于已经验证默认 MindSpore 路径的 16 GB 8T 和 24 GB 20T。程序启动时读取 `.env`。先用 `npu-smi info` 确认板型和内存总量；16 GB 8T 用 `TIER=8t`，24 GB 20T 改为 `TIER=20t`。8 GB 8T 可直接采用[独立 PyACL 静态 KV 安装与运行步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md)。
+先用 `npu-smi info` 确认芯片型号和内存总量。8T 表示算力，同为 8T 的板卡可能配有不同容量的内存。8 GB 机型使用下方的独立 PyACL 服务，16 GB 的 8T 和 24 GB 的 20T 可直接跳到后面的 MindSpore 配置。
+
+**8 GB 的 8T 开发板如何使用固定长度缓存**
+
+在案例目录中，确认已激活 `ascend` 并加载 CANN。以下步骤假设课程提供的离线依赖包已放在 `/opt/ascend-edge-chat-wheelhouse`。若实际位置不同，先修改第一行。
+
+```bash
+export ASCEND_EDGE_CHAT_WHEELHOUSE=/opt/ascend-edge-chat-wheelhouse
+export ASCEND_EDGE_CHAT_REQUIREMENTS_FILE="$PWD/configs/release-8t-service-requirements.txt"
+bash scripts/verify/install-service-dependencies.sh
+mkdir -p data models/acl-static-kv-release
+cp -n configs/release-8t-static-kv.env.example data/acl-static-kv.env
+chmod 600 data/acl-static-kv.env
+```
+
+编辑 `data/acl-static-kv.env`，将示例网关令牌换成本机专用的密钥。以下三项填写相对于当前案例目录展开后的**绝对路径**，可用 `pwd` 查看目录前缀。
+
+- `ASCEND_EDGE_CHAT_DATA_DIR` 指向 `models/acl-static-kv-release/`。
+- `ASCEND_EDGE_CHAT_MODEL_CATALOG` 指向 `configs/release-8t-model-catalog.json`。
+- `ASCEND_EDGE_CHAT_ACL_LOCK` 指向 `configs/release-8t-static-kv.lock.json`。
+
+保留模板中的 `acl-static-kv` 后端和端口 8084。下载、校验和启动依次执行，前一步失败时先检查提示的依赖或模型文件。
+
+```bash
+export ASCEND_EDGE_CHAT_ENV_FILE="$PWD/data/acl-static-kv.env"
+bash scripts/import/download-static-release.sh &&
+bash scripts/verify/release-8t-preflight.sh &&
+bash scripts/run/run-static-kv-standalone.sh
+```
+
+服务启动后，在开发板上访问 `http://127.0.0.1:7865/`，发送一个简短问题并观察回答。若页面可以打开却无法生成回答，可在另一终端执行 `curl -fsS http://127.0.0.1:8084/health` 检查推理服务。结束时在启动终端按 `Ctrl+C`。使用这一路径时跳过下方的 MindSpore 安装和启动步骤。
+
+**16 GB 的 8T 和 24 GB 的 20T 如何选择 MindSpore 配置**
+
+程序启动时读取 `.env`。16 GB 的 8T 使用 `TIER=8t`，24 GB 的 20T 将第一行改为 `TIER=20t`。
 
 ```bash
 TIER=8t
@@ -380,7 +414,7 @@ ssh -N -L 7865:127.0.0.1:7865 board-user@192.0.2.10
 
 不同模型的分词器和对话模板可能不同。等回答结束后，在「运行设置」里选择已经安装好的模型。程序先检查文件，再停止旧的推理进程，加载新模型。切换成功后会清空对话，核对「开发板信息」后再发消息。生成过程中选择器会暂时禁用。切换失败时先查看提示，确认原模型是否已恢复。
 
-选做 PyACL 实验时，8T 使用适配 Ascend310B4 的 OM，20T 使用适配 Ascend310B1 的 OM。即使名称相同也不能交换文件。8T 独立版使用 51 个输入、49 个输出，其中 48 对用于传递各层的键和值。可对照[8T 模型文件与安装步骤](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/10-8t-static-kv-release.md)和[20T 静态 KV 实验](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/14-20t-b1-static-kv-token-ceiling.md)。
+选做 PyACL 实验时，8T 使用适配 Ascend310B4 的 OM，20T 使用适配 Ascend310B1 的 OM。即使名称相同也不能交换文件。8T 独立版使用 51 个输入、49 个输出，其中 48 对用于传递各层的键和值。每生成一个词元，都要把本轮各层输出的键和值送回下一轮对应的输入位置。即使形状相同，也要按层号和键值类型逐一配对。
 
 ## 怎样检查聊天程序的结果 {#src-experiment-case9-board-evidence}
 
@@ -460,7 +494,7 @@ curl http://127.0.0.1:7861/v1/chat/completions \
 
 语音活动检测（VAD）用来判断说话的起止。人说话时常在句中停顿，等待静音的时间太短会截断问题，太长又会让人觉得反应迟钝。播放回答时暂停收音，等扬声器的回声消退再听下一句。这种收音和播放轮流进行的方式叫作半双工。
 
-可以用同一句话做两次实验，一次连贯地说，一次在句中停顿。先检查转写文字是否完整，再听播放有没有回授。每次只改一个参数，例如静音等待时长。两种模式分别检查录音权限、播放设备和连续十轮对话。只看到设备名称，还不能说明录放音已可用。具体参数和设备记录见[语音实验方案](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case9/docs/08-board-voice-terminal-plan.md)。
+可以用同一句话做两次实验，一次连贯地说，一次在句中停顿。先检查转写文字是否完整，再听播放有没有回授。每次只改一个参数，例如静音等待时长。两种模式分别检查录音权限、播放设备和连续十轮对话。只看到设备名称，还不能说明录放音已可用。若用户还没说完就提交了问题，可先延长静音等待时间。若扬声器中的回答又被录入，先改用耳机复测，判断声音是否从播放端返回了麦克风。
 
 ### 给聊天程序增加一个模型
 

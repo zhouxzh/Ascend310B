@@ -11,8 +11,6 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from urllib.parse import quote
-from urllib.request import urlretrieve
 
 
 DEFAULT_REPO = "zhouxzh/SSD300"
@@ -21,6 +19,8 @@ DEFAULT_BACKBONE = "resnet50"
 DEFAULT_BACKBONES = ("resnet18", "resnet34", "resnet50", "resnet101", "resnet152")
 SCRIPT_DIR = Path(__file__).resolve().parent
 MODEL_DIR = SCRIPT_DIR / "models"
+sys.path.insert(0, str(SCRIPT_DIR.parent))
+from model_assets import download_model, model_url, resolve_repository
 
 
 def parse_args() -> argparse.Namespace:
@@ -38,6 +38,7 @@ def parse_args() -> argparse.Namespace:
     group.add_argument("--om", action="store_true", help="Download OM model files for Ascend NPU inference.")
     group.add_argument("--all", action="store_true", help="Download both ONNX and OM model files.")
     parser.add_argument("--repo", default=DEFAULT_REPO, help=f"Hugging Face repo id (default: {DEFAULT_REPO}).")
+    parser.add_argument("--revision", default="main", help="Hugging Face branch, tag or commit.")
     parser.add_argument(
         "--endpoint",
         default=DEFAULT_ENDPOINT,
@@ -71,35 +72,17 @@ def model_filename(backbone: str, suffix: str) -> str:
     return f"ssd300_{backbone}.{suffix}"
 
 
-def build_download_url(endpoint: str, repo_id: str, filename: str) -> str:
-    quoted_filename = quote(filename, safe="/")
-    return f"{endpoint.rstrip('/')}/{repo_id}/resolve/main/{quoted_filename}?download=true"
-
-
-def download_file(repo_id: str, endpoint: str, filename: str, output_dir: Path, *, force: bool, dry_run: bool) -> Path:
-    output_path = output_dir / filename
-    url = build_download_url(endpoint, repo_id, filename)
-
-    if dry_run:
-        print(f"{filename}: {url}")
-        return output_path
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    if output_path.exists() and not force:
-        print(f"Model already exists: {output_path}")
-        return output_path
-
-    print(f"Downloading {url}")
-    print(f"Saving to {output_path}")
-    urlretrieve(url, output_path)
-    return output_path
-
-
 def main() -> int:
     args = parse_args()
     output_dir = Path(args.output_dir).expanduser().resolve()
     backbones = resolve_backbones(args.backbone)
     suffixes = resolve_suffixes(args)
+    if not args.dry_run:
+        try:
+            commit, files = resolve_repository(args.endpoint, args.repo, args.revision)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"Failed to resolve {args.repo}@{args.revision}: {exc}", file=sys.stderr)
+            return 1
 
     success = 0
     failed = 0
@@ -108,14 +91,11 @@ def main() -> int:
         for suffix in suffixes:
             filename = model_filename(backbone, suffix)
             try:
-                download_file(
-                    args.repo,
-                    args.endpoint,
-                    filename,
-                    output_dir,
-                    force=args.force,
-                    dry_run=args.dry_run,
-                )
+                if args.dry_run:
+                    print(f"{filename}: {model_url(args.endpoint, args.repo, args.revision, filename)}")
+                else:
+                    download_model(args.endpoint, args.repo, commit, files, filename, output_dir / filename,
+                                   force=args.force)
                 success += 1
             except Exception as exc:
                 failed += 1

@@ -41,6 +41,17 @@ $PY tools/download_model.py --all
 
 如果需要在板端重新生成 AIPP OM，再运行 `tools/convert_aipp_resnet18.sh`。AIPP 转换由 ATC 完成，默认生成 `model/resnet18_tiny_imagenet_aipp.om`。运行该脚本前应已经完成 CANN 环境配置。本章的 AIPP 配置使用 `mean_chn_*: 0` 搭配浮点 `min_chn_*` 表达 ImageNet 均值，因为 CANN 8.3 的 `RGB888_U8` AIPP 配置要求 `mean_chn_*` 是 0 到 255 的整数。`06_aipp_preprocess_compare.py` 只加载已有 OM 做性能对比，不会调用 ATC。
 
+预编译 OM 下载超时，或需要为板端 SoC 重新生成成对的 OM 时，可以只下载校验过的 ONNX 后转换：
+
+```bash
+python tools/download_model.py --onnx
+bash tools/convert_aipp_resnet18.sh --plain
+bash tools/convert_aipp_resnet18.sh
+```
+
+脚本默认从 `npu-smi` 区分 `Ascend310B4`、`Ascend310B1`，也可传入 `--soc`。普通 OM
+使用 `--plain`，带 AIPP 的 OM 使用默认选项。两条命令输出不同文件并打印 SHA-256。
+
 如果已经完成第 4 章，也可以通过 `--model ../../samples/chapter4/resnet18/model/resnet18_tiny_imagenet.om` 手动复用第 4 章产物。
 
 ## 本地检查

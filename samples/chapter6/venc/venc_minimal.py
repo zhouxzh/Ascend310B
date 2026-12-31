@@ -125,6 +125,7 @@ def create_venc_channel(codec_name: str, entype: int, bitrate_kbps: int):
     if ret != ACL_SUCCESS:
         import os
         os.system("dmesg | grep -i venc | tail -5")
+        media.venc_destroy_channel_desc(desc)
         raise RuntimeError(f"{codec_name} venc_create_channel 失败: {ret} (0x{ret:x})")
 
     frame_cfg = media.venc_create_frame_config()
@@ -202,7 +203,8 @@ assert ret == ACL_SUCCESS, f"启动回调线程失败: {ret}"
 
 try:
     for codec_name, entype, bitrate_kbps in CODECS:
-        encode_one_frame(codec_name, entype, bitrate_kbps)
+        if not encode_one_frame(codec_name, entype, bitrate_kbps):
+            raise RuntimeError(f"{codec_name} 未返回编码码流")
 finally:
     running[0] = False
     acl.util.stop_thread(tid)

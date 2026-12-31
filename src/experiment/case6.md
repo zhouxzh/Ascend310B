@@ -72,7 +72,7 @@ ROS 2 是机器人软件的通信与运行框架，运行在 Ubuntu 22.04 上。
 
 ## 激光雷达定位与二维建图 {#case6-r550}
 
-R550 的轮式里程计给出位移估计，惯性测量单元（IMU）提供角速度，扩展卡尔曼滤波（EKF）融合两者作为运动先验。激光雷达通过匹配周围障碍的扫描建立地图并修正位姿。ROS 2 的 TF 坐标变换把地图、车身和传感器坐标关联起来。底盘接口、标定和速度安全配置见[底盘工程文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/06-r550-chassis-driver.md)。
+R550 的轮式里程计给出位移估计，惯性测量单元（IMU）提供角速度，扩展卡尔曼滤波（EKF）融合两者作为运动先验。激光雷达通过匹配周围障碍的扫描建立地图并修正位姿。ROS 2 的 TF 坐标变换把地图、车身和传感器坐标关联起来。在禁驱状态下，先核对车身坐标系的前向和传感器安装方向。若正前方的障碍出现在地图侧面，先检查传感器到车身的坐标变换。
 
 ### 纯激光雷达地图的含义 {#case6-lidar-mapping}
 
@@ -90,7 +90,7 @@ SLAM Toolbox 在线更新二维地图 `/map`，EKF 提供连续运动估计。Na
 
 控制器把速度发布到 `/room/nav_vel`，`velocity_smoother` 平滑速度后发布到 `/room/smoothed`，`collision_monitor` 检查扫描和深度障碍并输出 `/room/safe_cmd_vel`，最后由 `ascend_r550_driver` 驱动底盘。底盘反馈再次进入 EKF，形成连续控制闭环。融合模式使用 `/room/depth_navigation` 补充深度障碍观测；启用深度记忆后还会使用 `/room/fused_map`。
 
-SmacPlannerHybrid 在位置和车头方向共同构成的状态空间中搜索满足最小转弯半径的路径。使用 REEDS_SHEPP 运动模型时可在狭窄空间前进和倒车。控制链通过碰撞预测、速度平滑和底盘独立保护检查运动指令。遇到 TF 过期、无可达目标或传感器故障时，应暂停、重新规划或停止任务。具体规划参数和故障处理证据见[纯雷达建图实测](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/08-r550-pure-lidar-mapping.md)和[导航工程记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/07-r550-native-navigation.md)。
+SmacPlannerHybrid 在位置和车头方向共同构成的状态空间中搜索满足最小转弯半径的路径。使用 REEDS_SHEPP 运动模型时可在狭窄空间前进和倒车。控制链通过碰撞预测、速度平滑和底盘独立保护检查运动指令。遇到 TF 过期、无可达目标或传感器故障时，应暂停、重新规划或停止任务。排查时先确认定位是否仍在更新，再看目标点是否落在可通行区域。定位失效时，单独更换目标点无法恢复导航。
 
 ### 二维雷达的感知盲区 {#case6-lidar-map-limits}
 
@@ -118,7 +118,7 @@ SmacPlannerHybrid 在位置和车头方向共同构成的状态空间中搜索�
 
 对于经过校正的双目相机，深度 `Z = fB/d`，其中 `f` 为焦距（像素），`B` 为两镜头基线，`d` 为左右图像的像素视差。基线和内参影响测距范围与精度。
 
-本案例选用经过实车验证的 Orbbec Astra S 结构光相机，其厂家标称测距范围为 0.4～2 m，采用 USB 2.0 接入。在更换相机时，应核对近距离盲区、视场、USB 带宽和 ROS 2 Humble ARM64 驱动，并分别验证相机采集与模型推理。其他相机型号、厂家规格和 SDK 对照收录于[相机工程文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-r550-astra-s-rgbd-camera.md)。
+本案例选用经过实车验证的 Orbbec Astra S 结构光相机，其厂家标称测距范围为 0.4～2 m，采用 USB 2.0 接入。在更换相机时，应核对近距离盲区、视场、USB 带宽和 ROS 2 Humble ARM64 驱动，并分别验证相机采集与模型推理。可先固定分辨率和帧率，分别订阅彩色图和深度图，再同时订阅两者。若单独显示正常、同时显示时掉帧，应检查 USB 链路负载。
 
 ### Astra S 驱动接入 {#case6-rgbd-driver}
 
@@ -136,7 +136,7 @@ SmacPlannerHybrid 在位置和车头方向共同构成的状态空间中搜索�
 | `/camera/depth/camera_info` | `sensor_msgs/CameraInfo`，深度相机内参 |
 | `/camera/depth/points` | `sensor_msgs/PointCloud2`，XYZ 完整点云，按需启用 |
 
-在开发板上使用 `ros2 topic list`、`ros2 topic info` 和 `ros2 topic hz` 检查话题。测量深度时还要使用已知距离的靶标核对实际单位、有效范围和误差。完整的换板安装命令与故障处理见 [Astra S 工程文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-r550-astra-s-rgbd-camera.md)。
+在开发板上使用 `ros2 topic list`、`ros2 topic info` 和 `ros2 topic hz` 检查话题。测量深度时还要使用已知距离的靶标核对实际单位、有效范围和误差。例如，在本例的毫米深度图中，距相机约 1 米的平面应读到接近 1000 的有效深度值。若相差约千倍，先检查毫米与米之间的换算。
 
 ### 从板端采集到桌面订阅 {#case6-rgbd-transport}
 
@@ -164,7 +164,7 @@ ROS 域采用 78，两端配置 Cyclone DDS 静态对等地址和单播端口，
 
 压缩 RGB 与深度预览并将预览点云降至 80×60 后，桌面点云接收频率由 SSH 的 1.29 Hz 提升到 DDS 优化后的 16.20 Hz。但 RViz2 渲染约 31 FPS，即使没有新消息，也可以重复绘制最近的数据。学生应区分传感器采集频率、网络接收频率和渲染频率。
 
-该相机预览实验中板端至电脑的 TCP 接收吞吐为 44.84 Mbit/s，可作为当时网络条件的参考。实际方案可在板端运行模型，并按需求将压缩 RGB-D 发往电脑重建；联合导航负载下的吞吐和稳定性需要单独测量。JPEG 编码、DDS 载荷、网络及全部测量参数见[相机传输实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-r550-astra-s-rgbd-camera.md)。
+该相机预览实验中板端至电脑的 TCP 接收吞吐为 44.84 Mbit/s，可作为当时网络条件的参考。实际方案可在板端运行模型，并按需求将压缩 RGB-D 发往电脑重建；联合导航负载下的吞吐和稳定性需要单独测量。比较传输方案时，让相机观察同一场景，固定分辨率和帧率，同时记录发送端的帧率与接收端的帧率。只有接收端变慢时，再检查网络和解码开销。
 
 ## 从深度图到三维占用地图 {#case6-rgbd-mapping-dataflow}
 
@@ -250,7 +250,7 @@ CPU 的 100% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加约
 
 *图5　RViz2 显示的二维融合地图、2.5 cm 三维占用体素与实车轨迹。*
 
-蓝色体素表示深度相机观测到的三维障碍，平面栅格用于导航，橙线和粉线分别为探索和返航轨迹。分辨率选择应兼顾所需细节与计算负载，完整试验条件和资源数据见[三维建图工程记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/14-r550-hybrid-3d-mapping-optimization.md)。
+蓝色体素表示深度相机观测到的三维障碍，平面栅格用于导航，橙线和粉线分别为探索和返航轨迹。分辨率选择应兼顾所需细节与计算负载。若把体素边长减半，同一立方体区域内可能容纳的体素数会变为原来的 8 倍。实际占用还取决于已观测到的空间范围。
 
 ## 自主探索、返航与建图框架选择 {#case6-lidar-rgbd-comparison}
 
@@ -260,7 +260,7 @@ CPU 的 100% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加约
 
 *图6　纯激光雷达与雷达、深度相机融合模式的探索及返航轨迹。蓝线为探索，紫线为返航，绿色星标为起点，红色菱形为最终位置。*
 
-路径长短、恢复次数和地图覆盖都会影响任务耗时。不同轮次的实测结果可验证系统功能，比较算法性能还需同路线、同起点和多轮复测。历史完整结果见[纯雷达与融合导航对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/16-r550-lidar-rgbd-comparison.md)。
+路径长短、恢复次数和地图覆盖都会影响任务耗时。不同轮次的实测结果可验证系统功能，比较算法性能还需同路线、同起点和多轮复测。例如，一次探索提前结束可能是遗漏了房间。比较用时前，应先检查各次地图覆盖了哪些区域。
 
 ### 自主探索、返航与故障恢复 {#smart-car-mission-flow}
 
@@ -276,7 +276,7 @@ CPU 的 100% 对应一个逻辑核。体素边长减半使 OctoMap CPU 增加约
 
 *图8　智能小车驱动保护、任务暂停与故障恢复流程。*
 
-正常控制的速度平滑上限为前进 0.07 m/s，底盘还独立检查速度、传感器时效和控制源。短时故障须在取消旧动作、确认静止并恢复传感器后重新使能，持续故障则保持停驱。完整保护门限和实车修复回归见[导航恢复记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/18-smart-car-recovery-regression.md)。
+正常控制的速度平滑上限为前进 0.07 m/s，底盘还独立检查速度、传感器时效和控制源。短时故障须在取消旧动作、确认静止并恢复传感器后重新使能，持续故障则保持停驱。重新使能前，先确认旧目标已取消、速度指令归零，再检查传感器时间戳是否持续更新。
 
 ### 纯深度相机导航 {#smart-car-depth-navigation}
 
@@ -313,13 +313,13 @@ CPU 的 100% 对应一个逻辑核心。融合模式的预览配置存在差异�
 
 纯 RGB-D RTAB-Map 将地图和外部 OctoMap 的分辨率调至 5 cm，并优化深度缺测恢复后，完整任务的三核平均 CPU 从 98.47% 降至 82.97%，最终完成五目标探索及返航，位姿图记录了 40 条全局回环约束。轮次路径不同，该结果用于说明本案例的降载方案和回环能力。
 
-因此，8T 实车默认采用 SLAM Toolbox 进行激光二维建图，按需增加独立深度避障与三维建图。没有物理雷达且需要视觉定位和回环的实验，采用 RTAB-Map。其他组合、降载优化、各轮完整资源统计、定位误差及失败证据见[三种传感器导航记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/19-smart-car-three-sensor-navigation.md)与[RGB-D SLAM 定位及导航实测](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/21-smart-car-rgbd-slam.md)。
+因此，8T 实车默认采用 SLAM Toolbox 进行激光二维建图，按需增加独立深度避障与三维建图。没有物理雷达且需要视觉定位和回环的实验，采用 RTAB-Map。选择方案时先明确是否需要回环修正。若只想知道前方近处是否有障碍，可先检查局部深度观测，无需同时启动三维重建。
 
 ## 使用 ROS 2 与 RViz2 完成导航实验 {#smart-car-docker-setup}
 
 ### 板端与电脑环境准备 {#case6-nav-preparation}
 
-实车实验需要已配置的 Ubuntu 22.04、ROS 2 Humble、Nav2、雷达与可选的 Astra S 相机。教师按[底盘及导航配置](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/07-r550-native-navigation.md)完成硬件、系统依赖和雷达工作空间准备。首次在开发板案例目录安装 Python 依赖并构建底盘驱动、探索器：
+实车实验需要已配置的 Ubuntu 22.04、ROS 2 Humble、Nav2、雷达与可选的 Astra S 相机。教师先在禁驱状态下确认底盘和雷达设备可访问，加载 ROS 2 Humble 与雷达驱动工作空间，启动雷达后用 `ros2 topic hz /scan` 确认扫描数据持续更新。首次在开发板案例目录安装 Python 依赖并构建底盘驱动、探索器：
 
 ```bash
 cd ~/Ascend310B/samples/case6
@@ -329,7 +329,7 @@ bash ros2/src/ascend_r550_navigation/build_room_driver.sh
 bash ros2/src/ascend_r550_navigation/build_room_explorer.sh
 ```
 
-相机工作空间按照[相机驱动接入记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/05-r550-astra-s-rgbd-camera.md)准备。ROS 2 节点使用系统 ROS 环境，语义推理使用统一的 `ascend` Python 3.9.25 和 CANN 环境。学生先运行禁驱实验，确认地图、TF 和速度链，再进行教师现场监护的运动任务。
+使用 Astra S 时，先加载相机驱动工作空间并启动相机。用 `ros2 topic hz /camera/depth/image_raw` 检查深度帧，再对照前表确认彩色图和相机内参话题齐全。ROS 2 节点使用系统 ROS 环境，语义推理使用统一的 `ascend` Python 3.9.25 和 CANN 环境。学生先运行禁驱实验，确认地图、TF 和速度链，再进行教师现场监护的运动任务。
 
 电脑可以使用 Docker RViz2 接收板端地图。首次在 WSL Ubuntu 的案例目录创建镜像：
 
@@ -339,7 +339,7 @@ docker pull --platform linux/amd64 \
 docker build --platform linux/amd64 -t smart-car:humble ros2/astra_preview
 ```
 
-以后直接复用该镜像，完整构建和故障排查见[Docker 显示环境](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/17-smart-car-docker-image.md)。
+再次使用时，先用 `docker image inspect smart-car:humble` 确认本机已有镜像。若 RViz2 打开后没有地图，先在容器内运行 `ros2 topic list`。看不到板端话题时检查网络和 ROS 域编号，看得到地图话题却无法显示时检查固定坐标系及 TF。
 
 ### 第一次运行：纯雷达与 RViz2 {#case6-first-navigation}
 
@@ -440,11 +440,11 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
 python -B ros2/src/ascend_r550_navigation/native_room.py --stop
 ```
 
-该命令请求程序协作退出。异常运动时须立即由现场人员切断驱动电源。完整运行参数、碰撞恢复补丁及实车记录见[导航工程文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/21-smart-car-rgbd-slam.md)。
+该命令请求程序协作退出。异常运动时须立即由现场人员切断驱动电源。程序退出后要确认车轮停止，并核对是否还有其他节点持续发布速度指令。
 
 ### 可选扩展：实时预览与语音提示 {#smart-car-voice-prompts}
 
-融合导航启动命令和电脑端查看器可以加入 `--rgb-preview`，用于观察实时彩色画面。加入 `--voice` 可在本地播放前进、转向、倒车、返航和任务结束提示，音频为异步播放，控制链独立运行。运行时可使用 ROS 2 服务 `/room/voice_enabled` 开关播报，完整命令及验证记录见[车载语音记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/21-smart-car-rgbd-slam.md#中文动作语音提示)。
+融合导航启动命令和电脑端查看器可以加入 `--rgb-preview`，用于观察实时彩色画面。加入 `--voice` 可在本地播放前进、转向、倒车、返航和任务结束提示，音频为异步播放，控制链独立运行。运行时可使用 ROS 2 服务 `/room/voice_enabled` 开关播报。先用 `ros2 service type /room/voice_enabled` 确认请求类型。关闭播报后仍应独立观察导航状态和底盘反馈。
 
 
 ## 昇腾 NPU 感知与地图语义显示 {#case6-npu-semantic-perception}
@@ -509,7 +509,7 @@ DFNet 与 FDCT 均采用 320×240 固定输入，FDCT 含约 125 万个参数，
 
 *图11　预载输入执行及同步耗时与 msProf 稳态迭代延迟对比。色条量程为 450 ms。*
 
-图中 — 表示对应档位没有该产物，数值按显示精度舍入。原始数据、预热次数、测量轮数、转换失败路径和模型校验值均收录于[模型实测与选型记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/15-r550-npu-multisensor-model-plan.md)。
+图中 — 表示对应档位没有该产物，数值按显示精度舍入。比较两个候选模型时，先确认本板具备相应的模型文件。缺失项不能按零耗时参与排序。
 
 ### 同一公开数据集的任务质量与速度 {#case6-npu-dataset-comparison}
 
@@ -609,7 +609,7 @@ bash ros2/src/ascend_r550_navigation/semantic_static_compare.sh \
 
 该脚本自行设置 ROS 域 0、仅本机通信和 Cyclone DDS 配置，按模型分别进行纯传感器测试，固定时长后清理本轮进程，不启动底盘驱动。测试时电脑可使用 `bash ros2/rviz/run_live.sh --semantic-static board-user@192.0.2.10`，通过 SSH 只读转发观察静态语义结果。此模式采用固定地图坐标系，实时 SLAM 地图叠加及资源联合实测的既有记录见文档 22。下一节进一步记录移动导航与单模型三维地图的实测结果。
 
-教师应指导学生分别记录公开数据集精度、推理延迟以及实车话题频率、资源占用和物体位置误差，并解释为什么显示中的人员候选数不能作为真实人数。完整的模型校验值、各轮实测结果及原始报告索引见[模型测试与选型记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/15-r550-npu-multisensor-model-plan.md)和[实车语义建图记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/22-r550-semantic-mapping-and-dynamic-tracking.md)。
+教师应指导学生分别记录公开数据集精度、推理延迟以及实车话题频率、资源占用和物体位置误差，并解释为什么显示中的人员候选数不能作为真实人数。将同一人员连续出现的多帧检测框投影到地图，检查它们是否聚集在相近位置，再讨论重复观测怎样影响计数。
 
 FDCT 已接入统一模型切换接口。可按以下参数在停车状态开展后续透明物体深度补全实验，先核验本地 OM 文件，再启动禁电会话。
 
@@ -663,7 +663,7 @@ bash "$demo" --board-quick-2m --supervised "$run" esanet
 | PointNet | 14 | 82.75% | 25497 | 独立雷达 3.08 cm | 任务完成，共同原点航向超限 |
 | PointNet++ | 20 | 82.24% | 19910 | 独立雷达 0.88 cm | 任务完成，共同原点航向超限 |
 
-ESANet、EMSANet 与 FDCT 均采用恢复后的固定频率调度完成两目标、返航、地图保存及正常退出，累计模型体素分别为 9966、10181 和 13744。独立雷达本轮返航航向差分别为 6.56°、$-5.23$° 和 $-1.18$°。ESANet 相对共同原点的累计航向差为 11.90°，超过 8° 门限；FDCT 相对共同原点偏移 12.22 cm，略超过 12 cm 门限。其余五种保留各自实测版本。自动选点、路径与图像转发开销存在差异，CPU 和地图节点数反映实际运行开销及结果规模。测量采用 Ascend310B4 / 8T / 8 GB 实车及 CANN 8.0.0。会话索引和完整图像、统计见[导航集成实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+ESANet、EMSANet 与 FDCT 均采用恢复后的固定频率调度完成两目标、返航、地图保存及正常退出，累计模型体素分别为 9966、10181 和 13744。独立雷达本轮返航航向差分别为 6.56°、$-5.23$° 和 $-1.18$°。ESANet 相对共同原点的累计航向差为 11.90°，超过 8° 门限；FDCT 相对共同原点偏移 12.22 cm，略超过 12 cm 门限。其余五种保留各自实测版本。自动选点、路径与图像转发开销存在差异，CPU 和地图节点数反映实际运行开销及结果规模。测量采用 Ascend310B4 / 8T / 8 GB 实车及 CANN 8.0.0。同一路段采样越密，节点可能越多。评估地图时，还要对照已知墙角和门框的位置检查是否出现重影。
 
 ### 八种模型的性能差异与三维建图选型 {#case6-mobile-model-selection}
 
@@ -821,7 +821,7 @@ python -B ros2/src/ascend_r550_navigation/native_room.py --return-home
 
 ### 连续网格的显示开销
 
-早期 640×480、1 cm TSDF 实车试验验证了类别与实例网格的生成，也发现板端 CPU 接近饱和时会有感知结果过期。电脑端 TSDF 积分单帧约 8 ms，显示还受到传输、网格提取和简化影响。连续表面面数主要随路径、可见表面及观测密度变化，几何真值需要独立测量。课堂快速路线采用前文八模型板端占据建图方案，静态网格观察使用后文双瓶对照。1 cm 原始测量、RViz2 截图及不同统计口径的完整结果见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+早期 640×480、1 cm TSDF 实车试验验证了类别与实例网格的生成，也发现板端 CPU 接近饱和时会有感知结果过期。电脑端 TSDF 积分单帧约 8 ms，显示还受到传输、网格提取和简化影响。连续表面面数主要随路径、可见表面及观测密度变化，几何真值需要独立测量。课堂快速路线采用前文八模型板端占据建图方案，静态网格观察使用后文双瓶对照。比较两幅网格时，固定视角并选择同一截面，观察两瓶之间的间隙是否仍然可见。
 
 ## 同一场景八模型静态对照与动态表面清理 {#case6-dynamic-seven-models}
 
@@ -854,11 +854,11 @@ python -B ros2/src/ascend_r550_navigation/native_room.py --return-home
 
 EMSANet 圆凳试验采用 1 cm 网格，FDCT 水杯试验采用 2 cm 网格，并在指定水杯区域统计前景候选顶点。FDCT 从获取水杯消失的深度观测至网格确认清除的采样时延约 4.63 s。两种场景的物体尺寸、采样范围、有效深度和网格分辨率有差异，背景恢复率用于观察各自的几何更新效果。
 
-动态几何处理主要在电脑端完成。EMSANet 移物试验中板端 CPU 仅增加约 0.8 个百分点。八种模型配置均通过相同实测深度及合成序列回放，前景候选顶点分别由 353 个和 356 个清除至 0。专项实验的三阶段截图与完整测量详情见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+动态几何处理主要在电脑端完成。EMSANet 移物试验中板端 CPU 仅增加约 0.8 个百分点。八种模型配置均通过相同实测深度及合成序列回放，前景候选顶点分别由 353 个和 356 个清除至 0。可依次查看物体放入前、放入后和移走后的同一片区域，同时检查静态背景有无被误删。
 
 ### 相同瓶杯场景的八种模型实测图 {#case6-static-eight-models}
 
-在小车充电停车状态，将透明瓶与不透明水杯固定摆放在水平 Astra S 前。采用 640×480 RGB-D、1 cm TSDF 和 3 Hz 几何请求，每种模型在首次有效输出后测量 30 s。RGB-D 与点云模型请求 0.25 Hz，雷达模型请求 1 Hz，每轮独立初始化显示地图。共同 RGB 图保留瓶杯区域，八幅三维图保留相同视角的实际渲染区域。早期圆凳和双瓶场景的实测记录见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+在小车充电停车状态，将透明瓶与不透明水杯固定摆放在水平 Astra S 前。采用 640×480 RGB-D、1 cm TSDF 和 3 Hz 几何请求，每种模型在首次有效输出后测量 30 s。RGB-D 与点云模型请求 0.25 Hz，雷达模型请求 1 Hz，每轮独立初始化显示地图。共同 RGB 图保留瓶杯区域，八幅三维图保留相同视角的实际渲染区域。观察时先找两只瓶子和杯子的轮廓，再检查桌面是否连续。更新频率不同，不能用截图张数比较几何质量。
 
 ![共同瓶杯场景 RGB 原图与八模型静态三维建图结果](./img6/r550-static-vessel-eight.png)
 
@@ -881,7 +881,7 @@ EMSANet 圆凳试验采用 1 cm 网格，FDCT 水杯试验采用 2 cm 网格，�
 
 八种模型的 100 次推理均有效发布，各 RGB-D 与点云模型更新约 0.245～0.248 Hz，两种雷达模型约 0.94 Hz。真实几何网格融合频率为 2.451～2.511 Hz，完整网格包含 3744～3827 个三角面。瓶杯场景中 DFNet 的预测像素为零，FDCT 每帧平均预测 217318 个缺失像素，RViz2 以黄色单独展示最多 4096 个预测点。FDCT 较宽输入范围和不同网络输出也会补全大面积未知背景，实际补全准确性需依据独立真值验证。雷达候选和点云类别也需真实标注评价。八种模型共享实测 RGB-D 几何链路。
 
-瓶杯静态场景中 EMSANet 的 ACL 略高于 ESANet，FDCT 比 DFNet 低约 26%，DR-SPAAM 比 DROW3 高约 28%，PointNet++ 的 CPU 前处理约为 PointNet 的 4.8 倍。结合[八模型选型建议](#case6-mobile-model-selection)，课堂按任务选择单模型。完整网格、资源及动态清理回放记录见[八模型工程实测](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+瓶杯静态场景中 EMSANet 的 ACL 略高于 ESANet，FDCT 比 DFNet 低约 26%，DR-SPAAM 比 DROW3 高约 28%，PointNet++ 的 CPU 前处理约为 PointNet 的 4.8 倍。结合[八模型选型建议](#case6-mobile-model-selection)，课堂按任务选择单模型。若处理时间主要花在点云准备上，即使缩短 ACL 执行时间，整帧耗时也可能变化很小。
 
 ### 发布候选的实车回归与网格刷新开销
 
@@ -940,7 +940,7 @@ bash "$demo" --quick-2m --supervised "$r" pointnet
 
 *图21　八种模型 640×480、2 cm TSDF 移动三维建图效果对照。各子图取自表14对应会话的 RViz2 三维显示区域，保留原始网格、语义着色、实际轨迹及模型感知效果，青色曲线为小车运动轨迹。DROW3 的黄色区域表示候选关联表面；FDCT 与 DR-SPAAM 的末次地图未保留预测或人员候选层，PointNet++ 末次显示无关联语义顶点。*
 
-表14 的 CPU 占用按全会话平均，包含启动、观测、返航和清理。ACL 耗时按实际执行的推理尝试取平均。FDCT 的一部分输入因实测深度超出 0.3～1.5 m 的范围而未发布。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态。比较模型性能及任务质量时，应使用统一的静态场景或公开数据集。逐次失败原因和完整资源统计见[工程实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/23-r550-semantic-navigation-integration.md)。
+表14 的 CPU 占用按全会话平均，包含启动、观测、返航和清理。ACL 耗时按实际执行的推理尝试取平均。FDCT 的一部分输入因实测深度超出 0.3～1.5 m 的范围而未发布。不同模型的几何采集频率、实际路径和可见表面存在差异，网格规模反映观测覆盖与融合状态。比较模型性能及任务质量时，应使用统一的静态场景或公开数据集。例如，两次行驶看到的瓶身背面面积不同，顶点数的差异就可能来自观察角度。
 
 ### 动态表面清除与多传感器融合导航
 

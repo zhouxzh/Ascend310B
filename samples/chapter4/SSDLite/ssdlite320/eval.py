@@ -11,6 +11,8 @@ from typing import Any, Sequence
 import numpy as np
 from tqdm import tqdm
 
+from coco_val import CocoVal2017, evaluate_coco
+
 from .config import DEFAULT_IMAGE_SIZE, DEFAULT_VAL_DATA_FILES
 from .data import (
     IMAGENET_MEAN,
@@ -37,6 +39,7 @@ REPORT_COLUMNS = [
     "mAP_small",
     "mAP_medium",
     "mAP_large",
+    "images",
     "fps_total",
     "fps_inference",
     "result_file",
@@ -44,7 +47,7 @@ REPORT_COLUMNS = [
 
 
 def new_coco_ground_truth_dict() -> tuple[dict[str, Any], set[int]]:
-    return {"images": [], "annotations": [], "categories": []}, set()
+    return {"info": {}, "images": [], "annotations": [], "categories": []}, set()
 
 
 def add_coco_ground_truth_item(
@@ -52,26 +55,23 @@ def add_coco_ground_truth_item(
     category_ids: set[int],
     item: dict[str, Any],
     index: int,
-    image_size: int = DEFAULT_IMAGE_SIZE,
 ) -> None:
     image_id = int(item.get("image_id", index))
     image_width, image_height = item["image"].size
-    coco_gt["images"].append({"id": image_id, "width": image_size, "height": image_size})
+    coco_gt["images"].append({"id": image_id, "width": image_width, "height": image_height})
 
     objects = item.get("objects", {})
     for bbox, category_id in zip(objects.get("bbox", []), objects.get("category", [])):
         xmin, ymin, xmax, ymax = bbox
-        bx = xmin * image_size / image_width
-        by = ymin * image_size / image_height
-        bw = (xmax - xmin) * image_size / image_width
-        bh = (ymax - ymin) * image_size / image_height
+        bw = xmax - xmin
+        bh = ymax - ymin
         mapped_category_id = int(category_id) + 1
         coco_gt["annotations"].append(
             {
-                "id": len(coco_gt["annotations"]),
+                "id": len(coco_gt["annotations"]) + 1,
                 "image_id": image_id,
                 "category_id": mapped_category_id,
-                "bbox": [bx, by, bw, bh],
+                "bbox": [xmin, ymin, bw, bh],
                 "area": bw * bh,
                 "iscrowd": 0,
             }
@@ -93,6 +93,7 @@ def build_coco_predictions(
     image_id: int,
     image_width: int,
     image_height: int,
+    category_ids=None,
 ) -> list[dict[str, Any]]:
     if detections.boxes.size == 0:
         return []
@@ -106,33 +107,12 @@ def build_coco_predictions(
     return [
         {
             "image_id": int(image_id),
-            "category_id": int(label),
+            "category_id": category_ids[label] if category_ids is not None else int(label),
             "bbox": [round(float(x), 3) for x in box],
             "score": round(float(score), 5),
         }
         for box, label, score in zip(scaled_boxes.tolist(), detections.labels.tolist(), detections.scores.tolist())
     ]
-
-
-def run_coco_evaluation(gt_file: str, result_file: str, image_ids: list[int]) -> dict[str, float]:
-    from pycocotools.coco import COCO
-    from pycocotools.cocoeval import COCOeval
-
-    coco_gt = COCO(gt_file)
-    coco_dt = coco_gt.loadRes(result_file)
-    coco_eval = COCOeval(coco_gt, coco_dt, "bbox")
-    coco_eval.params.imgIds = sorted(image_ids)
-    coco_eval.evaluate()
-    coco_eval.accumulate()
-    coco_eval.summarize()
-    return {
-        "mAP": float(coco_eval.stats[0]),
-        "mAP_50": float(coco_eval.stats[1]),
-        "mAP_75": float(coco_eval.stats[2]),
-        "mAP_small": float(coco_eval.stats[3]),
-        "mAP_medium": float(coco_eval.stats[4]),
-        "mAP_large": float(coco_eval.stats[5]),
-    }
 
 
 def visualize_sample(
@@ -238,6 +218,7 @@ def write_eval_report(args, metrics: dict[str, Any], timestamp: str, append: boo
         "mAP_small": metrics.get("mAP_small", 0.0),
         "mAP_medium": metrics.get("mAP_medium", 0.0),
         "mAP_large": metrics.get("mAP_large", 0.0),
+        "images": metrics["images"],
         "fps_total": metrics.get("fps_total", 0.0),
         "fps_inference": metrics.get("fps_inference", 0.0),
         "result_file": metrics.get("result_file", ""),
@@ -261,7 +242,7 @@ def run_visualizations(args, infer_fn, dboxes, val_dataset) -> None:
     if args.num_visualizations <= 0:
         return
 
-    category_names = extract_category_names(val_dataset)
+    category_names = val_dataset.category_names if isinstance(val_dataset, CocoVal2017) else extract_category_names(val_dataset)
     save_dir = Path(args.output_dir) / "viz_results" / get_run_id(args) / args.backbone
     for index, item in enumerate(iter_dataset(val_dataset, args.num_visualizations)):
         image_batch, image_chw = preprocess_image(item["image"], args.img_size)
@@ -299,9 +280,10 @@ def evaluate_dataset(
 
     predictions = []
     image_ids = []
+    official = isinstance(val_dataset, CocoVal2017)
     coco_gt = None
     category_ids = set()
-    if write_gt:
+    if write_gt and not official:
         coco_gt, category_ids = new_coco_ground_truth_dict()
     start_time = time.time()
     inference_time = 0.0
@@ -323,38 +305,24 @@ def evaluate_dataset(
         image_id = int(item["image_id"])
         image_ids.append(image_id)
         if write_gt and coco_gt is not None:
-            add_coco_ground_truth_item(coco_gt, category_ids, item, sample_index, args.img_size)
-        predictions.extend(build_coco_predictions(detections, image_id, args.img_size, args.img_size))
+            add_coco_ground_truth_item(coco_gt, category_ids, item, sample_index)
+        predictions.extend(build_coco_predictions(
+            detections, image_id, *item["image"].size,
+            category_ids=val_dataset.category_ids if official else None,
+        ))
 
     with result_path.open("w", encoding="utf-8") as file:
         json.dump(predictions, file)
 
     total_time = time.time() - start_time
     count = len(image_ids)
-    gt_file = args.gt_file
-    if write_gt and coco_gt is not None:
+    gt_file = val_dataset.annotations if official else args.gt_file
+    if coco_gt is not None:
         gt_file = write_coco_ground_truth(coco_gt, category_ids, args.gt_file)
     elif not Path(gt_file).exists():
         raise FileNotFoundError(f"COCO ground-truth file does not exist: {gt_file}")
 
-    if not predictions:
-        print("No predictions were produced; skip COCO mAP calculation.")
-        metrics = {
-            "mAP": 0.0,
-            "mAP_50": 0.0,
-            "mAP_75": 0.0,
-            "mAP_small": 0.0,
-            "mAP_medium": 0.0,
-            "mAP_large": 0.0,
-            "fps_total": count / total_time if total_time > 0 else 0.0,
-            "fps_inference": count / inference_time if inference_time > 0 else 0.0,
-            "result_file": str(result_path),
-        }
-        report_path = write_eval_report(args, metrics, timestamp=run_timestamp, append=append_report)
-        print(f"Saved evaluation report: {report_path}")
-        return metrics
-
-    metrics = run_coco_evaluation(gt_file, str(result_path), image_ids)
+    metrics = evaluate_coco(gt_file, predictions, image_ids)
     metrics.update(
         {
             "fps_total": count / total_time if total_time > 0 else 0.0,
@@ -380,14 +348,15 @@ def run_evaluation(
 ) -> dict[str, float | str]:
     dboxes = build_default_boxes(args)
 
-    if args.num_visualizations > 0:
-        viz_dataset = load_coco_val(args.dataset_name, args.cache_dir, streaming=args.streaming, data_files=args.data_files)
-        run_visualizations(args, infer_fn, dboxes, viz_dataset)
-
+    if args.skip_eval and args.num_visualizations <= 0:
+        return {}
+    if args.coco_val:
+        val_dataset = CocoVal2017(args.coco_val)
+    else:
+        val_dataset = load_coco_val(args.dataset_name, args.cache_dir, streaming=args.streaming, data_files=args.data_files)
+    run_visualizations(args, infer_fn, dboxes, val_dataset)
     if args.skip_eval:
         return {}
-
-    val_dataset = load_coco_val(args.dataset_name, args.cache_dir, streaming=args.streaming, data_files=args.data_files)
     return evaluate_dataset(args, infer_fn, dboxes, val_dataset, write_gt=write_gt, append_report=append_report)
 
 
@@ -396,6 +365,7 @@ def add_common_eval_args(parser) -> None:
     parser.add_argument("--backbone", default="mobilenetv4_conv_small", help="Backbone name used in ssd320_{backbone} model files.")
     parser.add_argument("--model", default=None, help="Explicit ONNX/OM model path.")
     parser.add_argument("--dataset-name", default="detection-datasets/coco", help="Hugging Face validation dataset name.")
+    parser.add_argument("--coco-val", help="Directory containing val2017/ and annotations/instances_val2017.json.")
     parser.add_argument("--cache-dir", default="./data/hf_cache", help="Dataset cache directory.")
     parser.add_argument(
         "--data-files",

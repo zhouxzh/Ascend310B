@@ -13,13 +13,10 @@ Usage examples:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
 import sys
 from pathlib import Path
-from urllib.parse import quote
-from urllib.request import Request, urlopen, urlretrieve
 
 
 DEFAULT_REPO = "zhouxzh/SSDLite320"
@@ -29,6 +26,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 CASE_DIR = SCRIPT_DIR.parent
 MODEL_DIR = CASE_DIR / "models"
 WEIGHTS_DIR = CASE_DIR / "weights"
+sys.path.insert(0, str(CASE_DIR.parent))
+from model_assets import download_model, resolve_repository
 
 
 def parse_args() -> argparse.Namespace:
@@ -47,6 +46,8 @@ def parse_args() -> argparse.Namespace:
 	group.add_argument("--onnx", action="store_true", help="Download all .onnx models.")
 
 	parser.add_argument("--repo", default=DEFAULT_REPO, help=f"Hugging Face repo id (default: {DEFAULT_REPO}).")
+	parser.add_argument("--revision", default="main", help="Hugging Face branch, tag or commit.")
+	parser.add_argument("--force", action="store_true", help="Replace an existing local model after verification.")
 	parser.add_argument(
 		"--endpoint",
 		default=DEFAULT_ENDPOINT,
@@ -63,26 +64,6 @@ def parse_args() -> argparse.Namespace:
 		help="Directory to save downloaded files. Defaults to weights/ for ONNX and models/ for OM.",
 	)
 	return parser.parse_args()
-
-
-def build_api_url(endpoint: str, repo_id: str) -> str:
-	return f"{endpoint.rstrip('/')}/api/models/{repo_id}"
-
-
-def build_download_url(endpoint: str, repo_id: str, file_path: str) -> str:
-	quoted_file_path = quote(file_path, safe="/")
-	return f"{endpoint.rstrip('/')}/{repo_id}/resolve/main/{quoted_file_path}?download=true"
-
-
-def fetch_repo_files(repo_id: str, endpoint: str) -> list[str]:
-	api_url = build_api_url(endpoint, repo_id)
-	request = Request(api_url, headers={"User-Agent": "ssd-model-downloader/1.0"})
-
-	with urlopen(request) as response:
-		payload = json.loads(response.read().decode("utf-8"))
-
-	siblings = payload.get("siblings", [])
-	return [item["rfilename"] for item in siblings if "rfilename" in item]
 
 
 def is_target_model(filename: str) -> bool:
@@ -183,19 +164,6 @@ def resolve_output_dir(args: argparse.Namespace, mode: str, file_path: str | Non
 	return WEIGHTS_DIR.resolve()
 
 
-def download_file(repo_id: str, file_path: str, output_dir: Path, endpoint: str) -> Path:
-	output_dir.mkdir(parents=True, exist_ok=True)
-
-	local_name = build_local_name(file_path)
-	local_path = output_dir / local_name
-
-	url = build_download_url(endpoint, repo_id, file_path)
-
-	print(f"Downloading {file_path} -> {local_path}")
-	urlretrieve(url, local_path)
-	return local_path
-
-
 def resolve_mode(args: argparse.Namespace) -> str:
 	if args.all:
 		return "all"
@@ -211,12 +179,12 @@ def main() -> int:
 	mode = resolve_mode(args)
 
 	try:
-		repo_files = fetch_repo_files(args.repo, args.endpoint)
+		commit, files = resolve_repository(args.endpoint, args.repo, args.revision)
 	except Exception as exc:
 		print(f"Failed to query repository '{args.repo}' via '{args.endpoint}': {exc}")
 		return 1
 
-	targets, missing_selectors = choose_models(repo_files, mode, args.selectors)
+	targets, missing_selectors = choose_models(list(files), mode, args.selectors)
 	if not targets:
 		if args.selectors:
 			print(f"No model files matched selectors: {', '.join(args.selectors)}")
@@ -242,7 +210,8 @@ def main() -> int:
 	for file_path in targets:
 		try:
 			output_dir = resolve_output_dir(args, mode, file_path)
-			download_file(args.repo, file_path, output_dir, args.endpoint)
+			download_model(args.endpoint, args.repo, commit, files, file_path,
+			               output_dir / build_local_name(file_path), force=args.force)
 			success += 1
 		except Exception as exc:
 			failed += 1

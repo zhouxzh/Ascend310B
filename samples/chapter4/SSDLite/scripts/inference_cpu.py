@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
+sys.path.insert(0, str(ROOT_DIR.parent))
 
 from ssdlite320.backends import OnnxCpuRunner
 from ssdlite320.config import backbone_from_model_path, list_model_paths, resolve_model_path

@@ -10,11 +10,6 @@ def assert_tensors_close(t1, t2, rtol=1e-2, atol=1e-2):
 
 @pytest.mark.skipif(not torch.npu.is_available(), reason="NPU not available")
 class TestNNLayersFloat16:
-    # Add teardown to clean up NPU memory after each test to prevent OOM (Killed)
-    def teardown_method(self):
-        if torch.npu.is_available():
-            torch.npu.empty_cache()
-
     @pytest.mark.parametrize("in_features, out_features", [
         (120, 84),      # LeNet FC2
         (84, 10),       # LeNet FC3
@@ -78,7 +73,7 @@ class TestNNLayersFloat16:
         layer.eval() # Fix running stats for comparison
 
         # CPU run
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         # NPU run
         input_npu = input_tensor.npu()
@@ -93,7 +88,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.ReLU()
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -107,7 +102,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.Sigmoid()
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -121,7 +116,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.Tanh()
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -135,7 +130,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.LeakyReLU(0.1)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -149,7 +144,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.Softmax(dim=1)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -163,7 +158,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(2, 3, dtype=torch.float16)
         layer = torch.nn.GELU()
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
         
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -177,16 +172,15 @@ class TestNNLayersFloat16:
         (3, 1, 1), # Generic AvgPool
         (3, 2, 1), # Downsampling
     ])
-    def test_avgpool_float16_default_behavior(self, kernel_size, stride, padding):
+    def test_avgpool_float16_default_behavior(self, kernel_size, stride, padding, avgpool_on_npu):
         print(f"\nTesting nn.AvgPool2d (float16) [k={kernel_size}, s={stride}, p={padding}]...")
         input_tensor = torch.randn(1, 64, 32, 32, dtype=torch.float16)
         layer = torch.nn.AvgPool2d(kernel_size, stride=stride, padding=padding)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.half().npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = avgpool_on_npu(layer, input_npu)
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.AvgPool2d (float16) default behavior test passed!")
@@ -197,16 +191,15 @@ class TestNNLayersFloat16:
         (3, 2, 1), # Downsampling
     ])
     @pytest.mark.parametrize("count_include_pad", [False, True])
-    def test_avgpool_float16(self, kernel_size, stride, padding, count_include_pad):
+    def test_avgpool_float16(self, kernel_size, stride, padding, count_include_pad, avgpool_on_npu):
         print(f"\nTesting nn.AvgPool2d (float16) [k={kernel_size}, s={stride}, p={padding}, count_include_pad={count_include_pad}]...")
         input_tensor = torch.randn(1, 64, 32, 32, dtype=torch.float16)
         layer = torch.nn.AvgPool2d(kernel_size, stride=stride, padding=padding, count_include_pad=count_include_pad)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
-        layer_npu = layer.half().npu()
-        out_npu = layer_npu(input_npu)
+        out_npu = avgpool_on_npu(layer, input_npu)
 
         assert_tensors_close(out_cpu, out_npu)
         print("nn.AvgPool2d (float16) test passed!")
@@ -218,7 +211,7 @@ class TestNNLayersFloat16:
         layer = torch.nn.Dropout(p)
         layer.eval() # Deterministic behavior for comparison
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -237,7 +230,7 @@ class TestNNLayersFloat16:
         input_tensor = torch.randn(*input_shape, dtype=torch.float16)
         layer = torch.nn.Flatten()
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -257,7 +250,7 @@ class TestNNLayersFloat16:
         # MaxPool2d does not support count_include_pad, using ceil_mode as variant
         layer = torch.nn.MaxPool2d(kernel_size, stride=stride, padding=padding)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()
@@ -278,7 +271,7 @@ class TestNNLayersFloat16:
         # MaxPool2d does not support count_include_pad, using ceil_mode as variant
         layer = torch.nn.MaxPool2d(kernel_size, stride=stride, padding=padding, ceil_mode=ceil_mode)
 
-        out_cpu = layer(input_tensor)
+        out_cpu = layer(input_tensor.float())
 
         input_npu = input_tensor.npu()
         layer_npu = layer.half().npu()

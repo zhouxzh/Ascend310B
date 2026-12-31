@@ -1,15 +1,15 @@
 /*
  * Ascend C 矩阵加法算子（带 Tiling）
  * 功能: C = A + B, 矩阵尺寸 M × N
- * 对应章节: chapter6 第5节
+ * 对应章节: 第7章矩阵加法与 Tiling
  *
  * Tiling 策略说明:
- * - 当矩阵数据量超过 UB 容量时，按行切分 Tile
- * - 每个 AI Core 处理一部分行（由 block_idx 决定）
- * - 行内按 tile_num 进一步切分，每次搬运 tileLength 个元素到 UB
+ * - Host 将矩阵展平并补齐尾部，按 block 切分元素
+ * - 每个 block 内再拆分为等长的 Tile，每次搬运 tileLength 个元素到 UB
  * - 使用双缓冲队列 (BUFFER_NUM=2) 隐藏数据搬运延迟
  */
 #include "kernel_operator.h"
+#include "../add_tiling.h"
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;   // Double Buffer
@@ -85,11 +85,9 @@ private:
 };
 
 extern "C" __global__ __aicore__ void mat_add_custom(
-    GM_ADDR a, GM_ADDR b, GM_ADDR c, GM_ADDR workspace, GM_ADDR tiling) {
-    GET_TILING_DATA(tilingData, tiling);
+    GM_ADDR a, GM_ADDR b, GM_ADDR c, GM_ADDR tiling) {
+    auto data = reinterpret_cast<__gm__ const AddTiling *>(tiling);
     KernelMatAdd op;
-    op.Init(a, b, c, tilingData.totalLength, tilingData.tileNum);
-    if (TILING_KEY_IS(1)) {
-        op.Process();
-    }
+    op.Init(a, b, c, data->totalLength, data->tileNum);
+    op.Process();
 }

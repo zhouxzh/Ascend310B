@@ -13,7 +13,7 @@
 | 输出 shape | `boxes: 1×4×3234`，`scores: 1×81×3234` |
 | default boxes | 6 层，共 3234 个，`min_ratio=0.1`、`max_ratio=0.9` |
 | 预处理 | RGB、直接缩放到 320×320、除以 255，并做 ImageNet mean/std 归一化 |
-| 结果坐标 | normalized LTRB，评估时乘到 320×320 |
+| 结果坐标 | 归一化 LTRB，评估时还原为原图像素坐标的 COCO `xywh` |
 
 输出 shape 来自本目录 [README](../SSDLite/README.md) 对已发布模型的记录。运行时还会根据 output 元素数量和维度推断 boxes/scores 顺序；如果使用自备模型，应先用 ONNX Runtime 检查名称、shape、dtype 和元素数量。
 
@@ -76,7 +76,7 @@ python scripts/download_models.py --om mobilenetv4_conv_small
 python scripts/download_models.py --all --backbone mobilenetv4_conv_small
 ```
 
-默认仓库是 `zhouxzh/SSDLite320`，端点取 `HF_ENDPOINT` 或 `https://hf-mirror.com`。下载器的文件 URL 固定为 `/resolve/main/`，没有 `--revision`，也不做哈希校验。当前模型 revision、Hub commit、每个 artifact 的 SHA-256 和模型权重许可证没有在本目录 manifest 中固定，发布报告时必须补齐。
+默认仓库是 `zhouxzh/SSDLite320`，端点取 `HF_ENDPOINT` 或 `https://hf-mirror.com`。`--revision` 默认为 `main`，脚本先解析实际 Hub commit，再使用文件的 LFS 字节数和 SHA-256 校验下载及缓存。服务器目录中没有目标 SoC 的兼容信息时，可在本板用 `scripts/convert_onnx_to_om.py --soc-version` 转换，并按板型记录 OM 加载结果。
 
 `--output-dir` 可覆盖保存目录；若与默认命名不一致，后续用 `--model` 显式指定路径。
 
@@ -168,11 +168,16 @@ python scripts/inference_npu.py \
   --max-samples 50
 ```
 
-[AclNpuRunner](../SSDLite/ssdlite320/backends.py)创建 ACL context/stream、加载 OM、按模型 description 预分配所有输入/输出 buffer，并复用它们完成逐样本推理。正常路径在 `finally` 中释放 dataset/buffer/model/context 并 finalize。
+[AclNpuRunner](../SSDLite/ssdlite320/backends.py)加载 OM，按模型描述分配输入输出缓冲区并逐样本复用。`--all` 通过 `AclSession` 共用设备上下文，每个模型结束时释放该模型的缓冲区、dataset 和模型句柄。所有模型结束后再清理设备上下文。
 
 严格输入合同是 `1×3×320×320 float32`。runner 只比较输入字节数是否“大于”第一个输入 buffer；较小输入仍会执行，且模型有多个输入时只填充第一个。输出统一按 `float32` 解析。当前代码没有在入口处自动拒绝这些合同偏差，替换模型或改变 `--img-size` 时应先补充硬校验。
 
 ## 数据与评估口径
+
+完整 COCO val2017 评估使用 `--coco-val "$COCO_ROOT"`。该目录包含 5000 张 `val2017/` JPEG
+及 `annotations/instances_val2017.json`。可以用 `--model models/ssd320_mobilenetv4_conv_small.om`
+评估单个模型，或用 `--all` 连续评估。CSV 的 `images` 记录实际计入 mAP 的图片数。
+官方评估保留 `iscrowd` 和目标原始面积，预测框回到原图坐标并映射至官方类别 ID。
 
 默认数据是 Hugging Face `detection-datasets/coco` 的 `val` split，仅读取 `data/val-*.parquet` 分片。缓存模式会先查找本地分片，再通过 `huggingface_hub.snapshot_download` 下载：
 

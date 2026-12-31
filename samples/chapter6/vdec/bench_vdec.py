@@ -129,6 +129,8 @@ def make_test_frames(n: int, w: int, h: int) -> list[np.ndarray]:
 
 def _encoder_options(codec_name: str, level: str) -> dict[str, str]:
     options = {"level": level, "tune": "zerolatency"}
+    if codec_name == "libx264":
+        options["profile"] = "baseline"
     if codec_name == "libx265":
         options["x265-params"] = "log-level=error"
     return options
@@ -154,9 +156,6 @@ def encode_frames(frames: list[np.ndarray], codec_name: str, gop: int
     codec.framerate = fractions.Fraction(FPS, 1)
     codec.time_base = fractions.Fraction(1, FPS)
     codec.options = _encoder_options(codec_name, level)
-    # H.265 默认 Main profile, H.264 = Baseline
-    if codec_name == "libx264":
-        codec.profile = "Baseline"
 
     streams, i_sizes, p_sizes = [], [], []
 

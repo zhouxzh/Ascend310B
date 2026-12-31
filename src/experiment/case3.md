@@ -159,7 +159,7 @@ GRU 基线复现上下文网络和单声部 GRU，预测 96 个谐波和 64 个�
 
 #### ONNX 的输入、输出与导出验证 {#src-experiment-case3-piano-ddsp-onnx}
 
-PyTorch 控制网络按固定批量、单控制帧导出 FP32 ONNX。模型读取音高、力度、踏板、钢琴索引及循环状态，输出合成控制量和下一帧状态。GRU 和 FiLM 方案使用相同的输入格式和状态更新方式，谐波、噪声和混响输出按各自结构设置。具体名称和形状见 [Piano-DDSP ONNX 张量名称与形状](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md#onnx-张量合同)。
+PyTorch 控制网络按固定批量、单控制帧导出 FP32 ONNX。模型读取音高、力度、踏板、钢琴索引及循环状态，输出合成控制量和下一帧状态。GRU 和 FiLM 方案使用相同的输入格式和状态更新方式，谐波、噪声和混响输出按各自结构设置。以 16 个声部为例，全局状态 `context_state` 的形状是 `[1,1,64]`，逐声部状态 `monophonic_state` 是 `[1,16,192]`。下一帧要分别接收 `next_context_state` 和 `next_monophonic_state`，并保持声部顺序。交换两个声部的状态，会让一个音符沿用另一个音符的历史。
 
 导出验证不仅比较单帧输出，还将上一帧状态连续反馈给下一帧，逐项对照 PyTorch 与 ONNX Runtime 的控制量和循环状态。这样可以发现单帧误差较小、但在长序列中逐步累积的偏差。通过该检验的 ONNX 才进入后续 OM 转换；此处的数值一致性仍不等价于音质评价或端到端音频延迟。
 
@@ -173,7 +173,7 @@ PyTorch 控制网络按固定批量、单控制帧导出 FP32 ONNX。模型读�
 
 MIDI-DDSP 为已知完整乐曲的离线层级模型，不是物理 MIDI 键盘的低延迟模型。Expression Generator 先从最长 `32` 个 note/rest token 的上下文预测 `6` 维表情控制：`volume`、`vol_fluc`、`vibrato`、`brightness`、`attack` 和 `vol_peak_pos`。Synthesis Generator 再用 `64` 帧窗口、`250 Hz` 控制率生成音频控制量。[MIDI-DDSP 论文][ref-midi-ddsp-paper]和[官方仓库][ref-midi-ddsp-repo]解释了这种符号控制与音色合成的层级结构。
 
-stateful v2 将表情预测与音色合成拆成八个可独立转换和批处理的组件。具体组件名和输入输出见 [MIDI-DDSP stateful v2 组件](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#midi-ddsp-stateful-v2-组件)。
+有状态的 MIDI-DDSP 模型分两步处理。第一步用前向和反向网络读取音符上下文，再结合上一步的控制量解码表情。第二步把音高、表情和乐器条件对齐到音频控制帧，分别计算前向和反向上下文，再解码基频和音色。前三个组件负责音符表情，后五个组件负责逐帧合成。需要后续音符的反向计算也解释了为什么整曲渲染和实时演奏的等待时间不同。
 
 模型为单声部建模。程序先把 MIDI 分成单音声部，再按静态 batch `1/2/4/8` 选择最小可容纳 OM，生成每个 stem，最后对齐并混音。双向上下文需要看到完整前后文，因此不能把这条链路直接放到按键后的 `4 ms` 实时路径中。
 
@@ -198,7 +198,7 @@ Control 模型覆盖巴松、单簧管、长笛、口风琴、萨克斯、西塔
 
 - **Piano-DDSP**用于实时复音演奏，以 250 Hz 更新 16 声部的控制量，只使用当前输入和过去状态。
 - **MIDI-DDSP**用于整曲渲染，以 250 Hz 生成控制量。模型可以利用整首乐曲的前后文，CPU 再将各单音声部混成 WAV。
-- **DDSP-VST**用于实时单音变声，以 50 Hz 更新控制量，结合滑动音频窗口和前一帧状态。三条链路的 NPU 与 CPU 分工见[模型链路对照](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#模型链路对照)。
+- **DDSP-VST**用于实时单音变声，以 50 Hz 更新控制量，结合滑动音频窗口和前一帧状态。这相当于每 20 毫秒更新一次。NPU 预测控制量，CPU 根据控制量合成波形。判断能否实时播放时，两部分都要计时。
 
 ## 模型转换与数值验证 {#src-experiment-case3-model-deployment}
 
@@ -241,7 +241,7 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 3. **测量时延**。预热后统计延迟分布，用高百分位判断推理能否稳定赶上控制周期。
 4. **检查音频**。确认输入输出非静音、缓冲与设备路由正常，检查削波和长时间运行中的状态增长。
 
-其中，Piano-DDSP 尤其需要考察全局状态与逐声部状态的长期累积误差；MIDI-DDSP 需要保持双向上下文、自回归采样和整曲统计；DDSP-VST 则需要联合验证 Feature 与 Control 的控制周期。详细转换命令、张量夹具和报告格式见[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)。
+其中，Piano-DDSP 尤其需要考察全局状态与逐声部状态的长期累积误差；MIDI-DDSP 需要保持双向上下文、自回归采样和整曲统计；DDSP-VST 则需要联合验证 Feature 与 Control 的控制周期。检查时固定输入序列和初始状态，先比较第一帧，再把各自的输出状态送回下一帧。若差异逐帧增大，优先检查状态回传的次序和精度。
 
 ### 板端模型的运行条件 {#src-experiment-case3-runtime-model-boundary}
 
@@ -274,11 +274,11 @@ ONNX 首先按照 [ONNX 官方规范][ref-onnx]检查计算图、张量名称、
 
 440.702 Hz 与输入的 440 Hz 相差 0.702 Hz，反映了这段数字单音的音高估计偏差。计算模型转换误差时，比较的是相同输入下 OM 和参考模型的输出。
 
-早期模型测量、双板兼容试运行及首次启动检查见[历史实测记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/10-benchmark-results.md#case-3-历史板端实测)。
+首次加载模型还涉及文件读取和内存分配。若想知道按键后是否会卡顿，可以分开测量第一次调用和连续演奏时的调用，避免用启动时间估算每个音符的延迟。
 
 ### 钢琴控制网络与变声音色的单次耗时 {#src-experiment-case3-om-timing}
 
-这次在 8T 上测了 40 个 OM，在 20T 上测了 24 个。两板共有 24 种对应模型。8T 另外测了 12 个 FP16 变声模型和 4 个早期 MIDI-DDSP 模型，详见[64 个 OM 的计时明细](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/performance/ddsp.csv)。下面只比较两板都有的版本。
+两块板共有 24 种相同版本的模型。下面只比较这部分模型，避免把模型种类和精度的差别混入耗时对照。
 
 弹下一个琴键，控制网络要在下一个控制周期到来前给出合成参数。换一种网络，这一步要花多长时间？图6和图7把每个 OM 单独取出，输入缓冲区和循环状态都置零。预热 10 次后连续执行 150 次，按顺序分为三组，每组 50 次，每次等设备完成再停止计时。这里测的是一次模型调用，表1的闭环测试还要把本帧的状态送入下一帧。
 
@@ -382,7 +382,7 @@ Effect 的固定链路为：`48 kHz 双声道摄像头输入 -> 单声道 -> 16 
 
 音符边沿、踏板变化、作业进度、设备变化和实时指标通过 **WebSocket** 推送，避免轮询漏掉短事件。MIDI、WAV、录音和报告通过独立的文件接口传输。
 
-浏览器提交模型和设备的编号及允许范围内的参数，由服务端确定实际使用的模型和设备。连接中断后，浏览器先重新查询当前状态，再继续接收实时事件。请求地址和字段说明见[WebUI 与 API 指南](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md)。由于服务直接控制音频与模型资源，部署范围应限定在可信网络中。
+浏览器提交模型和设备的编号及允许范围内的参数，由服务端确定实际使用的模型和设备。连接中断后，浏览器先重新查询当前状态，再继续接收实时事件。例如，重新连接后先读取 `/api/v1/status`，根据返回的当前状态恢复页面，再决定是否需要重新启动演奏。由于服务直接控制音频与模型资源，部署范围应限定在可信网络中。
 
 ## 前端设计 {#src-experiment-case3-frontend}
 
@@ -475,7 +475,7 @@ python scripts/check_webui_env.py || exit 1
 python scripts/run_webui.py
 ```
 
-8T 与 20T 模型下载和校验、依赖安装及启动检查的命令见[工程部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#工作台部署)。
+若模型校验失败，先核对板型和缺失文件。若模型校验通过而环境检查失败，则查看当前 Python 环境和音频设备。服务启动后，在浏览器打开开发板的 8765 端口，确认能读到当前状态，再选择音色。
 
 ### 用 ChatGPT 或 DSH 辅助排查 {#src-experiment-case3-vibe}
 
@@ -635,7 +635,7 @@ python scripts/run_webui.py
 1. **横向触摸屏和桌面**。检查完整导航及并排区域。触摸屏上实际点按琴键，确认无裁切及滚动冲突。桌面上确认参数区无重叠，Canvas 和表格无横向溢出。
 2. **平板、窄窗口和手机**。缩窄页面检查控制组换行、次要信息折叠、页签及文字完整、触控间距合适。手机上再确认核心命令可达，安全区正常，页面无横向滚动。
 
-## 板端实测记录 {#src-experiment-case3-board-evidence}
+## 检查演奏、变声和音频输出 {#src-experiment-case3-board-evidence}
 
 Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏览器出声、MIDI-DDSP 渲染与播放、DDSP-VST 麦克风变声，均已通过。
 
@@ -654,7 +654,7 @@ Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏�
 - **卷帘有音符，电脑却没声音。** 先确认「音频输出」选的是「当前浏览器」，再检查浏览器标签页是否静音。电脑键盘支持双排和重叠音，可依次按 `M`、`,`、`.`、`/`，一边听 B4 至 E5 是否连续发声，一边看卷帘是否同步。这一步把键盘输入和声音输出都检查到了。
 - **MIDI 渲染结束后，还要确认所选版本能播放。** 两块板都用同一首 MIDI 生成了 12.936 秒的 WAV。课堂复测时，到「音频库」选刚生成的版本，把「播放位置」设为「当前浏览器」，点击「浏览器播放」后核对声音和卷帘光标。表里的 16 秒左右是整曲渲染耗时。
 - **麦克风有输入，但变声断续或被环境声触发。** 选开发板识别的 USB 摄像头麦克风，在安静时重新校准输入门，再用稳定单音试听。底噪触发时调高开启门限，轻声被截断时适当调低。双板数字单音测试中，两板估计出的基频中位数同为 440.702 Hz，双模型同帧 P95 均低于 20 ms 控制周期。课堂复测麦克风、输入门和浏览器出声时，还需要实际试听。
-- **20T 转换迟迟没有生成 OM。** DDSP-VST Feature 首次转换在 120 秒被外层时限终止。用同一份 ONNX 放宽时限后，ATC 在约 4 分钟后完成，生成的原生 OM 也通过了板端推理初检。自行转换时，遇到类似现象先看 ATC 日志和退出原因。课堂部署可直接下载并校验已经发布的原生模型包。详见 [OM 转换复查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md#20t-原生-om-转换超时复查)。
+- **转换迟迟没有生成 OM。** 先区分外部计时器终止任务和 ATC 自身报错。若进程因超时退出，结合可用内存和日志判断是否需要延长期限。若 ATC 已报出具体算子错误，先处理该错误。课堂练习可以直接下载并校验本板的 OM。
 
 ## 性能评价与故障排查 {#src-experiment-case3-results}
 
@@ -680,7 +680,7 @@ Case 3 已完成人工功能验收。验收项目包括电脑键盘演奏与浏�
 - **按键抖动、漏音或挂音**。快速 MIDI 抖动时检查重复事件、声部复用、FIFO、underrun 及后端 16 ms 最小发声门。触摸漏音时查多指触控、手势冲突和 `pointerdown/up/cancel`。挂音时先执行 `panic`，再查 `note_off`、CC64 和断线后的来源释放。
 - **网络、模型或 NPU 异常**。无 IPv4 时检查 DHCP、网线和地址冲突。模型校验失败时核对版本和清单并重新下载损坏文件。遇到 `Health: Alarm` 时检查设备可见性和实际 OM 推理，推理失败时保留 CANN 日志。
 
-更多板端日志、ATC/OOM、音频和兼容性案例见[测试故障排查记录](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/11-troubleshooting.md)与[音频输出说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/06-audio-output.md)。
+若按键指示有变化却没有声音，先播放已知正常的音频确认输出设备和音量，再检查合成程序是否持续产生音频块。若只在连续演奏时断音，比较每个音频块的处理时间和它能播放的时长。
 
 ### 开发电脑与板端测试 {#src-experiment-case3-test-matrix}
 
@@ -716,7 +716,7 @@ npm run test:e2e
 
 Piano-DDSP 使用作者训练并验证的 ONNX。MIDI-DDSP 和 DDSP-VST 使用从上游 TFLite 转换并做过数值对照的 ONNX。运行 ATC 前，核对模型版本、输入输出张量和参考结果，确认三者属于同一个模型和音色。
 
-ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成，开发电脑不安装或模拟 CANN。各模型族的输入形状、循环状态和精度判据不同，应依据[模型与 OM 部署文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)与[Piano-DDSP 模型说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)执行，并保留足以复核图变换和数值对照的实验记录。
+ONNX 转换和 PyACL 推理在开发板上完成。用同一段输入依次比较参考模型与 OM 的控制量，再用相同的合成参数试听输出。这样可以把网络预测的差异和合成阶段的差异分开。
 
 ## 系统分层、总结与参考资料 {#src-experiment-case3-code-and-references}
 
@@ -732,13 +732,13 @@ ONNX 到 OM 的转换和 PyACL 验证必须在真实 Ascend 开发板上完成�
 
 这一边界有两个方法论意义。其一，模型推理耗时与端到端音频延迟可以分别测量，避免把缓冲或无线传输延迟归因于 NPU；其二，界面刷新、设备切换和文件索引不会直接改变正在执行的神经状态，从而降低交互层扰动实时链路的风险。
 
-### 继续阅读 {#src-experiment-case3-further-reading}
+### 从单音到连续演奏的练习 {#src-experiment-case3-further-reading}
 
-程序与工作台：[代码总览](https://github.com/zhouxzh/Ascend310B/tree/main/samples/case3)、[系统分层设计](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/01-overview.md)、[WebUI、操作与 API](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/02-webui.md)。
+先固定音色、力度和输出设备，弹奏一个持续音。观察按键状态、控制量更新和声音起止是否对应。
 
-模型与部署：[Piano-DDSP 模型与实时演奏](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/04-piano-ddsp.md)、[MIDI-DDSP 与 DDSP-VST 对比](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/13-midi-ddsp-vs-ddsp-vst.md)、[MIDI-DDSP 实时与离线处理](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/05-midi-ddsp-realtime.md)、[模型与 OM 部署](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/03-om-deployment.md)。
+再保持音符不变，只切换音色。若控制量已经变化而音色没有改变，检查合成端是否使用了新参数。
 
-设备与排查：[音频输出与设备选择](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/06-audio-output.md)、[测试故障排查](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case3/docs/11-troubleshooting.md)。
+最后连续弹奏多个音符。若单音播放正常而连续演奏有断续，记录发生断续时的缓冲区状态和单次推理耗时，判断延迟积累在哪一步。
 
 ### 总结 {#src-experiment-case3-summary}
 

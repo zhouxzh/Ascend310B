@@ -6,7 +6,7 @@
 
 入口文件：
 
-- [conftest.py](../test/conftest.py)：开始会话时清空 [pytest_realtime_log.txt](../test/pytest_realtime_log.txt)，逐项写入开始和结束状态。
+- [conftest.py](../conftest.py)：固定输入种子、关闭梯度并清理 NPU 缓存。[实时日志钩子](../test/conftest.py)记录每项的开始和结束状态。
 - [test_float16_ops.py](../test/test_float16_ops.py)：FP16 加法和矩阵乘法。
 - [test_float32_ops.py](../test/test_float32_ops.py)：FP32 加法和矩阵乘法。
 - [test_nn_layers_float16.py](../test/test_nn_layers_float16.py)：FP16 线性层、卷积、BatchNorm、激活、池化、Dropout、Flatten 等。
@@ -19,10 +19,12 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-pytest -q samples/chapter3/test
+python samples/chapter3/run_operator_tests.py --suite operators --keep-npu-dtype
 ```
 
-测试在 NPU 不可用时通过 `@pytest.mark.skipif(not torch.npu.is_available())` 跳过。若 `import torch_npu` 本身失败，收集阶段会报错且不会进入跳过判断。
+批量入口先运行设备预检，再逐文件启动 pytest。每个文件有自己的超时、日志与 JUnit 报告，汇总写入
+`outputs/operator-tests/run-*/summary.json`。`--keep-npu-dtype` 仅对 FP32 文件设置 CANN 的精度策略。
+若只诊断一个用例，仍可直接用 `python -m pytest` 指定文件和测试名。
 
 ## 数值合同
 
@@ -38,7 +40,12 @@ pytest -q samples/chapter3/test
 
 通用层测试为大批量全连接层使用较小 batch，并对 BatchNorm、Dropout 切换到 `eval()`，目的是减少显存占用并固定统计行为。FP16 `nn.Linear` 的容差明显宽于其他层；通过测试只能说明该输入规模下满足该容差，不能说明所有形状和值域都兼容。
 
-每个通用层测试方法结束时执行 `torch.npu.empty_cache()`。这只回收缓存，不证明设备上下文或进程资源已经完全释放。
+带填充的 AvgPool 在 `count_include_pad=True` 时使用显式补零，池化算子自身使用 `padding=0`。
+CPU 对照继续使用原始 PyTorch 参数。`--native-avgpool` 保留原生行为，便于重现边缘位置的差异。
+
+FP32 MaxPool 的原生 `MaxPoolWithArgmaxV1` 在保持原始精度时返回 `EZ3002`。对本章只取最大值、
+不返回索引的用例，测试在 NPU 上用 `torch.maximum` 比较同一窗口的各个偏移位置，并用负无穷填充窗口边界。
+输出保持 FP32，步长、填充、`ceil_mode` 与 CPU 参考一致。用 `--native-maxpool` 可重现原生内核限制。
 
 ## AlexNet 分层测试
 
@@ -47,8 +54,16 @@ source /usr/local/miniconda3/etc/profile.d/conda.sh
 conda activate ascend
 export PYTHONNOUSERSITE=1
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
-pytest -q samples/chapter3/AlexNet/test
+python samples/chapter3/run_operator_tests.py --suite alexnet --keep-npu-dtype
 ```
+
+定位 FP32 卷积的精度差异时，单独运行 FP32 文件，并要求 CANN 保持输入 dtype：
+
+```bash
+python -m pytest -q samples/chapter3/AlexNet/test/test_alexnet_layers_fp32.py --keep-npu-dtype
+```
+
+测试保留原有容差。板上没有同精度 Kernel 时，查看算子编译日志。
 
 测试覆盖：
 
@@ -56,7 +71,7 @@ pytest -q samples/chapter3/AlexNet/test
 - `test_classifier()`：Flatten、两个 `6400→4096`/`4096→4096` 全连接层、ReLU、Dropout 和 `4096→10` 输出层。
 - `test_full_model()`：`1×3×224×224` 输入上的整模型前向。
 
-每个测试先对 Conv/Linear 做 Kaiming 初始化，再深拷贝并同步权重。Dropout 使用 `eval()`，所以测试比较的是确定性前向。AlexNet 路径没有 `torch.npu.is_available()` 跳过：缺少 `torch_npu` 时会在导入阶段直接抛出 `RuntimeError`。该路径也没有 `teardown_method()`，大量重复运行时要自行监控设备内存。
+每个测试先对 Conv/Linear 做 Kaiming 初始化，再深拷贝并同步权重。Dropout 使用 `eval()`，测试关闭梯度计算，结束后释放 NPU 缓存。AlexNet 路径在导入时需要 `torch_npu`。受限内存的板卡应避免同时运行模型量化或其他大模型实验。
 
 ## 已保存测试证据
 

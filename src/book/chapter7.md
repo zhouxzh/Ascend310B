@@ -104,9 +104,9 @@ CANN算子库本身包含了丰富的高性能算子，覆盖了大多数常见�
 
 通过本节的学习，读者应该对昇腾310B的硬件架构、CANN软件栈以及算子开发的两种路径有了整体认识。从下一节开始，我们将从最简单的TBE算子入手，带领读者亲手实现第一个自定义算子，在实践中加深对概念的理解。
 
-## 初体验：使用TBE DSL快速实现第一个算子（向量加法） {#src-book-chapter7-h11}
+## 用 TBE DSL 实现逐元素加法 {#src-book-chapter7-h11}
 
-通过一个最简单的向量加法算子，让读者快速体验TBE开发的完整流程。在VSCode中编写Python脚本，使用TBE DSL描述算子逻辑，通过命令行工具编译生成算子文件，并编写简单的测试代码在NPU上运行验证。最后总结TBE的优缺点及适用场景，激发读者进一步学习的兴趣。
+给定两个张量，怎样让相同位置的元素相加？先用 TBE DSL 描述这个运算，再把它编译成面向昇腾设备的目标文件。为了在计算出错时能找到具体的一步，本节还会用开发板上的 CPU 调试一段包含两次加法的表达式。后面的 Ascend C 示例再演示如何在 NPU 上执行算子并取回结果。
 
 ### TBE DSL 快速概览 {#src-book-chapter7-h12}
 
@@ -182,64 +182,49 @@ TBE DSL 的 API 按职责分为三层：
 
 了解了这些基本概念后，我们就可以正式动手了。
 
-### 算子分析：明确我们要做什么 {#src-book-chapter7-h18}
+### 确定相加的元素和输出形状 {#src-book-chapter7-h18}
 
-在动手编码之前，先明确我们要开发的算子规格。按照昇腾算子开发的规范，我们需要先进行算子分析。
-
-**算子功能**：实现两个向量的加法，数学表达式为：`z = x + y`
-
-**输入输出规格**：
-
-- 输入：两个张量（Tensor）x和y，形状相同，数据类型相同
-- 输出：一个张量z，形状和数据类型与输入相同
-- 数据类型支持：float16、float32、int32
-- Shape支持：所有形状（本例使用简单的1D向量）
-
-**开发方式选择**：使用TBE DSL方式，主要调用两个接口：
-
-- `tbe.dsl.broadcast`：处理广播场景（本示例输入shape相同，但保留广播能力）
-- `tbe.dsl.vadd`：执行向量加法
-
-**算子命名**：算子类型（OpType）采用大驼峰命名"Add"；实现文件名称和函数名称采用小写"add"。
-
-TBE DSL算子的开发流程可以分为四个主要步骤：
-
-**表4　算子开发阶段与对应操作**
-
-| 阶段 | 核心任务 | 关键函数/概念 |
-|:---|:---|:---|
-| 算子定义 | 明确输入输出，设计接口 | te.placeholder |
-| 计算实现 | 描述算子的数学逻辑 | te.compute, te.lang.cce.vadd |
-| 调度编译 | 将计算逻辑映射到硬件 | auto_schedule, cce_build_code |
-| 验证测试 | 在NPU上运行并核验结果 | NumPy对比，AscendCL调用 |
-
-### 完整代码实现 {#src-book-chapter7-h19}
-
-#### 创建工程目录 {#src-book-chapter7-h20}
-
-首先在VSCode中连接到昇腾310B开发板（或直接在板子上操作），创建以下目录结构：
-
-```bash
-# 创建工程目录并进入
-mkdir -p add_tbe
-cd add_tbe
-
-# 创建必要的源文件
-touch add.py run.py
-```
-
-预期的目录结构如下：
+假设一幅图像有两个像素，每个像素有三个颜色分量。把每个像素写成一行，得到形状为 `(2, 3)` 的张量。现在要给每个像素的三个分量分别加上 10、20 和 30。是否需要把这三个数复制两遍？
 
 ```text
-add_tbe/
-├── add.py          # TBE算子实现文件
-├── run.py          # 测试验证脚本
-└── kernel_meta/    # 编译输出目录（自动生成）
+输入 x           偏移量 y         输出 z
+ 1   2   3       10  20  30       11  22  33
+ 4   5   6                        14  25  36
 ```
 
-#### 编写TBE算子代码（add.py） {#src-book-chapter7-h21}
+偏移量的形状是 `(1, 3)`。广播使两行像素共用同一行偏移量，输出形状仍为 `(2, 3)`。例如，第二行第三列的结果是 6 加 30，等于 36。
 
-下面是完整的向量加法算子实现代码，我们将逐段解释。
+判断两个形状能否广播时，从最右边一维开始比较，缺少的维度按 1 处理。对应维度相等，或其中一个为 1，才能对齐。例如，把偏移量改为 `(1, 2)` 后，最右边的 3 和 2 无法对齐。此时应检查输入形状，不能简单地取两个维度中的较大值。
+
+**表4　从加法表达式到结果检查**
+
+| 任务 | 使用的接口 | 要回答的问题 |
+|---|---|---|
+| 描述输入 | `tvm.placeholder` | 每个输入有几维，元素类型是什么？ |
+| 描述计算 | `dsl.broadcast`、`dsl.vadd` | 哪些位置共用同一个值，哪些元素相加？ |
+| 调度与编译 | `dsl.auto_schedule`、`dsl.build` | 能否为指定的输入规格生成目标文件？ |
+| 在 CPU 上调试表达式 | `debug`、`assert_allclose` | 每一步得到的数值是否与 NumPy 的计算结果一致？ |
+
+### 用张量表达式描述加法 {#src-book-chapter7-h19}
+
+#### 准备开发板上的编译和调试环境 {#src-book-chapter7-h20}
+
+在开发板上打开终端，激活本书使用的 Python 环境，加载 CANN，再进入配套示例目录。以下命令使用同一个终端，后续编译和调试都在这个目录中进行。
+
+```bash
+source /usr/local/miniconda3/etc/profile.d/conda.sh
+conda activate ascend
+export PYTHONNOUSERSITE=1
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+cd ~/Ascend310B/samples/chapter7/add_tbe
+python -c "from tbe import tvm, dsl; import numpy, pytest"
+```
+
+最后一条命令检查所需模块能否导入。若找不到 `tbe`，先检查当前终端是否成功加载了 CANN。若缺少 `pytest`，请在已激活的 `ascend` 环境中运行 `python -m pip install pytest`，再重复导入检查。TBE 的调试模块会用到这个依赖，即使编译成功，缺少它仍会影响后面的数值检查。
+
+#### 先对齐输入形状，再逐元素相加 {#src-book-chapter7-h21}
+
+打开 `add.py`，先看 `add_compute` 中的两次广播和一次加法。对照前面的例子，试着判断这三行代码各自得到的张量形状。再看入口函数 `add` 如何把输入的形状和数据类型交给编译器。
 
 ```python
 import tbe
@@ -308,79 +293,41 @@ if __name__ == '__main__':
     add(input_output_dict, input_output_dict, input_output_dict, kernel_name="add")
 ```
 
-> **注意事项**：在 CANN 8.3.RC1 版本中，`tvm.target.cce()` 已被标记为废弃（deprecated）。如果运行时出现如下警告：
-> ```
-> UserWarning: target_host parameter is going to be deprecated.
-> Please pass in tvm.target.Target(target, host=target_host) instead.
-> ```
-> 请将 `with tvm.target.cce():` 替换为 `with tvm.target.Target("cce", host="cce"):`，这是 CANN 新版 API 的标准写法。
+### 从输入描述到编译目标 {#src-book-chapter7-h22}
 
-### 代码逐段详解 {#src-book-chapter7-h22}
+#### 占位符和实际数据有什么区别 {#src-book-chapter7-h23}
 
-#### 导入模块 {#src-book-chapter7-h23}
-```python
-import tbe
-from tbe import tvm
-from tbe import dsl
-from tbe.common.utils import para_check
-from tbe.common.utils import shape_util
-from functools import reduce
-```
-- `tbe`：TBE框架主模块
-- `tbe.dsl`：包含DSL计算接口（如vadd）、调度接口和编译接口
-- `tbe.tvm`：TBE基于TVM框架扩展，可以使用TVM接口
-- `shape_util`：提供shape处理工具，如广播shape计算
-- `para_check`：参数校验工具
+程序末尾给出了形状 `(5, 6, 7)` 和数据类型 `float16`。这意味着每个输入都有 210 个元素，但编译时无需提供这 210 个数。`tvm.placeholder` 只描述将来要接收的张量。编译器据此安排计算，运行时才需要具体数值。
 
- 算子计算逻辑（add_compute）
-这是算子开发的核心，描述"如何计算"。关键点：
-- `@register_op_compute`装饰器将函数注册为算子的计算逻辑
-- **Shape大小校验**：计算广播后张量的总元素个数，当超出`SHAPE_SIZE_LIMIT`阈值时抛出异常
-- **数据广播与计算**：先通过`dsl.broadcast`将输入形状广播对齐，再调用`dsl.vadd`执行向量加法（自动识别为element-wise模式）
+示例以第一个输入的 `dtype` 创建两个占位符，允许填写 `float16`、`float32` 或 `int32`。因此，准备输入时应让两者的数据类型一致。只修改第二个输入字典的 `dtype`，不会得到混合精度加法。
 
-#### 算子主函数（add） {#src-book-chapter7-h24}
-这是算子的入口函数，负责调度和编译：
+#### 从输出形状确定计算量 {#src-book-chapter7-h24}
 
-**参数校验**：校验数据类型是否在支持范围内（float16/float32/int32）。
+计算量取决于广播后的形状。前面的像素例子只有 3 个偏移量，却要做 6 次加法。程序用 `shape_util.broadcast_shapes` 求出共同形状，再把各维长度相乘，检查结果是否超过示例设置的元素数上限 `SHAPE_SIZE_LIMIT`。
 
-**Shape切片优化**：如果shape的末尾维度长度为1，则将其直接舍弃。由于内存排布上末尾为1并不影响实际排布（例如2*3*1等同于2*3），舍弃后可有效提升后续的调度效率。
+若两个输入的最后一维都为 1，且各自不止一维，示例会在创建占位符前省去这一维。例如，`(2, 3, 1)` 与 `(2, 3)` 都按相同顺序存放 6 个数。这里简化的是计算时使用的形状，不能把长度大于 1 的维度也直接删去。
 
-**TVM占位符**：`tvm.placeholder`创建输入张量的占位符，描述张量的形状和数据类型，但不分配实际数据。
+得到输出表达式后，`dsl.auto_schedule` 在 CCE 目标下安排计算，`dsl.build` 按输入、输入、输出的顺序接收张量列表并生成目标文件。
 
-**自动调度**：`dsl.auto_schedule`自动完成AST标注、模式识别、子图切分、调度模板选择，并将指令映射到昇腾硬件。
+### 编译加法算子并检查生成文件 {#src-book-chapter7-h25}
 
-**编译构建**：`dsl.build`将调度后的计算描述编译为昇腾设备可执行的二进制文件。
-
-### 编译算子 {#src-book-chapter7-h25}
-
-在终端执行以下命令编译算子：
+在刚才的示例目录中运行以下命令。只有编译成功，终端才会执行后面的文件检查。
 
 ```bash
-python3 add.py
+python add.py && ls -l kernel_meta/add.o kernel_meta/add.json
 ```
 
-编译成功后，会在当前目录生成`kernel_meta/`文件夹，包含两个文件：
+`add.o` 是目标文件，`add.json` 描述算子的相关信息。检查两个文件的大小和更新时间，避免把上一次编译留下的文件误认为本次结果。默认输入的形状相同，所以这次编译没有用到像素例子中一行偏移量扩展为两行的情形。
 
-- `add.o`：算子的二进制目标文件
-- `add.json`：算子的元信息描述文件
+### 在 CPU 上逐步核对加法结果 {#src-book-chapter7-h26}
 
-查看生成的文件：
-```bash
-ls kernel_meta/
-# 输出示例：add.o  add.json
-```
+如果只检查最后的输出，发现结果不对时，很难判断哪一步出了错。下面把两次加法连起来，先检查中间结果，再检查最终结果。
 
-### 算子验证：在NPU上运行测试 {#src-book-chapter7-h26}
+#### 用同一组输入检查两次加法 {#src-book-chapter7-h27}
 
-编译成功后，我们需要验证算子的正确性。昇腾提供了两种验证方式：
-- **单算子模型执行**：将算子编译成单算子离线模型（.om文件），通过AscendCL加载执行
-- **单算子API执行**：直接通过AscendCL的API调用算子
+假设某个位置的两个输入分别为 `a = 2` 和 `b = 3`。第一次计算 `c = a + b`，得到 5。第二次计算 `d = c + b`，得到 8。如果第二次误加了 `a`，就会得到 7。此时第一次检查仍然通过，第二次检查才会指出差异。
 
-本节采用第一种方式，因为它更接近实际部署场景。
-
-#### 编写验证代码（run.py） {#src-book-chapter7-h27}
-
-下面是使用AscendCL加载并执行单算子的验证代码：
+打开 `run.py`，找到 `data_c` 和 `data_d` 对应的两次 `dsl.vadd` 调用。程序生成两个形状为 `(2, 3, 4)` 的随机 FP32 张量，对全部 24 个位置分别进行上述检查。它在 CPU 上独立构建调试表达式，不会加载刚才生成的 `add.o`。
 
 ```python
 # run.py
@@ -456,40 +403,28 @@ if __name__ == "__main__":
     addtest(input_output_dict, input_output_dict, input_output_dict, kernel_name="addtest")
 ```
 
-> **注意事项**：由于 `tbe.common.testing.testing` 模块的 `build()` 函数内部仍使用旧版 API（将 `target` 和 `target_host` 作为独立参数传入 `tvm.build()`），同样会触发上述废弃警告。解决方案是在 `run.py` 中自定义一个 `build()` 函数来覆盖它，将两个参数合并为 `tvm.target.Target("c", host="llvm")`，从而消除警告。
+这里的 `build` 使用 `tvm.target.Target("c", host="llvm")`，与前面编译算子时选用的 CCE 目标不同。两段程序即使在同一块开发板上运行，检查的内容也不同。
 
-#### 运行验证 {#src-book-chapter7-h28}
+#### 根据两次检查定位计算错误 {#src-book-chapter7-h28}
 
-验证代码：
+在同一目录执行调试程序。
 
 ```bash
-# 直接运行
-python3 run.py
+python run.py
 ```
 
-成功输出示例：
-```
-======================== debug enter =======================
-The value of data_c is the same as the expected value.
-Tensor add_0 is saved to file samplefile.txt.
-d: [[[1.0816491  1.9020174  1.2096624  2.5805097 ]
-  [2.401499   1.8532326  1.4911635  2.6252913 ]
-  [1.0037376  2.671739   1.8189309  0.3927391 ]]
+每次生成的随机输入不同，打印出来的数组也会变化。请按顺序检查两条提示。
 
- [[1.9595971  2.1914093  1.6825981  0.9398521 ]
-  [1.0270492  2.070397   0.97784364 1.7433951 ]
-  [0.4678194  2.564149   1.746469   1.7772455 ]]]
-The actual output is the same as the expected output.
-======================== debug exit ========================
-```
+1. 看到 `The value of data_c is the same as the expected value.`，说明第一次加法与 NumPy 计算的 `a + b` 在容差范围内一致。如果这一步失败，先核对输入的形状和数据类型，再查看当前目录下的 `samplefile.txt`，其中保存了中间张量的值。
+2. 看到 `The actual output is the same as the expected output.`，说明最终结果与 `(a + b) + b` 一致。如果第一次检查通过，第二次却报告数值不一致，先确认第二次加法使用的是 `data_c` 和 `data_b`，再核对传给 `run` 的输入、输出顺序。
 
-至此，我们完成了第一个TBE DSL算子的完整开发流程：从算子分析、代码实现、编译到NPU上验证运行。
+**想一想**　两次检查都通过，能说明前面的广播加法已在 NPU 上正确执行吗？这里的两个输入形状相同，没有发生跨行广播，计算也只在 CPU 上执行。要检查广播，还需使用形状不同但可以对齐的输入。要检查设备执行结果，还需在 NPU 上运行相应的算子并取回输出。
 
-#### 性能验证：NPU 真的比 CPU 快吗？ {#src-book-chapter7-h29}
+#### 性能实验的CPU基线 {#src-book-chapter7-h29}
 
 成功运行算子只是第一步，一个自然的问题是：**算子跑在 NPU 上到底比 CPU 快多少？**
 
-验证方法并不复杂：用 NumPy 在 CPU 上执行相同规模的加法，与 TBE 算子对比耗时。以下是一个简单的计时示例：
+先用 NumPy 记录同一规模加法的 CPU 耗时：
 
 ```python
 import time
@@ -506,12 +441,10 @@ t0 = time.time()
 c_cpu = a + b
 t_cpu = time.time() - t0
 
-# NPU 计时（在 run.py 的 debug 环境中，用 TVM 的 time_evaluator）
-# 详见 CANN Profiling 工具 msprof 的官方文档
 print(f"CPU time: {t_cpu:.4f}s")
 ```
 
-对于 `256x256x256` 规模的 float32 加法，昇腾310B 上经 TBE DSL 生成的算子通常可获得数倍乃至十数倍于 CPU 的加速比。这得益于 NPU 的多核并行执行与 UB 缓冲区的极低访存延迟。
+比较 NPU 耗时时，使用相同的输入规模和精度，并分别记录 Kernel 执行与包含数据搬运的端到端耗时。`run.py` 采集的是 CPU 调试结果。性能采集方法见[第8章：性能分析与优化](./chapter8.md)。
 
 需要强调的是，上述简单计时只适用于初步感受。系统性的性能分析应使用昇腾官方的 **Profiling 工具（msprof）**，它能精确采集 AI Core 执行周期、内存带宽利用率、算子耗时占比等关键指标。Profiling 的具体使用方法将在后续的性能优化章节中详细介绍。
 
@@ -705,30 +638,26 @@ uint32_t offset = block_idx * len_per_core;
 
 ### 工程结构 {#src-book-chapter7-h48}
 
-一个标准的 Ascend C 算子工程包含以下文件：
+本章使用 CANN 的 Ascend C CMake 模块，构建一个直接调用 Kernel 的程序：
 
 ```text
-add_ascendc/
-├── CMakeLists.txt          # CMake 构建脚本
-├── add_custom.h            # 算子头文件（可选）
-├── add_custom.cpp          # Host 侧实现 + Kernel 函数
-├── run.cpp                 # 测试验证脚本
-├── add_custom.ini          # 算子信息库
-└── build/                  # 构建输出目录
+samples/chapter7/
+├── CMakeLists.txt
+├── add_host.cpp                        # Host 调用、补齐与逐元素校验
+├── add_tiling.h                        # Host 和 Kernel 使用的 Tiling 数据
+├── add_ascendc/add_custom.cpp           # 向量加法 Kernel
+└── mat_add_tiling/mat_add_custom.cpp    # 矩阵分块加法 Kernel
 ```
 
-关键文件说明：
-
-- **add_custom.cpp**：包含 Host 侧的入口函数和 Device 侧的 Kernel 函数。Kernel 函数内部实现 CopyIn -> Compute -> CopyOut 流水线。
-- **CMakeLists.txt**：配置编译选项，指定依赖的 CANN 库和头文件路径。
-- **add_custom.ini**：算子信息库文件，声明算子接口。
+`add_host.cpp` 按搬运对齐和分块要求补齐零，再把数据及 Tiling 参数复制到设备。两个 Kernel 分别执行 CopyIn、Compute 和 CopyOut。Host 等待流同步，取回整个输出缓冲区，与 CPU 结果逐元素比较。
 
 ### 向量加法的 Ascend C 实现 {#src-book-chapter7-h49}
 
-下面是一个向量加法的 Ascend C Kernel 实现（完整工程请参见 `samples/chapter7/add_ascendc/`）：
+下面是向量加法的 Ascend C Kernel 结构，完整入口见 `samples/chapter7/add_ascendc/add_custom.cpp`：
 
 ```cpp
 #include "kernel_operator.h"
+#include "../add_tiling.h"
 using namespace AscendC;
 
 constexpr int32_t BUFFER_NUM = 2;   // 双缓冲
@@ -739,6 +668,7 @@ public:
                                 uint32_t totalLength, uint32_t tileNum) {
         // 多核数据分配
         this->blockLength = totalLength / GetBlockNum();
+        this->tileNum = tileNum;
         this->tileLength = this->blockLength / tileNum / BUFFER_NUM;
 
         xGm.SetGlobalBuffer((__gm__ float *)x + this->blockLength * GetBlockIdx(),
@@ -796,11 +726,11 @@ private:
 };
 
 extern "C" __global__ __aicore__ void add_custom(
-    GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR workspace, GM_ADDR tiling) {
-    GET_TILING_DATA(tilingData, tiling);
+    GM_ADDR x, GM_ADDR y, GM_ADDR z, GM_ADDR tiling) {
+    auto data = reinterpret_cast<__gm__ const AddTiling *>(tiling);
     KernelAdd op;
-    op.Init(x, y, z, tilingData.totalLength, tilingData.tileNum);
-    if (TILING_KEY_IS(1)) { op.Process(); }
+    op.Init(x, y, z, data->totalLength, data->tileNum);
+    op.Process();
 }
 ```
 
@@ -811,18 +741,29 @@ extern "C" __global__ __aicore__ void add_custom(
 - **类封装**：Kernel 逻辑封装在类中（`KernelAdd`），通过 `Init()` 初始化、`Process()` 执行主循环
 - **双缓冲队列**：`TQue` 配合 `EnQue`/`DeQue` 实现了 Double Buffer，CopyIn 和 Compute 可重叠执行
 - **多核感知**：`GetBlockNum()`、`GetBlockIdx()` 自动获取当前 AI Core 的编号与总数
-- **Tiling 数据**：Host 端计算的 Tiling 参数通过 `GM_ADDR tiling` 传入，`GET_TILING_DATA` 宏将其解包为结构体
+- **Tiling 数据**：Kernel 通过 `GM_ADDR tiling` 读取 `AddTiling` 中的补齐长度和每块分片数
 - **__aicore__ 属性**：标记所有运行在 AI Core 上的函数，编译器据此生成 DaVinci 指令
 
 ### 编译与运行 {#src-book-chapter7-h50}
 
-Ascend C 内核通过 TBE 框架的 `compile_op` 接口编译，该接口会自动调用 `ccec` 并设置正确的编译选项。编译命令封装在 Python 算子注册脚本中（参见 `samples/chapter7/add_ascendc/run.py`），最终生成 `kernel_meta/` 目录下的 `.o` 与 `.json` 文件，随后可通过 AscendCL API 加载并执行。
+在开发板上激活 `ascend` 并加载 CANN 后，从 `~/Ascend310B` 运行。8T 使用 `Ascend310B4`，20T 使用 `Ascend310B1`；每种 SoC 使用独立构建目录。
+
+```bash
+export SOC_VERSION=Ascend310B4  # 20T 改为 Ascend310B1
+build_dir="tmp/test-runs/chapter7-ascendc-$SOC_VERSION"
+cmake -S samples/chapter7 -B "$build_dir" -DSOC_VERSION="$SOC_VERSION" \
+  -DASCEND_PYTHON_EXECUTABLE="$(command -v python)"
+cmake --build "$build_dir" -j 2
+"$build_dir/chapter7_add"
+```
+
+程序应分别输出 `vector PASS` 和 `matrix 128x257 PASS`，并以 `0` 退出。向量用例校验 4093 个有效元素，矩阵用例校验 32896 个有效元素。两组用例都会额外检查补齐部分。可以传入 `vector` 或 `matrix` 单独运行对应的用例。
 
 <!-- pdf-needspace: 8 -->
 
 ### Ascend C 与 TBE DSL 的对比回顾 {#src-book-chapter7-h51}
 
-经过 Ascend C 的初步体验，我们可以回看第 6.2 节中用 TBE DSL 实现的向量加法：
+经过 Ascend C 的初步体验，可以对照本章的 TBE DSL 加法示例：
 
 **表10　Ascend C与TBE DSL的实现取舍**
 
@@ -831,9 +772,8 @@ Ascend C 内核通过 TBE 框架的 `compile_op` 接口编译，该接口会自�
 | **语言** | Python | C++ |
 | **代码量** | ~20 行 | ~200 行 |
 | **开发者需要关心的** | 数学表达式 | 数据搬运、Tiling、多核分配、指令映射 |
-| **编译方式** | `python add.py` 自动编译 | ccec + CMake 手动构建 |
-| **性能** | 良好（官方模板保证） | 可逼近理论值 |
-| **调试方式** | TVM debug 模式 | CPU 模拟 + printf 打印 |
+| **编译方式** | `python add.py` 调用 CCE 编译 | 通过 CMake 构建 CANN Kernel 调用程序 |
+| **调试方式** | 在 CPU 上验证 DSL 表达式 | 在 NPU 上执行并对照 CPU 参考值 |
 | **适用场景** | 标准算子、快速原型 | 性能瓶颈算子、定制化需求 |
 
 两种方式并非二选一的关系。在实际项目中，**先用 TBE DSL 验证功能正确性，如果性能不达预期，再用 Ascend C 重写核心逻辑**，是最常见的开发流程。
@@ -909,23 +849,19 @@ extern "C" __global__ __aicore__ void mat_add_with_tiling(
 }
 ```
 
-这个骨架代码展示了 Tiling 循环的基本结构。完整工程代码（包含 Host 侧 Tiling 参数计算、边界处理、CMakeLists.txt 等）请参见 `samples/chapter7/mat_add_tiling/`。
+这个骨架代码展示了 Tiling 循环的基本结构。可运行的 Host 代码和构建入口见 `samples/chapter7/`，矩阵 Kernel 位于 `mat_add_tiling/mat_add_custom.cpp`。
 
 ### 调试技巧 {#src-book-chapter7-h58}
 
-Ascend C 提供了两种调试手段，对于排查 Tiling 相关问题尤其有用：
+#### 单独验证矩阵分块 {#src-book-chapter7-h59}
 
-#### CPU 模拟调试 {#src-book-chapter7-h59}
-
-在开发阶段，可以在 CPU 上模拟运行 Kernel，无需烧录到 NPU：
+完成本节的 NPU 构建后，可以只运行矩阵用例：
 
 ```bash
-# 以 CPU 模式编译并运行
-ccec --cpu_mode add_custom.cpp -o add_cpu
-./add_cpu
+"$build_dir/chapter7_add" matrix
 ```
 
-CPU 模拟支持断点调试和变量打印，适合在复杂 Bug 定位时使用。
+输出应显示 `2 blocks, 16 tiles per block`。数值校验失败时，Host 会打印首个不匹配的索引，并以非零状态退出。
 
 #### printf 打印 {#src-book-chapter7-h60}
 
@@ -939,7 +875,7 @@ printf("block_idx=%d, tile=%d, offset=%d\n", block_idx, i, offset);
 
 ### Ascend C 学习小结与展望 {#src-book-chapter7-h61}
 
-本节通过矩阵加法的 Tiling 实战，展示了 Ascend C 开发中最核心的工程挑战：**如何设计合理的分块策略，使得数据既能塞进有限的 UB，又能最大化 AI Core 的计算效率**。同时介绍了 CPU 模拟调试和 printf 打印两种调试手段。
+矩阵用例把按行存储的矩阵作为连续元素分块处理。运行时检查有效元素和补齐元素，有助于发现尾部丢失、分块偏移和搬运长度错误。
 
 至此，我们已经覆盖了算子开发的核心内容——从 TBE DSL 的快速原型到 Ascend C 的深度优化，从无 Tiling 的简单算子到带分片策略的复杂实现。在下一章中，我们将转入算子开发的工程化环节：编译部署、单元测试以及系统性的性能优化，将自定义算子真正推向生产环境。
 

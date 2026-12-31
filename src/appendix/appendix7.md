@@ -95,7 +95,7 @@ docker run --rm -it --name ros2-classroom-gui --network none \
 
 加载ROS环境后执行 `rviz2`，需要发布数据时另开宿主终端运行 `docker exec -it ros2-classroom-gui bash`。图形程序与发布节点须在同一图形容器内通信。退出图形容器后，挂载的工作空间继续保存。
 
-项目需要额外功能包时，可通过Dockerfile的 `FROM` 选取基础镜像、`RUN` 安装依赖，再用 `docker build` 生成项目镜像。参见[案例6的Docker镜像构建文档](https://github.com/zhouxzh/Ascend310B/blob/main/samples/case6/docs/17-smart-car-docker-image.md)。
+项目需要额外功能包时，可在 Dockerfile 中用 `FROM` 指定基础镜像，用 `RUN` 安装依赖。以案例 6 的显示端为例，在 x86-64 电脑的 WSL Ubuntu 中进入 `samples/case6`，执行 `docker build --platform linux/amd64 -t smart-car:humble ros2/astra_preview`。最后一个参数指定构建目录。构建后用 `docker image inspect smart-car:humble` 检查镜像名称和架构，避免把电脑端的显示镜像当作开发板镜像。
 
 ### 加载环境与隔离实验域
 

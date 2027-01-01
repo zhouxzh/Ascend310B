@@ -21,9 +21,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Fetch historical screenshot sources
-        run: git fetch --depth=1 origin 659fe1b55d7187ac721e9a1bd97ee61501061787 81caa3d861e974a18f881829fd4dcdd357ef9236
+        with:
+          # VuePress follows renames for dates and contributors. Both screenshot
+          # source commits are ancestors of main and included in this checkout.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

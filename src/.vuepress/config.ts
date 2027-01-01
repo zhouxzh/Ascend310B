@@ -12,6 +12,18 @@ const base = site.base as `/${string}`;
 
 export default defineUserConfig({
   base,
+  // Reuse the theme's Git history (including renames) without touching the
+  // manuscript and thereby changing its last edit or its contributors.
+  extendsPage(page) {
+    const git = page.data.git as { createdTime?: number } | undefined;
+    if (git?.createdTime) {
+      const first = new Date(git.createdTime);
+      page.frontmatter.date = first;
+      page.date = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(first);
+    }
+  },
   async onGenerated(app) {
     if (site.hostname !== "https://310b.cn") {
       await rm(app.dir.dest("police-filing.png"), { force: true });

@@ -13,6 +13,12 @@ const run = (args, env = process.env) => {
 };
 
 for (const id of ids) siteConfig(id);
+// Both release targets render Git timestamps in the textbook's time zone.
+process.env.TZ = "Asia/Shanghai";
+const history = spawnSync("git", ["rev-parse", "--is-shallow-repository"], { encoding: "utf8" });
+if (history.status !== 0 || history.stdout.trim() !== "false") {
+  throw new Error("发布构建需要完整的 Git 历史以计算文章日期和贡献者。浅克隆请先运行 git fetch --unshallow。");
+}
 // 两站共用相对路径的 Marp 放映版，先生成和检查一次，再串行构建 VuePress。
 run(["run", "docs:slides:prepare"]);
 for (const id of ids) {

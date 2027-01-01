@@ -55,7 +55,7 @@ export const WRITING_TOOL_SPECS = [
 	{
 		name: 'ascend310b_writing_page_layout',
 		title: '检查网页排版',
-		description: '检查本地 VuePress 页面在桌面和移动视口的溢出；人工视觉验收仍须完成。',
+		description: '检查本地 VuePress 页面在桌面、平板横屏和平板竖屏视口的溢出；人工视觉验收仍须完成。',
 		parameters: {
 			root,
 			url: { type: 'string', required: true, description: '本地 VuePress 页面 URL。' },

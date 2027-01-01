@@ -12,7 +12,7 @@
 <g id="node1" class="node">
 <title>val</title>
 <path fill="#e0f2f1" stroke="#00897b" stroke-width="2" d="M259.05,-381.12C259.05,-381.12 104.88,-381.12 104.88,-381.12 98.88,-381.12 92.88,-375.12 92.88,-369.12 92.88,-369.12 92.88,-327.84 92.88,-327.84 92.88,-321.84 98.88,-315.84 104.88,-315.84 104.88,-315.84 259.05,-315.84 259.05,-315.84 265.05,-315.84 271.05,-321.84 271.05,-327.84 271.05,-327.84 271.05,-369.12 271.05,-369.12 271.05,-375.12 265.05,-381.12 259.05,-381.12"/>
-<text xml:space="preserve" text-anchor="middle" x="181.96" y="-357.28" font-family="Noto Sans CJK SC" font-size="16.00" fill="#004d40">data/val_list.txt</text>
+<text xml:space="preserve" text-anchor="middle" x="181.96" y="-357.28" font-family="Noto Sans CJK SC" font-size="16.00" fill="#004d40">统一验证集</text>
 <text xml:space="preserve" text-anchor="middle" x="181.96" y="-333.28" font-family="Noto Sans CJK SC" font-size="16.00" fill="#004d40">10000 张 PNG 验证图</text>
 </g>
 <!-- preprocess -->
@@ -71,7 +71,7 @@
 <g id="node6" class="node">
 <title>report</title>
 <path fill="#fce4ec" stroke="#c62828" stroke-width="2" d="M274.8,-65.28C274.8,-65.28 89.12,-65.28 89.12,-65.28 83.12,-65.28 77.13,-59.28 77.13,-53.28 77.13,-53.28 77.13,-12 77.13,-12 77.13,-6 83.13,0 89.13,0 89.13,0 274.8,0 274.8,0 280.8,0 286.8,-6 286.8,-12 286.8,-12 286.8,-53.28 286.8,-53.28 286.8,-59.28 280.8,-65.28 274.8,-65.28"/>
-<text xml:space="preserve" text-anchor="middle" x="181.96" y="-41.44" font-family="Noto Sans CJK SC" font-size="16.00" fill="#b71c1c">accuracy_compare.json</text>
+<text xml:space="preserve" text-anchor="middle" x="181.96" y="-41.44" font-family="Noto Sans CJK SC" font-size="16.00" fill="#b71c1c">分类精度与时延</text>
 <text xml:space="preserve" text-anchor="middle" x="181.96" y="-17.44" font-family="Noto Sans CJK SC" font-size="16.00" fill="#b71c1c">Top1 / Top5 / mean / p95</text>
 </g>
 <!-- fp32&#45;&gt;report -->

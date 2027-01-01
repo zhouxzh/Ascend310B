@@ -1,7 +1,7 @@
 digraph delivery {
   graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=17,size="6.2,4.0",dpi=216,pad=0.10,nodesep=0.39,ranksep=0.34,bgcolor="white"];
   node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.16,0.09",color="#547691",fontcolor="#133450",fillcolor="#EAF3FB"];
-  edge [fontname="Microsoft YaHei",fontsize=14,color="#456781",penwidth=1.3,arrowsize=0.7];
+  edge [fontname="Microsoft YaHei",fontsize=17,color="#456781",penwidth=1.3,arrowsize=0.7];
   old [label="保留旧版本与配置"];
   check [label="核对新版本、模型和环境"];
   smoke [label="有限帧推理与事件复测"];

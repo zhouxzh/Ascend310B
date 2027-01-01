@@ -31,7 +31,7 @@ header: "案例 2：目标跟踪检测"
 ## 本讲目标与路线
 
 - 分清检测与跟踪各自回答的问题
-- 理解 SSD 解码、NMS 与轨迹生命周期
+- 理解SSD解码、NMS与轨迹生命周期
 - 用同一协议设计基准与参数实验
 - 通过遮挡前后的编号判断轨迹是否连续
 
@@ -133,7 +133,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 <!-- _class: visual -->
 
-## 从视频帧到检测再到轨迹
+## 检测器逐帧给出目标框，跟踪器跨帧维持目标编号
 
 ![案例2程序流程图](../experiment/img2/流程图.png)
 
@@ -146,7 +146,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 <!-- _class: visual -->
 
-## 案例流程是“检测到跟踪”
+## 预测框与检测框配对后，哪些轨迹需要更新？
 
 ![案例2检测跟踪流程](../experiment/img2/主线图.png)
 
@@ -196,7 +196,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 <!-- _class: visual -->
 
-## 默认检测网络的结构
+## 六级特征图分别送入分类和边框回归两个检测头
 
 ![MobileNetV3-Large主干、六级特征图与两个检测头](../experiment/img2/ssdlite320-architecture.png)
 
@@ -236,7 +236,7 @@ IoU是重叠面积除以并集面积，越接近1表示框重叠越多。本例�
 
 # 02
 
-## 20 款检测器的双板实测
+## 20款检测器的双板实测
 
 ---
 
@@ -251,9 +251,9 @@ python scripts/download_datasets.py --subset coco500
 python scripts/download_datasets.py --subset coco500 --check
 ```
 
-- COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。
-- AP50 和 AP75 分别要求框的交并比达到 0.50 和 0.75。
-- mAP 对 0.50 至 0.95 的十档阈值取平均。默认 32 张样本不含行人，不能替代这组数据。
+- COCO 2017验证集固定抽取500张，其中261张有行人标注。
+- AP50和AP75分别要求框的交并比达到0.50和0.75。
+- mAP对0.50至0.95的十档阈值取平均。默认32张样本不含行人，不能替代这组数据。
 
 
 <!--
@@ -264,11 +264,11 @@ python scripts/download_datasets.py --subset coco500 --check
 
 <!-- _class: visual -->
 
-## 20 款检测器需要多少存储空间
+## 20款检测器需要多少存储空间
 
-<img src="../experiment/img2/ssd-sizes.png" alt="20 款检测器需要多少存储空间" style="max-height:445px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-sizes-book.png" alt="20 款检测器需要多少存储空间" style="max-height:445px;max-width:100%;object-fit:contain">
 
-同一行比较 ONNX 和 OM。两板各有原生 OM，文件大小保留一位小数后相同。
+同一行比较ONNX和OM。两板各有原生OM，文件大小保留一位小数后相同。
 
 
 <!--
@@ -281,7 +281,7 @@ python scripts/download_datasets.py --subset coco500 --check
 
 ## 定位更严格时，哪些模型还能检出目标
 
-<img src="../experiment/img2/ssd-accuracy.png" alt="定位更严格时，哪些模型还能检出目标" style="max-height:445px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-accuracy-book.png" alt="定位更严格时，哪些模型还能检出目标" style="max-height:445px;max-width:100%;object-fit:contain">
 
 同列颜色越深，得分越高。跨列比较请读数值。两板同款模型的三项指标一致。
 
@@ -296,11 +296,11 @@ python scripts/download_datasets.py --subset coco500 --check
 
 <!-- _class: visual -->
 
-## 30 帧视频，每帧给模型留多少时间
+## 30帧视频，每帧给模型留多少时间
 
-<img src="../experiment/img2/ssd-latency.png" alt="30 帧视频，每帧给模型留多少时间" style="max-height:402px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-latency-book.png" alt="30 帧视频，每帧给模型留多少时间" style="max-height:402px;max-width:100%;object-fit:contain">
 
-msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧预算约 33.3 ms。
+msprof记录50次迭代，舍去前20次，取后30次的均值。整帧预算约33.3 ms。
 
 
 <!--
@@ -313,9 +313,9 @@ msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧�
 
 ## 计入数据拷贝后，每秒还能推理多少次
 
-<img src="../experiment/img2/ssd-fps.png" alt="计入数据拷贝后，每秒还能推理多少次" style="max-height:445px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-fps-book.png" alt="计入数据拷贝后，每秒还能推理多少次" style="max-height:445px;max-width:100%;object-fit:contain">
 
-关闭 msprof，预热 20 次后测三组，每组 100 次。视频还要解码、跟踪和绘制。
+关闭msprof，预热20次后测三组，每组100次。视频还要解码、跟踪和绘制。
 
 
 <!--
@@ -326,11 +326,11 @@ msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧�
 
 <!-- _class: visual -->
 
-## 给检测器 20 ms，怎样选模型
+## 给检测器20 ms，怎样选模型
 
-<img src="../experiment/img2/ssd-tradeoff.png" alt="给检测器 20 ms，怎样选模型" style="max-height:402px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-tradeoff-book.png" alt="给检测器 20 ms，怎样选模型" style="max-height:402px;max-width:100%;object-fit:contain">
 
-先看虚线左侧，再比较 mAP。8T 上 V3 Large 100 为 20.62%，V4 Hybrid Medium 为 23.49%。
+先看虚线左侧，再比较mAP。8T上V3 Large 100为20.62%，V4 Hybrid Medium为23.49%。
 
 
 <!--
@@ -343,7 +343,7 @@ msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧�
 
 ## 同一个网络，时间花在哪类算子上
 
-<img src="../experiment/img2/ssd-operators.png" alt="同一个网络，时间花在哪类算子上" style="max-height:445px;max-width:100%;object-fit:contain">
+<img src="../experiment/img2/ssd-operators-book.png" alt="同一个网络，时间花在哪类算子上" style="max-height:445px;max-width:100%;object-fit:contain">
 
 各条表示不同算子的累计耗时占比。算子可能并行，不能相加推算整帧延迟。
 
@@ -395,11 +395,11 @@ msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧�
 
 ## 预测框与检测框不一致，位置该往哪边修正？
 
-课堂算例只看水平位置。上一帧中心在 100 像素处，每帧向右移动 8 像素。当前检测中心为 112。
+课堂算例只看水平位置。上一帧中心在100像素处，每帧向右移动8像素。当前检测中心为112。
 
-<div class="split lesson"><div><h3>预测</h3><p>预测中心为 100 + 8 = 108。观测与预测相差 4 像素。</p></div><div><h3>更新</h3><p>假设位置增益为 0.25，修正后的中心为 108 + 0.25 × 4 = 109。</p></div></div>
+<div class="split lesson"><div><h3>预测</h3><p>预测中心为100 + 8 = 108。观测与预测相差4像素。</p></div><div><h3>更新</h3><p>假设位置增益为0.25，修正后的中心为108 + 0.25 × 4 = 109。</p></div></div>
 
-> 如果检测更可靠，位置增益提高到 0.75，中心会移到哪里？
+> 如果检测更可靠，位置增益提高到0.75，中心会移到哪里？
 
 <!-- 修正为 111。完整滤波器根据预测和观测的不确定度计算增益，课堂例子只展开位置分量。 -->
 
@@ -409,13 +409,13 @@ msprof 记录 50 次迭代，舍去前 20 次，取后 30 次的均值。整帧�
 
 假设下列四组候选都已通过门控。代价越小越好，每条轨迹只能配一个检测框。
 
-| 关联代价 | 框 A | 框 B |
+| 关联代价 | 框A | 框B |
 |---|---:|---:|
-| 轨迹 1 | 0.10 | 0.20 |
-| 轨迹 2 | 0.15 | 0.80 |
+| 轨迹1 | 0.10 | 0.20 |
+| 轨迹2 | 0.15 | 0.80 |
 
-- 先配最小的一对，余下只能配 2 与 B，总代价 0.90。
-- 同时看两条轨迹，选 1 与 B、2 与 A，总代价 **0.35**。
+- 先配最小的一对，余下只能配2与B，总代价0.90。
+- 同时看两条轨迹，选1与B、2与A，总代价 **0.35**。
 
 匈牙利算法在一对一分配中寻找总成本最小的组合。
 
@@ -469,7 +469,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 <!-- _class: center -->
 
-## 在 8T 检测窗口中寻找目标框与类别
+## 在8T检测窗口中寻找目标框与类别
 
 ![案例2在8T上的MobileNet-SSD检测窗口](screenshots/cases/case2-tracking-window-744x453.png)
 
@@ -484,7 +484,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 
 ## 遮挡之后，怎样判断有没有换号？
 
-<div class="split lesson"><div><h3>遮挡前</h3><p>假设第 40 帧中，靠近门口的人标为 7，走廊里的人标为 9。</p><p>记录位置和运动方向。</p></div><div><h3>遮挡后</h3><p>第 48 帧中，门口的人重新出现。</p><p>沿视频回看，核对他被分到 7、9 还是新编号。</p></div></div>
+<div class="split lesson"><div><h3>遮挡前</h3><p>假设第40帧中，靠近门口的人标为7，走廊里的人标为9。</p><p>记录位置和运动方向。</p></div><div><h3>遮挡后</h3><p>第48帧中，门口的人重新出现。</p><p>沿视频回看，核对他被分到7、9还是新编号。</p></div></div>
 
 > 重新出现时仍有两个检测框，为什么跟踪结果仍可能错误？
 
@@ -521,7 +521,7 @@ detection_app和tracking_app共享检测前半段。跟踪验证必须包含检�
 | 仅检测 | 3 | 16 | 0 | 1 | 20 |
 | 增加跟踪 | 3 | 16 | 2 | 3 | 24 |
 
-每帧多用 4 ms，其中 2 ms 用于预测与关联，另外 2 ms 用于绘制轨迹和编号。
+每帧多用4 ms，其中2 ms用于预测与关联，另外2 ms用于绘制轨迹和编号。
 
 > 关闭轨迹绘制后，应重新比较哪两个时间段？
 
@@ -555,7 +555,7 @@ python scripts/tracking_app.py --device npu --source clip.mp4 \
 
 预期分别得到检测框和带ID的跟踪视频。记录遮挡前后的ID；发生断轨或换号时，记下帧位置。
 
-正文记录的8T和20T均生成了离线输出视频。COCO 子集评估单帧检测。跟踪效果还需使用带连续身份标注的视频。
+正文记录的8T和20T均生成了离线输出视频。COCO子集评估单帧检测。跟踪效果还需使用带连续身份标注的视频。
 
 
 <!--

@@ -67,7 +67,7 @@ PicoDet用ESNet作主干、CSP-PAN作颈部。NanoDet-Plus-M320对应的原版�
 
 PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放到416×312，再在上下各补52像素，就能保留原图的宽高比。这个过程称为LetterBox。绘制检测框时，先减去填充偏移，再除以缩放比例，框才能落回原图中的正确位置。
 
-![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox .center .text-flow width=108mm}
+![LetterBox等比例缩放画面并填充，检测框再映射回原图](img4/palmprint-letterbox.png){#fig:palmprint-letterbox .center .text-flow width=117.2mm .screen-diagram}
 
 *图4　LetterBox预处理与检测框坐标恢复*
 
@@ -75,7 +75,7 @@ PicoDet-M416接收416×416的彩色图像。将640×480的图片等比例缩放�
 
 PicoDet和NanoDet都用DFL预测网格点到框四条边的距离。本例的PicoDet将四个尺度的分类与距离张量分开输出，NanoDet-Plus把各尺度拼成一个张量。应用分别解析输出，对每条边的距离分布取期望，再乘以该尺度的步长还原到输入图像。例如，步长为8时，预测距离偏移一个网格单位就对应8个输入像素。这样的坐标偏移会改变预测框与标注框的重合程度，也可能改变重复框的抑制结果。
 
-在一组左右掌检测实验中，ONNX 和混合精度 OM 使用相同的 1600 张图像、预处理和解码方法。转换后，AP50 从 0.9856 降到 0.9803，AP75 从 0.8262 降到 0.5983。AP50 要求预测框和标注框的重合度达到 0.50，AP75 要求达到 0.75。预测框即使大致盖住手掌，边缘的偏移也更容易让它达不到 AP75 的要求。完整对照见[检测结果与转换误差](#src-experiment-case4-nanodet-results)。
+在一组左右掌检测实验中，ONNX和混合精度OM使用相同的1600张图像、预处理和解码方法。转换后，AP50从0.9856降到0.9803，AP75从0.8262降到0.5983。AP50要求预测框和标注框的重合度达到0.50，AP75要求达到0.75。预测框即使大致盖住手掌，边缘的偏移也更容易让它达不到AP75的要求。完整对照见[检测结果与转换误差](#src-experiment-case4-nanodet-results)。
 
 ### 掌心概率决定是否继续处理 {#src-experiment-case4-palm-gate}
 
@@ -111,7 +111,13 @@ CCNet的三条分支使用不同大小的Gabor滤波器，提取不同尺度和�
 
 ## 准备工作台 {#src-experiment-case4-workbench-overview}
 
-在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+在开发板上使用完整的教材仓库。仅在首次安装时克隆仓库。
+
+```bash
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+```
+
+已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
 cd ~/Ascend310B/samples/case4 || exit 1
@@ -123,9 +129,20 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case4) 下载对应芯片的文件。OM分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和SHA-256。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
+如果镜像尚未同步，可在当前终端切换到源站，再重新下载并校验。
+
+```bash
+export HF_ENDPOINT=https://huggingface.co
+```
+
+需要课堂测试数据时，在同一目录下载数据，再核对 `data/` 中的文件。
+
+```bash
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
+```
 
 保留源码自带的登记表。下载内容包含研究候选模型，可选项以启动后的模型检查为准。
 
@@ -162,7 +179,7 @@ python scripts/download_models.py --check &&
 python -m palmprint_workbench.api --host 0.0.0.0 --port 7860
 ```
 
-保留启动终端。看到服务监听 7860 后，另开板端终端运行 `hostname -I`，在电脑浏览器打开 `http://开发板IP:7860/`。
+保留启动终端。看到服务监听7860后，另开板端终端运行 `hostname -I`，在电脑浏览器打开 `http://开发板IP:7860/`。
 
 #### 8T与20T为什么不能共用OM {#src-experiment-case4-tier-contract}
 
@@ -233,7 +250,7 @@ ONNX保存网络结构和参数，昇腾模型转换工具ATC针对指定芯片�
 
 ### 模型测试页怎样区分资产和结果 {#src-experiment-case4-model-testing-page}
 
-[掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4)默认提供一张 128×128 几何灰度图，可用于检查 ROI 输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和 1,556 条掌心分类样本。复现 Tongji 和 PolyU 身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
+[掌纹练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case4)默认提供一张128×128几何灰度图，可用于检查ROI输入，不能用来登记身份。另选 `--subset palm-test` 可取得手部测试分片和1,556条掌心分类样本。复现Tongji和PolyU身份匹配实验时，请先核实使用授权，再按包内 `external-sources.json` 从上游获取并校验原数据。
 
 ![20T工作台的模型测试矩阵，模型比较区完整显示数据集、最大身份数和启动比较按钮](img4/palmprint-ui-evaluation-20t.png){width=600px .center .text-flow}
 
@@ -295,11 +312,11 @@ Legacy G-416在两块板上都没能解码出检测框。其余模型能解码�
 
 *图16　单类别NanoDet-Plus-M320的转换误差*
 
-#### NanoDet 的逐层误差与边框定位
+#### NanoDet的逐层误差与边框定位
 
 **检测头入口已有偏差。** 对单类别NanoDet-Plus-M320逐层比较时，在步长为8的检测头入口测得最大绝对误差0.431532、平均绝对误差0.012268。最终输出的误差主要集中在预测到边框四条边距离的数值上。误差在解码和NMS之前就已出现。改用FP32或换到另一块板后，误差仍接近原结果。
 
-**左右掌模型的上采样误差。** 在8T上测试一个直接缩放输入的左右掌NanoDet模型。转换前后均用相同的1600张图像、预处理和解码方法。混合精度OM的AP50从0.9856降到0.9803，要求框重合度更高的AP75从0.8262降到0.5983。类别分数的平均绝对误差约为0.00094，边框回归输出的平均绝对误差约为0.0957。图中还列出同组的 AP50–95，便于对照不同重合度要求下的检测结果。
+**左右掌模型的上采样误差。** 在8T上测试一个直接缩放输入的左右掌NanoDet模型。转换前后均用相同的1600张图像、预处理和解码方法。混合精度OM的AP50从0.9856降到0.9803，要求框重合度更高的AP75从0.8262降到0.5983。类别分数的平均绝对误差约为0.00094，边框回归输出的平均绝对误差约为0.0957。图中还列出同组的AP50–95，便于对照不同重合度要求下的检测结果。
 
 ![左右掌NanoDet在CUDA上运行ONNX与在8T上运行两种精度OM的结果，AP75降幅大于AP50](img4/palmprint-nanodet-box-accuracy.png){.center width=143mm}
 
@@ -420,7 +437,7 @@ P95表示约95%的调用耗时不超过这个值。逐张处理ROI时，NanoDet 
 
 如果实时预览或检测异常，先保存下方纯色图。在「实时识别」的「采集输入」中选择「上传图像」，再依次点击「选择图像」和「识别图像」。若上传成功且画面中没有检测框，接着检查摄像头能否正常出图。排查完毕后，切回摄像头完成实时实验。
 
-![用于排查上传检测的无手纯色图](img4/palmprint-no-hand.png){width=96px .center}
+![用于排查上传检测的无手纯色图](img4/palmprint-no-hand.png){width=96px .center .screen-sample}
 
 *图28　上传检测排查使用的无手纯色输入*
 

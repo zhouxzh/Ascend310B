@@ -95,7 +95,25 @@ export function measureSlide(lines) {
 	let images = 0;
 	let paragraphs = 0;
 	let heading = null;
-	for (const line of lines) {
+	// Speaker notes and Marp directives do not occupy space on the slide.
+	// Keep literal comments inside code and visible text around inline notes.
+	let inComment = false;
+	const visible = [];
+	for (const raw of lines) {
+		let line = raw;
+		if (!inFence) {
+			let body = '';
+			while (line.length) {
+				const marker = inComment ? '-->' : '<!--';
+				const at = line.indexOf(marker);
+				if (!inComment) body += at < 0 ? line : line.slice(0, at);
+				if (at < 0) break;
+				line = line.slice(at + marker.length);
+				inComment = !inComment;
+			}
+			line = body;
+		}
+		visible.push(line);
 		if (/^\s*(?:```|~~~)/u.test(line)) {
 			inFence = !inFence;
 			continue;
@@ -109,19 +127,27 @@ export function measureSlide(lines) {
 			heading ??= headingMatch[1];
 			continue;
 		}
-		if (/^\s*(?:[-*+]|\d+[.)])\s+/u.test(line)) bullets += 1;
+		if (/^\s*(?:[-*+]|\d+[.)])\s+/u.test(line)) {
+			bullets += 1;
+			if (/!\[[^\]]*\]\(|<img\b/iu.test(line)) images += 1;
+			continue;
+		}
 		if (/^\s*\|/u.test(line)) {
 			tableRows += 1;
 			tableColumns = Math.max(tableColumns, (line.match(/\|/gu) ?? []).length - 1);
 			continue;
 		}
-		if (/!\[[^\]]*\]\(|<img\b/iu.test(line)) images += 1;
+		if (/!\[[^\]]*\]\(|<img\b/iu.test(line)) {
+			images += 1;
+			// A figure without visible prose consumes only the image allowance.
+			if (!line.replace(/!\[[^\]]*\]\([^)]*\)|<[^>]*>/gu, '').trim()) continue;
+		}
 		const trimmed = line.trim();
 		if (trimmed !== '' && !/^<!--/u.test(trimmed) && !/^<div/iu.test(trimmed) && !/^<a\b/iu.test(trimmed)) {
 			paragraphs += 1;
 		}
 	}
-	const cjk = (lines.join('\n').match(/[\u4e00-\u9fff]/gu) ?? []).length;
+	const cjk = (visible.join('\n').match(/[\u4e00-\u9fff]/gu) ?? []).length;
 	const height =
 		HEIGHT.heading +
 		bullets * HEIGHT.bullet +

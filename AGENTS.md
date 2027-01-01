@@ -186,6 +186,13 @@ Public appendix numbers follow the reading order below. Keep the existing source
 
 ## Documentation release and live review policy
 
+- Use original result images from the matching run for textbook and slide
+  screenshots. Do not substitute a reconstruction or a command window. Explain
+  commands and success criteria in text. Preserve the original data and verify
+  the model, run and image before publication. Captions and legends must tell
+  readers what they see and how to interpret it in plain language. Keep file
+  names, paths and implementation identifiers out of captions and legends.
+
 The textbook has three public domains and two deployment targets built from the same VuePress and Marp sources.
 Both sites serve from `/`. The canonical domains and build targets are in
 [`scripts/site-config.mjs`](scripts/site-config.mjs).
@@ -234,6 +241,8 @@ Both sites serve from `/`. The canonical domains and build targets are in
 
 - Run the relevant local build and automated checks before publication. When
   Marp sources change, build and check the static decks as part of that work.
+- Review textbook pages on desktop (1440×1000) and tablets in landscape
+  (1024×768) and portrait (768×1024). Phone layouts are outside review scope.
 - Publish when the user authorizes release, unless the user requests a local
   review for that task. The default human review takes place on the live
   `310b.cn` pages after publication. Give the user direct links to the changed

@@ -159,7 +159,7 @@
 <!-- note -->
 <g id="node14" class="node">
 <title>note</title>
-<text xml:space="preserve" text-anchor="middle" x="253.4" y="-5.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">stateful v2 共八个 OM 组件，按静态 batch 1 / 2 / 4 / 8 调度。</text>
+<text xml:space="preserve" text-anchor="middle" x="253.4" y="-5.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">stateful v2的8个OM组件按静态批量1、2、4、8调度</text>
 </g>
 </g>
 </svg>

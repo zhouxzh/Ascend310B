@@ -193,7 +193,13 @@ export function measurePrintFont(svg, raster, dpi, attributes, layout, format = 
 	const height = Number(box[2]);
 	if (width <= 0 || height <= 0 || Math.abs((width / height) / (raster.width / raster.height) - 1) > 0.03) return null;
 	const attr = (name) => new RegExp(`\\b${name}\\s*=\\s*"?([0-9.]+(?:%|mm|cm|in|pt|px)?)`, 'u').exec(attributes)?.[1];
-	const requestedWidth = dimensionPt(attr('width'), layout.textWidthPt);
+	// Match the absolute-width cap in latex/textbook-captions.lua. Percent
+	// widths are relative to the current text column, not this cap.
+	const widthAttr = attr('width');
+	let requestedWidth = dimensionPt(widthAttr, layout.textWidthPt);
+	if (requestedWidth && /(?:mm|cm|in|pt|px)$/u.test(widthAttr)) {
+		requestedWidth = Math.min(requestedWidth, 143 * TEX_POINTS_PER_INCH / 25.4);
+	}
 	const requestedHeight = dimensionPt(attr('height'), layout.textHeightPt);
 	const naturalWidth = format === 'svg'
 		? dimensionPt(/<svg\b[^>]*\bwidth="([^"]+)"/u.exec(svg)?.[1], layout.textWidthPt)
@@ -205,6 +211,37 @@ export function measurePrintFont(svg, raster, dpi, attributes, layout, format = 
 	}
 	const scale = Number(transform[2]) * printWidth / width;
 	return { minPt: Math.min(...sizes) * scale, maxPt: Math.max(...sizes) * scale, printWidth };
+}
+
+// graphicx trim uses big points (1/72 inch), not pixels. Read PNG pHYs
+// when available. XeLaTeX uses 72 dpi for PNGs without physical units.
+function checkPrintCrops(target, attributes, file, line, findings) {
+	const crops = /\bpdf-(?:details|panels)="([^"]+)"/u.exec(attributes)?.[1];
+	if (!crops || !/\.png$/iu.test(target)) return;
+	const size = imageSize(target);
+	if (!size) return;
+	const data = readFileSync(target);
+	let dx = 72, dy = 72;
+	for (let offset = 8; offset + 12 <= data.length;) {
+		const length = data.readUInt32BE(offset);
+		const type = data.toString('ascii', offset + 4, offset + 8);
+		if (offset + length + 12 > data.length || type === 'IDAT') break;
+		if (type === 'pHYs' && length === 9 && data[offset + 16] === 1) {
+			dx = data.readUInt32BE(offset + 8) * 0.0254 || 72;
+			dy = data.readUInt32BE(offset + 12) * 0.0254 || 72;
+			break;
+		}
+		offset += length + 12;
+	}
+	for (const crop of crops.split(';')) {
+		const margins = crop.split(',').map(Number);
+		const [left, bottom, right, top] = margins;
+		if (margins.length !== 4 || margins.some(n => !Number.isFinite(n) || n < 0) ||
+			left + right >= size.width * 72 / dx || top + bottom >= size.height * 72 / dy) {
+			findings.push({ rule: 'pdf-crop-invalid', severity: 'error', file, line,
+				message: '印刷裁剪范围无效，请根据图片尺寸与分辨率重新核对边距 ' + crop });
+		}
+	}
 }
 
 function collectPrintFontFinding(root, file, line, target, attributes, layout, findings) {
@@ -234,7 +271,9 @@ function collectPrintFontFinding(root, file, line, target, attributes, layout, f
 	if (minPt < layout.bodyPt - PRINT_FONT_TOLERANCE || maxPt > layout.bodyPt + PRINT_FONT_TOLERANCE) {
 		findings.push({ rule: 'dot-print-font-size', severity: 'error', file, line,
 			message: `${name} 按 PDF 插图宽度计算的标签字号为 ${minPt.toFixed(2)}–${maxPt.toFixed(2)}pt，正文为 ${layout.bodyPt}pt；须调整图的实际宽度、布局和字号（容差 ±${PRINT_FONT_TOLERANCE}pt）。` });
+		return false;
 	}
+	return true;
 }
 
 /**
@@ -248,8 +287,50 @@ function collectPrintFontFinding(root, file, line, target, attributes, layout, f
 export function collectFigureFindings({ root, settings }) {
 	const docs = manuscripts(settings, root);
 	const referenced = new Set();
+	const verifiedPrint = new Set();
 	const findings = [];
 	const layout = printLayout(root);
+	const catalog = 'scripts/textbook-image-sources.json';
+	const retained = new Set();
+	const archived = new Set();
+	const originals = new Map();
+	const problem = (file, message) => findings.push({ rule: 'image-source-invalid', severity: 'error', file, line: 1, message });
+	if (existsSync(join(root, catalog))) {
+		try {
+			const { sources, archivedDot, originalResults = {} } = JSON.parse(readFileSync(join(root, catalog), 'utf8'));
+			for (const [file, record] of Object.entries(originalResults)) {
+				const image = join(root, file);
+				const source = join(root, record.source);
+				const matches = path => createHash('sha256').update(readFileSync(path)).digest('hex') === record.sha256;
+				if (!existsSync(image) || !matches(image) || (existsSync(source) && !matches(source))) {
+					problem(file, '结果图与对应会话的原始截图不一致，请核对模型、会话和图片来源');
+				}
+				if (record.view) {
+					const view = join(root, record.view);
+					if (!existsSync(view) || createHash('sha256').update(readFileSync(view)).digest('hex') !== record.viewSha256) {
+						problem(record.view, '三维视窗裁图与已核对的原图区域不一致');
+					}
+					retained.add(file);
+					originals.set(resolve(view).toLowerCase(), record.manuscript);
+				} else originals.set(resolve(image).toLowerCase(), record.manuscript);
+			}
+			for (const [file, record] of Object.entries(sources)) {
+				const path = join(root, file);
+				if (!record.role || !existsSync(join(root, record.proof)) || !existsSync(path)
+					|| createHash('sha256').update(readFileSync(path)).digest('hex') !== record.sha256) {
+					problem(file, '原始素材、用途依据或校验值已变化，请核对来源');
+				} else retained.add(file);
+			}
+			for (const [file, digest] of Object.entries(archivedDot)) {
+				const path = join(root, file);
+				if (!existsSync(path) || createHash('sha256').update(readFileSync(path, 'utf8').replace(/\r\n/gu, '\n')).digest('hex') !== digest) {
+					problem(file, '存档图源发生了变化，请核对是否需要恢复出版配图');
+				} else archived.add(file);
+			}
+		} catch {
+			problem(catalog, '无法读取原图与制图素材清单');
+		}
+	}
 	const baseline = new Map();
 	try {
 		const payload = JSON.parse(readFileSync(join(root, IMAGE_BASELINE), 'utf8'));
@@ -263,8 +344,31 @@ export function collectFigureFindings({ root, settings }) {
 	}
 
 	// --- alternative text and missing targets ------------------------------
-	for (const { file, text } of docs) {
+	for (const { file, text: raw } of docs) {
+		const visible = raw.replace(/<!--[\s\S]*?-->|^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*\r?$/gmu,
+			value => value.replace(/[^\n]/gu, ' '));
+		const text = visible.replace(/`[^`\n]+`/gu, value => ' '.repeat(value.length));
+		for (const m of visible.matchAll(/^[ \t]*\*图\d+　([^\n]*)/gmu)) {
+			if (/[\w-]\.(?:bt|jsonl?|csv|py|sh|png|log|ply|txt|om|onnx)\b/iu.test(m[1])) {
+				findings.push({ rule: 'figure-caption-filename', severity: 'warning', file, line: visible.slice(0, m.index).split('\n').length,
+					message: '图注应说明画面与读图方法，文件名移到操作正文。' });
+			}
+		}
+		// Marp also embeds screenshots with HTML, sometimes across several lines.
+		for (const match of text.matchAll(/<(?:img\b[^>]*?\ssrc|a\b[^>]*?\shref)\s*=\s*["']([^"']+)["']|(?<!!)\[[^\]]*\]\(([^)\s]+)\)/giu)) {
+			const src = (match[1] ?? match[2]).split(/[?#]/u)[0];
+			if (!/\.(?:png|jpe?g|webp|svg)$/iu.test(src)) continue;
+			if (/^(?:https?:|data:|\/\/)/iu.test(src)) continue;
+			const dir = src.startsWith('/') ? join(root, settings.sourceRoot, '.vuepress/public') : dirname(join(root, file));
+			try {
+				referenced.add(resolve(dir, decodeURIComponent(src.replace(/^\/+/u, ''))).toLowerCase());
+			} catch { problem(file, '图片链接编码无效'); }
+		}
 		text.split(/\r?\n/u).forEach((line, index) => {
+			if (/!\[[^\]]*(?:命令窗口|命令行截图|终端截图|终端窗口)[^\]]*\]\(|!\[[^\]]*\]\((?:[^)]*\/)?(?:terminal|powershell|cmd)(?:[.-])/iu.test(line)) {
+				findings.push({ rule: 'figure-terminal-review', severity: 'warning', file, line: index + 1,
+					message: '请核对是否为命令窗口。教材和课件使用实际结果图，命令和成功判据写入正文。' });
+			}
 			if (/!\[\s*\]\(/u.test(line)) {
 				findings.push({
 					rule: 'image-alt-missing',
@@ -281,16 +385,26 @@ export function collectFigureFindings({ root, settings }) {
 				}
 				const target = match[1].replace(/^<|>$/gu, '');
 				if (/^(?:https?:|data:)/iu.test(target)) continue;
-				const absolute = resolve(dirname(join(root, file)), decodeURIComponent(target));
+				const dir = target.startsWith('/') ? join(root, settings.sourceRoot, '.vuepress/public') : dirname(join(root, file));
+				let absolute;
+				try { absolute = resolve(dir, decodeURIComponent(target.split(/[?#]/u)[0].replace(/^\/+/u, ''))); }
+				catch { problem(file, '图片路径编码无效'); continue; }
 				referenced.add(absolute.toLowerCase());
+				if (originals.get(absolute.toLowerCase()) === file) originals.delete(absolute.toLowerCase());
 				if (/^src\/(?:book|experiment|appendix)\//u.test(file)) {
-					collectPrintFontFinding(root, file, index + 1, absolute, match[2] ?? '', layout, findings);
+					checkPrintCrops(absolute, match[2] ?? '', file, index + 1, findings);
+					if (collectPrintFontFinding(root, file, index + 1, absolute, match[2] ?? '', layout, findings)) {
+						verifiedPrint.add(absolute.toLowerCase());
+					}
 				}
 			}
 		});
 	}
 
 	// --- raster figures -----------------------------------------------------
+	for (const [image, file] of originals) {
+		problem(file, '正文缺少已核对来源的原始结果图 ' + relative(root, image));
+	}
 	const imageFiles = [];
 	for (const part of settings.parts) {
 		if (part.files !== undefined) continue;
@@ -307,6 +421,12 @@ export function collectFigureFindings({ root, settings }) {
 		let bytes = 0;
 		try {
 			bytes = statSync(file).size;
+			if (!referenced.has(resolve(file).toLowerCase())) {
+				if (retained.has(rel)) continue;
+				findings.push({ rule: 'image-orphan', severity: 'info', file: rel, line: 1,
+					message: '未发现教材或课件引用，请核对是否为工程记录或保留的原图。' });
+				continue;
+			}
 			const hash = createHash('sha256').update(readFileSync(file)).digest('hex');
 			const group = imageHashes.get(hash) ?? [];
 			group.push(rel);
@@ -343,7 +463,10 @@ export function collectFigureFindings({ root, settings }) {
 					line: 1,
 					message: `图片 ${size.width}×${size.height} 超过 ${ERROR_IMAGE_WIDTH}×${ERROR_IMAGE_HEIGHT} 硬上限；必须拆图或重新生成`
 				});
-			} else if (size.width > WARN_IMAGE_WIDTH || size.height > WARN_IMAGE_HEIGHT) {
+			// A high-DPI diagram with measured print labels has a physical
+			// target. Still enforce pixel/byte caps above and web scale in the browser.
+			} else if (!verifiedPrint.has(resolve(file).toLowerCase()) &&
+				(size.width > WARN_IMAGE_WIDTH || size.height > WARN_IMAGE_HEIGHT)) {
 				findings.push({
 					rule: 'image-too-wide',
 					severity: 'warning',
@@ -352,15 +475,6 @@ export function collectFigureFindings({ root, settings }) {
 					message: `图片 ${size.width}×${size.height} 超过教材目标 ${WARN_IMAGE_WIDTH}×${WARN_IMAGE_HEIGHT}；网页显示时会明显缩小`
 				});
 			}
-		}
-		if (!referenced.has(resolve(file).toLowerCase())) {
-			findings.push({
-				rule: 'image-orphan',
-				severity: 'info',
-				file: rel,
-				line: 1,
-				message: '没有任何正文引用这张图片'
-			});
 		}
 	}
 	for (const group of imageHashes.values()) {
@@ -392,6 +506,12 @@ export function collectFigureFindings({ root, settings }) {
 			continue;
 		}
 		const png = file.replace(/\.dot$/iu, '.png');
+		const published = [png, file.replace(/\.dot$/iu, '.svg')].some(path => referenced.has(resolve(path).toLowerCase()));
+		if (!published && archived.has(rel) && !existsSync(png)) continue;
+		if (published && /label\s*=\s*"[^"]*[\w-]\.(?:py|bt|csv|sh|jsonl?|c5raw|txt|om|onnx)\b/iu.test(text)) {
+			findings.push({ rule: 'dot-label-filename', severity: 'warning', file: rel, line: 1,
+				message: '图中请用操作或结果解释节点，文件名放在操作正文。' });
+		}
 		if (!existsSync(png)) {
 			findings.push({
 				rule: 'dot-pair-missing',
@@ -425,7 +545,10 @@ export function collectFigureFindings({ root, settings }) {
 			});
 		}
 		const sizeMatch = /\bsize\s*=\s*"([0-9.]+)\s*,\s*([0-9.]+)(?:\s*!)?\s*"/u.exec(text);
-		if (sizeMatch === null) {
+		// Graphviz size is a bounding box, not the output dimensions. The
+		// image pass already checks actual PNGs. Estimate only without a raster.
+		const renderedSize = existsSync(png) ? imageSize(png) : null;
+		if (!renderedSize && sizeMatch === null) {
 			findings.push({
 				rule: 'dot-size-missing',
 				severity: 'warning',
@@ -433,7 +556,7 @@ export function collectFigureFindings({ root, settings }) {
 				line: 1,
 				message: 'DOT 没有显式 graph size；生成结果不可按教材/课件画布验收'
 			});
-		} else {
+		} else if (!renderedSize) {
 			const dpiMatch = /\bdpi\s*=\s*([0-9]+)/u.exec(text);
 			const dpi = dpiMatch === null ? DEFAULT_GRAPHVIZ_DPI : Number(dpiMatch[1]);
 			const width = Math.round(Number(sizeMatch[1]) * dpi);
@@ -483,7 +606,7 @@ export function collectFigureFindings({ root, settings }) {
 				message: `节点标签单行 ${[...longest].length} 字，超过 ${LONG_DOT_LABEL} 字；图里会挤成一团：${longest.slice(0, 30)}`
 			});
 		}
-		if (!referenced.has(resolve(png).toLowerCase())) {
+		if (!published && !retained.has(rel.replace(/\.dot$/iu, '.png'))) {
 			findings.push({
 				rule: 'dot-orphan',
 				severity: 'info',

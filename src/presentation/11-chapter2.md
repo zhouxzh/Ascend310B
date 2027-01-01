@@ -30,12 +30,12 @@ header: "第2章：CANN软件栈"
 
 ## 本讲目标与路线
 
-- 沿着 ONNX → ATC → OM → msame 解释五层架构的分工
-- 读懂 ATC 的输入约定并完成版本检查
-- 用 msame 把 OM 变成可观察的运行结果
+- 沿着ONNX → ATC → OM → msame解释五层架构的分工
+- 读懂ATC的输入约定并完成版本检查
+- 用msame把OM变成可观察的运行结果
 - 区分编译耗时、模型执行耗时和端到端耗时
 
-> 核对输入 → 转换 OM → 运行推理 → 用 msprof 定位耗时
+> 核对输入 → 转换OM → 运行推理 → 用msprof定位耗时
 
 
 <!--
@@ -51,22 +51,22 @@ header: "第2章：CANN软件栈"
 
 # 01
 
-## CANN 软件栈与模型约定
+## CANN软件栈与模型约定
 
 ---
 
 <!-- _class: center -->
 
-## 从 ONNX 到分类结果，怎样检查每一步？
+## 从ONNX到分类结果，怎样检查每一步？
 
 | 阶段 | 关键输入 | 核心动作 | 产物 | 首先证明什么 |
 |---|---|---|---|---|
-| 模型交换 | 训练框架导出 ONNX | 固定图、算子与张量约定 | `.onnx` | 输入语义是否明确 |
-| 离线编译 | ONNX、目标 SoC、输入形状 | 图优化、算子选择、内存规划 | `.om` 与编译日志 | 编译器是否完成 |
-| 工件检查 | OM 路径与目标平台 | 大小、哈希、文件名、版本核验 | 可追踪工件记录 | 文件身份是否可信 |
-| 运行验证 | OM 与匹配的输入 | ACL 加载、执行、输出、释放 | `msame` 日志与结果 | 该组合能否实际执行 |
+| 模型交换 | 训练框架导出ONNX | 固定图、算子与张量约定 | `.onnx` | 输入语义是否明确 |
+| 离线编译 | ONNX、目标SoC、输入形状 | 图优化、算子选择、内存规划 | `.om` 与编译日志 | 编译器是否完成 |
+| 工件检查 | OM路径与目标平台 | 大小、哈希、文件名、版本核验 | 可追踪工件记录 | 文件身份是否可信 |
+| 运行验证 | OM与匹配的输入 | ACL加载、执行、输出、释放 | `msame` 日志与结果 | 该组合能否实际执行 |
 
-ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有记录，都不能用下一项的结果替代。
+ATC成功、OM存在、推理成功是三项独立检查。任何一项没有记录，都不能用下一项的结果替代。
 
 
 <!--
@@ -77,9 +77,9 @@ ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有�
 
 <!-- _class: visual -->
 
-## CANN 把框架语义接到硬件执行
+## 应用通过AscendCL调用CANN，运行时负责提交任务
 
-![CANN 异构计算软件栈与生态层次图](../book/img2/CANN_Architecture.png)
+![CANN异构计算软件栈与生态层次图](../book/img2/CANN_Architecture.png)
 
 
 <!--
@@ -94,13 +94,13 @@ ATC 成功、OM 存在、推理成功是三项独立检查。任何一项没有�
 
 | 层次 | 主要职责 | 课堂追问 |
 |---|---|---|
-| 计算语言接口 | 设备、上下文、流、内存、模型和媒体 API | 应用从哪里进入 CANN |
+| 计算语言接口 | 设备、上下文、流、内存、模型和媒体API | 应用从哪里进入CANN |
 | 计算服务层 | 算子库、图调优、梯度优化与模型压缩 | 谁来复用和优化计算 |
-| 计算编译层 | ATC、图编译与 TBE 算子开发 | 前端图如何变成设备可执行体 |
-| 计算执行层 | Runtime、图执行、AIPP 与 DVPP | 任务怎样被调度和搬运 |
+| 计算编译层 | ATC、图编译与TBE算子开发 | 前端图如何变成设备可执行体 |
+| 计算执行层 | Runtime、图执行、AIPP与DVPP | 任务怎样被调度和搬运 |
 | 计算基础层 | 共享虚拟内存、虚拟化和主机设备通信 | 谁负责管理这些资源 |
 
-CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪一层。
+CANN的复杂度来自跨层协作。排障时必须先确定故障发生在哪一层。
 
 
 <!--
@@ -111,14 +111,14 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 <!-- _class: center -->
 
-## CANN 与 CUDA：目标相近，抽象不同
+## CANN与CUDA：目标相近，抽象不同
 
 | 维度 | CANN | CUDA |
 |---|---|---|
 | 硬件绑定 | 昇腾达芬奇架构 | NVIDIA GPU |
 | 主要优化对象 | 模型图、算子融合与设备执行 | 通用并行核函数与线程组织 |
-| 预处理配合 | AIPP、DVPP 进入设备侧链路 | 通常由框架与推理引擎组合实现 |
-| 观察手段 | 日志、精度 Dump、Profiling | 日志、Profiler 与调试工具 |
+| 预处理配合 | AIPP、DVPP进入设备侧链路 | 通常由框架与推理引擎组合实现 |
+| 观察手段 | 日志、精度Dump、Profiling | 日志、Profiler与调试工具 |
 
 共同点是都需要把模型或程序转换成设备指令。差异在抽象层次、硬件耦合和软件生态。
 
@@ -131,9 +131,9 @@ CANN 的复杂度来自跨层协作。排障时必须先确定故障发生在哪
 
 <!-- header: "第2章：CANN软件栈　›　**开发环境与工具检查**" -->
 
-## 安装 Toolkit 后，还要检查哪些组件？
+## 安装Toolkit后，还要检查哪些组件？
 
-<div class="split lesson"><div><h3>开发工具</h3><p>Toolkit 提供转换和分析工具。加载环境脚本后，在同一终端查找 atc 和 msprof。</p></div><div><h3>板端运行</h3><p>核对驱动、固件和 CANN 的版本配套，再确认已安装对应 310B 的算子包。</p></div></div>
+<div class="split lesson"><div><h3>开发工具</h3><p>Toolkit提供转换和分析工具。加载环境脚本后，在同一终端查找atc和msprof。</p></div><div><h3>板端运行</h3><p>核对驱动、固件和CANN的版本配套，再确认已安装对应310B的算子包。</p></div></div>
 
 ```bash
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
@@ -149,13 +149,13 @@ command -v msprof
 
 <!-- _class: center -->
 
-## ONNX 不是“万能模型文件”，而是一份约定
+## ONNX不是“万能模型文件”，而是一份约定
 
 - **Model Proto** 保存版本、生产者和图入口等元数据。
 - **Graph Proto** 描述节点、输入、输出与初始化器。
 - **Node Proto** 给出算子类型、输入输出张量和属性。
 - **Tensor Proto** 保存权重、形状和数据类型。
-- ATC 只支持目标 CANN 版本实际覆盖的算子、控制流和数据类型。
+- ATC只支持目标CANN版本实际覆盖的算子、控制流和数据类型。
 
 
 <!--
@@ -164,9 +164,9 @@ command -v msprof
 
 ---
 
-## ATC 流程：从统一图到离线模型
+## ATC流程：从统一图到离线模型
 
-<div class="split"><figure><img src="../book/img2/atc.png" alt="ATC 流程与图优化示意图"><figcaption>ATC 将框架模型解析为统一 IR，再经图优化生成 OM。</figcaption></figure><div><ol><li>环境准备并确认目标 SoC。</li><li>解析 ONNX，形成统一 IR Graph。</li><li>执行图准备、拆分、融合与编译。</li><li>生成离线模型，交给运行时执行。</li></ol></div></div>
+<div class="split"><figure><img src="../book/img2/atc.png" alt="ATC 流程与图优化示意图"><figcaption>ATC将框架模型解析为统一IR，再经图优化生成OM。</figcaption></figure><div><ol><li>环境准备并确认目标SoC。</li><li>解析ONNX，形成统一IR Graph。</li><li>执行图准备、拆分、融合与编译。</li><li>生成离线模型，交给运行时执行。</li></ol></div></div>
 
 
 <!--
@@ -177,13 +177,13 @@ command -v msprof
 
 <!-- _class: center -->
 
-## ATC 做的事不只是文件后缀转换
+## ATC做的事不只是文件后缀转换
 
 - 解析模型并把节点映射到统一中间表示。
 - 进行图准备、拆分、融合和形状推理。
 - 根据目标硬件选择算子实现与精度策略。
 - 规划权重重排与内存复用。
-- 输出 OM，并留下转换日志和融合摘要。
+- 输出OM，并留下转换日志和融合摘要。
 
 
 <!--
@@ -194,13 +194,13 @@ command -v msprof
 
 <!-- _class: center -->
 
-## 版本检查：ATC 之前先固定四个对象
+## 版本检查：ATC之前先固定四个对象
 
-| 检查对象 | 8T 板 | 20T 板 | 通过标准 |
+| 检查对象 | 8T板 | 20T板 | 通过标准 |
 |---|---|---|---|
-| SoC 与档位 | `Ascend310B4`，8T | `Ascend310B1`，20T | `npu-smi` 实际显示一致 |
-| CANN 环境 | 同一 shell 加载 8.0.0 | 同一 shell 加载 8.0.0 | `set_env.sh` 生效 |
-| Toolkit 与 Kernels | 同一发布号 | 同一发布号 | 版本不混装 |
+| SoC与档位 | `Ascend310B4`，8T | `Ascend310B1`，20T | `npu-smi` 实际显示一致 |
+| CANN环境 | 同一shell加载8.0.0 | 同一shell加载8.0.0 | `set_env.sh` 生效 |
+| Toolkit与Kernels | 同一发布号 | 同一发布号 | 版本不混装 |
 | 模型输入输出规格 | `1×3×224×224` | `1×3×224×224` | 名称、布局和精度一致 |
 
 目标参数在 `310B4` 或 `310B1` 前加 `Ascend`。健康状态另记。
@@ -212,7 +212,7 @@ command -v msprof
 
 ---
 
-## 在 model 目录中将 ResNet50 转成 OM
+## 在model目录中将ResNet50转成OM
 
 ```bash
 export TE_PARALLEL_COMPILER=1
@@ -226,7 +226,7 @@ atc \
 ```
 
 
-在样例的 model 目录执行。20T 将目标改为 `Ascend310B1`。
+在样例的model目录执行。20T将目标改为 `Ascend310B1`。
 
 <!--
 逐项解释 framework=5、静态 input_shape、output 前缀和 soc_version。两个并行度变量用于降低编译资源压力，不是性能优化结论。
@@ -246,11 +246,11 @@ atc \
 
 <!-- _class: center -->
 
-## ATC 返回成功后，怎样找到正确的模型？
+## ATC返回成功后，怎样找到正确的模型？
 
-<div class="split lesson"><div><h3>转换前</h3><p>核对 ONNX 输入名、形状和数据布局。</p><p>目标芯片为 8T 时选 Ascend310B4，20T 时选 Ascend310B1。</p></div><div><h3>转换后</h3><p>根据输出前缀找到生成的 OM 文件。</p><p>记录目标芯片和文件摘要，与板上文件核对。</p></div></div>
+<div class="split lesson"><div><h3>转换前</h3><p>核对ONNX输入名、形状和数据布局。</p><p>目标芯片为8T时选Ascend310B4，20T时选Ascend310B1。</p></div><div><h3>转换后</h3><p>根据输出前缀找到生成的OM文件。</p><p>记录目标芯片和文件摘要，与板上文件核对。</p></div></div>
 
-> 同名的两个 OM 文件，怎样判断哪一个来自刚才的转换？
+> 同名的两个OM文件，怎样判断哪一个来自刚才的转换？
 
 
 <!--
@@ -263,15 +263,15 @@ atc \
 
 ## 输入文件的字节数对吗？
 
-输入为 `1 × 3 × 224 × 224`，每个 FP32 元素占 4 字节。
+输入为 `1 × 3 × 224 × 224`，每个FP32元素占4字节。
 
 ```bash
 wc -c < ./data/dog1_224_float32.bin
 ```
 
-预期字节数为 1 × 3 × 224 × 224 × 4 = **602,112**。
+预期字节数为1 × 3 × 224 × 224 × 4 = **602,112**。
 
-> 如果把 RGB 写成 BGR，文件大小会改变吗？
+> 如果把RGB写成BGR，文件大小会改变吗？
 
 
 <!--
@@ -282,9 +282,9 @@ wc -c < ./data/dog1_224_float32.bin
 
 <!-- header: "第2章：CANN软件栈　›　**构建与运行 msame**" -->
 
-## 怎样从源码得到 msame 可执行文件？
+## 怎样从源码得到msame可执行文件？
 
-在开发板下载 Ascend tools 的源码，进入其中的 msame 目录。以下命令按默认安装路径设置编译环境。
+在开发板下载Ascend tools的源码，进入其中的msame目录。以下命令按默认安装路径设置编译环境。
 
 ```bash
 cd tools/msame
@@ -293,7 +293,7 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 ./build.sh g++
 ```
 
-将生成的 `out/msame` 复制到包含 model 和 data 的样例目录。
+将生成的 `out/msame` 复制到包含model和data的样例目录。
 
 <!-- 解释编译阶段为什么要能找到头文件与链接库。构建工具完成后，还需加载目标 OM 并检查输出。 -->
 
@@ -301,10 +301,10 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 <!-- _class: center -->
 
-## msame 怎样完成一次推理？
+## msame怎样完成一次推理？
 
-- 初始化 ACL，打开设备并创建上下文与流。
-- 加载 OM，读取模型输入输出描述。
+- 初始化ACL，打开设备并创建上下文与流。
+- 加载OM，读取模型输入输出描述。
 - 把与模型输入输出规格匹配的二进制输入送入设备。
 - 执行推理，把结果写到指定目录。
 - 卸载模型，并按顺序释放流、上下文和设备。
@@ -318,9 +318,9 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 <!-- header: "第2章：CANN软件栈　›　**图像预处理与结果分析**" -->
 
-## 一张 JPG 不能直接喂给 msame
+## 一张JPG不能直接喂给msame
 
-<div class="split"><figure><img src="../book/img2/dog1_1024_683.jpg" alt="ResNet50 示例输入图片"><figcaption>教材中的示例图片，仅用于说明输入预处理。</figcaption></figure><div><ol><li>读取为 RGB。</li><li>缩放到 256×256。</li><li>中心裁剪到 224×224。</li><li>转为 float32 并按通道归一化。</li><li>变为 NCHW，加入 batch 维。</li></ol></div></div>
+<div class="split"><figure><img src="../book/img2/dog1_1024_683.jpg" alt="ResNet50 示例输入图片"><figcaption>教材中的示例图片，仅用于说明输入预处理。</figcaption></figure><div><ol><li>读取为RGB。</li><li>缩放到256×256。</li><li>中心裁剪到224×224。</li><li>转为float32并按通道归一化。</li><li>变为NCHW，加入batch维。</li></ol></div></div>
 
 
 <!--
@@ -329,9 +329,9 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 ---
 
-## 怎样把预处理后的输入交给 msame？
+## 怎样把预处理后的输入交给msame？
 
-回到包含 `model` 和 `data` 的样例目录，确认 msame 位于当前目录。
+回到包含 `model` 和 `data` 的样例目录，确认msame位于当前目录。
 
 ```bash
 ./msame \
@@ -347,7 +347,7 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 ---
 
-## 从 msame 日志核对执行顺序
+## 从msame日志核对执行顺序
 
 从教材样例中找出加载、执行、输出和资源释放四个阶段。
 
@@ -385,9 +385,9 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 ## 用性能分析工具解释一次慢请求
 
-<div class="split lesson"><div><h3>先画清计时范围</h3><p>从收到图片到返回类别，依次标出预处理、传输、执行与后处理。</p></div><div><h3>再读时间线</h3><p>在 msprof 中找出耗时长的算子和空闲间隔。</p><p>用同一批输入复测改动。</p></div></div>
+<div class="split lesson"><div><h3>先画清计时范围</h3><p>从收到图片到返回类别，依次标出预处理、传输、执行与后处理。</p></div><div><h3>再读时间线</h3><p>在msprof中找出耗时长的算子和空闲间隔。</p><p>用同一批输入复测改动。</p></div></div>
 
-> 模型执行只占 4 ms，整个请求用了 20 ms。执行提速一倍能省多少？
+> 模型执行只占4 ms，整个请求用了20 ms。执行提速一倍能省多少？
 
 
 <!--
@@ -398,7 +398,7 @@ export NPU_HOST_LIB="$DDK_PATH/runtime/lib64/stub"
 
 ## 用固定输入准备一次可重复的测量
 
-在板端进入性能样例目录。将已核验的 ResNet50 模型放在 model 目录，下面以 8T 为例。
+在板端进入性能样例目录。将已核验的ResNet50模型放在model目录，下面以8T为例。
 
 ```bash
 cd samples/chapter2/msprof_resnet50
@@ -425,13 +425,13 @@ python -B scripts/run_om.py \
   --warmup 5 --loops 20
 ```
 
-每个输出值占 4 字节。若模型输出 1000 个 float32，文件应有 **4000 字节**。还要检查数值是否有限。
+每个输出值占4字节。若模型输出1000个float32，文件应有 **4000字节**。还要检查数值是否有限。
 
 <!-- 文件大小正确时，仍需排除 NaN 和无穷大。程序只对同步模型执行调用计时。 -->
 
 ---
 
-## 采集 110 次，为什么只统计 100 次？
+## 采集110次，为什么只统计100次？
 
 ```bash
 bash scripts/run_msprof.sh \
@@ -440,7 +440,7 @@ bash scripts/run_msprof.sh \
   reports/run1 10 100
 ```
 
-<div class="split lesson"><div><h3>前 10 次预热</h3><p>程序先执行相同的输入，让首次执行的额外开销与稳定阶段分开。</p></div><div><h3>后 100 次测量</h3><p>在设备迭代记录中排除预热，再统计中位数、P95 和最大值。</p></div></div>
+<div class="split lesson"><div><h3>前10次预热</h3><p>程序先执行相同的输入，让首次执行的额外开销与稳定阶段分开。</p></div><div><h3>后100次测量</h3><p>在设备迭代记录中排除预热，再统计中位数、P95和最大值。</p></div></div>
 
 <!-- 重复实验时更换输出目录。脚本调用 msprof 启动 Python 程序，末尾两个参数由推理程序使用。 -->
 
@@ -463,9 +463,9 @@ bash scripts/run_msprof.sh \
 
 ---
 
-## 一次 32 ms 的迭代会怎样影响判断？
+## 一次32 ms的迭代会怎样影响判断？
 
-ResNet50，Ascend310B4（8T），CANN 8.0.0，FP16，批量为 1。每轮预热 10 次，再统计 100 次设备迭代。
+ResNet50，Ascend310B4（8T），CANN 8.0.0，FP16，批量为1。每轮预热10次，再统计100次设备迭代。
 
 | 轮次 | 中位数（ms） | P95（ms） | 最大值（ms） |
 |---|---:|---:|---:|
@@ -473,15 +473,15 @@ ResNet50，Ascend310B4（8T），CANN 8.0.0，FP16，批量为 1。每轮预热 
 | 2 | 12.984 | 13.038 | 13.105 |
 | 3 | 12.995 | 13.072 | 13.127 |
 
-三轮的中位数都在 13 ms 左右。要解释首轮峰值，需查看那次迭代附近的时间线。
+三轮的中位数都在13 ms左右。要解释首轮峰值，需查看那次迭代附近的时间线。
 
 <!-- 请学生分别用典型耗时和最慢一次回答客户的问题。首轮异常的原因还不能从表中确定。 -->
 
 ---
 
-## 卷积占算子时间的九成，能省下多少？
+## 课堂练习：卷积耗时减半能省下多少时间？
 
-<div class="split lesson"><div><h3>第一轮的算子统计</h3><p>Conv2D 累计耗时约 1297 ms，占全部算子时间的 91.6%。</p><p>先检查卷积的输入布局与融合情况。</p></div><div><h3>估算优化收益</h3><p>假设卷积耗时减半，其余算子不变，累计算子时间可减少约 45.8%。</p><p>端到端收益还受预处理、传输和等待影响。</p></div></div>
+<div class="split lesson"><div><h3>第一轮的算子统计</h3><p>Conv2D累计耗时约1297 ms，占全部算子时间的91.6%。</p><p>先检查卷积的输入布局与融合情况。</p></div><div><h3>估算优化收益</h3><p>假设卷积耗时减半，其余算子不变，累计算子时间可减少约45.8%。</p><p>端到端收益还受预处理、传输和等待影响。</p></div></div>
 
 > 课堂任务：用同一输入复测，分别报告设备迭代耗时和请求总耗时。
 

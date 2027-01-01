@@ -7,22 +7,22 @@ keywords: [Ascend, CANN, 模型转换, ATC, ACL, Profiling, Dump]
 lang: zh-cn
 ---
 
-本章系统阐述 Ascend CANN 软件栈的分层结构、模型从框架格式到 OM 的转换原理、转换工具 ATC 的关键参数、OM 文件组织结构、AscendCL (ACL) 推理编程模型、精度与性能验证方法以及工程级质量保障流水线建设。
+本章系统阐述Ascend CANN软件栈的分层结构、模型从框架格式到OM的转换原理、转换工具ATC的关键参数、OM文件组织结构、AscendCL (ACL) 推理编程模型、精度与性能验证方法以及工程级质量保障流水线建设。
 
 ## CANN异构计算架构 {#src-book-chapter2-h1}
 
 昇腾AI异构计算架构CANN（Compute Architecture for Neural Networks）是面向基于达芬奇架构的昇腾处理器的全栈软件体系。
-作为承接主流 AI 框架与通用模型格式、向下对接异构硬件与运行时的中枢层，CANN 构建了覆盖模型表示、转换编译、图优化、调度执行与可观测分析的端到端技术链路，实现语义一致性、性能最优化与诊断可控性的协同统一，从而系统地释放昇腾处理器的算力与能效潜力。
+作为承接主流AI框架与通用模型格式、向下对接异构硬件与运行时的中枢层，CANN构建了覆盖模型表示、转换编译、图优化、调度执行与可观测分析的端到端技术链路，实现语义一致性、性能最优化与诊断可控性的协同统一，从而系统地释放昇腾处理器的算力与能效潜力。
 
 ### CANN异构计算与人工智能 {#src-book-chapter2-h2}
 异构计算与人工智能是相互促进的关系。深度学习训练与推理负载由高密度线性代数（向量/矩阵乘）、张量算子融合链、非规整控制流（条件/循环）、以及高带宽低延迟的数据搬移共同构成，表现出算子类型多样性、数据复用模式差异与访存/算力不均衡等特征。单一通用处理器在算力利用率、内存层次效率与能效上难以同时达到最优。
-针对边缘计算场景的典型 SoC（如 昇腾310B、RK3588、Jetson Nano 等）普遍采用低功耗约束下设计的 ARM 通用核，其单核与整体算力在受限功耗窗口内更偏向控制与轻量任务，难以在纯 CPU 路径上满足大规模张量运算所需的高吞吐与低时延深度学习推理需求；因此需要通过集成专用 NPU/加速器进行算子下沉与数据流协同，以弥补通用核在向量化宽度、片上带宽与能效曲线上的结构性不足。
-异构体系通过在同一系统中组合通用 CPU 与专用 NPU，辅以分层内存与高吞吐互连，依据算子粒度、数据局部性与精度需求执行跨设备调度：密集算子下沉至矩阵/张量专用单元，控制与调度逻辑保留在通用核，数据流经由优化的流水与对齐策略减少跨域搬运成本。结果是在单位功耗与芯片面积约束下提升有效吞吐、降低端到端推理时延并改进能效曲线的可扩展性。该协同范式构成 CANN 设计的理论基础：通过抽象统一语义表示与针对性后端优化，将模型图中不同类别算子映射到最合适执行单元，实现性能、能效与可诊断性三者的统筹平衡。
+针对边缘计算场景的典型SoC（如 昇腾310B、RK3588、Jetson Nano等）普遍采用低功耗约束下设计的ARM通用核，其单核与整体算力在受限功耗窗口内更偏向控制与轻量任务，难以在纯CPU路径上满足大规模张量运算所需的高吞吐与低时延深度学习推理需求；因此需要通过集成专用NPU/加速器进行算子下沉与数据流协同，以弥补通用核在向量化宽度、片上带宽与能效曲线上的结构性不足。
+异构体系通过在同一系统中组合通用CPU与专用NPU，辅以分层内存与高吞吐互连，依据算子粒度、数据局部性与精度需求执行跨设备调度：密集算子下沉至矩阵/张量专用单元，控制与调度逻辑保留在通用核，数据流经由优化的流水与对齐策略减少跨域搬运成本。结果是在单位功耗与芯片面积约束下提升有效吞吐、降低端到端推理时延并改进能效曲线的可扩展性。该协同范式构成CANN设计的理论基础：通过抽象统一语义表示与针对性后端优化，将模型图中不同类别算子映射到最合适执行单元，实现性能、能效与可诊断性三者的统筹平衡。
 
 ### CANN与CUDA {#src-book-chapter2-h3}
-CANN是面向华为昇腾达芬奇架构昇腾处理器，聚焦深度学习推理与训练的算子图优化、编译调度及可观测性闭环，而CUDA（Compute Unified Device Architecture）则是针对 NVIDIA GPU 的通用并行计算平台与编程模型，覆盖 GPGPU 与 AI 复合场景。二者均体现“软硬件协同加速”范式，但在抽象层次、硬件耦合与生态策略上形成差异化路径。
+CANN是面向华为昇腾达芬奇架构昇腾处理器，聚焦深度学习推理与训练的算子图优化、编译调度及可观测性闭环，而CUDA（Compute Unified Device Architecture）则是针对NVIDIA GPU的通用并行计算平台与编程模型，覆盖GPGPU与AI复合场景。二者均体现“软硬件协同加速”范式，但在抽象层次、硬件耦合与生态策略上形成差异化路径。
 CANN与CUDA二者的共同点主要体现在，它们都是通过软硬件协同，把模型或并行程序转化为底层设备能理解的指令，从而提升运行速度和效率。同时这两种计算平台都提供了内存管理、算子或内核调用、性能分析、调试和日志等工具，帮助开发者更方便地开发和诊断问题。它们都支持自定义算子或内核插件，方便针对特定需求优化或替换实现。此外，CANN与CUDA都能通过性能分析、数据导出和分级日志等方式，降低了定位性能瓶颈和对齐精度的难度。
-在设计理念上，CANN 与 CUDA 展现出显著的差异。CUDA 作为面向广义并行计算与 HPC/图形及 AI 统一生态的平台，强调线程块与网格（Block/Grid）以及 SIMT 并行范式，开发者需显式组织核函数、流（Stream）、事件（Event）和内存管理，实现灵活的并行与资源重叠。而 CANN 则专注于模型图语义，突出图级算子融合、AIPP 预处理下沉和全局内存复用，通过任务列表与算子调度策略有效治理动态形状与内存复用，降低推理工程的不确定性。在精度策略方面，CANN 内置 FP16 与 INT8 的混合精度及校准链路，适应端到端推理与训练的工程质量要求；而 CUDA 虽然基础类型丰富，但精度管理更多依赖于上层库如 cuDNN 和 TensorRT 的组合。硬件结构上，CANN紧密耦合于达芬奇架构的矩阵单元、向量单元及片上分层内存，优化模型推理的能效与性能；CUDA 则绑定于 NVIDIA 的 SM、Tensor Core 及多级缓存体系，着重提升访存效率与线程调度。生态成熟度上，CUDA 自 2007 年以来积累了庞大的社区与库支持，形成了全球主流的开发者生态；CANN 虽处于快速迭代阶段，但聚焦国产化替代与特定行业应用，推动本地生态建设。编程灵活度方面，CUDA 需要开发者具备底层并行划分与核函数开发能力，提供极高的灵活性；CANN 则通过贴近主流框架的算子开发工具（TBE）与高层接口，降低了入门门槛，但在底层调度上牺牲了一定的自由度。整体而言，二者在抽象层次、硬件耦合与生态策略上形成了各自鲜明的技术路径，反映了其服务对象与应用场景的根本差异。
+在设计理念上，CANN与CUDA展现出显著的差异。CUDA作为面向广义并行计算与HPC/图形及AI统一生态的平台，强调线程块与网格（Block/Grid）以及SIMT并行范式，开发者需显式组织核函数、流（Stream）、事件（Event）和内存管理，实现灵活的并行与资源重叠。而CANN则专注于模型图语义，突出图级算子融合、AIPP预处理下沉和全局内存复用，通过任务列表与算子调度策略有效治理动态形状与内存复用，降低推理工程的不确定性。在精度策略方面，CANN内置FP16与INT8的混合精度及校准链路，适应端到端推理与训练的工程质量要求；而CUDA虽然基础类型丰富，但精度管理更多依赖于上层库如cuDNN和TensorRT的组合。硬件结构上，CANN紧密耦合于达芬奇架构的矩阵单元、向量单元及片上分层内存，优化模型推理的能效与性能；CUDA则绑定于NVIDIA的SM、Tensor Core及多级缓存体系，着重提升访存效率与线程调度。生态成熟度上，CUDA自2007年以来积累了庞大的社区与库支持，形成了全球主流的开发者生态；CANN虽处于快速迭代阶段，但聚焦国产化替代与特定行业应用，推动本地生态建设。编程灵活度方面，CUDA需要开发者具备底层并行划分与核函数开发能力，提供极高的灵活性；CANN则通过贴近主流框架的算子开发工具（TBE）与高层接口，降低了入门门槛，但在底层调度上牺牲了一定的自由度。整体而言，二者在抽象层次、硬件耦合与生态策略上形成了各自鲜明的技术路径，反映了其服务对象与应用场景的根本差异。
 
 ### CANN的架构 {#src-book-chapter2-h4}
 
@@ -70,7 +70,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=91%}
+![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=84.4%}
 
 *图5　CANN计算执行层*
 
@@ -88,36 +88,36 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 在技术特性上，CANN通过对计算图的编译与优化，将密集算子与数据流合理分配到异构单元上执行，显著提升吞吐与时延表现，并在能效上取得可工程化的优势；同时提供贴近主流框架的易用接口与完善的工具链，降低入门与迁移门槛，使开发者能够快速完成部署与调优。生态方面，CANN构建了面向个人、高校、科研与企业的培训与支持体系，并与开源社区协同，支持多种框架与推理引擎在异构硬件上的高效运行。依托这些能力，开发者可以深入调用运行时与图编译能力，释放底层硬件潜力，在性能与成本维度形成差异化竞争力。
 
-在工程实践中，CANN 的核心价值可以概括为在“模型—编译—执行—诊断”的完整链路上实现软硬件协同与语义稳定：通过构建对主流深度学习框架高度兼容的前端接口，最大限度降低模型迁移与语义对齐成本，在图级优化阶段则依托算子融合、内存复用以及混合精度策略的协同设计，系统性提升吞吐能力、推理时延以及功耗效率；与此同时，借助自定义算子机制与实现优先级调度策略，使新结构能够快速接入并在多实现版本之间灵活切换，从而在不同硬件代际与不同业务场景下充分挖掘底层计算资源的潜力，并在运行时通过分级日志、Profiling 时间线与精度 Dump 等手段构建起闭环的可观测体系。在大规模、复杂模型的工程化路径中，首先需要完成面向硬件架构的感知建模，在导出阶段显式固化张量形状与算子语义，为后续编译与部署奠定稳定的语义基础；随后在模型转换阶段，以“转换即优化”为原则，围绕 precision_mode、op_select_implmode 与 AIPP 等关键配置项进行显式调优，使图优化与算子选型在编译期前置完成，其中精度策略以 FP16 为主，并辅以具有代表性的校准数据集对 INT8 量化误差进行严格控制，以在性能与精度之间取得可工程化的平衡。对于动态形状问题，可以采用分桶与 Padding 结合的方式，并在必要时生成多份 OM 模型，以在一定范围内换取更可控的峰值资源占用与时延方差；在内存与带宽层面，则通过将预处理逻辑尽可能下沉到设备侧、合并数据搬移操作，并配合 Pinned 内存与多 Stream 并行传输技术，显著降低 H2D/D2H 的时间占比，从系统视角优化整体流水线的调度效率。针对在实际 Profiling 中暴露出的性能瓶颈算子，需要开展有针对性的算子重写与图重构，并充分利用实现优先级机制在不同 Kernel 之间进行策略化选择，以进一步榨取底层硬件的计算与访存潜力；最终，通过围绕“转换—精度对齐—Benchmark—回归监测”构建自动化流水线，将模型转换、性能评估与精度验证纳入统一的持续反馈闭环，在 Ascend 310B 等专用加速平台上沉淀出可复用的优化经验与差异化性能优势，不仅在算力利用率与综合成本上形成工程级竞争力，也为大模型与行业应用场景的规模化加速落地提供坚实的基础设施支撑。
+在工程实践中，CANN的核心价值可以概括为在“模型—编译—执行—诊断”的完整链路上实现软硬件协同与语义稳定：通过构建对主流深度学习框架高度兼容的前端接口，最大限度降低模型迁移与语义对齐成本，在图级优化阶段则依托算子融合、内存复用以及混合精度策略的协同设计，系统性提升吞吐能力、推理时延以及功耗效率；与此同时，借助自定义算子机制与实现优先级调度策略，使新结构能够快速接入并在多实现版本之间灵活切换，从而在不同硬件代际与不同业务场景下充分挖掘底层计算资源的潜力，并在运行时通过分级日志、Profiling时间线与精度Dump等手段构建起闭环的可观测体系。在大规模、复杂模型的工程化路径中，首先需要完成面向硬件架构的感知建模，在导出阶段显式固化张量形状与算子语义，为后续编译与部署奠定稳定的语义基础；随后在模型转换阶段，以“转换即优化”为原则，围绕precision_mode、op_select_implmode与AIPP等关键配置项进行显式调优，使图优化与算子选型在编译期前置完成，其中精度策略以FP16为主，并辅以具有代表性的校准数据集对INT8量化误差进行严格控制，以在性能与精度之间取得可工程化的平衡。对于动态形状问题，可以采用分桶与Padding结合的方式，并在必要时生成多份OM模型，以在一定范围内换取更可控的峰值资源占用与时延方差；在内存与带宽层面，则通过将预处理逻辑尽可能下沉到设备侧、合并数据搬移操作，并配合Pinned内存与多Stream并行传输技术，显著降低 H2D/D2H 的时间占比，从系统视角优化整体流水线的调度效率。针对在实际Profiling中暴露出的性能瓶颈算子，需要开展有针对性的算子重写与图重构，并充分利用实现优先级机制在不同Kernel之间进行策略化选择，以进一步榨取底层硬件的计算与访存潜力；最终，通过围绕“转换—精度对齐—Benchmark—回归监测”构建自动化流水线，将模型转换、性能评估与精度验证纳入统一的持续反馈闭环，在Ascend 310B等专用加速平台上沉淀出可复用的优化经验与差异化性能优势，不仅在算力利用率与综合成本上形成工程级竞争力，也为大模型与行业应用场景的规模化加速落地提供坚实的基础设施支撑。
 
 ### CANN的快速安装 {#src-book-chapter2-h5}
 
-本节给出 CANN 软件的极速安装示例。若需更完整的操作指导，请按实际环境选择对应安装场景并参考[官方说明](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/index/index.html)，推荐优先使用离线安装。
+本节给出CANN软件的极速安装示例。若需更完整的操作指导，请按实际环境选择对应安装场景并参考[官方说明](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/83RC1/index/index.html)，推荐优先使用离线安装。
 
 #### 安装前准备 {#src-book-chapter2-h6}
 
-- 驱动与固件检查：在目标设备上执行 `npu-smi info`，如果能够正常显示设备信息，则表明 NPU 驱动和固件已经正确安装。对于昇腾 310B 产品或开发板，系统一般会预装所需的驱动和固件，无需额外手动配置。
+- 驱动与固件检查：在目标设备上执行 `npu-smi info`，如果能够正常显示设备信息，则表明NPU驱动和固件已经正确安装。对于昇腾310B产品或开发板，系统一般会预装所需的驱动和固件，无需额外手动配置。
 
-- 环境准备：推荐采用离线安装方式，安装前需确保系统已准备好 Python 环境并可使用 `pip3`，当前 CANN 支持 Python 3.7.x 至 3.11.4 版本。对于昇腾 310B 开发板，通常已预装 Miniconda 和 `pip3`，可直接满足依赖，无需额外配置。
+- 环境准备：推荐采用离线安装方式，安装前需确保系统已准备好Python环境并可使用 `pip3`，当前CANN支持Python 3.7.x至3.11.4版本。对于昇腾310B开发板，通常已预装Miniconda和 `pip3`，可直接满足依赖，无需额外配置。
 
-- 安装介质获取：在安装前，需先从华为昇腾官网下载所需的 CANN 软件包，并将其上传到目标设备的可访问路径。以 CANN 8.3.RC1 版本为例，可通过[官网](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.3.RC1) 获取相应安装包，其他版本可在页面切换选择。请确保下载的 CANN Toolkit 和 CANN Kernels 版本号完全一致（即同一发行号），以避免兼容性问题。推荐优先选择 .run 格式的安装包，且昇腾 310B 开发板为 AArch64 架构，需下载 aarch64 对应的包。例如 8.3.RC1 版本包括 Ascend-cann-toolkit_8.3.RC1_linux-aarch64.run 和 Ascend-cann-kernels-310b_8.3.RC1_linux-aarch64.run。如果实际下载的版本号不同，请将文件名中的版本号替换为对应的实际版本。
+- 安装介质获取：在安装前，需先从华为昇腾官网下载所需的CANN软件包，并将其上传到目标设备的可访问路径。以CANN 8.3.RC1版本为例，可通过[官网](https://www.hiascend.com/developer/download/community/result?module=cann&cann=8.3.RC1) 获取相应安装包，其他版本可在页面切换选择。请确保下载的CANN Toolkit和CANN Kernels版本号完全一致（即同一发行号），以避免兼容性问题。推荐优先选择 .run格式的安装包，且昇腾310B开发板为AArch64架构，需下载aarch64对应的包。例如8.3.RC1版本包括Ascend-cann-toolkit_8.3.RC1_linux-aarch64.run和Ascend-cann-kernels-310b_8.3.RC1_linux-aarch64.run。如果实际下载的版本号不同，请将文件名中的版本号替换为对应的实际版本。
 
 #### 安装命令与依赖说明 {#src-book-chapter2-h7}
-安装 CANN 可使用 root 或默认账户 HwHiAiUser。推荐以 root 安装，不推荐用其他用户进行安装，因为容易发生权限问题。
-下面以 root 用户为例，详细介绍 CANN 的安装过程：
+安装CANN可使用root或默认账户HwHiAiUser。推荐以root安装，不推荐用其他用户进行安装，因为容易发生权限问题。
+下面以root用户为例，详细介绍CANN的安装过程：
 
-- 切换到 root：
+- 切换到root：
   ```bash
   su -
   # 输入 root 密码后继续执行安装
   ```
 
-- 命令示例, 以 root 执行：
+- 命令示例, 以root执行：
   ```bash
   ./Ascend-cann-toolkit_8.3.RC1_linux-aarch64.run --install
   ```
 
-- 安装 Toolkit 开发套件:
+- 安装Toolkit开发套件:
   ```bash
   chmod +x Ascend-cann-toolkit_8.3.RC1_linux-aarch64.run 
   ./Ascend-cann-toolkit_8.3.RC1_linux-aarch64.run --install
@@ -129,34 +129,34 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
   source /usr/local/Ascend/ascend-toolkit/set_env.sh
   ```
 
-- 安装 Kernels 算子包（310B 平台）:
+- 安装Kernels算子包（310B平台）:
   ```bash
   chmod +x Ascend-cann-kernels-310b_8.3.RC1_linux-aarch64.run
   ./Ascend-cann-kernels-310b_8.3.RC1_linux-aarch64.run --install
   ```
 
-- 安装业务运行时所需的 Python 第三方库:
+- 安装业务运行时所需的Python第三方库:
   ```bash
   pip3 install attrs cython 'numpy>=1.19.2,<=1.24.0' \
     decorator sympy cffi pyyaml pathlib2 \
     psutil protobuf==3.20.0 scipy requests absl-py
   ```
 
-- 说明: 依赖的版本范围已经覆盖了大多数常见环境，如果遇到依赖冲突，请根据实际的 Python 或操作系统版本进行相应调整。安装完成后，建议将 CANN 的环境变量配置追加到 `~/.bashrc` 文件中，以便每次登录时自动加载。需要注意的是，昇腾 310B 开发板的系统镜像通常已经预置了这些环境变量配置，无需手动设置。
+- 说明: 依赖的版本范围已经覆盖了大多数常见环境，如果遇到依赖冲突，请根据实际的Python或操作系统版本进行相应调整。安装完成后，建议将CANN的环境变量配置追加到 `~/.bashrc` 文件中，以便每次登录时自动加载。需要注意的是，昇腾310B开发板的系统镜像通常已经预置了这些环境变量配置，无需手动设置。
 
 ## ATC模型转换详解 {#src-book-chapter2-h8}
 
 ### ATC工具介绍 {#src-book-chapter2-h9}
 
-昇腾张量编译器（Ascend Tensor Compiler，ATC）是 CANN 异构计算体系中的模型转换组件，支持将主流开源框架导出的网络模型以及基于 Ascend IR 的单算子描述文件（JSON）编译为昇腾 AI 处理器可执行的离线模型（.om）。如图下图所示，ATC 在转换过程中会执行算子调度优化、权重重排与内存复用等关键步骤，对原始深度学习模型进行面向部署场景的系统化调优，从而在昇腾硬件上实现高吞吐、低时延的高效执行。
+昇腾张量编译器（Ascend Tensor Compiler，ATC）是CANN异构计算体系中的模型转换组件，支持将主流开源框架导出的网络模型以及基于Ascend IR的单算子描述文件（JSON）编译为昇腾AI处理器可执行的离线模型（.om）。如图下图所示，ATC在转换过程中会执行算子调度优化、权重重排与内存复用等关键步骤，对原始深度学习模型进行面向部署场景的系统化调优，从而在昇腾硬件上实现高吞吐、低时延的高效执行。
 
 <!-- pdf-figure-here -->
 
-![ATC框架图](img2/atc.png){#fig:atc .center width=60%}
+![ATC框架图](img2/atc.png){#fig:atc .center width=56.3%}
 
 *图7　ATC模型转换框架*
 
-从上面的流程图我们可以看到，ATC 工具聚焦模型到设备可执行体的“转换即优化”闭环：一方面，它能够将开源框架导出的网络模型解析为中间态 IR Graph，经由图准备、拆分与融合、形状推理、内存复用与算子选型等编译步骤，生成适配昇腾处理器的离线模型（OM），并在板端通过 AscendCL 接口加载执行，从语义到性能实现端到端落地；另一方面，ATC 也支持基于 Ascend IR 的单算子 JSON 直接编译为离线 OM，用于在设备侧进行算子级功能验证与精度对齐，帮助开发者快速定位与迭代关键算子实现，在图级与算子级两条路径上形成统一的工程化编译能力。
+从上面的流程图我们可以看到，ATC工具聚焦模型到设备可执行体的“转换即优化”闭环：一方面，它能够将开源框架导出的网络模型解析为中间态IR Graph，经由图准备、拆分与融合、形状推理、内存复用与算子选型等编译步骤，生成适配昇腾处理器的离线模型（OM），并在板端通过AscendCL接口加载执行，从语义到性能实现端到端落地；另一方面，ATC也支持基于Ascend IR的单算子JSON直接编译为离线OM，用于在设备侧进行算子级功能验证与精度对齐，帮助开发者快速定位与迭代关键算子实现，在图级与算子级两条路径上形成统一的工程化编译能力。
 
 #### onnx格式介绍 {#src-book-chapter2-h10}
 ONNX（Open Neural Network Exchange）是一种针对深度学习所设计的开放式文件格式，用于存储训练好的模型。它使得不同的人工智能框架（如PyTorch、TensorFlow、mindspore等）可以采用相同格式存储模型数据并交互。ONNX的规范包含计算图模型的定义，以及内置运算符的定义和标准数据类型。
@@ -180,7 +180,7 @@ ONNX的核心价值在于解决了AI生态系统中“碎片化”的问题。�
 3.  **数据类型限制**：虽然ONNX支持多种数据类型（如Double, Int64等），但昇腾AI处理器主要针对FP16和INT8进行了硬件加速优化。对于FP64（Double）类型，ATC通常不支持或需要强制转为FP32/FP16处理；对于Int64类型的索引或计数，部分算子可能要求转为Int32。
 4.  **动态Shape支持**：虽然ATC支持动态Batch和动态分辨率，但对于模型内部中间层出现的完全动态且无法推导的Shape，可能会导致编译报错。
 
-因此，在进行模型转换前，建议开发者查阅华为昇腾社区发布的《CANN 算子清单》，确认模型中使用的ONNX算子版本（Opset Version）是否在当前CANN版本的支持范围内。如果遇到不支持的算子，通常的解决路径包括：修改模型结构以替换为等价的支持算子、在ONNX导出阶段进行算子简化（使用`onnx-simplifier`工具）、或者开发自定义算子。
+因此，在进行模型转换前，建议开发者查阅华为昇腾社区发布的《CANN算子清单》，确认模型中使用的ONNX算子版本（Opset Version）是否在当前CANN版本的支持范围内。如果遇到不支持的算子，通常的解决路径包括：修改模型结构以替换为等价的支持算子、在ONNX导出阶段进行算子简化（使用`onnx-simplifier`工具）、或者开发自定义算子。
 
 #### ATC关键参数说明 {#src-book-chapter2-h10-1}
 
@@ -227,7 +227,9 @@ atc --help
 
 `--precision_mode`和`--precision_mode_v2`控制的是ATC编译网络模型时，对算子计算数据类型的选择策略。它们不是把ONNX文件整体改写成FP16，也不是在推理运行时逐个转换输入数据。模型输入仍要按`--input_shape`、`--input_format`和ONNX输入合同准备；输入、输出张量的实际数据类型也应结合模型签名以及相关输入输出参数单独核对。
 
-两套参数解决同一个问题，但属于不同的参数代际，不能同时出现在一条ATC命令中。新版CANN文档建议优先使用`--precision_mode_v2`，因为它用`origin`、`fp16`、`mixed_float16`等名称直接表达精度策略。旧版`--precision_mode`仍被许多既有脚本使用。实际可用的参数取决于开发板安装的CANN版本，因此转换前应先执行`atc --help`，确认当前工具是否列出`--precision_mode_v2`。
+两套参数解决同一个问题，但属于不同的参数代际，不能同时出现在一条ATC命令中。新版CANN文档建议优先使用`--precision_mode_v2`，因为它用`origin`、`fp16`、`mixed_float16`等名称直接表达精度策略。
+
+旧版`--precision_mode`仍被许多既有脚本使用。实际可用的参数取决于开发板安装的CANN版本。转换前先执行`atc --help`，确认当前工具是否列出`--precision_mode_v2`。
 
 下表按旧版参数的精度由高到低排列；对应的性能通常沿相反方向变化：
 
@@ -268,16 +270,16 @@ V2还提供`mixed_bfloat16`、`mixed_hif8`和`cube_hif8`等取值，但BF16和HI
 
 <!-- pdf-figure-here -->
 
-![模型与转换参数经 ATC 编译生成 OM 文件](img2/atc_flow.png){#fig:atc_flow .center width=96%}
+![模型与转换参数经ATC编译生成OM文件](img2/atc_flow.png){#fig:atc_flow .center width=86.7%}
 
 *图8　ATC模型转换流程*
 
-在开始模型转换之前，首先需要在开发环境中安装与 CANN 软件包版本相匹配的版本，并确保 ATC 可执行文件的路径可用。接下来，准备待转换的模型文件或基于 Ascend IR 的单算子 JSON，并将其上传到开发环境中可访问的目录。最后，使用 ATC 执行转换，并根据实际业务需求和输入规范配置相关参数。如果需要将预处理步骤（如色彩空间转换、归一化和尺度调整）下沉到设备侧，可以同时提供并启用 AIPP（Artificial Intelligence Pre-Processing）配置。AIPP是昇腾处理器内置的硬件级图像预处理模块，负责将上游（如 DVPP）输出的对齐后YUV420SP图像在设备侧完成色域转换（如YUV图像格式转换为RGB或者BGR图像格式）、归一化（减均值/乘系数/尺度放大）与抠图（在指定起始点裁剪到模型输入尺寸），从而把原始图像规范化为模型所需的输入格式与数值范围。由于昇腾310B在推理及训练中常以DVPP输出YUV420SP图片格式，这种图像格式是有损图像颜色编码格式，常用为YUV420SP_UV、YUV420SP_VU两种格式，不直接提供RGB图片。AIPP能将YUV420SP类型图像转换为模型期望的RGB/BGR图像格式，并在同一数据流中完成裁剪与数值处理，避免将预处理放在CPU侧导致的多次拷贝与额外时延，提升端到端吞吐与能效。
+在开始模型转换之前，首先需要在开发环境中安装与CANN软件包版本相匹配的版本，并确保ATC可执行文件的路径可用。接下来，准备待转换的模型文件或基于Ascend IR的单算子JSON，并将其上传到开发环境中可访问的目录。最后，使用ATC执行转换，并根据实际业务需求和输入规范配置相关参数。如果需要将预处理步骤（如色彩空间转换、归一化和尺度调整）下沉到设备侧，可以同时提供并启用AIPP（Artificial Intelligence Pre-Processing）配置。AIPP是昇腾处理器内置的硬件级图像预处理模块，负责将上游（如DVPP）输出的对齐后YUV420SP图像在设备侧完成色域转换（如YUV图像格式转换为RGB或者BGR图像格式）、归一化（减均值/乘系数/尺度放大）与抠图（在指定起始点裁剪到模型输入尺寸），从而把原始图像规范化为模型所需的输入格式与数值范围。由于昇腾310B在推理及训练中常以DVPP输出YUV420SP图片格式，这种图像格式是有损图像颜色编码格式，常用为YUV420SP_UV、YUV420SP_VU两种格式，不直接提供RGB图片。AIPP能将YUV420SP类型图像转换为模型期望的RGB/BGR图像格式，并在同一数据流中完成裁剪与数值处理，避免将预处理放在CPU侧导致的多次拷贝与额外时延，提升端到端吞吐与能效。
 
 ##### 模型转换-以ResNet50为例 {#src-book-chapter2-h12}
-ResNet-50 由多级残差单元堆叠形成 50 层卷积网络，通过跨层跳连缓解深层退化与梯度消失，使其在 ImageNet 等大规模数据集上具备稳定的特征表达与分类精度，因此常被选作各类视觉任务的通用骨干。要在昇腾 310B 上部署该模型，需要借助 ATC 将 ONNX 版本转换为 OM，可参考[华为昇腾官方ResNet50示例](https://github.com/Ascend/samples/tree/master/inference/modelInference/sampleResnetQuickStart)。为方便快速复现，可按以下步骤从零搭建工程：
+ResNet-50由多级残差单元堆叠形成50层卷积网络，通过跨层跳连缓解深层退化与梯度消失，使其在ImageNet等大规模数据集上具备稳定的特征表达与分类精度，因此常被选作各类视觉任务的通用骨干。要在昇腾310B上部署该模型，需要借助ATC将ONNX版本转换为OM，可参考[华为昇腾官方ResNet50示例](https://github.com/Ascend/samples/tree/master/inference/modelInference/sampleResnetQuickStart)。为方便快速复现，可按以下步骤从零搭建工程：
 
-1. 在昇腾 310B 的 `Documents` 目录创建 `sample_resnet_quick_start`，并划分 `data`、`model`、`out`、`src` 四个子目录用于存放测试图片、模型、脚本与源码：
+1. 在昇腾310B的 `Documents` 目录创建 `sample_resnet_quick_start`，并划分 `data`、`model`、`out`、`src` 四个子目录用于存放测试图片、模型、脚本与源码：
   ```bash
   cd ~/Documents
   mkdir -p sample_resnet_quick_start/{data,model,out,src}
@@ -288,12 +290,12 @@ ResNet-50 由多级残差单元堆叠形成 50 层卷积网络，通过跨层跳
   cd ~/Documents/sample_resnet_quick_start/data
   wget https://obs-9be7.obs.cn-east-2.myhuaweicloud.com/models/aclsample/dog1_1024_683.jpg
   ```
-3. 进入 `model` 目录获取 ResNet-50 ONNX 模型：
+3. 进入 `model` 目录获取ResNet-50 ONNX模型：
   ```bash
   cd ~/Documents/sample_resnet_quick_start/model
   wget https://obs-9be7.obs.cn-east-2.myhuaweicloud.com/003_Atc_Models/resnet50/resnet50.onnx
   ```
-4. 设置编译并行度后执行典型 ATC 命令，生成适配昇腾 310B4 的 OM 文件：
+4. 设置编译并行度后执行典型ATC命令，生成适配昇腾310B4的OM文件：
   ```bash
   export TE_PARALLEL_COMPILER=1
   export MAX_COMPILE_CORE_NUMBER=1
@@ -314,10 +316,10 @@ ATC run success, welcome to the next use.
 
 
 ##### 注意事项 {#src-book-chapter2-h13}
-1. 在昇腾310B上将 ONNX 模型转换为 OM 时若出现 `BrokenPipeError: [Errno 32] Broken pipe`，通常是编译阶段内存不足导致进程被系统终止。可参照以下两类方案缓解：
+1. 在昇腾310B上将ONNX模型转换为OM时若出现 `BrokenPipeError: [Errno 32] Broken pipe`，通常是编译阶段内存不足导致进程被系统终止。可参照以下两类方案缓解：
 
 - **扩展可用内存**
-  通过创建 Swap 交换文件临时扩充虚拟内存，以缓解编译期间的内存压力：
+  通过创建Swap交换文件临时扩充虚拟内存，以缓解编译期间的内存压力：
   ```bash
   dd if=/dev/zero of=/swapfile bs=1M count=8192
   chmod 600 /swapfile
@@ -328,7 +330,7 @@ ATC run success, welcome to the next use.
   ```
   /swapfile swap swap defaults 0 0
   ```
-  **注意**：如果设备使用 TF (MicroSD) 卡作为主要存储介质，不建议在 TF 卡上频繁使用 Swap。Swap 分区涉及大量高频读写操作，会极大加速闪存磨损，导致 TF 卡寿命缩短或损坏。建议仅在必要时临时开启，或使用 SSD 等更耐用的存储介质。
+  **注意**：如果设备使用TF (MicroSD) 卡作为主要存储介质，不建议在TF卡上频繁使用Swap。Swap分区涉及大量高频读写操作，会极大加速闪存磨损，导致TF卡寿命缩短或损坏。建议仅在必要时临时开启，或使用SSD等更耐用的存储介质。
 
 - **降低编译资源占用**
   ```bash
@@ -352,20 +354,25 @@ npu-smi 23.0.0  Version: 23.0.0
 
 请在查询结果的 `Name` 值前追加 `Ascend` 前缀：若 `Name` 为 `310B4`，则需配置 `soc_version=Ascend310B4`。
 
-3. 模型转换完成后会生成一份 JSON 文件，用作 ATC 编译日志的结构化摘要，集中记录当前会话（session_and_graph_id=0_0）内图级与 UB 级融合规则的触发统计。具体而言，graph_fusion 字段逐条给出各图融合 Pass 的匹配次数与实际生效次数（match_times 与 effect_times），可据此识别潜在的优化空档；ub_fusion 字段在上述统计基础上新增 repository_hit_times，用以衡量算子库模板的命中情况。实践中，可重点关注 effect_times 低于 match_times 的 Pass，分析是否因算子属性、精度模式或实现优先级等因素造成融合未落地，并据此调整 ATC 参数或模型图结构，以复现并提升性能优化效果。
+3. 模型转换完成后会生成一份JSON文件，用作ATC编译日志的结构化摘要，集中记录当前会话（session_and_graph_id=0_0）内图级与UB级融合规则的触发统计。具体而言，graph_fusion字段逐条给出各图融合Pass的匹配次数与实际生效次数（match_times与effect_times），可据此识别潜在的优化空档；ub_fusion字段在上述统计基础上新增repository_hit_times，用以衡量算子库模板的命中情况。实践中，可重点关注effect_times低于match_times的Pass，分析是否因算子属性、精度模式或实现优先级等因素造成融合未落地，并据此调整ATC参数或模型图结构，以复现并提升性能优化效果。
 
 ## 模型推理工具msame {#src-book-chapter2-h14}
-在完成 ATC 转换得到 `.om` 模型后，最快验证部署链路是否畅通的方式就是调用华为昇腾提供的模型推理工具 msame。该工具封装了 OM 加载、设备内存初始化、输入二进制数据映射以及推理调度等通用流程，无需额外编写 AscendCL 程序即可直接对接 ATC 输出的模型，只需准备好与模型输入规格匹配的 `.bin` 文件和基础运行时环境，即可在命令行下完成端到端推理验证。通过 msame，开发者能够快速检查模型是否成功落地、输出是否合理，并以最小成本排除输入格式或环境配置类问题，为后续集成到自研应用或高层框架之前提供低门槛的功能性回归手段。
+在完成ATC转换得到 `.om` 模型后，最快验证部署链路是否畅通的方式就是调用华为昇腾提供的模型推理工具msame。该工具封装了OM加载、设备内存初始化、输入二进制数据映射以及推理调度等通用流程，无需额外编写AscendCL程序即可直接对接ATC输出的模型，只需准备好与模型输入规格匹配的 `.bin` 文件和基础运行时环境，即可在命令行下完成端到端推理验证。通过msame，开发者能够快速检查模型是否成功落地、输出是否合理，并以最小成本排除输入格式或环境配置类问题，为后续集成到自研应用或高层框架之前提供低门槛的功能性回归手段。
 
-msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单输入、多输入和循环执行等常见推理形态，支持在相同模型与不同输入数据组合之间做对比试验，同时允许选择 TXT 或 BIN 格式导出结果，以便于人工审查或自动化脚本解析。在已正确安装 CANN Runtime 的环境中，msame 会自动完成与设备的上下文绑定、内存申请和任务提交，将推理过程抽象成简单的命令行参数；这不仅适用于初步确认模型可运行，也可用于小批量性能评估、数据一致性校验以及在定位性能或精度问题时的基准对照，从而在模型转换与实际业务部署之间搭建起轻量而高效的桥梁。
+msame的设计目标是将OM模型的快速验证能力标准化，覆蓋单输入、多输入和循环执行等常见推理形态，支持在相同模型与不同输入数据组合之间做对比试验，同时允许选择TXT或BIN格式导出结果，以便于人工审查或自动化脚本解析。在已正确安装CANN Runtime的环境中，msame会自动完成与设备的上下文绑定、内存申请和任务提交，将推理过程抽象成简单的命令行参数；这不仅适用于初步确认模型可运行，也可用于小批量性能评估、数据一致性校验以及在定位性能或精度问题时的基准对照，从而在模型转换与实际业务部署之间搭建起轻量而高效的桥梁。
 
 ### msame工具的获取与构建 {#src-book-chapter2-h15}
-1. 通过 `git clone https://gitee.com/ascend/tools.git` 拉取仓库，或下载 ZIP 包后解压到开发环境。
+1. 在开发环境中获取工具仓库。可以下载并解压ZIP包，也可以执行以下命令。
+
+   ```bash
+   git clone https://gitee.com/ascend/tools.git
+   ```
+
 2. 进入 `msame` 子目录：
   ```bash
   cd ./tools/msame
   ```
-3. 配置 CANN 环境变量（以下路径请按实际安装位置调整）：
+3. 配置CANN环境变量（以下路径请按实际安装位置调整）：
   ```bash
   export DDK_PATH=/usr/local/Ascend/ascend-toolkit/latest
   export NPU_HOST_LIB=/usr/local/Ascend/ascend-toolkit/latest/runtime/lib64/stub
@@ -401,7 +408,7 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
     运行 msame 工具时，需确保当前账号拥有目录的执行和写入权限。对于部分动态 Shape 场景，建议选择 BIN 格式输出而非 TXT，以保证兼容性。配置 NPU_HOST_LIB 时应指向 runtime/lib64/stub 目录，并在运行阶段通过 LD_LIBRARY_PATH 正确链接所需依赖库。此外，profiler 和 dump 功能不可同时启用；如涉及动态 Shape，需同步设置合适的输出内存大小以确保推理顺利进行。
 
 ### 图片预处理 {#src-book-chapter2-h16}
-`msame` 读取已完成预处理的 `.bin` 文件。配套脚本 `src/make_bin_resnet224_float32.py` 将 RGB 图片缩放到 256×256，中心裁剪到 224×224，按通道归一化，再转成形状为 `(1, 3, 224, 224)` 的 FP32 NCHW 张量。输入的形状、类型和布局应与导出的 OM 一致。
+`msame` 读取已完成预处理的 `.bin` 文件。配套脚本 `src/make_bin_resnet224_float32.py` 将RGB图片缩放到256×256，中心裁剪到224×224，按通道归一化，再转成形状为 `(1, 3, 224, 224)` 的FP32 NCHW张量。输入的形状、类型和布局应与导出的OM一致。
 由于刚才我们从华为云哪里获取的测试图片“dog1_1024_683.jpg”如下：
 
 <!-- pdf-figure-here -->
@@ -450,7 +457,9 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
   python src/make_bin_resnet224_float32.py
   ```
 
-  该脚本在导出 `.bin` 输入前会完成：将示例图像缩放到 256×256 后再做 224×224 中心裁剪；把像素转换为 NCHW 排布的 `float32` 缓冲区并写入文件；整个过程中先除以 255 将数值归一化到 [0,1]，再按通道减去 `[0.485, 0.456, 0.406]`、除以 `[0.229, 0.224, 0.225]` 标准差，以对齐 ResNet 在 ImageNet 上的训练预处理，从而避免因均值或方差失配导致的输出偏移，最终在`data`文件夹内得到 `dog1_224_float32.bin`。
+  先将图像缩放到256×256，再从中心裁出224×224的区域。将像素值除以255后，按红、绿、蓝的通道顺序分别减去均值（0.485、0.456、0.406），再除以标准差（0.229、0.224、0.225）。这一步使输入分布与ResNet在ImageNet上训练时一致。
+
+  将处理结果按NCHW顺序排列，以 `float32` 类型写入 `data/dog1_224_float32.bin`。若分类结果明显偏离预期，先核对通道顺序和归一化参数。
 
 3. 快速运行——单输入文件
   运行下面这个命令：
@@ -486,14 +495,18 @@ msame 的设计目标是将 OM 模型的快速验证能力标准化，覆蓋单�
   ```
 
   + `model execute success` 表示推理成功，`output data success` 表示结果已写出。终端会打印本次输出目录以及单次、平均推理耗时。后处理时使用终端实际打印的目录。
-  + 若选择 `--outfmt BIN`，可用 `numpy.fromfile('./out/.../resnet50_output_0.bin', dtype=np.float32).reshape(1, 1000)` 读取并执行 `np.argsort` 获取 TopK；使用 `softmax` 还原概率后结合 ImageNet label 映射即可解读分类结果。
-  + 若选择 `--outfmt TXT`，直接 `cat ./out/.../resnet50_output_0.txt | head` 快速查看前若干输出值，同样可以配合脚本解析为 TopK 概率。
+  + 选择 `--outfmt BIN` 时，用 `numpy.fromfile` 按 `float32` 读取输出文件，将结果重排为1行、1000列。用 `np.argsort` 找出分数最高的类别索引，结合ImageNet标签表查找类别名称。若需要概率，先对得分做softmax归一化。
+  + 选择 `--outfmt TXT` 时，先查看输出文件的前几行，再按相同的类别顺序解析得分。以下命令中的省略号要替换为实际输出子目录。
+
+    ```bash
+    head ./out/.../resnet50_output_0.txt
+    ```
 
 
 4. 后处理
-  无论 msame 的 `--outfmt` 选择 `BIN` 还是 `TXT`，得到的都是形如 `1×1000` 的分类 logits，需要结合 ImageNet 标签映射再做一次后处理才能输出可读结果。以下示例脚本演示如何解析 `BIN` 文件、执行 softmax 并打印 Top-K 概率。
+  无论msame的 `--outfmt` 选择 `BIN` 还是 `TXT`，得到的都是形如 `1×1000` 的分类logits，需要结合ImageNet标签映射再做一次后处理才能输出可读结果。以下示例脚本演示如何解析 `BIN` 文件、执行softmax并打印Top-K概率。
 
-  + 先下载 `imagenet_class_index.json`（可来自 Kaggle 或 GitHub）放到 `src` 目录，然后创建 `src/postprocess_resnet50.py`：
+  + 先下载 `imagenet_class_index.json`（可来自Kaggle或GitHub）放到 `src` 目录，然后创建 `src/postprocess_resnet50.py`：
   ```python
   # src/postprocess_resnet50.py
   import os
@@ -603,7 +616,9 @@ msprof \
   --loops 100
 ```
 
-其中，`--output`是`msprof`参数；`--warmup`和`--loops`属于示例推理程序的业务参数。`msprof`会把后面的`python3`及其参数整体作为被采集应用启动。不同CANN版本支持的采集开关可能不同，使用前应通过`msprof --help`查询本机版本。
+这条命令先启动 `msprof`，再由它启动后面的Python推理程序。采集结果保存到哪里，由采集工具的 `--output` 参数指定。不同版本的CANN支持的选项可能不同，可用 `msprof --help` 查看本机的说明。
+
+预热次数和正式推理次数由推理程序控制，分别对应 `--warmup` 和 `--loops`。调整这两个参数时，应把它们放在推理脚本名之后。
 
 ### msprof的结果判读 {#src-book-chapter2-msprof-analysis}
 
@@ -611,7 +626,7 @@ msprof \
 
 - Timeline用于观察Host与Device任务的时间关系，定位初始化、同步等待、空闲区间和并行关系；
 - `api_statistic`汇总ACL和模型接口调用，用于区分模型加载、执行和内存操作；
-- `step_trace_*.csv`按模型迭代记录`Iteration ID`、`Iteration Time(us)`和`Model ID`等字段。`Iteration Time(us)`表示一次模型迭代的耗时，可用来观察迭代间波动；应按实验协议剔除预热轮次，再统计中位数和P95。它反映整次模型迭代，不是单个算子的耗时。`FP Start`和`BP End`是训练前向、反向阶段标记，纯推理记录中可能为`N/A`，不表示采集失败；
+- `step_trace_*.csv` 按模型和迭代编号记录每轮耗时。读取 `Iteration Time(us)` 时，先剔除预热轮次，再计算中位数和P95。这一列统计整次迭代的耗时。纯推理时，训练用的前向起点和反向终点字段可能显示为 `N/A`，这属于正常情况。
 - `op_statistic`汇总算子累计时间和占比，用于定位设备侧热点；
 - `NPU_compute_time`、`H2D_latency`和`D2H_latency`分别表示NPU计算、Host到Device搬移和Device到Host搬移耗时，不能把它们简单相加后当作完整业务时延。
 
@@ -625,7 +640,14 @@ msprof \
 
 #### 程序结构与职责 {#src-book-chapter2-msprof-program-structure}
 
-配套样例位于`samples/chapter2/msprof_resnet50/`。其中，`prepare_input.py`用固定随机种子生成符合输入合同的NCHW float32 BIN及其SHA-256；`convert_model.sh`激活`ascend`环境并执行ATC转换，生成OM、ATC日志和OM摘要；`run_om.py`通过PyACL加载OM、执行推理并保存原始输出和`run_summary.json`；`run_msprof.sh`用`msprof`包裹推理程序并生成`PROF_XXX`数据；`test_script_contracts.py`检查输入尺寸、哈希和分位数实现。
+在 `samples/chapter2/msprof_resnet50/` 中，按下面的顺序准备并测量模型。
+
+1. **准备输入。** `prepare_input.py` 使用固定随机种子生成NCHW排布的单精度二进制数据，并计算SHA-256摘要。
+2. **转换模型。** `convert_model.sh` 激活 `ascend` 环境，调用ATC生成OM模型、转换日志和模型摘要。
+3. **执行推理。** `run_om.py` 通过PyACL加载模型，保存原始输出和 `run_summary.json`。
+4. **采集性能数据。** `run_msprof.sh` 通过msprof启动推理，采集结果保存在以 `PROF_` 开头的目录中。
+
+需要复核输入尺寸、摘要和分位数计算时，可以运行 `test_script_contracts.py`。
 
 `prepare_input.py`只负责构造与ResNet50输入合同一致的随机张量。该输入用于检查执行链路和性能，不用于评价ImageNet分类结果。`convert_model.sh`把公开ONNX的batch维显式覆盖为1，使用`force_fp16`生成OM，并保存完整ATC日志和OM的SHA-256。
 
@@ -789,7 +811,9 @@ msprof \
 
 #### 采集脚本与输出 {#src-book-chapter2-msprof-program-output}
 
-`run_msprof.sh`先激活统一的`ascend`环境并加载CANN环境变量，然后创建`output`、`artifact`和`profile`三个目录。它把`run_om.py`及其全部参数放在`msprof --output`之后，因此`msprof`采集的是整个Python推理进程，而应用侧摘要只统计`acl.mdl.execute`区间。
+`run_msprof.sh`先激活统一的`ascend`环境并加载CANN环境变量，然后创建`output`、`artifact`和`profile`三个目录。
+
+脚本把`run_om.py`及其全部参数放在`msprof --output`之后，因此`msprof`采集的是整个Python推理进程，而应用侧摘要只统计`acl.mdl.execute`区间。
 
 运行结束后主要得到：
 
@@ -804,7 +828,9 @@ msprof \
 
 本章配套样例`samples/chapter2/msprof_resnet50/`提供确定性输入、ATC转换、PyACL推理器和采集脚本。验证环境为Ascend310B4 / 8T、CANN 8.0.0、驱动25.2.0，模型采用batch 1和FP16 OM，每次采集包含10次预热和100次测量。
 
-`run_om.py`直接写出的是`run_summary.json`、原始输出BIN以及`msprof`生成的`PROF_XXX`目录；下表不是程序直接打印的结果。每轮采集后，从`msprof`导出的`step_trace_*.csv`读取设备迭代时间，剔除前10次预热，再对剩余100次计算中位数、P95和最大值：
+推理程序将统计摘要写入 `run_summary.json`，并以二进制格式保存原始输出。性能采集工具另行生成以 `PROF_` 开头的目录。
+
+下表的设备迭代时间来自msprof导出的 `step_trace_*.csv`。每轮剔除前10次预热，对剩余100次迭代计算中位数、P95和最大值。
 
 ```{=latex}
 \begingroup
@@ -831,12 +857,12 @@ msprof \
 上述结果证明模型转换、OM加载、PyACL执行、`msprof`采集和热点统计可用，不证明ONNX与OM的数值一致性或ImageNet准确率。
 
 ## 章节小结 {#src-book-chapter2-h17}
-本章从宏观分层、转换编译、OM 结构、ACL 编程、性能与精度保障、调试工具、自动化流水线到动态 Shape 与安全实践建立了闭环。掌握这些内容后即可进入后续“边缘系统架构与部署实践”章节，扩展到多模型、多进程及系统级优化。
+本章从宏观分层、转换编译、OM结构、ACL编程、性能与精度保障、调试工具、自动化流水线到动态Shape与安全实践建立了闭环。掌握这些内容后即可进入后续“边缘系统架构与部署实践”章节，扩展到多模型、多进程及系统级优化。
 
 ## 实践任务 {#src-book-chapter2-h18}
-1. 任选一个公开 ONNX 分类模型（如 ResNet50）完成 ATC 转换，提交：命令 + atc.log。
-2. 以 C 或 Python 实现最小推理程序，输出前 5 TopK 结果与 softmax 概率。
-3. 用同一批 50 张图片比较 ONNX 与 OM 的输出，记录 logits 平均绝对差和 Top-1 分歧数。配套样例提供 `compare_resnet50.py`。 [运行步骤](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter2/msprof_resnet50)
-4. 收集 Profiling Timeline，列出前 3 耗时算子类型及优化建议。
+1. 任选一个公开ONNX分类模型（如ResNet50）完成ATC转换，提交：命令 + atc.log。
+2. 以C或Python实现最小推理程序，输出前5 TopK结果与softmax概率。
+3. 用同一批50张图片比较ONNX与OM的输出，记录logits平均绝对差和Top-1分歧数。配套样例提供 `compare_resnet50.py`。 [运行步骤](https://github.com/zhouxzh/Ascend310B/tree/main/samples/chapter2/msprof_resnet50)
+4. 收集Profiling Timeline，列出前3耗时算子类型及优化建议。
 5. 输出 `signature.json`、`metrics.json`、`conversion_meta.yaml` 并归档。
 

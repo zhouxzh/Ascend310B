@@ -70,6 +70,44 @@
   max-height: none;
 }
 
+/* Keep each progress dialog readable in a three-step sequence. */
+@media screen and (min-width: 768px) {
+  .textbook-figure-detail .textbook-figure-panels:has(> :nth-child(3)) {
+    grid-template-columns: minmax(0, 30rem);
+    justify-content: center;
+  }
+}
+
+.vp-page .textbook-figure-detail .textbook-figure-panels:has(.view-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  .textbook-figure-panel {
+    grid-template-rows: 1fr auto;
+    grid-template-columns: auto 1fr;
+    padding: 0;
+    border: 0;
+  }
+
+  .textbook-panel-media {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .textbook-panel-letter {
+    grid-area: 2 / 1;
+    align-self: center;
+    font-size: 0.9rem;
+  }
+
+  .textbook-panel-title {
+    grid-area: 2 / 2;
+    margin: 0.25rem 1.5rem 0.25rem 0;
+  }
+}
+
+.textbook-figure-detail .textbook-figure-panels:has(.map-grid) {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
 .vp-page .textbook-figure-panel > .textbook-panel-title {
   margin: 0.5rem 0 0;
   text-align: center;
@@ -250,7 +288,28 @@ img.cann-compilation {
 }
 
 img.cann-execution {
-  width: min(100%, 20rem);
+  width: min(100%, 32rem);
+}
+
+/* Give fine labels room on screens without changing the print dimensions. */
+@media screen {
+  figure:has(> img.screen-wide) {
+    margin-inline: 0;
+  }
+
+  img.screen-wide,
+  img.screen-diagram,
+  img.screen-portrait,
+  img.screen-sample {
+    display: block;
+    height: auto;
+    margin-inline: auto;
+    width: min(100%, 32rem);
+  }
+
+  img.screen-wide { width: 100%; }
+  img.screen-portrait { width: min(100%, 20rem); }
+  img.screen-sample { width: min(100%, 15rem); }
 }
 
 .textbook-table-caption {

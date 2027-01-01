@@ -8,9 +8,9 @@ lang: zh-cn
 
 # 附录 2：Ubuntu 教程
 
-本附录把 Ubuntu 基础操作、远程访问、网络配置和昇腾 310B 板端命令整理为一条可复用的学习路径。它面向三类位置：负责编辑代码和文档的**开发机**、负责连接网络和发起远程操作的 **Ubuntu 主机**、真正运行 CANN、PyACL、OM 推理和摄像头程序的 **310B 板端**。同一个命令在不同位置执行，得到的结果和证明范围不同，因此每一步都要先确认命令在哪台机器、哪个用户、哪个 shell 和哪个软件环境中运行。
+本附录把Ubuntu基础操作、远程访问、网络配置和昇腾310B板端命令整理为一条可复用的学习路径。它面向三类位置：负责编辑代码和文档的**开发机**、负责连接网络和发起远程操作的 **Ubuntu主机**、真正运行CANN、PyACL、OM推理和摄像头程序的 **310B板端**。同一个命令在不同位置执行，得到的结果和证明范围不同，因此每一步都要先确认命令在哪台机器、哪个用户、哪个shell和哪个软件环境中运行。
 
-本附录的命令来自 Ubuntu 基础教程中的文件结构、终端编辑器、SSH、VNC、NFS、Docker、热点与 WiFi、开机自启动、静态 IP 和无屏幕联网资料，并结合现有 310B 材料重新编排。外部资料中的 ROS 小车、树莓派、RDK X5、Orin 等名称只作为操作背景出现于命令示例的原始路径中，不能据此推断 310B 板的实际设备名、IP 地址、接口编号或运行结果。
+本附录的命令来自Ubuntu基础教程中的文件结构、终端编辑器、SSH、VNC、NFS、Docker、热点与WiFi、开机自启动、静态IP和无屏幕联网资料，并结合现有310B材料重新编排。外部资料中的ROS小车、树莓派、RDK X5、Orin等名称只作为操作背景出现于命令示例的原始路径中，不能据此推断310B板的实际设备名、IP地址、接口编号或运行结果。
 
 ## 教程定位与证据边界 {#src-appendix-appendix2-scope}
 
@@ -20,15 +20,23 @@ lang: zh-cn
 
 | 位置 | 用途 | 能做什么 | 不能据此推断什么 |
 | --- | --- | --- | --- |
-| 开发机 | 编辑正文、样例代码和配置文件 | 文本编辑、Python 语法检查、纯 Python 测试、前端构建、静态文件检查 | 不能推断板端 CANN、PyACL、OM、摄像头、音频和 NPU 结果 |
-| Ubuntu 主机 | 作为 SSH、VNC、NFS、SCP 和 rsync 的客户端 | 发起远程连接、挂载共享目录、传输文件、运行普通 Ubuntu 命令 | 不能因为客户端命令成功就认定板端推理或硬件测试成功 |
-| 310B 板端 | 运行目标 Ubuntu 系统与昇腾运行时 | 加载 CANN、执行 ATC、导入 acl、运行 OM、检查设备、服务和日志 | 不能把一次导入成功写成完整模型精度或端到端性能 |
+| 开发机 | 编辑正文、样例代码和配置文件 | 文本编辑、Python语法检查、纯Python测试、前端构建、静态文件检查 | 不能推断板端CANN、PyACL、OM、摄像头、音频和NPU结果 |
+| Ubuntu主机 | 作为SSH、VNC、NFS、SCP和rsync的客户端 | 发起远程连接、挂载共享目录、传输文件、运行普通Ubuntu命令 | 不能因为客户端命令成功就认定板端推理或硬件测试成功 |
+| 310B板端 | 运行目标Ubuntu系统与昇腾运行时 | 加载CANN、执行ATC、导入acl、运行OM、检查设备、服务和日志 | 不能把一次导入成功写成完整模型精度或端到端性能 |
 
-开发机和 Ubuntu 主机可以共享普通 Linux 操作，例如查看路径、编辑文本、管理网络和传输文件。板端操作则需要额外的证据控制：`source /usr/local/Ascend/ascend-toolkit/set_env.sh`、`npu-smi info`、`atc`、`python -c 'import acl'`、OM 加载、V4L2 摄像头访问和真实 NPU 推理都应在 310B 板上执行。
+查看路径、编辑文本、配置网络和传输文件等操作可以在普通Ubuntu主机上练习。验证昇腾环境时，请登录310B开发板，在指定的Python环境中执行以下命令。
+
+```bash
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+npu-smi info
+python -c 'import acl'
+```
+
+依次检查CANN环境、设备状态和PyACL导入情况。ATC转换、OM加载、V4L2摄像头访问和NPU推理也应在开发板上分别验证。
 
 ### 板端专属操作
 
-以下操作默认只能在已经安装好驱动、CANN 和目标 Python 环境的 310B 板端执行：
+以下操作默认只能在已经安装好驱动、CANN和目标Python环境的310B板端执行：
 
 ~~~bash
 source /usr/local/Ascend/ascend-toolkit/set_env.sh
@@ -39,7 +47,7 @@ ls -l /dev/video*
 v4l2-ctl --device=/dev/video0 --list-formats-ext
 ~~~
 
-`command -v atc` 检查实际调用的 ATC 路径，`import acl` 检查当前 Python 是否能够加载 PyACL，`npu-smi info` 读取 NPU 设备摘要。三者属于不同的证据层：ATC 存在不代表转换成功，PyACL 可导入不代表模型能运行，`npu-smi` 能输出也不代表某个 OM 已经通过数值和性能验证。
+`command -v atc` 检查实际调用的ATC路径，`import acl` 检查当前Python是否能够加载PyACL，`npu-smi info` 读取NPU设备摘要。三者属于不同的证据层：ATC存在不代表转换成功，PyACL可导入不代表模型能运行，`npu-smi` 能输出也不代表某个OM已经通过数值和性能验证。
 
 ### 证据状态
 
@@ -55,24 +63,24 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 | `observed-fail` | 在当前组合下实际失败，并保留了完整错误和命令 |
 | `untested` | 尚未执行，不能归入支持或不支持 |
 
-一条命令的通过只能证明它对应的最小验证门。语法检查、HTTP 健康检查、ATC 转换、ACL 数值烟测、任务精度、性能测试和界面烟测必须分别记录。没有执行的板端测试不能写成“已验证”，没有采集到的日志不能补写。
+一条命令的通过只能证明它对应的最小验证门。语法检查、HTTP健康检查、ATC转换、ACL数值烟测、任务精度、性能测试和界面烟测必须分别记录。没有执行的板端测试不能写成“已验证”，没有采集到的日志不能补写。
 
 ### 执行命令前的四个问题
 
 执行任何会改变文件、网络、用户、软件包或设备状态的命令前，先回答：
 
-1. 命令在哪台机器、哪个 shell 和哪个 conda 环境中运行？
+1. 命令在哪台机器、哪个shell和哪个conda环境中运行？
 2. 输入文件、输出目录、日志和远端路径是否已经解析为明确的绝对路径？
 3. 这一步证明的是语法、路径、网络、转换、数值一致性、性能，还是硬件现象？
 4. 命令是否安装软件、修改权限、覆盖文件、删除数据或暴露网络服务？
 
 四个问题没有答案时，先执行只读检查，不要直接执行写入命令。
 
-## Ubuntu 与 Linux 基础
+## Ubuntu与Linux基础
 
 ### 终端、用户和提示符
 
-Ubuntu 的图形界面之外，终端是与 Linux 交互的主要入口。提示符 `$` 通常表示普通用户，`#` 通常表示 root 用户。进入 root 状态以后，所有命令的权限都会提高，误操作的后果也会放大。
+Ubuntu的图形界面之外，终端是与Linux交互的主要入口。提示符 `$` 通常表示普通用户，`#` 通常表示root用户。进入root状态以后，所有命令的权限都会提高，误操作的后果也会放大。
 
 ~~~bash
 whoami
@@ -82,15 +90,15 @@ pwd
 printf 'shell=%s\n' "$SHELL"
 ~~~
 
-`whoami` 显示当前用户名，`id` 同时显示用户、组和补充组，`hostname` 显示主机名，`pwd` 显示当前目录，`$SHELL` 显示当前 shell 路径。远程登录后先确认这些信息，避免把命令发到另一台同名设备。
+`whoami` 显示当前用户名，`id` 同时显示用户、组和补充组，`hostname` 显示主机名，`pwd` 显示当前目录，`$SHELL` 显示当前shell路径。远程登录后先确认这些信息，避免把命令发到另一台同名设备。
 
-退出临时 root 状态或当前 shell 可使用：
+退出临时root状态或当前shell可使用：
 
 ~~~bash
 exit
 ~~~
 
-也可以按 `Ctrl+D` 发送文件结束符。不要为了省事长期保留 root 终端，更不要在 root 终端中编辑项目文件。
+也可以按 `Ctrl+D` 发送文件结束符。不要为了省事长期保留root终端，更不要在root终端中编辑项目文件。
 
 ### 第一条环境检查命令
 
@@ -102,9 +110,9 @@ ip addr
 ip route
 ~~~
 
-`uname -a` 查看内核和架构，`/etc/os-release` 查看 Ubuntu 版本，`date` 生成带时区含义的时间戳，`ip addr` 查看接口地址，`ip route` 查看默认路由。把这几条命令的输出和后续测试放在同一份记录中，才能说明测试环境。
+`uname -a` 查看内核和架构，`/etc/os-release` 查看Ubuntu版本，`date` 生成带时区含义的时间戳，`ip addr` 查看接口地址，`ip route` 查看默认路由。把这几条命令的输出和后续测试放在同一份记录中，才能说明测试环境。
 
-### 可审计 shell
+### 可审计shell
 
 脚本或排障会话可以使用严格模式：
 
@@ -134,7 +142,7 @@ load_cann() {
 
 ### 命令权限与执行位置
 
-同一句命令在开发机、Ubuntu 客户端和板端的结果可能不同。使用 `command -v` 查看实际可执行文件：
+同一句命令在开发机、Ubuntu客户端和板端的结果可能不同。使用 `command -v` 查看实际可执行文件：
 
 ~~~bash
 command -v python
@@ -147,7 +155,7 @@ command -v npu-smi || true
 
 ## 文件系统、路径与常用命令
 
-### Ubuntu 目录结构
+### Ubuntu目录结构
 
 **表3　Ubuntu常见目录与用途**
 
@@ -163,7 +171,7 @@ command -v npu-smi || true
 | `/opt` | 可选应用程序安装目录 |
 | `/usr/local` | 用户自行安装的软件和运行环境 |
 
-`/dev` 中的文件不是普通文档。`/dev/video0`、`/dev/snd` 和 `/dev/bus/usb` 对应真实设备，访问它们会改变设备状态或与硬件交互。`/etc` 下的文件通常需要 root 权限，修改前应备份并确认目标主机。
+`/dev` 中的文件不是普通文档。`/dev/video0`、`/dev/snd` 和 `/dev/bus/usb` 对应真实设备，访问它们会改变设备状态或与硬件交互。`/etc` 下的文件通常需要root权限，修改前应备份并确认目标主机。
 
 ### 绝对路径、相对路径和工作目录
 
@@ -210,7 +218,9 @@ cp -r templates templates-backup
 mv old-name.txt new-name.txt
 ~~~
 
-`mkdir -p` 创建多级目录，`cp -a` 尽量保留文件属性，`cp -r` 复制目录，`mv` 同时用于移动和重命名。覆盖已有文件之前，先用 `ls`、`test -e` 或 `stat` 检查目标：
+创建多级目录用 `mkdir -p`。复制目录时，`cp -r` 会递归复制其中的内容，`cp -a` 还会尽量保留文件属性。移动文件和重命名都可以用 `mv`。
+
+覆盖文件前，先用 `ls` 列出目标目录的内容。脚本中可用 `test -e` 判断目标是否存在，需要核对文件属性时再用 `stat`。
 
 ~~~bash
 test -e config.yaml && echo 'target exists'
@@ -218,7 +228,7 @@ stat -c '%A %U:%G %s %n' config.yaml
 file config.yaml
 ~~~
 
-`stat` 显示权限、所有者、字节数和名称，`file` 只根据文件内容给出格式线索，不能证明模型可以由 ACL 加载。
+`stat` 显示权限、所有者、字节数和名称，`file` 只根据文件内容给出格式线索，不能证明模型可以由ACL加载。
 
 ### 查看文本和日志
 
@@ -232,7 +242,9 @@ awk '{print NR ":" $0}' service.log | tail -n 20
 grep -n 'ERROR\|WARN' service.log
 ~~~
 
-`tail -f` 持续跟踪日志，适合前台排障；批量检查应使用 `head`、`tail`、`wc`、`sed` 和 `grep`，并把输出保存到报告。仓库内搜索可使用 `rg`：
+在终端中实时观察日志可用 `tail -f`。批量检查时，用 `head` 或 `tail` 截取开头或结尾，再用 `grep` 筛选、`sed` 提取需要的行，或用 `wc` 统计行数。将结果保存到报告中，便于后续对照。
+
+要在仓库中同时查找多个关键词，可以使用 `rg`。
 
 ~~~bash
 rg -n 'atc|acl|sha256|127\.0\.0\.1|0\.0\.0\.0' README.md docs scripts
@@ -259,13 +271,13 @@ unzip -l artifact.zip
 sha256sum models/example.om
 ~~~
 
-压缩前先确认内容。不要把照片、生物特征模板、数据库、模型二进制、密钥和 token 放入公开归档。`sha256sum` 只能证明字节一致，不能证明模型正确、可加载或数值正确。
+压缩前先确认内容。不要把照片、生物特征模板、数据库、模型二进制、密钥和token放入公开归档。`sha256sum` 只能证明字节一致，不能证明模型正确、可加载或数值正确。
 
-## 用户、组、权限、sudo 与安全删除
+## 用户、组、权限、sudo与安全删除
 
-### Linux 用户和组
+### Linux用户和组
 
-Ubuntu 安装时会创建一个普通用户，同时保留具有更高权限的 root 用户。普通用户在自己的主目录中通常不需要 `sudo`，访问 `/etc`、安装软件包或修改系统服务时才需要提权。
+Ubuntu安装时会创建一个普通用户，同时保留具有更高权限的root用户。普通用户在自己的主目录中通常不需要 `sudo`，访问 `/etc`、安装软件包或修改系统服务时才需要提权。
 
 每个文件都有三组权限：
 
@@ -298,7 +310,7 @@ bash -n scripts/run_service.sh
 ./scripts/run_service.sh --help
 ~~~
 
-`chmod u+x` 只给文件所有者增加执行权限。若脚本需要其他用户执行，应先确认运行用户和目录权限，再选择精确的组权限或 ACL。不要对整个家目录、模型目录或系统目录执行 `chmod -R 777`。
+`chmod u+x` 只给文件所有者增加执行权限。若脚本需要其他用户执行，应先确认运行用户和目录权限，再选择精确的组权限或ACL。不要对整个家目录、模型目录或系统目录执行 `chmod -R 777`。
 
 修改所有者和组需要管理员权限：
 
@@ -319,13 +331,13 @@ sudo systemctl status ssh --no-pager
 sudo -i
 ~~~
 
-`sudo -i` 进入 root 环境，`sudo su` 也可能加载 root 环境或保留部分当前环境。两者都不是日常编辑项目文件的默认方式。退出 root 状态使用：
+`sudo -i` 进入root环境，`sudo su` 也可能加载root环境或保留部分当前环境。两者都不是日常编辑项目文件的默认方式。退出root状态使用：
 
 ~~~bash
 exit
 ~~~
 
-频繁使用系统管理命令时，应通过明确的 sudo 策略和组权限管理，而不是把普通用户长期改成 root。
+频繁使用系统管理命令时，应通过明确的sudo策略和组权限管理，而不是把普通用户长期改成root。
 
 ### 设备组权限
 
@@ -355,7 +367,7 @@ rm -f -- "$target_dir"/*.jpg
 
 先运行 `find` 检查文件列表，再由操作者确认后执行删除。`rm -rf` 只应在脚本创建的隔离临时目录中使用，并且变量必须非空、路径必须已经解析。不要把变量为空、路径未验证的命令变成 `rm -rf "$HOME"`、`rm -rf .` 或对整个部署目录的递归删除。
 
-## nano 与 vim 编辑器
+## nano与vim编辑器
 
 ### nano
 
@@ -366,7 +378,7 @@ nano config.yaml
 sudo nano /etc/exports
 ~~~
 
-nano 进入后可以直接编辑文本。保存时按 `Ctrl+O`，屏幕会显示文件名；不修改文件名就按回车。退出按 `Ctrl+X`。如果文件有未保存修改，nano 会询问是否保存，按屏幕提示选择。
+nano进入后可以直接编辑文本。保存时按 `Ctrl+O`，屏幕会显示文件名；不修改文件名就按回车。退出按 `Ctrl+X`。如果文件有未保存修改，nano会询问是否保存，按屏幕提示选择。
 
 编辑系统文件前先备份：
 
@@ -384,7 +396,7 @@ vim config.yaml
 sudo vim ~/.config/autostart/myprogram.desktop
 ~~~
 
-vim 初始处于普通模式。按 `i` 或 `a` 进入插入模式，按 `Esc` 回到普通模式。常用移动和编辑键：
+vim初始处于普通模式。按 `i` 或 `a` 进入插入模式，按 `Esc` 回到普通模式。常用移动和编辑键：
 
 **表5　Vim编辑按键**
 
@@ -416,13 +428,17 @@ vim 初始处于普通模式。按 `i` 或 `a` 进入插入模式，按 `Esc` �
 | `:wq!` | 强制保存并退出 |
 | `:w <文件路径>` | 另存为 |
 
-编辑器中的 `:q!` 会丢失未保存内容，只在确认不需要修改时使用。需要编辑 root 文件时使用 `sudo nano` 或 `sudo vim`，不要把来源不明的 `tee` 保存技巧直接粘贴到终端。保存后使用 `head`、`grep` 或 `git diff` 检查文件内容。
+编辑器中的 `:q!` 会丢失未保存内容，只在确认不需要修改时使用。
 
-## APT、换源、Conda、pip 与 Python 路径
+需要编辑root文件时使用 `sudo nano` 或 `sudo vim`，不要把来源不明的 `tee` 保存技巧直接粘贴到终端。
 
-### APT 软件包管理
+保存后使用 `head`、`grep` 或 `git diff` 检查文件内容。
 
-APT 操作会改变系统状态。执行前记录 Ubuntu 版本和计划安装的包：
+## APT、换源、Conda、pip与Python路径
+
+### APT软件包管理
+
+APT操作会改变系统状态。执行前记录Ubuntu版本和计划安装的包：
 
 ~~~bash
 cat /etc/os-release
@@ -438,11 +454,11 @@ dpkg -s python3-dev python3-pip 2>/dev/null | grep -E '^(Package|Status|Version)
 apt-cache policy package-name
 ~~~
 
-不要为了通过文档示例而重复安装或升级 CANN 相关包。板端已经验证过的 CANN、驱动和 Python 环境应保持原样，变更前先建立回滚方案。
+不要为了通过文档示例而重复安装或升级CANN相关包。板端已经验证过的CANN、驱动和Python环境应保持原样，变更前先建立回滚方案。
 
 ### 换源
 
-Ubuntu 的软件源配置通常位于 `/etc/apt/sources.list`，部分新版本还会使用 `/etc/apt/sources.list.d/` 下的 `.sources` 文件。先备份，再根据 Ubuntu 版本替换为合适的国内镜像：
+Ubuntu的软件源配置通常位于 `/etc/apt/sources.list`，部分新版本还会使用 `/etc/apt/sources.list.d/` 下的 `.sources` 文件。先备份，再根据Ubuntu版本替换为合适的国内镜像：
 
 ~~~bash
 sudo cp -a /etc/apt/sources.list /etc/apt/sources.list.bak
@@ -450,11 +466,11 @@ sudo nano /etc/apt/sources.list
 sudo apt-get update
 ~~~
 
-换源时确认发行版代号与镜像仓库匹配。不要混用不同 Ubuntu 版本的仓库，不要把第三方 PPA 当作系统基础源。更新失败时先恢复备份并检查错误，不要把错误源继续保留。
+换源时确认发行版代号与镜像仓库匹配。不要混用不同Ubuntu版本的仓库，不要把第三方PPA当作系统基础源。更新失败时先恢复备份并检查错误，不要把错误源继续保留。
 
-### Conda 环境
+### Conda环境
 
-先加载 Conda shell 函数，再激活环境：
+先加载Conda shell函数，再激活环境：
 
 ~~~bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -464,7 +480,7 @@ python --version
 python -c 'import sys; print(sys.executable)'
 ~~~
 
-若脚本开启了 `set -u`，而 Conda 或 CANN 环境脚本读取未定义变量，可以使用第 2 节的 `load_cann` 模式，只在加载厂商脚本时临时关闭 `-u`，加载完成后恢复。
+若脚本开启了 `set -u`，而Conda或CANN环境脚本读取未定义变量，可以使用第2节的 `load_cann` 模式，只在加载厂商脚本时临时关闭 `-u`，加载完成后恢复。
 
 创建独立环境：
 
@@ -474,11 +490,11 @@ conda activate case9-acl-om
 python -c 'import sys; print(sys.executable)'
 ~~~
 
-环境名称和 Python 版本必须来自项目的版本要求。不要用其他版本的同名环境替换已经验证的板端环境。
+环境名称和Python版本必须来自项目的版本要求。不要用其他版本的同名环境替换已经验证的板端环境。
 
-### pip 与 Python 解释器
+### pip与Python解释器
 
-优先使用 `python -m pip`，让 pip 对应当前解释器：
+优先使用 `python -m pip`，让pip对应当前解释器：
 
 ~~~bash
 python -m pip --version
@@ -487,9 +503,17 @@ python -m pip install -r requirements-board.txt
 python -m pip list
 ~~~
 
-不要使用 `sudo pip install` 或 `sudo python`。前者会把包安装到系统目录并绕过 Conda，后者会改变脚本的解释器和文件所有权。安装失败时先记录 `python -m pip --version`、`which python`、`sys.executable` 和完整错误，再决定是否变更环境。
+不要使用 `sudo pip install` 或 `sudo python`。前者会把包安装到系统目录并绕过Conda，后者会改变脚本的解释器和文件所有权。
 
-### Python 路径和动态库路径
+安装失败时，先保留完整报错，再对照以下输出，确认pip与Python是否属于同一环境。
+
+```bash
+python -m pip --version
+which python
+python -c "import sys; print(sys.executable)"
+```
+
+### Python路径和动态库路径
 
 ~~~bash
 export PYTHONNOUSERSITE=1
@@ -499,9 +523,11 @@ python -c 'import sys; print("\n".join(sys.path))'
 python -c 'import os; print(os.environ.get("LD_LIBRARY_PATH", ""))'
 ~~~
 
-`PYTHONNOUSERSITE=1` 用于避免用户目录中的包遮蔽板端环境，但可能让实际启动环境中存在的用户站点包不可见。判断导入问题时，应比较隔离环境和真实启动环境的 `sys.executable` 与 `sys.path`。`PYTHONPATH` 和 `LD_LIBRARY_PATH` 只加入已经确认的项目目录或 CANN 目录。持久化修改应经过部署评审，不能临时写入 `/etc/profile` 后让所有用户和所有服务继承。
+`PYTHONNOUSERSITE=1` 用于避免用户目录中的包遮蔽板端环境，但可能让实际启动环境中存在的用户站点包不可见。判断导入问题时，应比较隔离环境和真实启动环境的 `sys.executable` 与 `sys.path`。
 
-## 网络、静态 IP、WiFi、热点与同网段检查
+`PYTHONPATH` 和 `LD_LIBRARY_PATH` 只加入已经确认的项目目录或CANN目录。持久化修改应经过部署评审，不能临时写入 `/etc/profile` 后让所有用户和所有服务继承。
+
+## 网络、静态IP、WiFi、热点与同网段检查
 
 ### 网络状态
 
@@ -513,17 +539,17 @@ nmcli -t -f NAME connection show
 ping -c 4 <target-ip>
 ~~~
 
-`ip addr` 查看接口地址，`ip route` 查看默认路由和网段，`nmcli connection show` 查看 NetworkManager 连接配置。`ping` 成功只说明网络层可达，不代表 SSH、VNC、NFS 或 NPU 服务已经可用。
+`ip addr` 查看接口地址，`ip route` 查看默认路由和网段，`nmcli connection show` 查看NetworkManager连接配置。`ping` 成功只说明网络层可达，不代表SSH、VNC、NFS或NPU服务已经可用。
 
-### 一般静态 IP 概念
+### 一般静态IP概念
 
-Ubuntu 图形桌面可以通过 NetworkManager 配置静态 IP。打开连接编辑器：
+Ubuntu图形桌面可以通过NetworkManager配置静态IP。打开连接编辑器：
 
 ~~~bash
 nm-connection-editor
 ~~~
 
-在对应连接中进入 `IPv4 Settings`，将方法设为 `Manual`，再填写地址、子网掩码、网关和 DNS。静态地址留在目标设备所在网段内，且不能与其他设备冲突。修改后重新启用该连接，再验证：
+在对应连接中进入 `IPv4 Settings`，将方法设为 `Manual`，再填写地址、子网掩码、网关和DNS。静态地址留在目标设备所在网段内，且不能与其他设备冲突。修改后重新启用该连接，再验证：
 
 ~~~bash
 ip -4 addr show
@@ -531,15 +557,17 @@ ip route
 ping -c 4 <同网段设备IP>
 ~~~
 
-静态 IP 不等于端口已经开放。SSH 服务、VNC 共享开关、NFS 导出和防火墙都需要单独检查。不要在不确定目标网段和网关的情况下直接覆盖原配置，先在连接编辑器中记录原值，或保存一份配置备份。
+静态IP不等于端口已经开放。SSH服务、VNC共享开关、NFS导出和防火墙都需要单独检查。不要在不确定目标网段和网关的情况下直接覆盖原配置，先在连接编辑器中记录原值，或保存一份配置备份。
 
 ### 同网段判断
 
-IPv4 地址由网络地址和主机地址组成，子网掩码决定两部分的分界。以 `255.255.255.0` 为例，前 24 位是网络地址，后 8 位是主机地址。`192.0.2.10` 和 `192.0.2.20` 与同一子网掩码进行按位与运算后，网络地址都是 `192.0.2.0`，因此属于同一网段。`198.51.100.100` 与 `192.0.2.100` 在同一掩码下不属于同一网段。
+IPv4地址由网络地址和主机地址组成，子网掩码决定两部分的分界。以 `255.255.255.0` 为例，前24位是网络地址，后8位是主机地址。
+
+`192.0.2.10` 和 `192.0.2.20` 与同一子网掩码进行按位与运算后，网络地址都是 `192.0.2.0`，因此属于同一网段。`198.51.100.100` 与 `192.0.2.100` 在同一掩码下不属于同一网段。
 
 排障时检查客户端和板端是否拿到同一网段的地址、是否连接到同一个热点或有线网络、网关是否一致。若客户端和板端存在多个网卡，应使用 `ip route get <目标IP>` 确认实际出口接口，不要只看某一个网卡的地址。
 
-### 创建 WiFi 热点
+### 创建WiFi热点
 
 图形界面通常从右上角网络图标进入 `Edit Connections`，点击加号，选择 `WiFi`，再点击 `Create`。命令行方式可以打开连接编辑器：
 
@@ -551,17 +579,17 @@ nm-connection-editor
 
 - `SSID`：热点名称，和连接配置名称 `connection name` 不是一回事。
 - `Mode`：选择 `Hotspot`。
-- `Band`：可选自动、2.4 GHz 或 5 GHz。频段拥挤时固定频段可能更稳定。
+- `Band`：可选自动、2.4 GHz或5 GHz。频段拥挤时固定频段可能更稳定。
 - `Device`：多网卡主机需要指定实际使用的无线网卡。
 - `Wi-Fi Security`：选择 `WPA&WPA2 Personal` 并设置密码。
 - `IPv4 Settings`：按需填写静态地址、掩码和网关。
 - `IPv6`：不需要时可选择忽略。
 
-一个无线网卡通常不能同时作为热点又连接外部 WiFi。需要同时提供热点和连接上游网络时，应使用两个独立网卡，并分别确认设备名和驱动状态。
+一个无线网卡通常不能同时作为热点又连接外部WiFi。需要同时提供热点和连接上游网络时，应使用两个独立网卡，并分别确认设备名和驱动状态。
 
-### 热点与 WiFi 模式切换
+### 热点与WiFi模式切换
 
-图形界面中先断开当前热点或 WiFi，再选择要连接的网络。重新开启热点时，从网络设置菜单选择热点配置并启用。切换后检查：
+图形界面中先断开当前热点或WiFi，再选择要连接的网络。重新开启热点时，从网络设置菜单选择热点配置并启用。切换后检查：
 
 ~~~bash
 ip addr
@@ -570,21 +598,21 @@ nmcli device status
 nmcli connection show --active
 ~~~
 
-`iw dev` 是否可用取决于系统是否安装相关工具；即使命令不存在，也应记录 `nmcli device status` 和界面状态，而不是直接推断网卡损坏。切换过程中，已经连接的 SSH 会话可能短暂断开。使用无屏幕板端时，先准备好重新发现的 IP 的方法，再修改网络模式。
+`iw dev` 是否可用取决于系统是否安装相关工具；即使命令不存在，也应记录 `nmcli device status` 和界面状态，而不是直接推断网卡损坏。切换过程中，已经连接的SSH会话可能短暂断开。使用无屏幕板端时，先准备好重新发现的IP的方法，再修改网络模式。
 
 ### 自动连接优先级
 
-热点和 WiFi 配置可以在 `General` 选项卡中设置 `Connect automatically with priority`。不同版本的教程对数值方向描述不一致：有的资料写“数值越大优先级越高”，有的资料写“数值越小优先级越高”。不要只照抄数字，应查看当前 NetworkManager 的实际配置并做一次重启验证：
+热点和WiFi配置可以在 `General` 选项卡中设置 `Connect automatically with priority`。不同版本的教程对数值方向描述不一致：有的资料写“数值越大优先级越高”，有的资料写“数值越小优先级越高”。不要只照抄数字，应查看当前NetworkManager的实际配置并做一次重启验证：
 
 ~~~bash
 nmcli -f connection.id,connection.autoconnect,connection.autoconnect-priority connection show
 ~~~
 
-记录哪一个连接在重启后实际被选中，再据此调整优先级。修改网络配置后，若板端没有屏幕，先确认仍能通过已有热点或串口获取 IP，防止失去远程入口。
+记录哪一个连接在重启后实际被选中，再据此调整优先级。修改网络配置后，若板端没有屏幕，先确认仍能通过已有热点或串口获取IP，防止失去远程入口。
 
 ### 无屏幕联网的基本流程
 
-无屏幕板端的基本顺序是：默认热点可用，客户端连接热点，通过 SSH 登录，扫描可用 WiFi，选择目标 SSID 并输入密码，获取新的 IP，然后让客户端连接到同一 WiFi。切换时可能短暂断开当前热点，需要准备重新连接或通过串口查看 IP。
+无屏幕板端的基本顺序是：默认热点可用，客户端连接热点，通过SSH登录，扫描可用WiFi，选择目标SSID并输入密码，获取新的IP，然后让客户端连接到同一WiFi。切换时可能短暂断开当前热点，需要准备重新连接或通过串口查看IP。
 
 ~~~bash
 ssh -Y <user>@<board-ip>
@@ -593,17 +621,17 @@ nmcli connection show
 ip addr
 ~~~
 
-具体热点名称、默认 IP 和脚本路径必须来自当前板端的实际配置。不要把其他产品的示例热点名或脚本路径当作 310B 板的默认值。成功连接 WiFi 后，IP 可能改变；应记录 DHCP 分配的地址或为板端设置不冲突的静态地址。
+具体热点名称、默认IP和脚本路径必须来自当前板端的实际配置。不要把其他产品的示例热点名或脚本路径当作310B板的默认值。成功连接WiFi后，IP可能改变；应记录DHCP分配的地址或为板端设置不冲突的静态地址。
 
-## SSH 远程命令行控制
+## SSH远程命令行控制
 
 ### 客户端与服务端
 
-SSH 使用客户端和服务端模型。310B 板端作为服务端运行 `sshd`，Ubuntu 主机作为客户端发起连接。客户端连接后看到的 shell 就是板端 shell，因此文件路径、权限、设备和运行时环境都以板端为准。
+SSH使用客户端和服务端模型。310B板端作为服务端运行 `sshd`，Ubuntu主机作为客户端发起连接。客户端连接后看到的shell就是板端shell，因此文件路径、权限、设备和运行时环境都以板端为准。
 
 ### 安装和启动服务端
 
-在板端确认 SSH 状态：
+在板端确认SSH状态：
 
 ~~~bash
 sudo service ssh status
@@ -625,7 +653,7 @@ systemctl status ssh --no-pager
 ss -ltnp | grep ':22'
 ~~~
 
-Ubuntu 主机通常自带 SSH 客户端。需要单独安装时执行：
+Ubuntu主机通常自带SSH客户端。需要单独安装时执行：
 
 ~~~bash
 sudo apt-get install openssh-client
@@ -634,7 +662,7 @@ ssh -V
 
 ### 网络连通性检查
 
-先连接板端 WiFi 或有线网络，再检查同网段和可达性。以下文档专用示例地址须替换为实际板端 IP：
+先连接板端WiFi或有线网络，再检查同网段和可达性。以下文档专用示例地址须替换为实际板端IP：
 
 ~~~bash
 ip addr
@@ -642,7 +670,7 @@ ip route
 ping -c 4 198.51.100.100
 ~~~
 
-若无法 ping 通，依次检查：两台设备是否在同一网段、客户端是否连接了错误的网络、板端 IP 是否已经变化、路由出口是否正确、无线热点是否仍处于开启状态。`ping` 不通时不要直接反复执行 `ssh`，先把网络层问题定位清楚。
+若无法ping通，依次检查：两台设备是否在同一网段、客户端是否连接了错误的网络、板端IP是否已经变化、路由出口是否正确、无线热点是否仍处于开启状态。`ping` 不通时不要直接反复执行 `ssh`，先把网络层问题定位清楚。
 
 ### 登录
 
@@ -652,16 +680,16 @@ ping -c 4 198.51.100.100
 ssh -Y board-user@198.51.100.100
 ~~~
 
-其中 `-Y` 启用受信任的 X11 转发，`board-user` 是示例服务端用户名，`198.51.100.100` 是服务端地址。实际使用时替换为已经确认的值，不要复制示例密码。仅需要命令行时可以使用普通 SSH：
+其中 `-Y` 启用受信任的X11转发，`board-user` 是示例服务端用户名，`198.51.100.100` 是服务端地址。实际使用时替换为已经确认的值，不要复制示例密码。仅需要命令行时可以使用普通SSH：
 
 ~~~bash
 ssh <user>@<board-ip>
 ssh <user>@<board-ip> 'hostname; uname -a; npu-smi info'
 ~~~
 
-登录后提示符中的用户名和主机名会变化。若用户名仍是本地用户，说明没有进入远端 shell。需要执行单条板端命令时，把命令放在引号中，并确认引号内的变量是在远端还是本地展开。
+登录后提示符中的用户名和主机名会变化。若用户名仍是本地用户，说明没有进入远端shell。需要执行单条板端命令时，把命令放在引号中，并确认引号内的变量是在远端还是本地展开。
 
-### known_hosts 冲突
+### known_hosts冲突
 
 第一次连接某台设备或设备身份发生变化时，可能出现主机密钥冲突。源文档给出的处理命令是：
 
@@ -670,11 +698,11 @@ ssh-keygen -f "$HOME/.ssh/known_hosts" -R "198.51.100.100"
 ssh -Y board-user@198.51.100.100
 ~~~
 
-第一条命令只删除指定主机在 `known_hosts` 中的记录，第二条重新连接。执行删除前先确认 IP 确实属于目标板端，并核对新的主机密钥指纹。不要为了省事直接删除整个 `known_hosts`，也不要在未确认设备身份时盲目确认新密钥。
+第一条命令只删除指定主机在 `known_hosts` 中的记录，第二条重新连接。执行删除前先确认IP确实属于目标板端，并核对新的主机密钥指纹。不要为了省事直接删除整个 `known_hosts`，也不要在未确认设备身份时盲目确认新密钥。
 
 ### 同一网段排障
 
-如果 SSH 连接失败，检查客户端和板端的 IPv4 地址与子网掩码：
+如果SSH连接失败，检查客户端和板端的IPv4地址与子网掩码：
 
 ~~~bash
 ip -4 addr show
@@ -682,26 +710,26 @@ ip route
 ping -c 4 <board-ip>
 ~~~
 
-静态 IP 必须位于同一网段，且不能与板端地址或其他设备冲突。若修改的是客户端地址，保留原配置；若修改的是板端地址，先确认自己有第二条访问通道。路由器、热点、交换机和防火墙都可能影响可达性。
+静态IP必须位于同一网段，且不能与板端地址或其他设备冲突。若修改的是客户端地址，保留原配置；若修改的是板端地址，先确认自己有第二条访问通道。路由器、热点、交换机和防火墙都可能影响可达性。
 
-### SSH 安全注意事项
+### SSH安全注意事项
 
-- 使用强密码或 SSH 密钥，优先使用密钥登录。
-- 只允许可信网络访问 22 端口，不要把 SSH 直接暴露到公网。
+- 使用强密码或SSH密钥，优先使用密钥登录。
+- 只允许可信网络访问22端口，不要把SSH直接暴露到公网。
 - 需要远程管理时，先确认服务端主机密钥指纹，再建立连接。
-- `ssh -Y` 会转发 X11 连接，信任边界较宽，只在受信网络中使用。
-- 多人共用板端时，为每个用户分配账号，不要共享 root 密码。
-- 修改防火墙或 SSH 配置后，保留一个已登录会话，再从新会话验证，避免把自己锁在系统外。
+- `ssh -Y` 会转发X11连接，信任边界较宽，只在受信网络中使用。
+- 多人共用板端时，为每个用户分配账号，不要共享root密码。
+- 修改防火墙或SSH配置后，保留一个已登录会话，再从新会话验证，避免把自己锁在系统外。
 
-## VNC 远程桌面控制
+## VNC远程桌面控制
 
-### VNC 客户端与服务端
+### VNC客户端与服务端
 
-VNC 也采用客户端和服务端模型。板端提供桌面服务，Ubuntu 主机或 Windows 主机运行 VNC 客户端。远程桌面适合查看图形窗口、图像预览和需要鼠标交互的程序；纯命令行任务优先使用 SSH。
+VNC也采用客户端和服务端模型。板端提供桌面服务，Ubuntu主机或Windows主机运行VNC客户端。远程桌面适合查看图形窗口、图像预览和需要鼠标交互的程序；纯命令行任务优先使用SSH。
 
-### Ubuntu 客户端安装 Remmina
+### Ubuntu客户端安装Remmina
 
-源文档给出的 Remmina 安装命令是：
+源文档给出的Remmina安装命令是：
 
 ~~~bash
 sudo apt-add-repository ppa:remmina-ppa-team/remmina-next
@@ -709,54 +737,54 @@ sudo apt update
 sudo apt install remmina remmina-plugin-rdp remmina-plugin-secret
 ~~~
 
-PPA 是否适合当前 Ubuntu 版本需要先确认。若系统仓库已经提供合适版本，也可以只安装 `remmina`。安装完成后从应用菜单启动，选择 VNC 协议，填写板端 IP 地址，再输入 VNC 密码。源文档示例 IP 为 `198.51.100.100`，实际使用时必须替换。
+PPA是否适合当前Ubuntu版本需要先确认。若系统仓库已经提供合适版本，也可以只安装 `remmina`。安装完成后从应用菜单启动，选择VNC协议，填写板端IP地址，再输入VNC密码。源文档示例IP为 `198.51.100.100`，实际使用时必须替换。
 
-### Windows 客户端使用 MobaXterm
+### Windows客户端使用MobaXterm
 
-在 Windows 主机上启动 MobaXterm，点击左上角 `Session`，选择 `VNC`，填写板端 IP 地址，确认客户端已经连接到板端所在网络，然后点击 `OK` 并输入 VNC 密码。不同版本的菜单名称可能略有变化，但客户端、目标 IP、密码和网络可达性这几项不变。
+在Windows主机上启动MobaXterm，点击左上角 `Session`，选择 `VNC`，填写板端IP地址，确认客户端已经连接到板端所在网络，然后点击 `OK` 并输入VNC密码。不同版本的菜单名称可能略有变化，但客户端、目标IP、密码和网络可达性这几项不变。
 
 ### 分辨率和画面质量
 
-板端没有连接显示器时，VNC 分辨率可能较低。源文档给出的调整命令是：
+板端没有连接显示器时，VNC分辨率可能较低。源文档给出的调整命令是：
 
 ~~~bash
 xrandr --fb 1024x768
 ~~~
 
-`xrandr --fb` 设置当前 X 显示的帧缓冲尺寸。执行前先运行 `xrandr` 查看可用输出和模式，确认目标分辨率不会超出显示能力。若画面卡顿，可以在 Remmina 中降低画质、颜色深度或更新频率。图像质量和实时性需要权衡，不要把降低画质后的流畅度当作原始编码性能。
+`xrandr --fb` 设置当前X显示的帧缓冲尺寸。执行前先运行 `xrandr` 查看可用输出和模式，确认目标分辨率不会超出显示能力。若画面卡顿，可以在Remmina中降低画质、颜色深度或更新频率。图像质量和实时性需要权衡，不要把降低画质后的流畅度当作原始编码性能。
 
 ### 共享开关
 
-部分 Ubuntu 桌面镜像使用共享设置提供 VNC。修改网线、IP 或网络模式后，VNC 可能断开，需要检查桌面设置中的 `Sharing` 和 `Screen Sharing` 是否仍为活动状态。带有远程桌面协议的版本可能还需要启用兼容 VNC 协议的选项。共享开关关闭时，SSH 可能仍正常，但 VNC 无法连接。
+部分Ubuntu桌面镜像使用共享设置提供VNC。修改网线、IP或网络模式后，VNC可能断开，需要检查桌面设置中的 `Sharing` 和 `Screen Sharing` 是否仍为活动状态。带有远程桌面协议的版本可能还需要启用兼容VNC协议的选项。共享开关关闭时，SSH可能仍正常，但VNC无法连接。
 
 ### 屏幕和显示要求
 
-部分板端镜像在没有连接显示器时不会生成可用的桌面帧缓冲。VNC 连接前可能需要连接真实屏幕或使用显示欺骗器。无屏幕场景应先确认 VNC 服务、共享开关、显示输出和分辨率，再判断是否为客户端问题。
+部分板端镜像在没有连接显示器时不会生成可用的桌面帧缓冲。VNC连接前可能需要连接真实屏幕或使用显示欺骗器。无屏幕场景应先确认VNC服务、共享开关、显示输出和分辨率，再判断是否为客户端问题。
 
-### VNC 中打开终端
+### VNC中打开终端
 
-大部分 VNC 客户端无法让 `Ctrl+Alt+T` 正确传递到远端桌面。源文档建议使用鼠标右键菜单中的终端入口。打开终端后，先用 `whoami`、`hostname` 和 `pwd` 确认会话确实运行在板端。
+大部分VNC客户端无法让 `Ctrl+Alt+T` 正确传递到远端桌面。源文档建议使用鼠标右键菜单中的终端入口。打开终端后，先用 `whoami`、`hostname` 和 `pwd` 确认会话确实运行在板端。
 
-### SSH 与 VNC 的对比
+### SSH与VNC的对比
 
 **表7　SSH与VNC的使用对照**
 
 | 对比项 | SSH | VNC |
 | --- | --- | --- |
-| 传输内容 | 终端文本和可选 X11 转发 | 桌面图像、鼠标和键盘事件 |
+| 传输内容 | 终端文本和可选X11转发 | 桌面图像、鼠标和键盘事件 |
 | 带宽占用 | 通常较低 | 通常较高，受分辨率和画质影响 |
 | 适合任务 | 命令、日志、脚本、服务管理 | 图形程序、图像窗口、桌面交互 |
 | 无屏幕要求 | 不要求桌面帧缓冲 | 部分镜像要求显示器或显示欺骗器 |
-| 安全边界 | 可使用密钥和严格访问控制 | 需要保护 VNC 密码和端口 |
+| 安全边界 | 可使用密钥和严格访问控制 | 需要保护VNC密码和端口 |
 | 断线影响 | 前台命令可能随会话结束 | 前台图形程序可能随会话结束 |
 
-VNC 服务不要直接暴露到不可信网络。需要通过 SSH 隧道访问时，可以把本地端口转发到板端 VNC 端口，但应确认 VNC 监听地址和端口，并使用唯一强密码。
+VNC服务不要直接暴露到不可信网络。需要通过SSH隧道访问时，可以把本地端口转发到板端VNC端口，但应确认VNC监听地址和端口，并使用唯一强密码。
 
-## NFS、SCP 与 rsync
+## NFS、SCP与rsync
 
-### NFS 的角色
+### NFS的角色
 
-NFS 把服务端目录映射到客户端挂载点。典型的板端作为服务端，Ubuntu 主机作为客户端。挂载后，客户端编辑文件就像编辑本地目录，但底层文件仍属于远端文件系统，断网、服务端关机或网络切换会造成挂载失效。
+NFS把服务端目录映射到客户端挂载点。典型的板端作为服务端，Ubuntu主机作为客户端。挂载后，客户端编辑文件就像编辑本地目录，但底层文件仍属于远端文件系统，断网、服务端关机或网络切换会造成挂载失效。
 
 ### 服务端安装和导出
 
@@ -778,7 +806,7 @@ sudo nano /etc/exports
 /srv/ascend310-share *(rw,sync,no_root_squash)
 ~~~
 
-第一列是共享目录，第二列是允许访问的客户端范围。生产或多人环境中应把 `*` 收窄为具体网段或主机地址，并根据需要改为 `ro`。`no_root_squash` 会让客户端 root 保留 root 权限，安全风险较高；只有在隔离实验网络中经过评估后才使用。
+第一列是共享目录，第二列是允许访问的客户端范围。生产或多人环境中应把 `*` 收窄为具体网段或主机地址，并根据需要改为 `ro`。`no_root_squash` 会让客户端root保留root权限，安全风险较高；只有在隔离实验网络中经过评估后才使用。
 
 源文档还出现过下面的旧示例：
 
@@ -786,7 +814,7 @@ sudo nano /etc/exports
 /home/board-user/wheeltec_ros2 *(rw,sync,no_root_squash)
 ~~~
 
-该路径只是示例，不是 310B 板的默认路径。使用时必须替换为实际共享目录，并确认目录存在、内容范围和客户端权限。
+该路径只是示例，不是310B板的默认路径。使用时必须替换为实际共享目录，并确认目录存在、内容范围和客户端权限。
 
 启动服务：
 
@@ -801,7 +829,7 @@ exportfs -v
 
 ### 客户端安装和挂载
 
-Ubuntu 客户端安装：
+Ubuntu客户端安装：
 
 ~~~bash
 sudo apt-get install nfs-common
@@ -821,7 +849,7 @@ sudo mount -t nfs <server-ip>:/srv/ascend310-share /mnt/mount_nfs
 mount | grep /mnt/mount_nfs
 ~~~
 
-需要指定 NFS 版本或锁选项时，使用明确的参数：
+需要指定NFS版本或锁选项时，使用明确的参数：
 
 ~~~bash
 sudo mount -t nfs -o nolock <server-ip>:/srv/ascend310-share /mnt/mount_nfs
@@ -837,7 +865,7 @@ sudo umount -t nfs <server-ip>:/srv/ascend310-share /mnt/mount_nfs
 
 <!-- pdf-needspace: 7 -->
 
-### NFS 权限和安全
+### NFS权限和安全
 
 源文档中的旧配置使用了宽泛权限。下面的命令只作为说明，不建议直接照抄：
 
@@ -848,9 +876,9 @@ sudo chown -R 777 nobody /path/to/share
 
 `chmod -R 777` 会向所有用户开放读写执行；`chown -R 777 nobody` 不是通用安全的用户和组写法。更合理的做法是创建专用组、设置 `u+rwX` 或组权限、把客户端限制在同一网段，并在不需要写入时使用只读导出。模型、数据、模板和报告目录应按实际所有者设置权限，不要用一次宽泛递归命令处理整个家目录。
 
-### SCP 定向传输
+### SCP定向传输
 
-SCP 使用 SSH 传输文件：
+SCP使用SSH传输文件：
 
 ~~~bash
 board_user="replace-with-board-user"
@@ -866,9 +894,9 @@ scp "$ssh_target:Documents/ascend310/reports/result.json" .
 ssh "$ssh_target" 'df -h "$HOME"; test -d "$HOME/Documents/ascend310/demo"'
 ~~~
 
-### rsync 同步
+### rsync同步
 
-rsync 适合目录同步和断点续传。先预览：
+rsync适合目录同步和断点续传。先预览：
 
 ~~~bash
 rsync -av --dry-run samples/case8/ \
@@ -892,15 +920,15 @@ rsync -av --protect-args \
   "$ssh_target:Documents/ascend310/samples/case8/"
 ~~~
 
-同步后分别在本地和远端执行 `wc -c`、`sha256sum` 或清单检查。模型、OM、数据集和真实运行报告不应因为一次同步就进入 Git。
+同步后分别在本地和远端执行 `wc -c`、`sha256sum` 或清单检查。模型、OM、数据集和真实运行报告不应因为一次同步就进入Git。
 
-## Docker 基础与 ROS2 容器命令
+## Docker基础与ROS2容器命令
 
-### Docker 基本概念
+### Docker基本概念
 
-Docker 使用镜像和容器组织应用。镜像包含文件系统和运行环境，容器是镜像的一次隔离运行实例。容器与宿主系统共享内核，但可以使用独立的文件系统、网络和进程空间。不要把容器当作可以随意获得所有硬件权限的沙箱。
+Docker使用镜像和容器组织应用。镜像包含文件系统和运行环境，容器是镜像的一次隔离运行实例。容器与宿主系统共享内核，但可以使用独立的文件系统、网络和进程空间。不要把容器当作可以随意获得所有硬件权限的沙箱。
 
-检查 Docker 是否安装和运行：
+检查Docker是否安装和运行：
 
 ~~~bash
 docker --version
@@ -931,11 +959,13 @@ docker update --restart=always <container-name>
 docker inspect <container-name>
 ~~~
 
-`docker exec -it` 进入正在运行的容器，`exit` 退出容器 shell 返回宿主。`docker update --restart=always` 会让容器随 Docker 服务自动启动，设置前应确认应用具备断电恢复和安全停机策略。
+容器运行时，用 `docker exec -it` 打开一个交互式终端。输入 `exit` 即可退出这个终端，回到宿主机。
 
-### 教程中的 ROS2 容器命令
+上面的更新命令将容器的重启策略设为 `always`。Docker服务重新启动时，容器也会自动启动。设置前，先确认应用能在断电后恢复，并能安全停机。
 
-部分镜像提供了封装脚本，树莓派 5 的 ROS2 示例命令名称为：
+### 教程中的ROS2容器命令
+
+部分镜像提供了封装脚本，树莓派5的ROS2示例命令名称为：
 
 ~~~bash
 ros2_start
@@ -944,7 +974,7 @@ ros2_stop
 ros2_restart
 ~~~
 
-这些名称是镜像提供的帮助命令或别名，不是 Docker 自带子命令。执行 `ros2_start` 启动容器，`ros2` 进入容器环境，`ros2_stop` 停止容器，`ros2_restart` 重启容器。使用前先检查它们是脚本、别名还是函数：
+这些名称是镜像提供的帮助命令或别名，不是Docker自带子命令。执行 `ros2_start` 启动容器，`ros2` 进入容器环境，`ros2_stop` 停止容器，`ros2_restart` 重启容器。使用前先检查它们是脚本、别名还是函数：
 
 ~~~bash
 type ros2_start
@@ -953,7 +983,15 @@ type ros2_stop
 type ros2_restart
 ~~~
 
-进入容器后看到的用户提示符可能变化。容器状态异常时先查看 `docker ps -a`、`docker logs <container-name>` 和 `docker inspect`，不要直接删除容器或镜像。ROS2 节点、话题、launch 和工作空间编译属于 ROS2 内容，详见[附录 4](appendix7.md)。
+进入容器后，终端提示符可能变化。若容器意外停止，先在宿主机列出容器，再用实际容器名替换下面的占位符，检查退出日志和配置。请保留容器和镜像，便于排查。
+
+```bash
+docker ps -a
+docker logs <container-name>
+docker inspect <container-name>
+```
+
+ROS 2节点、话题、启动文件和工作空间的编译方法见[附录 4](appendix7.md)。
 
 ### 源码目录、挂载和编译
 
@@ -965,9 +1003,9 @@ docker exec -it <container-name> pwd
 docker exec -it <container-name> ls -la
 ~~~
 
-不要把宿主 `/`、`/etc`、Docker socket 或整个家目录挂载到不可信容器。需要摄像头、串口、USB 或 NPU 设备时，逐项确认设备节点和权限，不要直接使用 `--privileged`。
+不要把宿主 `/`、`/etc`、Docker socket或整个家目录挂载到不可信容器。需要摄像头、串口、USB或NPU设备时，逐项确认设备节点和权限，不要直接使用 `--privileged`。
 
-### 图形窗口和 DISPLAY
+### 图形窗口和DISPLAY
 
 容器中的图形程序需要显示服务器。源文档中的常见传递方式是：
 
@@ -976,15 +1014,15 @@ DISPLAY=${DISPLAY:-unix:0}
 docker exec -it -e DISPLAY=$DISPLAY <container-id> bash
 ~~~
 
-`DISPLAY` 是图形显示目标，`-e` 把它传给容器。使用 X11 转发时还要确认宿主端的 `xhost` 和认证设置。源教程使用：
+`DISPLAY` 是图形显示目标，`-e` 把它传给容器。使用X11转发时还要确认宿主端的 `xhost` 和认证设置。源教程使用：
 
 ~~~text
 xhost +
 ~~~
 
-该命令允许所有客户端连接显示服务器，范围过宽。受信多用户环境中应改为只允许当前本地用户，并在使用后恢复限制。SSH 会话的 `DISPLAY` 可能是 `localhost:10.0` 等转发地址，容器启动后新建的 SSH 会话不一定继承原有显示权限。
+该命令允许所有客户端连接显示服务器，范围过宽。受信多用户环境中应改为只允许当前本地用户，并在使用后恢复限制。SSH会话的 `DISPLAY` 可能是 `localhost:10.0` 等转发地址，容器启动后新建的SSH会话不一定继承原有显示权限。
 
-## 程序开机自启动：桌面项、启动应用和 systemd
+## 程序开机自启动：桌面项、启动应用和systemd
 
 ### 桌面自启动项
 
@@ -1012,11 +1050,11 @@ Terminal=true
 chmod a+r ~/.config/autostart/myprogram.desktop
 ~~~
 
-用户级桌面项只适用于图形登录用户。服务账号、无桌面会话和系统级程序应使用 systemd，而不是依赖桌面自启动。
+用户级桌面项只适用于图形登录用户。服务账号、无桌面会话和系统级程序应使用systemd，而不是依赖桌面自启动。
 
 ### 启动脚本
 
-一个最小脚本应明确 shebang、工作目录和环境：
+一个最小脚本应明确shebang、工作目录和环境：
 
 ~~~bash
 #!/bin/bash
@@ -1033,15 +1071,15 @@ bash -n script.sh
 ./script.sh
 ~~~
 
-源教程中的桌面脚本会调用终端模拟器并加载应用程序环境。若脚本只做桌面显示，`Terminal=true` 可以保留终端；若脚本管理后台服务，使用 systemd 并在服务单元中显式设置环境变量。
+源教程中的桌面脚本会调用终端模拟器并加载应用程序环境。若脚本只做桌面显示，`Terminal=true` 可以保留终端；若脚本管理后台服务，使用systemd并在服务单元中显式设置环境变量。
 
 ### Startup Applications
 
-部分 Ubuntu 桌面提供 `Startup Applications` 图形工具。搜索 `startup` 打开该工具，点击 `Add`，填写名称和启动命令，保存后重启验证。它本质上仍是用户会话级自启动，不等价于系统服务。
+部分Ubuntu桌面提供 `Startup Applications` 图形工具。搜索 `startup` 打开该工具，点击 `Add`，填写名称和启动命令，保存后重启验证。它本质上仍是用户会话级自启动，不等价于系统服务。
 
-### systemd 服务
+### systemd服务
 
-无桌面或需要自动重启的程序使用 systemd。创建单元文件：
+无桌面或需要自动重启的程序使用systemd。创建单元文件：
 
 ~~~bash
 sudo vim /etc/systemd/system/ascend310-demo.service
@@ -1077,9 +1115,9 @@ systemctl status ascend310-demo.service --no-pager
 journalctl -u ascend310-demo.service -b --no-pager | tail -n 80
 ~~~
 
-systemd 不会自动继承交互式 shell 中临时 `source` 的环境。CANN、Conda、`PYTHONPATH` 和 `LD_LIBRARY_PATH` 应由包装脚本或服务单元显式设置。修改单元后重新执行 `daemon-reload`，停止或重启前先确认服务 PID 和影响范围。
+systemd不会自动继承交互式shell中临时 `source` 的环境。CANN、Conda、`PYTHONPATH` 和 `LD_LIBRARY_PATH` 应由包装脚本或服务单元显式设置。修改单元后重新执行 `daemon-reload`，停止或重启前先确认服务PID和影响范围。
 
-### 旧式 rc.local
+### 旧式rc.local
 
 部分旧教程使用 `/etc/rc.local`：
 
@@ -1099,11 +1137,11 @@ sudo nano /etc/rc.local
 reboot
 ~~~
 
-新版本 Ubuntu 默认不一定启用 `rc.local`，而且它不提供服务依赖、重启策略和日志单位。除非目标系统已有明确要求，优先使用 systemd。
+新版本Ubuntu默认不一定启用 `rc.local`，而且它不提供服务依赖、重启策略和日志单位。除非目标系统已有明确要求，优先使用systemd。
 
-## CANN、PyACL、NPU、ATC 与 OM
+## CANN、PyACL、NPU、ATC与OM
 
-### 在同一 shell 加载 Conda 和 CANN
+### 在同一shell加载Conda和CANN
 
 ~~~bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -1116,21 +1154,21 @@ command -v atc
 python -c 'import acl; print("PyACL import: ok")'
 ~~~
 
-`set_env.sh` 设置 ACL、运行时和工具链相关路径，`import acl` 验证当前解释器能否加载 PyACL。另一个终端中执行 `source` 不会影响当前服务进程。启动 ATC 或 NPU 服务时，Conda 和 CANN 必须在同一个 shell 或同一个包装脚本中加载。
+`set_env.sh` 设置ACL、运行时和工具链相关路径，`import acl` 验证当前解释器能否加载PyACL。另一个终端中执行 `source` 不会影响当前服务进程。启动ATC或NPU服务时，Conda和CANN必须在同一个shell或同一个包装脚本中加载。
 
 <!-- pdf-needspace: 6 -->
 
-### NPU 设备状态
+### NPU设备状态
 
 ~~~bash
 npu-smi info
 ~~~
 
-`npu-smi info` 输出设备、芯片和健康状态。310B4 / 8T 与 310B1 / 20T 属于不同算力层级，结果不能混合排名。已知板端出现 `Health: Alarm` 时，应把它作为诊断背景保存，但不能仅凭告警判定 ATC、ACL、精度或性能失败；相反，应继续检查 `acl` 导入失败、设备不存在、ATC 非零退出、OM 缺失、推理不一致、段错误和资源泄漏等具体现象。
+`npu-smi info` 输出设备、芯片和健康状态。310B4 / 8T与310B1 / 20T属于不同算力层级，结果不能混合排名。已知板端出现 `Health: Alarm` 时，应把它作为诊断背景保存，但不能仅凭告警判定ATC、ACL、精度或性能失败；相反，应继续检查 `acl` 导入失败、设备不存在、ATC非零退出、OM缺失、推理不一致、段错误和资源泄漏等具体现象。
 
-### ATC 转换
+### ATC转换
 
-ATC 把 ONNX 等前端模型转换为 OM。下面是最小示例：
+ATC把ONNX等前端模型转换为OM。下面是最小示例：
 
 ~~~bash
 atc \
@@ -1142,16 +1180,16 @@ atc \
   --input_shape=input:1,3,224,224
 ~~~
 
-`--framework=5` 表示 ONNX，`--soc_version=Ascend310B4` 必须与目标板匹配，输入布局和 `--input_shape` 必须来自该模型的输入合同。不要从另一个模型复制形状、算子参数或 `--soc_version`。例如，使用第 4 章 SSDLite320 脚本转换前先查看其参数：
+`--framework=5` 表示ONNX，`--soc_version=Ascend310B4` 必须与目标板匹配，输入布局和 `--input_shape` 必须来自该模型的输入合同。不要从另一个模型复制形状、算子参数或 `--soc_version`。例如，使用第4章SSDLite320脚本转换前先查看其参数：
 
 ~~~bash
 cd ~/Ascend310B/samples/chapter4/SSDLite
 python scripts/convert_onnx_to_om.py --help
 ~~~
 
-脚本可能写入日志、manifest 和中间目录。执行前确认输出路径，执行后保存完整 ATC 命令、CANN 版本、模型输入合同、退出码和日志。
+脚本可能写入日志、manifest和中间目录。执行前确认输出路径，执行后保存完整ATC命令、CANN版本、模型输入合同、退出码和日志。
 
-### OM 工件检查
+### OM工件检查
 
 转换完成后检查文件存在、字节数和摘要：
 
@@ -1168,11 +1206,11 @@ cd "$bundle_root"
 sha256sum -c SHA256SUMS.txt
 ~~~
 
-摘要一致只证明文件没有发生变化。OM 是否能够由 PyACL 加载、输入输出是否与合同一致、数值是否可接受，需要分别执行 ACL 烟测和数值比较。不同 CANN 版本、不同 SoC、不同精度和不同模型 ID 的 OM 不能混用。
+摘要一致只证明文件没有发生变化。OM是否能够由PyACL加载、输入输出是否与合同一致、数值是否可接受，需要分别执行ACL烟测和数值比较。不同CANN版本、不同SoC、不同精度和不同模型ID的OM不能混用。
 
-### PyACL 与 OM 推理
+### PyACL与OM推理
 
-PyACL 是 ACL 的 Python 接口。服务启动前执行最小导入检查：
+PyACL是ACL的Python接口。服务启动前执行最小导入检查：
 
 ~~~bash
 python -c 'import acl; print("PyACL import: ok")'
@@ -1185,7 +1223,7 @@ cd ~/Ascend310B/samples/case4
 python app.py --host 127.0.0.1 --port 7860
 ~~~
 
-若 `import acl` 失败，记录 Python 路径、CANN 路径和完整错误，修复环境后重新启动服务。不要添加 CPU 推理回退，也不要用随机输出或模拟结果让健康检查通过。服务健康接口可以证明 HTTP 进程存活，不能证明 NPU 推理链已加载。
+若 `import acl` 失败，记录Python路径、CANN路径和完整错误，修复环境后重新启动服务。不要添加CPU推理回退，也不要用随机输出或模拟结果让健康检查通过。服务健康接口可以证明HTTP进程存活，不能证明NPU推理链已加载。
 
 ### 环境变量边界
 
@@ -1195,7 +1233,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 export LD_LIBRARY_PATH="/usr/local/Ascend/ascend-toolkit/latest/lib64:${LD_LIBRARY_PATH:-}"
 ~~~
 
-这些变量只针对当前 shell 和子进程。需要长期一致的环境应写入项目包装脚本或 systemd 单元，并经过部署评审。不要全局修改 `/etc/profile` 来让所有用户继承未经验证的 CANN 和 Python 路径。
+这些变量只针对当前shell和子进程。需要长期一致的环境应写入项目包装脚本或systemd单元，并经过部署评审。不要全局修改 `/etc/profile` 来让所有用户继承未经验证的CANN和Python路径。
 
 ## 板端设备、服务、日志、测试与证据边界
 
@@ -1214,9 +1252,9 @@ ps -p 1 -o pid,comm,args
 npu-smi info
 ~~~
 
-这份状态报告用于记录测试环境，不是性能测试。把它和后续 ATC、ACL、精度和性能命令放在同一报告目录中，便于追溯。
+这份状态报告用于记录测试环境，不是性能测试。把它和后续ATC、ACL、精度和性能命令放在同一报告目录中，便于追溯。
 
-### 摄像头和 V4L2
+### 摄像头和V4L2
 
 ~~~bash
 ls -l /dev/video*
@@ -1225,7 +1263,7 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 v4l2-ctl --device=/dev/video0 --all
 ~~~
 
-`/dev/video0` 不一定是目标摄像头，设备编号可能随枚举顺序变化。先记录实际节点、格式、分辨率和帧率，再运行采集程序。`--source 0` 的含义由 V4L2 枚举顺序决定，不能仅凭一次运行推断为固定硬件。
+`/dev/video0` 不一定是目标摄像头，设备编号可能随枚举顺序变化。先记录实际节点、格式、分辨率和帧率，再运行采集程序。`--source 0` 的含义由V4L2枚举顺序决定，不能仅凭一次运行推断为固定硬件。
 
 无权限时检查组：
 
@@ -1234,9 +1272,9 @@ groups
 sudo usermod -aG video "$USER"
 ~~~
 
-重新登录后再验证。不要用 root 启动整个图形程序或 Python 服务来绕开设备权限。
+重新登录后再验证。不要用root启动整个图形程序或Python服务来绕开设备权限。
 
-### USB 和音频设备
+### USB和音频设备
 
 ~~~bash
 lsusb
@@ -1249,7 +1287,7 @@ ls -l /dev/snd
 
 音频设备编号和名称必须以当前板端输出为准。`aplay -l` 只列出播放设备，`arecord -l` 列出采集设备。播放测试会改变音量或产生声音，执行前确认扬声器、耳机和实验环境。
 
-USB 采集设备通常需要独占。确认设备节点后查看占用进程：
+USB采集设备通常需要独占。确认设备节点后查看占用进程：
 
 ~~~bash
 lsusb
@@ -1270,7 +1308,7 @@ ss -ltnp
 ss -lunp
 ~~~
 
-`systemctl --failed` 显示失败单元，`ss -ltnp` 显示 TCP 监听及进程，`ss -lunp` 显示 UDP 监听。服务绑定到 `127.0.0.1` 时只接受本机连接，绑定到 `0.0.0.0` 则对所有网卡开放。只有可信实验网络中的明确需求才使用 `0.0.0.0`。
+`systemctl --failed` 显示失败单元，`ss -ltnp` 显示TCP监听及进程，`ss -lunp` 显示UDP监听。服务绑定到 `127.0.0.1` 时只接受本机连接，绑定到 `0.0.0.0` 则对所有网卡开放。只有可信实验网络中的明确需求才使用 `0.0.0.0`。
 
 ### 进程和日志
 
@@ -1282,11 +1320,11 @@ journalctl -u ascend310-demo.service -b --no-pager | tail -n 80
 sudo dmesg -T | tail -n 200
 ~~~
 
-`journalctl -b` 查看本次启动，`-u` 查看指定 systemd 单元，`-p err` 过滤错误级别。`dmesg` 查看内核消息，涉及 USB、摄像头、网络和驱动问题时尤其有用。公开报告只保留与故障相关的行，并删除用户名、IP、token、真实图像路径等隐私信息。
+`journalctl -b` 查看本次启动，`-u` 查看指定systemd单元，`-p err` 过滤错误级别。`dmesg` 查看内核消息，涉及USB、摄像头、网络和驱动问题时尤其有用。公开报告只保留与故障相关的行，并删除用户名、IP、token、真实图像路径等隐私信息。
 
 ### 安全停止服务
 
-只停止已经确认的 PID：
+只停止已经确认的PID：
 
 ~~~bash
 service_pid=12345
@@ -1303,11 +1341,11 @@ for _ in $(seq 1 20); do
 done
 ~~~
 
-先确认 PID 对应的命令、工作目录和用户，再发送 `TERM`。不要执行 `pkill python`、`killall python` 或按模糊名称批量结束进程，板端可能同时运行多个实验。
+先确认PID对应的命令、工作目录和用户，再发送 `TERM`。不要执行 `pkill python`、`killall python` 或按模糊名称批量结束进程，板端可能同时运行多个实验。
 
 ### 本地测试
 
-开发机可以执行语法检查和纯 Python 测试：
+开发机可以执行语法检查和纯Python测试：
 
 ~~~bash
 python -m py_compile app.py
@@ -1332,7 +1370,7 @@ npm run test:e2e
 BOARD_HARDWARE_TESTS=1 python -m pytest -q tests/test_board_hardware.py
 ~~~
 
-变量名应以项目实际脚本为准。普通单元测试不应隐式访问 NPU、摄像头、串口、音频设备或真实个人数据。
+变量名应以项目实际脚本为准。普通单元测试不应隐式访问NPU、摄像头、串口、音频设备或真实个人数据。
 
 ### 证据门
 
@@ -1340,39 +1378,42 @@ BOARD_HARDWARE_TESTS=1 python -m pytest -q tests/test_board_hardware.py
 
 | 证据门 | 能证明 | 不能证明 |
 | --- | --- | --- |
-| Python 语法检查 | 文件可解析 | 运行时依赖、板端设备、模型正确性 |
-| HTTP 200 | 路由和服务进程可达 | NPU 推理成功、精度和性能 |
-| `npu-smi info` | 设备可被管理工具读取 | 某个 OM、模型或应用程序已经验证 |
-| `import acl` | PyACL 可在当前解释器导入 | ACL context、具体模型和算子链通过 |
-| ATC 退出码为 0 | 转换流程返回成功 | OM 数值和任务精度正确 |
-| OM 摘要一致 | 文件字节未变化 | 模型可加载或输入输出合同正确 |
-| ACL 数值烟测 | 指定输入的数值关系在容差内 | 数据集精度、延迟和吞吐 |
+| Python语法检查 | 文件可解析 | 运行时依赖、板端设备、模型正确性 |
+| HTTP 200 | 路由和服务进程可达 | NPU推理成功、精度和性能 |
+| `npu-smi info` | 设备可被管理工具读取 | 某个OM、模型或应用程序已经验证 |
+| `import acl` | PyACL可在当前解释器导入 | ACL context、具体模型和算子链通过 |
+| ATC退出码为0 | 转换流程返回成功 | OM数值和任务精度正确 |
+| OM摘要一致 | 文件字节未变化 | 模型可加载或输入输出合同正确 |
+| ACL数值烟测 | 指定输入的数值关系在容差内 | 数据集精度、延迟和吞吐 |
 | 任务精度测试 | 指定数据集和协议上的指标 | 其他数据集和硬件层级的结果 |
 | 性能测试 | 指定参数下的延迟或吞吐 | 精度和端到端业务正确性 |
-| UI 烟测 | 页面或控件可以交互 | 后端真实硬件推理已经完成 |
+| UI烟测 | 页面或控件可以交互 | 后端真实硬件推理已经完成 |
 
-每份报告至少记录硬件型号和算力层级、CANN 版本、模型 ID 和精度、输入合同、预热次数、循环次数、重复次数、百分位方法、输入来源、输出路径和原始日志。
+每份报告至少记录硬件型号和算力层级、CANN版本、模型ID和精度、输入合同、预热次数、循环次数、重复次数、百分位方法、输入来源、输出路径和原始日志。
 
 ## 故障排查与禁止命令模式
 
 ### 禁止或必须审查的命令模式
 
-以下命令模式不应未经确认直接执行：
+删除文件、同步目录或修改权限前，先确认命令会影响哪些文件和进程。
 
 - `rm -rf` 指向家目录、仓库根目录、变量未验证的路径或正在运行的部署目录。
 - `rsync --delete` 同步到未确认的远端目录，它可能删除模型、数据和报告。
 - `pkill python`、`killall` 或模糊 `kill`，它们可能终止其他案例和系统服务。
-- `sudo pip install`、`sudo python`，它们会绕过 Conda 并改变系统包所有权。
+- `sudo pip install`、`sudo python`，它们会绕过Conda并改变系统包所有权。
 - `chmod -R 777` 和未核实所有者的递归 `chown`，它们会放宽整个目录树的权限。
-- 在开发机运行 CANN、ATC、PyACL、OM、摄像头或 NPU 命令，并把失败归因于代码。
-- 在一个终端加载 CANN 或 Conda，却在另一个未加载环境的终端启动服务。
-- 启动 `0.0.0.0`、公网隧道、未鉴权网关或宽泛 X11 授权后再处理个人数据。
+
+排查运行环境时，以下做法容易造成误判或让无关程序获得设备访问权限。
+
+- 在开发机运行CANN、ATC、PyACL、OM、摄像头或NPU命令，并把失败归因于代码。
+- 在一个终端加载CANN或Conda，却在另一个未加载环境的终端启动服务。
+- 启动 `0.0.0.0`、公网隧道、未鉴权网关或宽泛X11授权后再处理个人数据。
 - 使用 `xhost +` 允许所有客户端访问显示服务器，而不是限制到当前用户。
 - 直接使用 `--privileged` 给容器开放全部宿主能力，而不是逐项授权设备。
-- 把 `npu-smi` 摘要、HTTP 200、软件 tone、CPU 回退或界面可达写成完整硬件验收。
-- 未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或 token 到 Git、截图和公开报告。
+- 把 `npu-smi` 摘要、HTTP 200、软件tone、CPU回退或界面可达写成完整硬件验收。
+- 未确认路径就复制真实照片、生物特征模板、数据库、模型、密钥或token到Git、截图和公开报告。
 
-安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让 Ubuntu 命令成为可复现的操作步骤，而不是无法追溯的部署记录。
+安全的操作顺序是：确认机器和环境，解析绝对路径，预览输入与目标，执行最小范围命令，保存原始输出，再把经过审查的结论写入报告。这样才能让Ubuntu命令成为可复现的操作步骤，而不是无法追溯的部署记录。
 
 <!-- pdf-needspace: 5 -->
 
@@ -1382,21 +1423,21 @@ BOARD_HARDWARE_TESTS=1 python -m pytest -q tests/test_board_hardware.py
 
 | 现象 | 先执行 | 判断重点 |
 | --- | --- | --- |
-| SSH 无法连接 | `ping`、`ip addr`、`ip route`、`systemctl status ssh` | 是否同网段、服务是否启动、22 端口是否监听 |
-| known_hosts 冲突 | `ssh-keygen -R <host>` | 只删除目标主机记录，并核对新指纹 |
-| VNC 无法连接 | 检查共享开关、板端 IP、VNC 服务和显示输出 | VNC 与 SSH 的端口和权限边界不同 |
-| VNC 分辨率低 | `xrandr`、`xrandr --fb 1024x768` | 是否超过显示能力，是否影响画面质量 |
-| WiFi 切换后失联 | 检查热点、网卡、连接优先级和新 IP | 一个网卡通常不能同时做热点和连接上游 WiFi |
-| 无法 ping 通板端 | `ip addr`、`ip route`、`ping` | 同网段、路由、热点和地址冲突 |
-| NFS 挂载失败 | `ping`、`showmount`、`exportfs -v`、检查路径 | 导出范围、目录路径、客户端权限和失效挂载 |
-| NFS 服务端关机 | 先 `umount` 再重新 `mount` | 失效挂载不能直接覆盖 |
-| Docker 容器不在运行 | `docker ps -a`、`docker logs` | 容器状态、退出码和重启策略 |
-| 容器中无图形窗口 | 检查 `DISPLAY`、X11 认证、容器环境变量 | 图形显示与业务推理是两个问题 |
-| `import acl` 失败 | `command -v python`、`source set_env.sh`、重新导入 | 解释器和 CANN 是否来自同一环境 |
-| ATC 找不到算子 | `atc --version`、检查 framework、soc_version、输入形状和日志 | 保存失败命令和模型合同，不生成伪 OM |
-| `npu-smi` 显示 Alarm | 保存状态报告并检查具体错误 | 告警是诊断背景，不能单独作为测试结论 |
+| SSH无法连接 | `ping`、`ip addr`、`ip route`、`systemctl status ssh` | 是否同网段、服务是否启动、22端口是否监听 |
+| known_hosts冲突 | `ssh-keygen -R <host>` | 只删除目标主机记录，并核对新指纹 |
+| VNC无法连接 | 检查共享开关、板端IP、VNC服务和显示输出 | VNC与SSH的端口和权限边界不同 |
+| VNC分辨率低 | `xrandr`、`xrandr --fb 1024x768` | 是否超过显示能力，是否影响画面质量 |
+| WiFi切换后失联 | 检查热点、网卡、连接优先级和新IP | 一个网卡通常不能同时做热点和连接上游WiFi |
+| 无法ping通板端 | `ip addr`、`ip route`、`ping` | 同网段、路由、热点和地址冲突 |
+| NFS挂载失败 | `ping`、`showmount`、`exportfs -v`、检查路径 | 导出范围、目录路径、客户端权限和失效挂载 |
+| NFS服务端关机 | 先 `umount` 再重新 `mount` | 失效挂载不能直接覆盖 |
+| Docker容器不在运行 | `docker ps -a`、`docker logs` | 容器状态、退出码和重启策略 |
+| 容器中无图形窗口 | 检查 `DISPLAY`、X11认证、容器环境变量 | 图形显示与业务推理是两个问题 |
+| `import acl` 失败 | `command -v python`、`source set_env.sh`、重新导入 | 解释器和CANN是否来自同一环境 |
+| ATC找不到算子 | `atc --version`、检查framework、soc_version、输入形状和日志 | 保存失败命令和模型合同，不生成伪OM |
+| `npu-smi` 显示Alarm | 保存状态报告并检查具体错误 | 告警是诊断背景，不能单独作为测试结论 |
 | 摄像头无图像 | `/dev/video*`、`v4l2-ctl`、`groups` | 设备节点、格式、权限和实际尺寸 |
-| USB 仪器被占用 | `lsusb`、`fuser -v <device>` | 确认占用者，不用宽泛 kill |
-| 音频无声音 | `aplay -l`、`pactl list short sinks` | 设备、默认 sink 和配置 profile |
-| 端口被占用 | `ss -ltnp`、`ps -fp <pid>` | 只停止确认属于目标服务的 PID |
+| USB仪器被占用 | `lsusb`、`fuser -v <device>` | 确认占用者，不用宽泛kill |
+| 音频无声音 | `aplay -l`、`pactl list short sinks` | 设备、默认sink和配置profile |
+| 端口被占用 | `ss -ltnp`、`ps -fp <pid>` | 只停止确认属于目标服务的PID |
 | 磁盘不足 | `df -h`、`du -sh <dir>` | 先归档报告，再清理隔离临时目录 |

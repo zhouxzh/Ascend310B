@@ -10,20 +10,20 @@ lang: zh-cn
 # 附录 3：Python 基础
 
 > **本章导读**
-> 目标：用 Python 检查昇腾 310B 模型部署中常见的配置、清单和结果数据。
+> 目标：用Python检查昇腾310B模型部署中常见的配置、清单和结果数据。
 > 数据：正文内联示例，不依赖外部数据集。
 > 标准库：`json`、`statistics`、`math`。
-> 输出：可直接在 Python REPL 中运行，也可保存为 `.py` 文件复现。
+> 输出：可直接在Python REPL中运行，也可保存为 `.py` 文件复现。
 
-本附录按实际使用顺序讲解 Python。模型 ID、输入形状、预处理均值、精度模式和准入状态会反复出现在样例代码中，因此本章直接用这些对象编写示例。
+本附录按实际使用顺序讲解Python。模型ID、输入形状、预处理均值、精度模式和准入状态会反复出现在样例代码中，因此本章直接用这些对象编写示例。
 
-`for`、`if`、`dict`、`set`、异常处理等基础语法会在前几节展开，第 4 节补充 `samples/` 中高频出现的文件、JSON、命令行和异步写法。所有示例都只使用标准库，不引入 `pandas`，也不需要板端运行环境。
+`for`、`if`、`dict`、`set`、异常处理等基础语法会在前几节展开，第4节补充 `samples/` 中高频出现的文件、JSON、命令行和异步写法。所有示例都只使用标准库，不引入 `pandas`，也不需要板端运行环境。
 
 ## 数据、类型与容器
 
 ### 变量与基本类型
 
-变量是给值起的名字。Python 中每个值都有类型，类型决定它可以参与哪些运算。检查类型用 `type()`，查看结果用 `print()`。
+变量是给值起的名字。Python中每个值都有类型，类型决定它可以参与哪些运算。检查类型用 `type()`，查看结果用 `print()`。
 
 ```python
 model_id = "mobileclip_s0"
@@ -46,11 +46,11 @@ print(type(is_admitted))
 <class 'bool'>
 ```
 
-`str` 是文本，`int` 是整数，`float` 是小数，`bool` 是布尔值。模型 ID 适合存成 `str`，嵌入维度适合存成 `int`。
+`str` 是文本，`int` 是整数，`float` 是小数，`bool` 是布尔值。模型ID适合存成 `str`，嵌入维度适合存成 `int`。
 
 ### 数字运算与单位换算
 
-模型文件大小经常需要在字节和 MiB 之间换算。`/` 是普通除法，`//` 是向下取整，`%` 是取余数，`round()` 控制显示精度。
+模型文件大小经常需要在字节和MiB之间换算。`/` 是普通除法，`//` 是向下取整，`%` 是取余数，`round()` 控制显示精度。
 
 ```python
 bytes_size = 131904474
@@ -96,7 +96,7 @@ print(image_mean[0])
 0.485
 ```
 
-列表索引从 0 开始，`-1` 表示最后一个元素。`len()` 返回元素个数。
+列表索引从0开始，`-1` 表示最后一个元素。`len()` 返回元素个数。
 
 ### 字典
 
@@ -165,7 +165,7 @@ else:
 
 比较运算符 `==` 判断是否相等，结果是一个布尔值。
 
-### for 循环
+### for循环
 
 `for` 循环依次取出列表中的元素，重复执行缩进块。累加前先设置 `total = 0`，这个初始值必须写在循环外。
 
@@ -189,9 +189,9 @@ print(max(feature_dims))
 2048
 ```
 
-### range、enumerate 与 zip
+### range、enumerate与zip
 
-`range(n)` 生成从 0 到 `n - 1` 的整数序列。`enumerate()` 同时返回序号和元素，`zip()` 把多个序列按位置配对。
+`range(n)` 生成从0到 `n - 1` 的整数序列。`enumerate()` 同时返回序号和元素，`zip()` 把多个序列按位置配对。
 
 ```python
 for index, dim in enumerate([512, 1024, 2048], start=1):
@@ -221,7 +221,7 @@ mobileclip_s0 512
 resnet50_feature 2048
 ```
 
-### while、break 与 continue
+### while、break与continue
 
 `while` 在条件仍为真时重复执行。循环内必须修改条件变量，否则会无限循环。`continue` 跳过本次循环，`break` 立即结束整个循环。
 
@@ -326,7 +326,7 @@ allow_fp32_to_fp16: 2
 mixed_fp16: 1
 ```
 
-`dict.get(key, 0)` 在键不存在时返回默认值 0。`sorted()` 让输出顺序稳定。
+`dict.get(key, 0)` 在键不存在时返回默认值0。`sorted()` 让输出顺序稳定。
 
 ### 默认参数
 
@@ -347,7 +347,7 @@ mobileclip_s0: mixed_fp16
 resnet50_feature: allow_fp32_to_fp16
 ```
 
-### *args 与 **kwargs
+### *args与 **kwargs
 
 `*values` 收集位置参数，`**options` 收集关键字参数。
 
@@ -386,7 +386,7 @@ print([model["model_id"] for model in models])
 
 ### f-string
 
-f-string 用 `f"..."` 开头，大括号内插入变量。
+f-string用 `f"..."` 开头，大括号内插入变量。
 
 ```python
 model_id = "mobileclip_s0"
@@ -433,7 +433,7 @@ print(record)
 ModelRecord(model_id='mobileclip_s0', embedding_dim=512, status='admitted')
 ```
 
-### class 与 self
+### class与self
 
 `__init__` 是实例创建时执行的方法，`self` 指向当前实例。
 
@@ -495,9 +495,9 @@ print(numeric_value)
 None
 ```
 
-`None` 表示没有有效数值。统计前应先检查它，不要把 `None` 当成 0。
+`None` 表示没有有效数值。统计前应先检查它，不要把 `None` 当成0。
 
-### pathlib 与 with open
+### pathlib与with open
 
 `Path` 提供跨平台的路径操作，`with open` 在读取或写入结束后自动关闭文件。
 
@@ -518,9 +518,9 @@ with path.open(encoding="utf-8") as f:
 mixed_fp16
 ```
 
-### json.loads 与 json.dumps
+### json.loads与json.dumps
 
-模型配置常以 JSON 保存。`json.loads()` 把 JSON 文本转回 Python 对象，`json.dumps()` 把 Python 对象转成 JSON 文本。
+模型配置常以JSON保存。`json.loads()` 把JSON文本转回Python对象，`json.dumps()` 把Python对象转成JSON文本。
 
 ```python
 import json
@@ -553,7 +553,7 @@ print(json.dumps(config, ensure_ascii=False, indent=2))
 }
 ```
 
-解析失败时，`json.loads()` 会抛出 `json.JSONDecodeError`。处理外部配置或日志时，先确认它确实是合法 JSON，再读取字段，不要把解析失败和字段缺失混为一谈。
+解析失败时，`json.loads()` 会抛出 `json.JSONDecodeError`。处理外部配置或日志时，先确认它确实是合法JSON，再读取字段，不要把解析失败和字段缺失混为一谈。
 
 ### try / except / else / finally
 
@@ -579,7 +579,7 @@ done
 
 ### argparse
 
-`argparse` 用来解析命令行参数，样例脚本中常用来接收模型 ID、精度和路径。
+`argparse` 用来解析命令行参数，样例脚本中常用来接收模型ID、精度和路径。
 
 ```python
 import argparse
@@ -644,11 +644,11 @@ result = subprocess.run(["python", "--version"], capture_output=True, text=True)
 print(result.stdout.strip())
 ```
 
-输出内容取决于本机 Python 版本。
+输出内容取决于本机Python版本。
 
 ### async / await
 
-`async def` 定义异步函数，`await` 等待异步结果。样例中的 WebRTC 和聊天服务大量使用这种写法。
+`async def` 定义异步函数，`await` 等待异步结果。样例中的WebRTC和聊天服务大量使用这种写法。
 
 ```python
 import asyncio
@@ -696,7 +696,7 @@ print(repr(status))
 python -m py_compile 脚本路径.py
 ```
 
-`py_compile` 只检查语法，不运行板端逻辑。昇腾 310B 的 CANN、ATC 和 ACL 检查仍应在真实开发板上完成。
+`py_compile` 只检查语法，不运行板端逻辑。昇腾310B的CANN、ATC和ACL检查仍应在真实开发板上完成。
 
 ### 验证清单 {#src-appendix-appendix3-validation}
 
@@ -716,7 +716,7 @@ python -m py_compile 脚本路径.py
 | --- | --- | --- |
 | 读取缺失字段报 `KeyError` | 模型清单字段不一致 | 先审计字段，再用 `get()` |
 | `int("fp16")` 报错 | 字符串不是数字 | 用 `try/except` 捕获并记录 |
-| JSON 解析失败 | 文本不是合法 JSON | 检查完整输入，捕获 `JSONDecodeError` |
+| JSON解析失败 | 文本不是合法JSON | 检查完整输入，捕获 `JSONDecodeError` |
 | 统计结果比预期少 | 把字符串当成数字 | 先看 `type()`，必要时转换 |
 | 输出顺序每次不同 | 遍历集合或字典 | 需要稳定顺序时用 `sorted()` |
 
@@ -725,8 +725,8 @@ python -m py_compile 脚本路径.py
 1. 新建一个脚本，统计 `feature_dims = [512, 1024, 2048, 512]` 的元素个数、最小值、最大值和去重后的维度集合。
 2. 写一个函数 `count_admitted(models)`，接收模型字典列表，返回 `status == "admitted"` 的模型数量。
 3. 写一个 `safe_get(data, key)` 函数：键存在时返回值，不存在或类型错误时返回 `None`。
-4. 用列表推导式筛出 `[512, 1024, 2048, 512]` 中大于等于 1024 的元素。
+4. 用列表推导式筛出 `[512, 1024, 2048, 512]` 中大于等于1024的元素。
 5. 用 `argparse` 写一个脚本，接收 `--model-id`，并输出该参数值。
-6. 把上面的脚本都交给 DSH 或人工审查一次，逐行解释每个分支和异常处理。
+6. 把上面的脚本都交给DSH或人工审查一次，逐行解释每个分支和异常处理。
 
-AI 辅助审查时仍遵循先理解计划、检查命令、小步执行、验证结果。DSH 生成代码后，必须自己运行并解释输出，不能只看“已完成”的结论。
+AI辅助审查时仍遵循先理解计划、检查命令、小步执行、验证结果。DSH生成代码后，必须自己运行并解释输出，不能只看“已完成”的结论。

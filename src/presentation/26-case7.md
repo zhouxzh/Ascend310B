@@ -54,7 +54,7 @@ header: "案例 7：智能相册"
 
 ## 照片和文字怎样变成向量
 
-从 ResNet50 的图像特征讲到 CLIP 的图文配对。
+从ResNet50的图像特征讲到CLIP的图文配对。
 
 
 <!--
@@ -65,11 +65,11 @@ header: "案例 7：智能相册"
 
 <!-- _class: visual -->
 
-## ResNet50 怎样把一张照片变成 2048 个数？
+## ResNet50怎样把一张照片变成2048个数？
 
 <figure><img src="../experiment/img7/rn50-stages.png" alt="ResNet50 四个残差阶段的空间尺寸和通道数" style="width:100%;max-height:255px"></figure>
 
-四组瓶颈块各有 3、4、6、3 个。去掉分类层，对每个通道的 49 个位置求平均。
+四组瓶颈块各有3、4、6、3个。去掉分类层，对每个通道的49个位置求平均。
 
 <figure><img src="../experiment/img7/resnet50-search.png" alt="ResNet50 相似图结构" style="width:100%;max-height:101px"></figure>
 
@@ -100,16 +100,16 @@ header: "案例 7：智能相册"
 
 <!-- _class: visual -->
 
-## 为什么把 256 个通道先压到 64 个？
+## 为什么把256个通道先压到64个？
 
 <figure><img src="../experiment/img7/rn50-bottleneck.png" alt="瓶颈块内的通道压缩、空间卷积和通道恢复" style="width:100%;max-height:230px"></figure>
 
 | 卷积方案 | 卷积核权重数的计算 | 合计 |
 |---|---|---:|
-| 直接做 3×3 卷积 | 9 × 256 × 256 | 589824 |
+| 直接做3×3卷积 | 9 × 256 × 256 | 589824 |
 | 先压缩再恢复 | 256 × 64 + 9 × 64 × 64 + 64 × 256 | 69632 |
 
-空间卷积只处理 64 个通道，恢复到 256 个通道后再与捷径相加。
+空间卷积只处理64个通道，恢复到256个通道后再与捷径相加。
 
 
 <!--
@@ -122,7 +122,7 @@ header: "案例 7：智能相册"
 
 <!-- _class: visual -->
 
-## CLIP 怎样给一张照片和一句话打分？
+## CLIP怎样给一张照片和一句话打分？
 
 <figure><img src="../experiment/img7/clip-pair.png" alt="CLIP 双编码器把图像和文字投影到共同空间" style="width:100%;max-height:232px"></figure>
 
@@ -158,14 +158,14 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 ## 归一化为什么会改变照片排名？
 
-课堂算例中，查询向量为 (1, 0)。照片 A 的向量为 (3, 4)，照片 B 为 (0.8, 0.6)。
+课堂算例中，查询向量为 (1, 0)。照片A的向量为 (3, 4)，照片B为 (0.8, 0.6)。
 
 | 照片 | 原始内积 | 向量长度 | 归一化后内积 |
 |---|---:|---:|---:|
 | A | 3 | 5 | 0.6 |
 | B | 0.8 | 1 | 0.8 |
 
-原始内积把 A 排在前面。归一化后，B 的方向与查询更接近。两个向量要来自同一套匹配的编码器。
+原始内积把A排在前面。归一化后，B的方向与查询更接近。两个向量要来自同一套匹配的编码器。
 
 <!-- 请学生改用查询 (0,1)，重新算一次排序。 -->
 
@@ -173,7 +173,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 <!-- _class: visual -->
 
-## Transformer 怎样区分日落和日出？
+## Transformer怎样区分日落和日出？
 
 <figure><img src="../experiment/img7/clip-transformer.png" alt="采用前置层归一化的 Transformer 编码层" style="width:100%;max-height:215px"></figure>
 
@@ -218,7 +218,7 @@ CLIP 是两套图文网络共有的对比预训练方法。两条分支各自投
 
 <figure><img src="../experiment/img7/mobileclip-branches.png" alt="MobileCLIP-S0 的 MCi0 图像分支与 MCt 文本分支" style="width:100%;max-height:407px"></figure>
 
-MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编码文字。
+MCi0在8×8的特征图上计算全局关系。MCt用四层Transformer编码文字。
 
 
 <!--
@@ -248,7 +248,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 <figure><img src="../experiment/img7/cnclip-branches.png" alt="Chinese-CLIP RN50 的注意力池化与中文 RBT3 编码" style="width:100%;max-height:407px"></figure>
 
-改进的 RN50 采用注意力池化。RBT3 取三层编码后的 [CLS] 向量再投影。
+改进的RN50采用注意力池化。RBT3取三层编码后的 [CLS] 向量再投影。
 
 
 <!--
@@ -263,7 +263,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 <figure><img src="../experiment/img7/album-encoder-choice.png" alt="三种检索网络的输入、特征汇总方式和独立索引" style="width:100%;max-height:407px"></figure>
 
-三个模型各存一份。按单精度计算，每张照片的三份向量合计 14 KiB。
+三个模型各存一份。按单精度计算，每张照片的三份向量合计14 KiB。
 
 
 <!--
@@ -295,7 +295,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 <figure><img src="../experiment/img7/album-recall.png" alt="同一图库中中英文查询的前 K 项命中率" style="width:100%;max-height:407px"></figure>
 
-500 张 COCO-CN 照片，中英文各查 20 次。前三名命中率分别为 95% 和 100%。
+500张COCO-CN照片，中英文各查20次。前三名命中率分别为95% 和100%。
 
 
 <!--
@@ -306,11 +306,11 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 <!-- _class: visual -->
 
-## 500 张图库中，哪一步最费时？
+## 500张图库中，哪一步最费时？
 
 <figure><img src="../experiment/img7/album-p50.png" alt="8T 上图像与文本编码的耗时中位数" style="width:100%;max-height:407px"></figure>
 
-第一次 8T 测量中，英文编码用时 12.57 ms，查找前三项只用 0.41 ms。
+第一次8T测量中，英文编码用时12.57 ms，查找前三项只用0.41 ms。
 
 
 <!--
@@ -325,7 +325,7 @@ MCi0 在 8×8 的特征图上计算全局关系。MCt 用四层 Transformer 编�
 
 <figure><img src="../experiment/img7/album-p95.png" alt="8T 上图像与文本编码的第 95 百分位耗时" style="width:100%;max-height:407px"></figure>
 
-P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
+P50是中位数。P95表示约95% 的请求能在这个时间内完成。
 
 
 <!--
@@ -336,19 +336,19 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 <!-- _class: center -->
 
-## 两块板分别核对 24 对输出向量
+## 两块板分别核对24对输出向量
 
 | 原生模型 | 8T | 20T |
 |---|---|---|
 | 目标芯片 | Ascend310B4 | Ascend310B1 |
-| ONNX 与 OM 输出对数 | 24 | 24 |
-| 最低余弦相似度 | 约 0.999961 | 约 0.999961 |
+| ONNX与OM输出对数 | 24 | 24 |
+| 最低余弦相似度 | 约0.999961 | 约0.999961 |
 
-两块板使用同一组 ONNX、CANN 8.0.0 和 Python 3.9.25，各自运行原生 OM。
+两块板使用同一组ONNX、CANN 8.0.0和Python 3.9.25，各自运行原生OM。
 
-两块板都超过 0.995 的数值门槛。检索质量还要看排名。
+两块板都超过0.995的数值门槛。检索质量还要看排名。
 
-**计数方法**　每个图像分支使用 3 张练习图和 4 张合成图。文本分支分别处理 1 条英文和 2 条中文，合计 3 × 7 + 1 + 2 = 24 对。
+**计数方法**　每个图像分支使用3张练习图和4张合成图。文本分支分别处理1条英文和2条中文，合计3 × 7 + 1 + 2 = 24对。
 
 
 <!--
@@ -365,7 +365,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 <figure><img src="../experiment/img7/album-class-model.png" alt="两种板型上三个图像编码器和两个文本编码器的耗时" style="width:100%;max-height:407px"></figure>
 
-英文编码 P50 为 8T 12.58 ms、20T 9.22 ms。图像编码的变化方向相反。
+英文编码P50为8T 12.58 ms、20T 9.22 ms。图像编码的变化方向相反。
 
 
 <!--
@@ -376,13 +376,13 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 <!-- _class: visual -->
 
-## 同一份 ONNX 怎样部署到两种芯片？
+## 同一份ONNX怎样部署到两种芯片？
 
 <figure><img src="../experiment/img7/album-model-deploy.png" alt="智能相册模型转换与部署流程" style="width:100%;max-height:407px"></figure>
 
-电脑导出固定批量的编码器，板端 ATC 按目标芯片编译。分词器单独随包部署。
+电脑导出固定批量的编码器，板端ATC按目标芯片编译。分词器单独随包部署。
 
-8T 选择 Ascend310B4，20T 选择 Ascend310B1。部署前核对芯片、编译目标和 OM 校验值。
+8T选择Ascend310B4，20T选择Ascend310B1。部署前核对芯片、编译目标和OM校验值。
 
 
 <!--
@@ -395,18 +395,18 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 ## 输出差异很大时，先检查输入像素
 
-同一个 MobileCLIP 图像编码器，两块板上都观察到以下变化。
+同一个MobileCLIP图像编码器，两块板上都观察到以下变化。
 
-| 输入方式 | ONNX 与 OM 输出的余弦相似度 |
+| 输入方式 | ONNX与OM输出的余弦相似度 |
 |---|---:|
 | 直接输入含负值的正态随机数 | 0.2135 |
-| 8 位图像转 RGB，像素除以 255 | 0.999989 |
+| 8位图像转RGB，像素除以255 | 0.999989 |
 
 先用相册实际的预处理流程复查，再判断是否需要调整精度。
 
-**复查顺序**　确认颜色通道为 RGB，检查像素范围为 0 到 1，再用同一张照片分别计算两份向量。
+**复查顺序**　确认颜色通道为RGB，检查像素范围为0到1，再用同一张照片分别计算两份向量。
 
-**判断题**　两份向量几乎重合，就能保证每次都找到目标照片吗？请用前面的 500 张图库实验解释。
+**判断题**　两份向量几乎重合，就能保证每次都找到目标照片吗？请用前面的500张图库实验解释。
 
 
 <!--
@@ -451,7 +451,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 ## 手机和相框怎样共用一台开发板？
 
-<div class="split" style="grid-template-columns: 73% 1fr;gap:24px"><figure><img src="../experiment/img7/network-architecture-textbook.png" alt="局域网相册客户端、FastAPI、索引及NPU的连接关系" style="width:100%;max-height:465px"></figure><div><strong>浏览器</strong><p>上传、搜索和设置都访问 7860 端口。</p><strong>开发板</strong><p>NPU 编码，SQLite 存向量，FAISS 检索。</p><strong>网络相框</strong><p>主动请求当前照片，内容未变时复用缓存。</p></div></div>
+<div class="split" style="grid-template-columns: 73% 1fr;gap:24px"><figure><img src="../experiment/img7/network-architecture-textbook.png" alt="局域网相册客户端、FastAPI、索引及NPU的连接关系" style="width:100%;max-height:465px"></figure><div><strong>浏览器</strong><p>上传、搜索和设置都访问7860端口。</p><strong>开发板</strong><p>NPU编码，SQLite存向量，FAISS检索。</p><strong>网络相框</strong><p>主动请求当前照片，内容未变时复用缓存。</p></div></div>
 
 
 <!--
@@ -466,7 +466,7 @@ P50 是中位数。P95 表示约 95% 的请求能在这个时间内完成。
 
 <figure><img src="../experiment/img7/album-data.png" alt="相册数据处理流程" style="width:100%;max-height:407px"></figure>
 
-SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检索时相遇。
+SQLite保存照片和向量，FAISS按模型建立索引。两条路径在检索时相遇。
 
 
 <!--
@@ -481,7 +481,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 <figure><img src="../experiment/img7/album-query-routing.png" alt="文字与图片查询的模型选择流程" style="width:100%;max-height:407px"></figure>
 
-查询中含中日韩字符时选 Chinese-CLIP。其余文字和图片默认选 MobileCLIP。
+查询中含中日韩字符时选Chinese-CLIP。其余文字和图片默认选MobileCLIP。
 
 
 <!--
@@ -492,9 +492,9 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 ## 只搜横屏照片，先过滤还是先取前两名？
 
-假设相似度从高到低为竖图 A 0.96、横图 B 0.92、竖图 C 0.90、横图 D 0.86。
+假设相似度从高到低为竖图A 0.96、横图B 0.92、竖图C 0.90、横图D 0.86。
 
-<div class="split lesson"><div><h3>先取前两名</h3><p>得到 A 和 B，再排除竖图，只剩下 B。横图 D 没有机会参与。</p></div><div><h3>先筛选横图</h3><p>候选集合为 B 和 D，再按归一化内积排序，能返回两张符合条件的照片。</p></div></div>
+<div class="split lesson"><div><h3>先取前两名</h3><p>得到A和B，再排除竖图，只剩下B。横图D没有机会参与。</p></div><div><h3>先筛选横图</h3><p>候选集合为B和D，再按归一化内积排序，能返回两张符合条件的照片。</p></div></div>
 
 > 没有筛选条件时，怎样利用已经建好的向量索引？
 
@@ -530,11 +530,11 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 <figure><img src="../experiment/img7/album-model-lock.png" alt="NPU 编码时的模型复用与切换" style="width:100%;max-height:407px"></figure>
 
-同一模型可复用。换模型时先释放旧模型，再加载新模型，控制 NPU 内存峰值。
+同一模型可复用。换模型时先释放旧模型，再加载新模型，控制NPU内存峰值。
 
-**连续搜两句中文**　若中途没有切换模型，可直接复用 Chinese-CLIP。
+**连续搜两句中文**　若中途没有切换模型，可直接复用Chinese-CLIP。
 
-**再搜一句英文**　自动模式切换到 MobileCLIP。切换与编码共用一把锁。
+**再搜一句英文**　自动模式切换到MobileCLIP。切换与编码共用一把锁。
 
 
 <!--
@@ -549,7 +549,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 <figure><img src="../experiment/img7/album-selection-score.png" alt="智能轮播的三项评分与默认权重" style="width:100%;max-height:407px"></figure>
 
-默认按语义、日期和天气加权，优先选择最近 12 张显示记录之外的照片。
+默认按语义、日期和天气加权，优先选择最近12张显示记录之外的照片。
 
 
 <!--
@@ -568,7 +568,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 **跳过**　候选已删除、不可用或正在显示时，继续取下一项。
 
-**重新排序**　图库、设置或天气变化会使队列失效。换图后浏览器再请求 JPEG。
+**重新排序**　图库、设置或天气变化会使队列失效。换图后浏览器再请求JPEG。
 
 
 <!--
@@ -585,7 +585,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 ## 在浏览器里完成一次检索
 
-用 ChatGPT 或 DSH 核对服务，再用三张练习图验证索引和排名。
+用ChatGPT或DSH核对服务，再用三张练习图验证索引和排名。
 
 
 <!--
@@ -598,7 +598,7 @@ SQLite 保存照片和向量，FAISS 按模型建立索引。两条路径在检�
 
 ## 新板先下载相册模型
 
-在开发板上激活 ascend 并加载 CANN，再执行以下命令。
+在开发板上激活ascend并加载CANN，再执行以下命令。
 
 ```bash
 cd ~/Ascend310B/samples/case7
@@ -607,7 +607,7 @@ python scripts/download_models.py --check
 cat models/.active-tier
 ```
 
-8T 与 20T 有各自的编码器。即使文件名相同，也要按本板目录和校验值选取。普通检索沿用默认模型。
+8T与20T有各自的编码器。即使文件名相同，也要按本板目录和校验值选取。普通检索沿用默认模型。
 
 
 <!--
@@ -622,14 +622,14 @@ cat models/.active-tier
 
 **共用相册**　接入同一局域网，打开教师提供的网址。已有三张练习图时直接搜索。
 
-**独立开发板**　新装时按芯片选包，8T 对应 310B4，20T 对应 310B1。使用教材固定版本，核对总清单和包内 21 项 SHA-256。
+**独立开发板**　新装时按芯片选包，8T对应310B4，20T对应310B1。使用教材固定版本，核对总清单和包内21项SHA-256。
 
 | 助手 | 可以交给它的任务 |
 |---|---|
 | ChatGPT | 分析脱敏结果，或用只读插件的 `ascend_probe` 检查板型和环境 |
 | DSH | 核对板型与案例目录。有执行权限时，按需启动指定版本 |
 
-已有服务就沿用。仅在服务未运行且 7860 端口空闲时启动。
+已有服务就沿用。仅在服务未运行且7860端口空闲时启动。
 
 
 <!--
@@ -644,7 +644,7 @@ cat models/.active-tier
 | 对象 | 课前核对 |
 |---|---|
 | 照片 | 优先采用配套练习图，保留数据清单的来源和许可信息 |
-| 模型 | 核对每个模型包的许可，特别留意 MobileCLIP 的非商业研究与教育用途限制 |
+| 模型 | 核对每个模型包的许可，特别留意MobileCLIP的非商业研究与教育用途限制 |
 | 网络 | 示例服务没有管理员登录，只在可信局域网内演示 |
 
 > 把自己的文字查询发给共享相册时，实际搜索的是谁的图库？
@@ -663,11 +663,11 @@ cat models/.active-tier
 | `/api/models` | MobileCLIP-S0、Chinese-CLIP RN50、ResNet50 |
 | `/api/index/stats` | 照片总数和每个模型的向量数 |
 
-请 ChatGPT 分析脱敏字段，或让有权限的 DSH 直接读取。
+请ChatGPT分析脱敏字段，或让有权限的DSH直接读取。
 
-**空图库的预期变化**　首次上传三张不同的照片后，照片数从 0 增到 3，每个模型的向量数也应从 0 增到 3。
+**空图库的预期变化**　首次上传三张不同的照片后，照片数从0增到3，每个模型的向量数也应从0增到3。
 
-**检查重复上传**　再次上传同一份 PNG，照片和向量计数都应保持不变。
+**检查重复上传**　再次上传同一份PNG，照片和向量计数都应保持不变。
 
 
 <!--
@@ -684,9 +684,9 @@ cat models/.active-tier
 
 <div style="display:flex;gap:24px;justify-content:center"><a href="../experiment/img7/warm.png"><img src="../.vuepress/public/experiment/img7/warm.png" alt="红黄几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/cool.png"><img src="../.vuepress/public/experiment/img7/cool.png" alt="蓝绿几何图形" style="width:325px;height:244px"></a><a href="../experiment/img7/mono.png"><img src="../.vuepress/public/experiment/img7/mono.png" alt="黑白条纹" style="width:325px;height:244px"></a></div>
 
-从左到右依次为红黄几何图形、蓝绿几何图形和黑白条纹。点击图片打开原始 PNG。
+从左到右依次为红黄几何图形、蓝绿几何图形和黑白条纹。点击图片打开原始PNG。
 
-三张图片均为 640 × 480。保留原始文件，后面将按文件哈希去重，并用宽度筛选验证空结果。
+三张图片均为640 × 480。保留原始文件，后面将按文件哈希去重，并用宽度筛选验证空结果。
 
 
 <!--
@@ -699,7 +699,7 @@ cat models/.active-tier
 
 ## 上传后依次观察两条进度
 
-<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-upload.png" alt="上传面板中的文件传输和 NPU 索引进度" style="width:100%;max-height:470px"></figure><ol><li>点「上传」，再点「选择照片」，选中三张练习图。</li><li>点「上传并建立 NPU 索引」。</li><li>依次观察「文件传输」和「NPU 索引」，等到「全部完成」。</li></ol></div>
+<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-upload-book.png" alt="上传面板中的文件传输和 NPU 索引进度" style="width:100%;max-height:470px"></figure><ol><li>点「上传」，再点「选择照片」，选中三张练习图。</li><li>点「上传并建立NPU索引」。</li><li>依次观察「文件传输」和「NPU索引」，等到「全部完成」。</li></ol></div>
 
 
 <!--
@@ -712,7 +712,7 @@ cat models/.active-tier
 
 ## 上传三张照片，为什么会多出九个向量？
 
-<div class="split lesson"><div><h3>第一次上传</h3><p>假设三张都是新图，三个图像编码器各算一次。</p><p>每个模型新增 3 个向量，共新增 9 个。</p></div><div><h3>再次上传红黄图</h3><p>点「图库」和「刷新图库」，查看新增与重复数。</p><p>预期新增 0，重复 1。</p></div></div>
+<div class="split lesson"><div><h3>第一次上传</h3><p>假设三张都是新图，三个图像编码器各算一次。</p><p>每个模型新增3个向量，共新增9个。</p></div><div><h3>再次上传红黄图</h3><p>点「图库」和「刷新图库」，查看新增与重复数。</p><p>预期新增0，重复1。</p></div></div>
 
 > 同学也在上传照片时，用全库总数判断自己的结果可靠吗？
 
@@ -727,7 +727,7 @@ cat models/.active-tier
 
 ## 先用中文搜索，再只改查询词
 
-<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-search.png" alt="智能搜索中的查询词、模型选择和筛选条件" style="width:100%;max-height:470px"></figure><ol><li>点「搜索」，把「语义模型」设为「自动选择」。</li><li>在「搜索照片」输入“黄色和红色的几何图形”，点「开始 NPU 搜索」。</li><li>改搜 yellow and red geometric artwork，比较模型名称和首图。</li></ol></div>
+<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-search-book.png" alt="智能搜索中的查询词、模型选择和筛选条件" style="width:100%;max-height:470px"></figure><ol><li>点「搜索」，把「语义模型」设为「自动选择」。</li><li>在「搜索照片」输入“黄色和红色的几何图形”，点「开始NPU搜索」。</li><li>改搜yellow and red geometric artwork，比较模型名称和首图。</li></ol></div>
 
 
 <!--
@@ -750,7 +750,7 @@ cat models/.active-tier
 
 两个模型的打分尺度不同，先看目标图排在第几位。
 
-**只改一个条件**　保留“黑白条纹”，把「最小宽度」改为 700，再点「开始 NPU 搜索」。三张图都只有 640 像素宽，两块板均返回空列表。清空限制再搜一次。
+**只改一个条件**　保留“黑白条纹”，把「最小宽度」改为700，再点「开始NPU搜索」。三张图都只有640像素宽，两块板均返回空列表。清空限制再搜一次。
 
 
 <!--
@@ -764,7 +764,7 @@ cat models/.active-tier
 
 ## 以红黄图为参考，哪张图更相似？
 
-在独立开发板上按文件哈希找出三张图，只读已有的 ResNet50 向量。排除红黄图本身，再比较内积。
+在独立开发板上按文件哈希找出三张图，只读已有的ResNet50向量。排除红黄图本身，再比较内积。
 
 | 另一张照片 | 8T | 20T |
 |---|---:|---:|
@@ -786,7 +786,7 @@ cat models/.active-tier
 
 ## 用三张图观察轮播和重复抑制
 
-<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-settings.png" alt="服务器设置中的换图间隔、远程网页刷新和重复抑制" style="width:100%;max-height:470px"></figure><ol><li>轻触主屏，点「下一张」或「上一张」。</li><li>点「暂停轮播」，等过一次换图间隔，再点「继续轮播」。</li><li>在独立实例将「重复抑制图片数」设为 2，点「保存配置」。记录四次换图后恢复原值。</li></ol></div>
+<div class="split" style="grid-template-columns: 58% 1fr;gap:32px"><figure><img src="../experiment/img7/album-settings-book.png" alt="服务器设置中的换图间隔、远程网页刷新和重复抑制" style="width:100%;max-height:470px"></figure><ol><li>轻触主屏，点「下一张」或「上一张」。</li><li>点「暂停轮播」，等过一次换图间隔，再点「继续轮播」。</li><li>在独立实例将「重复抑制图片数」设为2，点「保存配置」。记录四次换图后恢复原值。</li></ol></div>
 
 
 <!--
@@ -814,13 +814,13 @@ cat models/.active-tier
 
 <!-- _class: visual -->
 
-## 先唤醒相框，再核对型号和硬件 ID
+## 先唤醒相框，再核对型号和硬件ID
 
 <figure><img src="../experiment/img7/album-device-pair.png" alt="电子纸相框的唤醒、发现与首次拉图" style="width:100%;max-height:296px"></figure>
 
 进「设备」的「发现与配对」，点「发现局域网电子相册」，确认后点「验证并注册设备」。
 
-PhotoPainter 按 BOOT，E1002 按 Wake/Refresh。找不到时，输入当前 IP，点「读取并验证 IP」。
+PhotoPainter按BOOT，E1002按 Wake/Refresh。找不到时，输入当前IP，点「读取并验证IP」。
 
 
 <!--
@@ -835,7 +835,7 @@ PhotoPainter 按 BOOT，E1002 按绿色 Wake/Refresh。未发现时输入当前 
 
 <figure><img src="../experiment/img7/program-flow-textbook-display.png" alt="显示控制与设备按ETag请求图片" style="width:100%;max-height:407px"></figure>
 
-在「总览」核对最近拉图时间。设备休眠时不会取图，内容未变时可收到 304。
+在「总览」核对最近拉图时间。设备休眠时不会取图，内容未变时可收到304。
 
 
 <!--
@@ -850,11 +850,11 @@ PhotoPainter 按 BOOT，E1002 按绿色 Wake/Refresh。未发现时输入当前 
 
 <figure><img src="../experiment/img7/album-display-orientation.png" alt="照片方向校正与 JPEG 输出" style="width:100%;max-height:407px"></figure>
 
-先校正 EXIF，再按设备配置输出 JPEG。PhotoPainter 与 E1002 的安装补偿不同。
+先校正EXIF，再按设备配置输出JPEG。PhotoPainter与E1002的安装补偿不同。
 
-**PhotoPainter**　可用 480×800 竖屏，固件安装补偿为 180°。
+**PhotoPainter**　可用480×800竖屏，固件安装补偿为180°。
 
-**E1002**　只接受横屏，补偿为 0°。服务器无需再把 JPEG 倒转一次。
+**E1002**　只接受横屏，补偿为0°。服务器无需再把JPEG倒转一次。
 
 
 <!--
@@ -865,13 +865,13 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 <!-- _class: visual -->
 
-## E6 一帧为什么正好是 192000 字节？
+## E6一帧为什么正好是192000字节？
 
 <figure><img src="../experiment/img7/album-e6-frame.png" alt="E6 六色图像的编码与打包" style="width:100%;max-height:407px"></figure>
 
-800 × 480 个像素，每两个像素打包为 1 字节。高半字节保存前一个像素。
+800 × 480个像素，每两个像素打包为1字节。高半字节保存前一个像素。
 
-**打包示例**　红色编号为 3，蓝色为 5。两个像素按红、蓝顺序打包，得到 `0x35`。
+**打包示例**　红色编号为3，蓝色为5。两个像素按红、蓝顺序打包，得到 `0x35`。
 
 模拟运行可检查编码和命令顺序。实屏刷新还需核对驱动板与接线。
 
@@ -903,7 +903,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 ## 怎样比较两次搜索的等待时间？
 
-<div class="split lesson"><div><h3>500 张图库，8T</h3><p>两轮英文接口 P95 分别为 19.56 和 20.03 ms。</p><p>两轮中文分别为 18.42 和 19.60 ms。</p></div><div><h3>三张练习图</h3><p>查已有向量和请求完整接口的计时范围不同。</p><p>接口还包括分词、编码与结果返回。</p></div></div>
+<div class="split lesson"><div><h3>500张图库，8T</h3><p>两轮英文接口P95分别为19.56和20.03 ms。</p><p>两轮中文分别为18.42和19.60 ms。</p></div><div><h3>三张练习图</h3><p>查已有向量和请求完整接口的计时范围不同。</p><p>接口还包括分词、编码与结果返回。</p></div></div>
 
 > 想测图库大小的影响，除了照片数，还要固定哪些条件？
 
@@ -920,7 +920,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 <img src="../experiment/img7/album-class-service.png" alt="三图相册中向量查找、以图搜图和文本搜索接口的耗时对照" style="max-height:345px;max-width:100%;object-fit:contain;align-self:center">
 
-两块板在已有向量中查找前三项的 P50 都约为 0.20 ms。上传图片再搜索，还需算出查询图片的向量。
+两块板在已有向量中查找前三项的P50都约为0.20 ms。上传图片再搜索，还需算出查询图片的向量。
 
 <!-- 服务在板内访问，图中不含手机网络和缩略图显示时间。请学生分清计算查询向量和检索图库的耗时。 -->
 
@@ -939,13 +939,13 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 板内访问接口，未计入局域网传输、缩略图下载和浏览器绘制。
 
-**再测一次**　从点「开始 NPU 搜索」计时，到三张缩略图全部出现为止。对照板内耗时，说明两种计时分别覆盖了哪些步骤。
+**再测一次**　从点「开始NPU搜索」计时，到三张缩略图全部出现为止。对照板内耗时，说明两种计时分别覆盖了哪些步骤。
 
-**读表练习**　20T 的中文请求中，约 95% 在 14.91 ms 内返回。这个时间包含照片显示吗？
+**读表练习**　20T的中文请求中，约95% 在14.91 ms内返回。这个时间包含照片显示吗？
 
 
 <!--
-表中保留两位小数，使用教材图42的原始数据。单线程预热 20 次，计时三轮，每轮 100 次。让学生从点击按钮开始另计一次等待时间，比较两个计时范围。
+表中保留两位小数，使用教材图41的原始数据。单线程预热 20 次，计时三轮，每轮 100 次。让学生从点击按钮开始另计一次等待时间，比较两个计时范围。
 -->
 
 ---
@@ -961,7 +961,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 | 缩略图下载完成 | 150 ms | 120 ms |
 | 首张图绘制完成 | 170 ms | 20 ms |
 
-> 若服务端只优化向量检索，能直接消除 120 ms 的等待吗？
+> 若服务端只优化向量检索，能直接消除120 ms的等待吗？
 
 <!-- 检查缩略图尺寸、网络和缓存。使用练习图并在分享前核对照片授权与模型许可。 -->
 
@@ -973,7 +973,7 @@ PhotoPainter 可用 480×800 竖屏，安装补偿为 180 度。E1002 只接受�
 
 1. 固定图库，改写查询词，记下模型名称和目标图名次。
 2. 固定查询词，只改宽度限制，说明哪些照片被排除了。
-3. 用 ChatGPT 或 DSH 改进空结果提示，在本地验证后再展示。
+3. 用ChatGPT或DSH改进空结果提示，在本地验证后再展示。
 
 > 哪些现象能证明模型完成了编码？哪些只能说明网页可以访问？
 

@@ -3,7 +3,7 @@ digraph vdec_channel_model {
     graph [fontsize=24,
         rankdir=LR,
         bgcolor="transparent",
-        dpi=180,
+        dpi=128,
         pad=0.25,
         nodesep=0.65,
         ranksep=0.75,

@@ -14,7 +14,7 @@ header: "第4章：PyACL应用开发"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从设备检查到 OM 单次推理
+## 从设备检查到OM单次推理
 
 
 
@@ -30,7 +30,7 @@ header: "第4章：PyACL应用开发"
 
 ## 本讲目标与路线
 
-- 理解 Device、Context 与 Stream 的生命周期
+- 理解Device、Context与Stream的生命周期
 - 掌握内存搬运与同步机制
 - 按顺序完成OM加载、推理和结果取回
 - 从设备枚举走到模型加载、计算与输出检查
@@ -51,19 +51,19 @@ header: "第4章：PyACL应用开发"
 
 # 01
 
-## PyACL 运行时模型
+## PyACL运行时模型
 
 ---
 
 <!-- _class: center -->
 
-## 从导入 PyACL 到得到分类结果，还差几步？
+## 从导入PyACL到得到分类结果，还差几步？
 
 | 证据层级 | 典型动作 | 能证明什么 | 不能证明什么 |
 |---|---|---|---|
-| Python 导入 | `import acl` | Python 绑定可加载 | 设备可用 |
-| 设备枚举 | `get_device_count()` | ACL 初始化与设备可见 | OM 可加载、可推理 |
-| 模型烟测 | 加载 OM 并执行一次 | 指定模型和输入能走通 | 精度、吞吐、完整应用 |
+| Python导入 | `import acl` | Python绑定可加载 | 设备可用 |
+| 设备枚举 | `get_device_count()` | ACL初始化与设备可见 | OM可加载、可推理 |
+| 模型烟测 | 加载OM并执行一次 | 指定模型和输入能走通 | 精度、吞吐、完整应用 |
 | 应用验收 | 预处理、推理、后处理、接口 | 业务链路可运行 | 未覆盖场景也可用 |
 
 本课件把设备枚举和完整推理严格分开。
@@ -77,9 +77,9 @@ header: "第4章：PyACL应用开发"
 
 <!-- _class: visual -->
 
-## PyACL 位于应用与硬件之间
+## Python应用通过PyACL调用底层运行时
 
-![PyACL 逻辑架构图](../book/img4/logic_arch.png)
+![PyACL逻辑架构图](../book/img4/logic_arch.png)
 
 
 <!--
@@ -92,9 +92,9 @@ header: "第4章：PyACL应用开发"
 
 <!-- _class: visual -->
 
-## Device、Context 与 Stream 的层级
+## 先选设备，再在对应的上下文中创建执行流
 
-![Device、Context、Stream 关系图](../book/img4/device_context_stream.png)
+![Device、Context、Stream关系图](../book/img4/device_context_stream.png)
 
 
 <!--
@@ -118,7 +118,7 @@ acl.rt.reset_device(device_id)
 acl.finalize()
 ```
 
-按创建顺序的逆序释放 Stream、Context 和 Device。
+按创建顺序的逆序释放Stream、Context和Device。
 
 
 <!--
@@ -133,12 +133,12 @@ acl.finalize()
 
 | 方向 | 典型用途 | 关键风险 |
 |---|---|---|
-| Host → Host | CPU 缓冲整理 | 无需 Device，但仍要管理生命周期 |
+| Host → Host | CPU缓冲整理 | 无需Device，但仍要管理生命周期 |
 | Host → Device | 送入模型输入 | 异步时未同步就提前释放 |
 | Device → Host | 取回推理结果 | 未等待计算和拷贝完成 |
 | Device → Device | 设备内重排或拷贝 | 缓冲与对齐错误 |
 
-Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规格完成布局、精度和连续内存准备。
+Host与Device内存相互隔离。输入张量必须按模型输入输出规格完成布局、精度和连续内存准备。
 
 
 <!--
@@ -151,10 +151,10 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 ## 同步机制按等待范围选择
 
-- 同步拷贝逻辑简单，但会阻塞 Host。
-- `synchronize_stream` 等待一条 Stream 中已提交任务。
-- Event 可标记特定完成点，由 Host 等待。
-- `stream_wait_event` 在设备侧建立跨流依赖，不阻塞 Host。
+- 同步拷贝逻辑简单，但会阻塞Host。
+- `synchronize_stream` 等待一条Stream中已提交任务。
+- Event可标记特定完成点，由Host等待。
+- `stream_wait_event` 在设备侧建立跨流依赖，不阻塞Host。
 - `synchronize_device` 范围最大，通常只用于调试或退出。
 
 
@@ -170,15 +170,15 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 # 02
 
-## OM 单次推理的完整步骤
+## OM单次推理的完整步骤
 
 ---
 
 <!-- _class: center -->
 
-## 一次推理的标准流程
+## 模型加载一次后，哪些操作要对每个输入重复执行？
 
-![PyACL 模型推理应用开发与运行全流程](../book/img4/inference.png)
+![PyACL模型推理应用开发与运行全流程](../book/img4/inference.png)
 
 
 <!--
@@ -189,12 +189,12 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 <!-- _class: center -->
 
-## 加载 OM 后先读模型描述
+## 加载OM后先读模型描述
 
-- 使用 `acl.mdl.load_from_file` 加载与目标 SoC 匹配的 OM。
+- 使用 `acl.mdl.load_from_file` 加载与目标SoC匹配的OM。
 - 创建模型描述并查询每个输入、输出的字节数。
-- 按模型输入输出规格准备 Host 数据，申请 Device 输入与输出缓冲。
-- 将缓冲封装成 Dataset，调用模型执行接口。
+- 按模型输入输出规格准备Host数据，申请Device输入与输出缓冲。
+- 将缓冲封装成Dataset，调用模型执行接口。
 - 取回结果后销毁描述、卸载模型并释放资源。
 
 
@@ -212,12 +212,12 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 | 项目 | 内容 |
 |---|---|
-| 输入 | `1×3×64×64` Tiny-ImageNet 图像张量 |
-| 输出 | `1×200` 分类 logits |
+| 输入 | `1×3×64×64` Tiny-ImageNet图像张量 |
+| 输出 | `1×200` 分类logits |
 | 入口 | `samples/chapter4/resnet18/inference_npu.py` |
-| 后处理 | Softmax、Top-K 与类别映射 |
+| 后处理 | Softmax、Top-K与类别映射 |
 
-训练和 ONNX 导出在 GPU 服务器完成，板端只负责 ATC 转换后的 PyACL 推理。
+训练和ONNX导出在GPU服务器完成，板端只负责ATC转换后的PyACL推理。
 
 
 <!--
@@ -228,14 +228,14 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 <!-- _class: center -->
 
-## SSD 与 SSDLite：输出规格更复杂
+## SSD与SSDLite：输出规格更复杂
 
 | 模型 | 输入与输出 | 后处理 |
 |---|---|---|
-| SSD300 | `300×300`，边界框与类别分数多输出 | Decode、NMS、COCO 评估 |
+| SSD300 | `300×300`，边界框与类别分数多输出 | Decode、NMS、COCO评估 |
 | SSDLite320 | `320×320`，boxes `1×4×3234`、scores `1×81×3234` | Decode、NMS、可视化 |
 
-分类只做单向量解析；检测必须理解多输出、候选框和 NMS，不能用 ResNet18 结果替代。
+分类只做单向量解析；检测必须理解多输出、候选框和NMS，不能用ResNet18结果替代。
 
 
 <!--
@@ -248,7 +248,7 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 ## 怎样从输出张量读出检测框？
 
-<div class="split lesson"><div><h3>坐标张量</h3><p>形状为 1 × 4 × 3234。</p><p>沿最后一维取第 k 项，得到同一候选的四个坐标分量。</p></div><div><h3>类别张量</h3><p>形状为 1 × 81 × 3234。</p><p>沿最后一维取同一个 k，得到该候选的类别分数。</p></div></div>
+<div class="split lesson"><div><h3>坐标张量</h3><p>形状为1 × 4 × 3234。</p><p>沿最后一维取第k项，得到同一候选的四个坐标分量。</p></div><div><h3>类别张量</h3><p>形状为1 × 81 × 3234。</p><p>沿最后一维取同一个k，得到该候选的类别分数。</p></div></div>
 
 > 若先将分数排序，怎样保证取到的仍是同一个框？
 
@@ -261,11 +261,11 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 ## 两个候选框都指向同一辆车，保留哪一个？
 
-课堂算例中，同一类别的两个框 A、B 面积各为 100，交叠面积为 80。得分分别是 0.92 和 0.81。
+课堂算例中，同一类别的两个框A、B面积各为100，交叠面积为80。得分分别是0.92和0.81。
 
-<div class="split lesson"><div><h3>计算交并比</h3><p>并集面积为 100 + 100 − 80 = 120。</p><p>IoU = 80 ÷ 120 ≈ 0.67。</p></div><div><h3>执行非极大值抑制</h3><p>先保留得分较高的 A。</p><p>若阈值为 0.5，B 与 A 的重叠超过阈值，删除 B。</p></div></div>
+<div class="split lesson"><div><h3>计算交并比</h3><p>并集面积为100 + 100 − 80 = 120。</p><p>IoU = 80 ÷ 120 ≈ 0.67。</p></div><div><h3>执行非极大值抑制</h3><p>先保留得分较高的A。</p><p>若阈值为0.5，B与A的重叠超过阈值，删除B。</p></div></div>
 
-> 将阈值调到 0.75 后，结果里还剩几个框？
+> 将阈值调到0.75后，结果里还剩几个框？
 
 <!-- 此时两个框均保留。按类别分别执行 NMS 时，异类候选不会在这一步相互抑制。 -->
 
@@ -296,7 +296,7 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 |---|---|---|
 | 环境 | CANN、`acl`、板卡档位 | 导入与设备可见 |
 | 资源 | Device、Context、Stream | 生命周期创建成功 |
-| 工件 | OM 路径、SoC、输入输出描述 | 模型成功加载 |
+| 工件 | OM路径、SoC、输入输出描述 | 模型成功加载 |
 | 执行 | Host→Device、execute、Device→Host | 单次输出有限且形状正确 |
 | 应用 | 预处理、后处理、接口、释放 | 业务链路与资源回收通过 |
 
@@ -315,10 +315,10 @@ Host 与 Device 内存相互隔离。输入张量必须按模型输入输出规�
 
 | 现象 | 优先检查 | 不要误判 |
 |---|---|---|
-| `import acl` 失败 | Python、CANN 环境、架构 | NPU 坏 |
+| `import acl` 失败 | Python、CANN环境、架构 | NPU坏 |
 | 设备数为0 | 驱动、设备节点、权限 | 模型不兼容 |
-| OM 加载失败 | SoC、OM 路径、版本 | 精度下降 |
-| execute 返回错误 | 输入输出描述、DataSet、内存 | 应用界面故障 |
+| OM加载失败 | SoC、OM路径、版本 | 精度下降 |
+| execute返回错误 | 输入输出描述、DataSet、内存 | 应用界面故障 |
 | 输出异常 | 预处理、布局、精度、后处理 | 只归因于硬件 |
 
 错误码、命令行、板卡档位和版本必须一起保存。

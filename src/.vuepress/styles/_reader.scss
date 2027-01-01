@@ -98,6 +98,10 @@
       font-size: .94em;
       overflow-wrap: anywhere;
     }
+    // 行内代码整块换行时，避免两端对齐拉大中文字符间距。
+    [vp-content]:not(.custom) & :is(p, li, td):has(code) {
+      text-align: start;
+    }
     // 短标识符整体换行，超出正文宽度的路径仍可在内部折行。
     p > code:not(:has(br)) {
       display: inline-block;

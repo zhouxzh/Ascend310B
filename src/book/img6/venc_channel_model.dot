@@ -3,7 +3,7 @@ digraph venc_channel_model {
     graph [fontsize=16,
         rankdir=LR,
         bgcolor="transparent",
-        dpi=300,
+        dpi=210,
         pad=0.2,
         nodesep=0.65,
         ranksep=0.75

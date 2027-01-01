@@ -1,0 +1,579 @@
+{
+  "originalResults": {
+    "src/experiment/img6/r550-board-5cm-esanet.png": {
+      "view": "src/experiment/img6/r550-board-5cm-esanet-view.png",
+      "viewSha256": "5527a72b8371d02a7210aad422fc7ee7c1c753ec9d34c6387e864667da76cfa0",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261222-082029",
+      "source": "samples/case6/outputs/board-map/esanet-fixed-20261222/rviz-final.png",
+      "sha256": "13059941670fae70b130f76fb40e0a2a19133b55eec58aa7f9411a0d3ee59af6"
+    },
+    "src/experiment/img6/r550-board-5cm-emsanet.png": {
+      "view": "src/experiment/img6/r550-board-5cm-emsanet-view.png",
+      "viewSha256": "cca30b71155f9b48fdbb2b80ce8a6f43c215defd017acac82fb806e4efee9257",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261222-075855",
+      "source": "samples/case6/outputs/board-map/emsanet-fixed-20261222/rviz-final.png",
+      "sha256": "7aae3bc3d4165cc231ffab83a23e9d38d3fbe9950599ccabb039adcb9f5b0462"
+    },
+    "src/experiment/img6/r550-board-5cm-dfnet.png": {
+      "view": "src/experiment/img6/r550-board-5cm-dfnet-view.png",
+      "viewSha256": "0c54d47d0ef3a5a62c1c65f2bc6ab1c3b971136363545061c7830fcbe2baa78c",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261221-210155",
+      "source": "samples/case6/docs/images/r550-board-semantic-5cm-dfnet.png",
+      "sha256": "9d74c52bf74a7139564f75f0e4b0645141d506c886d81312cc86f719b65ec980"
+    },
+    "src/experiment/img6/r550-board-5cm-fdct.png": {
+      "view": "src/experiment/img6/r550-board-5cm-fdct-view.png",
+      "viewSha256": "6ae963961d2f110a0d043a8d0e0f597177f283cd04e63ed6165fe4c2c0e87f67",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261222-080708",
+      "source": "samples/case6/outputs/board-map/fdct-fixed-20261222/rviz-final.png",
+      "sha256": "c22d9d628ed0be4bd81c16a61bd633de08a728a0d4224a79b3b3491e0ba7e5d9"
+    },
+    "src/experiment/img6/r550-board-5cm-drow3.png": {
+      "view": "src/experiment/img6/r550-board-5cm-drow3-view.png",
+      "viewSha256": "ccd2ae4aa96486e7592cb81a64a352f76e58e16dd0437cbf24d65e0ac95ffad7",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261221-204212",
+      "source": "samples/case6/docs/images/r550-board-semantic-5cm-drow3.png",
+      "sha256": "6d65754038407345c572b336cfa74c59e560510de55d46998d9fc7c25c183d3c"
+    },
+    "src/experiment/img6/r550-board-5cm-dr-spaam.png": {
+      "view": "src/experiment/img6/r550-board-5cm-dr-spaam-view.png",
+      "viewSha256": "103f7f974187ed765c82fb142e27290d4e768d5f9687af4131243e7542f4e862",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261221-204752",
+      "source": "samples/case6/docs/images/r550-board-semantic-5cm-dr-spaam.png",
+      "sha256": "5139908b05031ee37fd5ef8db50564bc33f89426be939ce499004a4dfb648db9"
+    },
+    "src/experiment/img6/r550-board-5cm-pointnet.png": {
+      "view": "src/experiment/img6/r550-board-5cm-pointnet-view.png",
+      "viewSha256": "8c5a7ff9ed39021af1788ee8454455fc70b7201b5bf4625f88c783c2be86d270",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261221-205208",
+      "source": "samples/case6/docs/images/r550-board-semantic-5cm-pointnet.png",
+      "sha256": "9aed27e5495133767d4b9f55886733e2a9aaf66e51ff11e0387534a8c21918d2"
+    },
+    "src/experiment/img6/r550-board-5cm-pointnet2.png": {
+      "view": "src/experiment/img6/r550-board-5cm-pointnet2-view.png",
+      "viewSha256": "760b667e116fc2f88049b0a5b913ef6befc6bef1ffbd06910402330bd857ffd2",
+      "manuscript": "src/experiment/case6.md",
+      "run": "20261221-205641",
+      "source": "samples/case6/docs/images/r550-board-semantic-5cm-pointnet2.png",
+      "sha256": "8c35626f7d6dfab155dd4f2a338603fb488d34f645dec957f1ee299a9d9c0711"
+    }
+  },
+  "sources": {
+    "src/appendix/img1/1.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/1-book.png",
+      "sha256": "516e719a14a6c247769ca2741160de6deabc84f4ad15216f224f1fc3d5be6169"
+    },
+    "src/appendix/img1/3.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/3-book.png",
+      "sha256": "15250d9416281108ba63d16c59a16a87a6dae4799461fc22219b3d3c37225f91"
+    },
+    "src/appendix/img1/aipro.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/aipro-book.png",
+      "sha256": "121904fd29b01e327fc3033b20bc520ec96623587faa1526fafaf5603e1ef7c0"
+    },
+    "src/appendix/img1/camera.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/camera-panel.png",
+      "sha256": "088e8f0d257184b91ee04e1ca6d8149d3b5f3399dac70eec6783062b32044a3f"
+    },
+    "src/appendix/img1/dsi.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/dsi-panel.png",
+      "sha256": "1a357c624f9e50584c5a4cd6f802dee8048425c05f1784d7e811ea7d747aa5aa"
+    },
+    "src/appendix/img1/hdmi.jpg": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/hdmi-panel.png",
+      "sha256": "8e4de7d0421a5d0f2b7b5c1cf27f00f70745b95d59b01f89927ce0410a32390b"
+    },
+    "src/appendix/img1/logingui.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/logingui-book.png",
+      "sha256": "70bafdab443c983488e5f7c88e8d681cd255ee2dd2e95bf9cfaf76272c0f2660"
+    },
+    "src/appendix/img1/minihdmi.jpg": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/minihdmi-panel.png",
+      "sha256": "6f0e7393cddb4899df3e63e62c69dbdcdcd0a68df7440d3aaa9dd74aa5ac9edc"
+    },
+    "src/appendix/img1/ngff.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/ngff-panel.png",
+      "sha256": "4820d5ace9d9ece731280fe609a272156f46ab0e3d1837761bfbac74c925a467"
+    },
+    "src/appendix/img1/nvme.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/nvme-panel.png",
+      "sha256": "8a642a03d98bf63daed7575418f75fde2a4004d81b5ca430233701608f450b57"
+    },
+    "src/appendix/img1/power.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/power-panel.png",
+      "sha256": "0d2a13650a1ae2a7ace28a197839fba804900130e021a4b18ea13c158910aa5e"
+    },
+    "src/appendix/img1/reader.jpg": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/reader-panel.png",
+      "sha256": "27cdc23ffa8f62f1fa1229208680279d49e65e6a271c6af74db209931d7104c1"
+    },
+    "src/appendix/img1/tf.jpg": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img1/tf-panel.png",
+      "sha256": "d8ea063c051593f9b9293c93150bfe27c7c8a75e0887607dc3c2b8ed9f3a8c38"
+    },
+    "src/appendix/img9/coco-precision-representatives.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img9/coco-precision-representatives-book.png",
+      "sha256": "880cbae296fe2d9b74bd3fbc0b6e0801f05c2b7fbb08909ccf650a77945a8849"
+    },
+    "src/appendix/img9/coco-tier-representatives.png": {
+      "role": "出版图原始素材",
+      "proof": "src/appendix/img9/coco-tier-representatives-book.png",
+      "sha256": "449046ca10884520d23244a5b23cb17103aa09a38169f0b7996ee11157787a1c"
+    },
+    "src/experiment/img2/ssd-accuracy.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-accuracy-book.png",
+      "sha256": "3e5d78f78f227a10f3fbe8a150990fd06323118791a98266d3dd98cfefcbaa74"
+    },
+    "src/experiment/img2/ssd-fps.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-fps-book.png",
+      "sha256": "9795be0022115ec999a71d9f8cc620ba1d9caafe5ce917e5b827da221dd29f82"
+    },
+    "src/experiment/img2/ssd-latency.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-latency-book.png",
+      "sha256": "3863878b5c86d7c26ce65081d56c18b4b7a98f12795be6d14fd60df8a4cb102a"
+    },
+    "src/experiment/img2/ssd-operators.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-operators-book.png",
+      "sha256": "3f4c38d6ad18615a17dd56770485f943dddec8eeb8b28241ded64ec763716dda"
+    },
+    "src/experiment/img2/ssd-sizes.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-sizes-book.png",
+      "sha256": "5453d51044bf46b312ee44ad457859d0a8d1f6b2f2dbede22bf1a3f48ea843f6"
+    },
+    "src/experiment/img2/ssd-tradeoff.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img2/ssd-tradeoff-book.png",
+      "sha256": "59d3fa1679f84fbd8877026939b209763c33162195cd442a0f7bb38a33771a3d"
+    },
+    "src/experiment/img3/backend-architecture.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "ee6da555550d25ff0b5f6bd8791ab0d96e481415026e5ddd9ce7155e9f42f166"
+    },
+    "src/experiment/img3/board-20t-ui.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case3/docs/10-benchmark-results.md",
+      "sha256": "34c06aa7129397d81d629e7c6bdf17c21af0f8d8388026bc82927055d61f1910"
+    },
+    "src/experiment/img3/board-8t-ui.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case3/docs/10-benchmark-results.md",
+      "sha256": "f3a52f6a8a69c04b0b210a951571195634cb783240a789fc0644a442b7aa3889"
+    },
+    "src/experiment/img3/ddsp-synthesis-flow.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "bd6f0aa8a7ecd23e617387877ffa12958ac2a28d19b77a8c19b32c7c694c79a6"
+    },
+    "src/experiment/img3/ddsp-vst-architecture.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "5b4b1b551296bd511d90aadda1ba14c33799d08f4dffd2ff576fc10c1eb285a8"
+    },
+    "src/experiment/img3/ddsp-vst-sequence.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "cb33bcf02a96697bf349521ffc96cece5d51bdd6a2a22aab275ba894cb0abadf"
+    },
+    "src/experiment/img3/hardware-connections.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "3e7a6fa69f42908a28d5793f306797912809a369c30b177a0d7a4426ae62232b"
+    },
+    "src/experiment/img3/midi-ddsp-architecture.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "14dd11f15cb1aff3ca224855590aeae959ec3758bb95c4879d3082339ba7c55e"
+    },
+    "src/experiment/img3/model-deployment-pipeline.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "f1ba3c4ebc9c91b8e81b0e104626a0c4e0b850d6e926eacb6b52f12c0622c9cb"
+    },
+    "src/experiment/img3/piano-ddsp-architecture.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "217ea2858d4b3977cba77d0ee6baa837d1b94a5a8b85d76216b508029556103b"
+    },
+    "src/experiment/img3/runtime-boundary.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "c6f374aac13f6d05c526fbc008077a186efef744f84719d9484f408e65a3a952"
+    },
+    "src/experiment/img3/three-workflows.png": {
+      "role": "电子琴制图脚本输出",
+      "proof": "samples/case3/tools/finalize_case3_schematics.py",
+      "sha256": "f14b831893cbf3235c0dc8f4c7ba5300cec0639a177b5e97cb1d04301db5c40a"
+    },
+    "src/experiment/img3/ui-devices-audio-input.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/ui-devices-audio-input-book.png",
+      "sha256": "02c450a0aea9710fdcdc1ccc5279df88b772e68a9e870ac2c320d8e190af1300"
+    },
+    "src/experiment/img3/ui-devices-audio-output.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/ui-devices-audio-output-book.png",
+      "sha256": "c60bc12263992799a5de906ca587e39f7f01d6da66c6708aa18c91f28d0dd5c3"
+    },
+    "src/experiment/img3/ui-devices-midi.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/ui-devices-midi-book.png",
+      "sha256": "c43c0c73accdfb2a5ce2dacf1980ce24f782e6e5952aae73f87eb07244e441c7"
+    },
+    "src/experiment/img3/ui-devices-overview.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/ui-devices-overview-book.png",
+      "sha256": "c256d6011bb56c20c15463018b24f3c420575dac95b40b038d66f2fed89ecb43"
+    },
+    "src/experiment/img3/ui-devices-runtime.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/ui-devices-runtime-book.png",
+      "sha256": "008c09d82d8a436e1ec0c74fc5a1518a8ab0f81943b4780cd8893911d01f41ec"
+    },
+    "src/experiment/img3/vst-performance.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img3/vst-performance-book.png",
+      "sha256": "0bd695be298b260ef1acca2d9bcbc84fe2e767410ab9c16359f2a89c73a23c66"
+    },
+    "src/experiment/img4/ccnet-palm-encoder-architecture-display.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-display-assets.json",
+      "sha256": "a50ebd2381e6bd2ffdb7ded92659d599dad3ea730ef49d070204002c9c659a03"
+    },
+    "src/experiment/img4/ccnet-palm-encoder-architecture.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/ccnet-architecture-manifest.json",
+      "sha256": "fad8f03f71eb1e5aeff9f8507db7abcea5d6c920173f1a6e731a379d5556e02b"
+    },
+    "src/experiment/img4/nanodet-plus-m-320-architecture.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/detector-architecture-manifest.json",
+      "sha256": "314922446d52793d9f70226c21c3974f3fcbea1e959f801773a7927306344dc6"
+    },
+    "src/experiment/img4/palm-detector-architecture-comparison.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palm-architecture-figures-manifest.json",
+      "sha256": "60df26572243a9c06033b67fb98c017cb0496728d85bdc1415258e9b1a264f1a"
+    },
+    "src/experiment/img4/palmprint-letterbox-display.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-display-assets.json",
+      "sha256": "c49acfccb948e139ef0b0cf81017ec3c0bc1319acce49800caaf9380c5f48775"
+    },
+    "src/experiment/img4/palmprint-system-overview-display.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-display-assets.json",
+      "sha256": "bbc50af2eae11c12efe73b21f0f4d1b17cfcde571fccc5568067856cfb565182"
+    },
+    "src/experiment/img4/palmprint-ui-react-enrollment-samples-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "58fe9110c69166b9c2a51d86817d82b46281d1d090f7ed2cfa4d20fcc2725a91"
+    },
+    "src/experiment/img4/palmprint-ui-react-evaluation-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "d727e9fec1a6dcda482303052aea6dba406ee7edd4f8919931202f4d0f8c2501"
+    },
+    "src/experiment/img4/palmprint-ui-react-live-idle-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "d6a5551fa89b963384bd3d2f04288bd7ed4be01b2898e5927d8c59c0de395d1b"
+    },
+    "src/experiment/img4/palmprint-ui-react-live-result-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "7938fe4a5b333abda443524c44a93ce3a254946b7fd755504aa7fbf0ff0f3bd8"
+    },
+    "src/experiment/img4/palmprint-ui-react-system-status-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "0305e38a8a93b2e86787af4ff5985781146266e6c2cd8e5851a03b96ade6fa46"
+    },
+    "src/experiment/img4/palmprint-ui-react-template-management-1920x1080.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/palmprint-ui-capture-manifest.json",
+      "sha256": "a2b7892732f2d51317ebf878cdeb53fb159c7a47fe6ce29a3753cb4a10833bf3"
+    },
+    "src/experiment/img4/picodet-xs-320-architecture.png": {
+      "role": "掌纹模型图或界面采集记录",
+      "proof": "src/experiment/img4/detector-architecture-manifest.json",
+      "sha256": "289899834785e4c7b8598ba51d1442abae440388d06cb0e412bc7554eade7ca2"
+    },
+    "src/experiment/img5/hantek-dashboard-1920x1080.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case5/docs/04-frontend-design.md",
+      "sha256": "cfc6417ca69280ae8a0ef93d6f419dff1d4628dc4da6e533361e3756f8b9fe0d"
+    },
+    "src/experiment/img5/hantek-dashboard.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img5/hantek-dashboard-book.png",
+      "sha256": "b866163a4080b7519385130e625601d9b5c08c81b0a619a4ce62549c125f455a"
+    },
+    "src/experiment/img5/hantek-spectrum-1920x1080.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case5/docs/04-frontend-design.md",
+      "sha256": "af6d5670e64b7f52938daa1ffdec03626e6836cede008d7ef233bfbe35785ac9"
+    },
+    "src/experiment/img5/hantek6022be_pulseview_calibration.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img5/hantek6022be_pulseview_calibration-book.png",
+      "sha256": "783dcc76d1e094fd5ec71456b4cbc0c6824155025da472b2e2574c28d119dfd7"
+    },
+    "src/experiment/img5/sdr-detection-1920x1080.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case5/docs/04-frontend-design.md",
+      "sha256": "9ac9ba0b5d8b465550511707610975280cb6f2292e7b5e048241b5bb1a8245b3"
+    },
+    "src/experiment/img5/sdr-iq-1920x1080.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case5/docs/04-frontend-design.md",
+      "sha256": "c2a206c64424e343b6a926a134fa7f6293a907e08247ec0dc9f95ef62915ba7f"
+    },
+    "src/experiment/img6/npu-dataset-accuracy.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img6/npu-dataset-accuracy-book.png",
+      "sha256": "2d37ecf5d7fe82dbac880ca37c1d48c23e617d67106bcc3e131c41d1f5ee24f2"
+    },
+    "src/experiment/img6/r550-chassis-views.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img6/r550-chassis-views-book.png",
+      "sha256": "8a2da7762db6651ac2892de9d1e82e556ca0dd8e2ea3cc3eb2651dc49ab552dd"
+    },
+    "src/experiment/img6/r550-front-original.jpg": {
+      "role": "底盘照片及抠图素材",
+      "proof": "src/experiment/img6/r550-chassis-views-book.png",
+      "sha256": "20bd0d248ded640c59db351863609f481e8e49ad6f56623e9812aa17f6477b55"
+    },
+    "src/experiment/img6/r550-front.png": {
+      "role": "底盘照片及抠图素材",
+      "proof": "src/experiment/img6/r550-chassis-views-book.png",
+      "sha256": "da73399961c71eaeea84abb1bc024064a8886a8caa2daea0243b485b1811e764"
+    },
+    "src/experiment/img6/r550-fused-25mm-rviz.png": {
+      "role": "融合建图与里程计对照",
+      "proof": "samples/case6/docs/16-r550-lidar-rgbd-comparison.md",
+      "sha256": "6d9ce35db09b5f70f0f1f1288fca6302150384d103ab0e41688894fe8029ede1"
+    },
+    "src/experiment/img6/r550-fused-odom-estimate.png": {
+      "role": "融合建图与里程计对照",
+      "proof": "samples/case6/docs/16-r550-lidar-rgbd-comparison.md",
+      "sha256": "0ed9856f80f5aab2dd0f2511131a14bfe943a4204c67fececd4a9171a014fd2c"
+    },
+    "src/experiment/img6/r550-fusion-static-esanet.png": {
+      "role": "静态建图原始版本",
+      "proof": "samples/case6/docs/images/r550-fusion-static-esanet.png",
+      "sha256": "f4f0bd4b71050a21516f13fdee6ebb61cc58eb67c2def99ea76c0e6e738c8c10"
+    },
+    "src/experiment/img6/r550-mobile-eight-maps.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "e71f8fda6b83d3d15a479ae98a08ff325039aa3ec6845050d665f7078debd137"
+    },
+    "src/experiment/img6/r550-mobile-eight-octomaps.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "19b29674874688b8fd3b8dc8238470c8eb49bde1e78d4c2c9a3c56e3255cf164"
+    },
+    "src/experiment/img6/r550-mobile-eight-tsdf.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "34c2241136d989c813fcb08db42a4e061780bf3bc8ec032f870a1747e5167770"
+    },
+    "src/experiment/img6/r550-navigation-map-comparison.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/16-r550-lidar-rgbd-comparison.md",
+      "sha256": "50f0a5c2e402b10d694090b2b6eac10d57aada7b7c724b1760d2733887db2e39"
+    },
+    "src/experiment/img6/r550-navigation-optimized-comparison.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/16-r550-lidar-rgbd-comparison.md",
+      "sha256": "1296638b3d5972d7a5ed8bd2b0c3f7c4e4327894e4a2ec2a4eff396fc4b3a3f3"
+    },
+    "src/experiment/img6/r550-navigation-trajectory-comparison.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/16-r550-lidar-rgbd-comparison.md",
+      "sha256": "5b0449a5e3a4d04c71c830a09054bf999c512b1ed69f97975e997b782b97eeca"
+    },
+    "src/experiment/img6/r550-quick2m-emsanet-rviz.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "04eb7ae42bb62130b25b7144f37792866f8043a5f9a8ad8ba11389615ceb46b9"
+    },
+    "src/experiment/img6/r550-quick2m-esanet-rviz.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "9012ea6f445eb036fcf9362cd0b7b66569aacafb79166cd59b7cf14b1808a49f"
+    },
+    "src/experiment/img6/r550-review-esanet-rviz.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "1dba9318d68b1179c89ac0710c9ffda80cdf2271837f014e51312af28ea5988f"
+    },
+    "src/experiment/img6/r550-semantic-3d-comparison.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "1ae1be9289e9afd476b99ba2b4fbd65d8053688b5b68d45d357a6a93d8dd936b"
+    },
+    "src/experiment/img6/r550-semantic-mobile-maps.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "8b033a97d078b22030e7454089a4c8a0bcc7788f85f42b99a2d4a9be6963006c"
+    },
+    "src/experiment/img6/r550-side-original.jpg": {
+      "role": "底盘照片及抠图素材",
+      "proof": "src/experiment/img6/r550-chassis-views-book.png",
+      "sha256": "959bb35d20ada0e98556f303a38e54432f284131b969a4707cf731cfd78d008d"
+    },
+    "src/experiment/img6/r550-side.png": {
+      "role": "底盘照片及抠图素材",
+      "proof": "src/experiment/img6/r550-chassis-views-book.png",
+      "sha256": "af97dc436905349db7b29b948667d19cf91ec68f148f628a7ac0568fc84bceb3"
+    },
+    "src/experiment/img6/r550-static-vessel-eight.png": {
+      "role": "工程文档配图",
+      "proof": "samples/case6/docs/23-r550-semantic-navigation-integration.md",
+      "sha256": "6cab92f39086ac768a58cfcb1bae2010899b2b7b15e9522fa8469cc5d28cf21f"
+    },
+    "src/experiment/img7/album-search.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img7/album-search-book.png",
+      "sha256": "acff9e3bc9155db2c8d6fdae0aa2e65eabc8702bb49de3780e044c8524018370"
+    },
+    "src/experiment/img7/album-settings.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img7/album-settings-book.png",
+      "sha256": "5dc134c943d3f988e0c38cd776b57c359444b2bda1d0275f745a22b1249a7f88"
+    },
+    "src/experiment/img7/album-upload.png": {
+      "role": "出版图原始素材",
+      "proof": "src/experiment/img7/album-upload-book.png",
+      "sha256": "4e122778c0c10d04e33ae0d6279203b4c8f416248a56de5b4af14b239de3a303"
+    },
+    "src/presentation/screenshots/book/chapter6-webrtc-demo-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "7e0002ba5f7f73d9191e7b6fd044ef71ff1b62698f0186fbd3eee1f60392a69a"
+    },
+    "src/presentation/screenshots/cases/case1-attendance-main-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "af1a51d03b5338bab1f708fbfc7f2154703d963127f9d3648d0282101a610df2"
+    },
+    "src/presentation/screenshots/cases/case3-performance-main-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "dc85e13522a2cff521d15ffb6c201efc189171d3050551429735d4fd274a945f"
+    },
+    "src/presentation/screenshots/cases/case4-palmprint-live-idle-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "0c8bea9ccdd2abf0a6154f27e049cb01bc9b126599bc0db866bbb885d1f3aae0"
+    },
+    "src/presentation/screenshots/cases/case6-drive-main-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "de015d0c1473c8fddc1bc1b37830b3543da87b979cd29d4d6b86700196702833"
+    },
+    "src/presentation/screenshots/cases/case6-system-info-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "6d8927c17f9daf47f8c60bc6f686f8ddb68553aa4dce7dc4639475c7cff28834"
+    },
+    "src/presentation/screenshots/cases/case7-album-search-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "013544c6e8a0b95f399962fec6bb4820683fbd7e8d6871863c4768ca3596fa24"
+    },
+    "src/presentation/screenshots/cases/case8-gesture-live-1920x1080.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/capture-manifest.json",
+      "sha256": "c1cd97fa4c18426933699a936bd21b7a0831ddffc77d750987cd9ae60de6c838"
+    },
+    "src/presentation/screenshots/cases/historical/case3-midi-ddsp-library-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "fd3d0f01af6ad3caa078171af14b07946439484257c01583b98a1f5ae84d5da4"
+    },
+    "src/presentation/screenshots/cases/historical/case3-midi-ddsp-render-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "9de08bb7f90e518ab54d7cfc93afbbe96fcc30614b5149b3e29d8b05e6bec6fb"
+    },
+    "src/presentation/screenshots/cases/historical/case3-midi-keyboard-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "c3fc9e93faa8eb4b13a3119e28008e49deee21fab89528e74f81b29ba0b19f0a"
+    },
+    "src/presentation/screenshots/cases/historical/case3-touch-performance-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "9e58ef65e87c6e79b2c61dd9c67e81c792f0ff4196b4c0541286c9b9f8277769"
+    },
+    "src/presentation/screenshots/cases/historical/case3-vst-gate-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "6e8f61f1bdfde73284f002dcac39fc2a935c8460f2ce4b5f8cb326329c3d6485"
+    },
+    "src/presentation/screenshots/cases/historical/case3-vst-tone-redacted.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "6324ba67667a0bbbb78b14b32d150cccda0e5bef00da405c834390b25a11a15e"
+    },
+    "src/presentation/screenshots/cases/historical/case5-hantek-dashboard-1920x1010.png": {
+      "role": "课件截图存档",
+      "proof": "src/presentation/screenshots/historical-derivations.json",
+      "sha256": "1b072d0d40e4b6839ad9335cf933f4e6d3368a16ca317ed5d6dfc8a157509d88"
+    }
+  },
+  "archivedDot": {
+    "src/appendix/img4/dsh-plugin-architecture.dot": "57dccf1a0b40346bde62b971433a16e26d2e2d58807980e4436388b04fd4930b",
+    "src/book/img2/CANN_logic.dot": "ee31fb98ad96208c3690b4f1b2e816420ac8e593b76d8ee8778b3ada5383135a",
+    "src/experiment/img5/hantek-acquisition-flow.dot": "f62c689c1aa9e93d7f46582b177f3eea76efaa57b481131173fd04649170e664",
+    "src/experiment/img5/hantek-om-flow.dot": "77848e252dff5f28b8e6ac47ab17f678e914dcfd496be00e2b7dd9a5c9b35a97",
+    "src/experiment/img5/hardware-connections.dot": "417afe9d5c2bc5693272a5d0b97e99bdceab83f275c09112a14c3dd3ab031834",
+    "src/experiment/img5/yolo-detection-decode-flow.dot": "026bda1fddec627c00da93f0d11ecc792e906c7a1f38f550e8a1d5f935d496e1",
+    "src/experiment/img6/gradio-interface.dot": "ff9f327444bfe7c87881ea688fc72f44c037f8f606fb6059eaec8506b98bcbf8",
+    "src/experiment/img6/lane-detection.dot": "aeb6dbc29f6aaa5c54d6aa278a45bc8be96414bbbb8f0c39b14643596faa80eb",
+    "src/experiment/img6/module-calls.dot": "2cd37c0dba799adc3b02dd80ed7be4c1344dd03f8d7c45cb1df96eb206f5f268",
+    "src/experiment/img6/onnx-om-deployment.dot": "b4544c1921a5160677f8f60180fb9c0a3680a3ac5cdd6c842154668ac161c34b",
+    "src/experiment/img6/perception-architecture.dot": "8d8cb80adb5693bf5308a35383c9b68d37b1f8ab57724f8a2814c1bef4cb7ade",
+    "src/experiment/img6/scene-classification.dot": "b96e52652c76902b2ef016f5cb803e07058bd7f6eacb40c84270187d1cee9aa4",
+    "src/experiment/img7/network-architecture.dot": "d75ef2f8ff5bd358bdb7da7cae59b61047b8a23266a772a570eae32610ac3b0f",
+    "src/experiment/img7/program-flow.dot": "5c82a4b751378f16838dc5d1aa8d6f15d4ad682d03c1696fa609257efd41b147",
+    "src/experiment/img8/model_conversion.dot": "728eebca7d6ee239a47c4c2935c32ec88ceb11107acee18bc3fcb44a3c2634e3",
+    "src/experiment/img8/system_arch.dot": "af26cf8a2131b9ee6e1a094f300a7d23bb1daed4d47c1bc5eb6f22b8ca1eebbd",
+    "src/experiment/img8/webrtc_pipeline.dot": "59f9fe0375d60e831ea0fba5ec1535a9e4205ba8051132d1a04162e7f84d3f23",
+    "src/experiment/img8/yolov10_architecture.dot": "3389289917c68a598959f407d4cb839daed277943e8be4ea1405d4439fbfeaa2",
+    "src/experiment/img8/yolov10_backbone.dot": "83eeda90b5f486037aa169c0f8151b7180dcd3b4a54f49ab4806296b37d63844",
+    "src/experiment/img8/yolov10_neck.dot": "20e6c54317bb1abd70bd0fa2878101d0098fd1bff57bf168ab8d1f04c397bbe5",
+    "src/experiment/img8/yolov10_overview.dot": "0005e00032e5d37593c25133c328c4bc1ba4e65f40a59bd9b2369abde14eb8ef",
+    "src/experiment/img9/lecture_route.dot": "a8f547ed8bd9bdce499a41799deb62cd5486d1f203141531e5747d1ec04e683d"
+  }
+}

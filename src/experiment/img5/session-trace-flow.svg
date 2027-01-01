@@ -13,7 +13,7 @@
 <g id="node1" class="node">
 <title>result</title>
 <polygon fill="#eef2f6" stroke="#54697c" stroke-width="0.85" points="117.36,-172.8 0,-172.8 0,-115.2 117.36,-115.2 117.36,-172.8"/>
-<text xml:space="preserve" text-anchor="middle" x="58.68" y="-158.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">analysis.jsonl</text>
+<text xml:space="preserve" text-anchor="middle" x="58.68" y="-158.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">分析记录</text>
 <text xml:space="preserve" text-anchor="middle" x="58.68" y="-140.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">序号、后端、功率</text>
 <text xml:space="preserve" text-anchor="middle" x="58.68" y="-122.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">与时延</text>
 </g>
@@ -34,7 +34,7 @@
 <g id="node3" class="node">
 <title>idx</title>
 <polygon fill="#fff0cc" stroke="#92713a" stroke-width="0.85" points="366.68,-172.8 258.68,-172.8 258.68,-115.2 366.68,-115.2 366.68,-172.8"/>
-<text xml:space="preserve" text-anchor="middle" x="312.68" y="-158.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">raw_index.jsonl</text>
+<text xml:space="preserve" text-anchor="middle" x="312.68" y="-158.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">原始数据索引</text>
 <text xml:space="preserve" text-anchor="middle" x="312.68" y="-140.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">分块、偏移</text>
 <text xml:space="preserve" text-anchor="middle" x="312.68" y="-122.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">字节数</text>
 </g>
@@ -48,7 +48,7 @@
 <g id="node4" class="node">
 <title>raw</title>
 <polygon fill="#fff0cc" stroke="#92713a" stroke-width="0.85" points="493.68,-162 385.68,-162 385.68,-126 493.68,-126 493.68,-162"/>
-<text xml:space="preserve" text-anchor="middle" x="439.68" y="-149.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">raw_XXXX.c5raw</text>
+<text xml:space="preserve" text-anchor="middle" x="439.68" y="-149.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">原始数据块</text>
 <text xml:space="preserve" text-anchor="middle" x="439.68" y="-131.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">定位原始双通道帧</text>
 </g>
 <!-- idx&#45;&gt;raw -->
@@ -74,8 +74,8 @@
 <g id="node6" class="node">
 <title>meta</title>
 <polygon fill="#eae5f8" stroke="#665a8c" stroke-width="0.85" points="370.64,-107.8 254.72,-107.8 254.72,-50.2 370.64,-50.2 370.64,-107.8"/>
-<text xml:space="preserve" text-anchor="middle" x="312.68" y="-93.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">manifest</text>
-<text xml:space="preserve" text-anchor="middle" x="312.68" y="-75.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">summary、配置</text>
+<text xml:space="preserve" text-anchor="middle" x="312.68" y="-93.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">采集配置</text>
+<text xml:space="preserve" text-anchor="middle" x="312.68" y="-75.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">会话概况</text>
 <text xml:space="preserve" text-anchor="middle" x="312.68" y="-57.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">丢帧、写入错误</text>
 </g>
 <!-- replay&#45;&gt;meta -->
@@ -88,7 +88,7 @@
 <g id="node7" class="node">
 <title>check</title>
 <polygon fill="#fff0cc" stroke="#92713a" stroke-width="0.85" points="185.68,-99.52 131.68,-79 185.68,-58.48 239.68,-79 185.68,-99.52"/>
-<text xml:space="preserve" text-anchor="middle" x="185.68" y="-75.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">能相互印证？</text>
+<text xml:space="preserve" text-anchor="middle" x="185.68" y="-75.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">记录一致？</text>
 </g>
 <!-- meta&#45;&gt;check -->
 <g id="edge6" class="edge">
@@ -100,8 +100,8 @@
 <g id="node8" class="node">
 <title>ok</title>
 <polygon fill="#dff3ea" stroke="#40745f" stroke-width="0.85" points="112.68,-97 4.68,-97 4.68,-61 112.68,-61 112.68,-97"/>
-<text xml:space="preserve" text-anchor="middle" x="58.68" y="-84.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">绑定数据与结果</text>
-<text xml:space="preserve" text-anchor="middle" x="58.68" y="-66.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">得到可复核窗口</text>
+<text xml:space="preserve" text-anchor="middle" x="58.68" y="-84.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">核对原始波形</text>
+<text xml:space="preserve" text-anchor="middle" x="58.68" y="-66.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">复算频谱</text>
 </g>
 <!-- check&#45;&gt;ok -->
 <g id="edge7" class="edge">
@@ -113,8 +113,8 @@
 <g id="node9" class="node">
 <title>fail</title>
 <polygon fill="#fbe7e4" stroke="#9a514c" stroke-width="0.85" points="239.68,-36 131.68,-36 131.68,0 239.68,0 239.68,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="185.68" y="-23.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">记录证据限制</text>
-<text xml:space="preserve" text-anchor="middle" x="185.68" y="-5.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">窗口完整性待确认</text>
+<text xml:space="preserve" text-anchor="middle" x="185.68" y="-23.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">检查缺失记录</text>
+<text xml:space="preserve" text-anchor="middle" x="185.68" y="-5.65" font-family="Microsoft YaHei" font-size="13.00" fill="#172b3d">暂缓判断</text>
 </g>
 <!-- check&#45;&gt;fail -->
 <g id="edge8" class="edge">

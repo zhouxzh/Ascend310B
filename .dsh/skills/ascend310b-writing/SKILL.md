@@ -5,6 +5,14 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 # 昇腾310B教材与文档公共规则
 
+## 全书出版要求
+
+理论章节、实践案例和附录（含各分区首页）必须自成一体。标题和加粗小标题写概念或学习任务，禁止用程序文件名组织讲解。文件名只在定位源码、执行命令或解释代码时出现。
+
+正文不得链接实验记录、工程文档、原始日志、测试报告或审计材料，包括换名链接、脚注、相对路径和外部托管副本。将必要条件、操作、判断依据和排错方法直接写给读者，保留有教学意义的例子。工程记录留在维护目录。可按各章限制引用源码、配图、教材章节和正式参考资料。
+
+运行全书审查，修正 `publication-engineering-link` 和 `publication-filename-heading`。逐项人工复核自动检查无法判断的链接用途和叙述方式。所有改动须交用户人工审核，未经确认不得认定通过或发布。
+
 本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 教材编写先按 `ascend310b-tutorial-writing` 确定学习任务。本技能负责跨文件检查和发布验收。专题规则由对应 skill 维护，本文件不复制其完整内容。
@@ -85,7 +93,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 3. 修改源 Markdown/docstring/源配置，不修改生成物。
 4. 复查当前任务范围的错误，区分已有问题和本次新增问题，未解决的发布错误单独列出。`cjk-latin-space` 等新写内容规则不得作为可保留 warning。
 5. 修改进入 VuePress 的内容后，确认 `pnpm run docs:dev` 正在运行，并提供目标本地 URL。
-6. 运行 `ascend310b_writing_page_layout` 或 `node scripts/check_page_layout.mjs --url <URL>`；桌面和移动视口都要检查。
+6. 运行 `ascend310b_writing_page_layout` 或 `node scripts/check_page_layout.mjs --url <URL>`；桌面、平板横屏和平板竖屏视口都要检查。
 7. 课件修改先运行 `pnpm run docs:slides`，再运行 `ascend310b_writing_deck_render`；源码高度估算不能代替真实 1280×720 渲染。
 8. 需要 PDF 时先用 `ascend310b_writing_build` 预检，再由用户确认并带 `confirm: true` 构建。`writing_build` 已包含 render 检查和产物锚点核对，不再重复运行 `writing_render`。
 9. 准备推送前运行 `ascend310b_writing_push_check`；推送后运行 `ascend310b_writing_ci`。

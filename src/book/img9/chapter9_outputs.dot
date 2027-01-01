@@ -25,56 +25,56 @@ digraph chapter8_outputs {
     ];
 
     outputs [
-        label="outputs/",
+        label="量化验证结果",
         fillcolor="#263238",
         color="#263238",
         fontcolor="#FFFFFF"
     ];
 
     output_compare [
-        label="output_compare.json\nFP16 输出对齐",
+        label="半精度模型\nFP16 输出对齐",
         fillcolor="#E8F5E9",
         color="#2E7D32",
         fontcolor="#1B5E20"
     ];
 
     output_compare_int8 [
-        label="output_compare_int8.json\nINT8 输出对齐",
+        label="量化模型\nINT8 输出对齐",
         fillcolor="#E8F5E9",
         color="#2E7D32",
         fontcolor="#1B5E20"
     ];
 
     perf [
-        label="perf_compare.json\n三模型性能对比",
+        label="推理时延与吞吐量\n三模型性能对比",
         fillcolor="#E3F2FD",
         color="#1976D2",
         fontcolor="#0D47A1"
     ];
 
     accuracy [
-        label="accuracy_compare.json\n三模型完整验证集 accuracy",
+        label="分类准确率\n在完整验证集上比较三种模型",
         fillcolor="#FCE4EC",
         color="#C62828",
         fontcolor="#B71C1C"
     ];
 
     sweep [
-        label="calibration_sweep/\n校准样本数 sweep",
+        label="改变校准样本数",
         fillcolor="#F3E5F5",
         color="#8E24AA",
         fontcolor="#4A148C"
     ];
 
     summary [
-        label="summary.csv\n样本数-精度汇总",
+        label="校准样本数对比\n样本数-精度汇总",
         fillcolor="#FFF8E1",
         color="#F9A825",
         fontcolor="#E65100"
     ];
 
     reports [
-        label="samples_*/accuracy_compare.json\n每个样本点的验证报告",
+        label="各组校准样本的结果\n每个样本点的验证报告",
         fillcolor="#FFF8E1",
         color="#F9A825",
         fontcolor="#E65100"

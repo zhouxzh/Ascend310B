@@ -7,7 +7,7 @@ keywords: [自定义算子, TBE DSL, Ascend C, Tiling, 算子原型, 张量表�
 lang: zh-cn
 ---
 
-昇腾310B作为一款边缘推理芯片，其算子开发是挖掘硬件性能的关键环节。尽管CANN（Compute Architecture for Neural Networks）已提供丰富的内置算子库，但在面对自定义模型结构、特殊后处理逻辑或对性能有严格要求时，自定义算子开发（Custom Operator Development）仍不可或缺。本章将系统性地介绍基于昇腾310B的算子开发流程与核心理论，涵盖 TBE DSL 快速原型、算子原型定义、Ascend C 深度优化以及 Tiling 分片计算等关键主题。
+昇腾310B作为一款边缘推理芯片，其算子开发是挖掘硬件性能的关键环节。尽管CANN（Compute Architecture for Neural Networks）已提供丰富的内置算子库，但在面对自定义模型结构、特殊后处理逻辑或对性能有严格要求时，自定义算子开发（Custom Operator Development）仍不可或缺。本章将系统性地介绍基于昇腾310B的算子开发流程与核心理论，涵盖TBE DSL快速原型、算子原型定义、Ascend C深度优化以及Tiling分片计算等关键主题。
 
 ## 算子开发概述：昇腾310B硬件架构与开发路径 {#src-book-chapter7-h1}
 
@@ -15,7 +15,7 @@ lang: zh-cn
 
 ### 昇腾310B处理器与达芬奇架构 {#src-book-chapter7-h2}
 
-昇腾310B 是面向边缘计算与推理场景设计的高能效 AI 处理器。该芯片采用12nm FFC工艺制程，在仅5至8W的典型功耗下，提高两个版本——20TOPS@INT8或者8TOPS@INT8的澎湃AI算力，能效比达到惊人的25-40 TOPS/W。凭借这一优势，它在工业质检、智能电网、智慧交通等实时性要求高的场景中达到可用性能。
+昇腾310B是面向边缘计算与推理场景设计的高能效AI处理器。该芯片采用12nm FFC工艺制程，在仅5至8W的典型功耗下，提高两个版本——20TOPS@INT8或者8TOPS@INT8的澎湃AI算力，能效比达到惊人的25-40 TOPS/W。凭借这一优势，它在工业质检、智能电网、智慧交通等实时性要求高的场景中达到可用性能。
 
 达芬奇（DaVinci）架构是昇腾系列AI处理器的技术基石，其最大的亮点在于极强的可扩展性（Scalable）。针对不同应用场景的算力需求，达芬奇架构衍生出了Tiny、Mini、Lite、Standard、Max等多款版本，全面覆盖从低功耗可穿戴设备到高性能云端数据中心的全场景。其中，昇腾310B采用了针对边缘端与移动端专门优化的DaVinci-mini架构。
 
@@ -25,7 +25,7 @@ lang: zh-cn
 
 **Cube Unit（立方体计算单元）** 是达芬奇架构的标志性设计，更是提供高密度算力的引擎。它专为深度神经网络量身定制，主要承担矩阵乘法、卷积运算及全连接层等计算密集型（Compute-bound）任务。依靠极高的数据复用率，Cube Unit有效突破了内存带宽的限制。在昇腾310B中，其运行频率可达1.224GHz，是释放全周期算力的关键所在。
 
-**Vector Unit（向量计算单元）** 专门处理向量级运算，工作机制类似于SIMD（单指令多数据流）。其功能涵盖归一化、激活函数、池化、数据格式转换等，广泛服务于计算机视觉（如RPN网络）中常用的基础算子。Vector Unit 的执行灵活性较高，能处理多种数据类型与运算模式。
+**Vector Unit（向量计算单元）** 专门处理向量级运算，工作机制类似于SIMD（单指令多数据流）。其功能涵盖归一化、激活函数、池化、数据格式转换等，广泛服务于计算机视觉（如RPN网络）中常用的基础算子。Vector Unit的执行灵活性较高，能处理多种数据类型与运算模式。
 
 **Scalar Unit（标量计算单元）** 类似于经典的RISC微处理器，主要负责控制流管理与基础标量运算。它承担着循环控制、内存地址计算、分支跳转等逻辑任务，是调度统筹整个AI Core的“指挥中枢”。
 
@@ -47,7 +47,7 @@ lang: zh-cn
 
 #### 昇腾AI异构计算架构（CANN） {#src-book-chapter7-h5}
 
-正如第 4 章在探讨 PyACL 编程基础时所述，CANN（Compute Architecture for Neural Networks）是昇腾全面面向AI场景定制的异构计算架构。它在整个计算系统中发挥着承上启下的核心枢纽作用：向上广泛适配MindSpore、PyTorch、TensorFlow等主流AI框架，向下直接调度并深度释放昇腾AI处理器的澎湃算力，是提升硬件计算效率的关键”软件底座”。（CANN的详细架构、与CUDA对比、安装配置等内容请参见第2章。）
+正如第4章在探讨PyACL编程基础时所述，CANN（Compute Architecture for Neural Networks）是昇腾全面面向AI场景定制的异构计算架构。它在整个计算系统中发挥着承上启下的核心枢纽作用：向上广泛适配MindSpore、PyTorch、TensorFlow等主流AI框架，向下直接调度并深度释放昇腾AI处理器的澎湃算力，是提升硬件计算效率的关键”软件底座”。（CANN的详细架构、与CUDA对比、安装配置等内容请参见第2章。）
 
 为了兼容并蓄不同维度的开发需求，CANN构建了多层次的编程接口与组件体系：
 
@@ -56,7 +56,7 @@ lang: zh-cn
 - **TBE**：基于Python的开发框架，侧重于算子逻辑的快速表达与系统化自动调度优化。
 - **图引擎（Graph Engine）**：核心的计算图编译与执行引擎，负责全局网络图的解析、内存复用规划及算子融合优化。
 
-针对算子开发层面，CANN 的工具链覆盖算子开发全流程。涵盖了专属算子编译器、功能验证仿真工具，以及深度的性能调优分析器（Profiler），全面辅助开发者打通从代码原型编写、逻辑调试到逼近硬件理论极限的全闭环开发流程。
+针对算子开发层面，CANN的工具链覆盖算子开发全流程。涵盖了专属算子编译器、功能验证仿真工具，以及深度的性能调优分析器（Profiler），全面辅助开发者打通从代码原型编写、逻辑调试到逼近硬件理论极限的全闭环开发流程。
 
 ### 算子开发的两条主流路径 {#src-book-chapter7-h6}
 
@@ -70,7 +70,7 @@ TBE（Tensor Boost Engine）是一种基于Python的算子开发框架，其核�
 
 然而，TBE的自动化机制也带来了一定的局限。当面对具有极端定制化计算需求或特殊数据流模式的算子时，高度封装的自动调度可能难以逼近硬件理论峰值。此外，在某些特定的高级算子类型上，当前的DSL语法或许尚未提供完全覆盖的底层支持能力。
 
-> **补充：TBE TIK 模式**。TBE 早期还提供了一种名为 **TIK（Tensor Iterator Kernel）** 的 Python 命令式开发模式，允许开发者手动控制数据搬运与计算流水线，在控制粒度上介于 DSL 与 Ascend C 之间。但随着 Ascend C 的成熟，TIK 已被逐步取代，不再推荐用于新项目。本书不再展开 TIK 相关内容，读者若在存量项目中遇到 TIK 算子，可查阅昇腾官方文档。
+> **补充：TBE TIK模式**。TBE早期还提供了一种名为 **TIK（Tensor Iterator Kernel）** 的Python命令式开发模式，允许开发者手动控制数据搬运与计算流水线，在控制粒度上介于DSL与Ascend C之间。但随着Ascend C的成熟，TIK已被逐步取代，不再推荐用于新项目。本书不再展开TIK相关内容，读者若在存量项目中遇到TIK算子，可查阅昇腾官方文档。
 
 #### Ascend C：命令式开发，性能优先 {#src-book-chapter7-h8}
 
@@ -104,69 +104,69 @@ CANN算子库本身包含了丰富的高性能算子，覆盖了大多数常见�
 
 通过本节的学习，读者应该对昇腾310B的硬件架构、CANN软件栈以及算子开发的两种路径有了整体认识。从下一节开始，我们将从最简单的TBE算子入手，带领读者亲手实现第一个自定义算子，在实践中加深对概念的理解。
 
-## 用 TBE DSL 实现逐元素加法 {#src-book-chapter7-h11}
+## 用TBE DSL实现逐元素加法 {#src-book-chapter7-h11}
 
-给定两个张量，怎样让相同位置的元素相加？先用 TBE DSL 描述这个运算，再把它编译成面向昇腾设备的目标文件。为了在计算出错时能找到具体的一步，本节还会用开发板上的 CPU 调试一段包含两次加法的表达式。后面的 Ascend C 示例再演示如何在 NPU 上执行算子并取回结果。
+给定两个张量，怎样让相同位置的元素相加？先用TBE DSL描述这个运算，再把它编译成面向昇腾设备的目标文件。为了在计算出错时能找到具体的一步，本节还会用开发板上的CPU调试一段包含两次加法的表达式。后面的Ascend C示例再演示如何在NPU上执行算子并取回结果。
 
-### TBE DSL 快速概览 {#src-book-chapter7-h12}
+### TBE DSL快速概览 {#src-book-chapter7-h12}
 
-在动手编写代码之前，有必要先理解 **TBE DSL 到底是什么**。
+在动手编写代码之前，有必要先理解 **TBE DSL到底是什么**。
 
-#### 什么是 DSL？ {#src-book-chapter7-h13}
+#### 什么是DSL？ {#src-book-chapter7-h13}
 
-**DSL（Domain-Specific Language，领域特定语言）** 是为特定问题域量身定制的编程语言。与通用语言（如 Python、C++）不同，DSL 只关注一个狭窄的领域，用该领域的术语来表达计算意图，从而大幅降低表达复杂度。
+**DSL（Domain-Specific Language，领域特定语言）** 是为特定问题域量身定制的编程语言。与通用语言（如Python、C++）不同，DSL只关注一个狭窄的领域，用该领域的术语来表达计算意图，从而大幅降低表达复杂度。
 
-TBE DSL 就是昇腾为**算子开发**这一特定领域设计的 Python 内嵌语言。它运行在 Python 环境中，但提供了一套专用于描述张量计算、调度策略和编译选项的 API。
+TBE DSL就是昇腾为**算子开发**这一特定领域设计的Python内嵌语言。它运行在Python环境中，但提供了一套专用于描述张量计算、调度策略和编译选项的API。
 
-![TBE DSL 体系结构](img7/dsl_architecture.png){#fig:dsl_architecture width=54%}
+![TBE DSL体系结构](img7/dsl_architecture.png){#fig:dsl_architecture width=50.2%}
 
-*图1　TBE DSL 体系结构*
+*图1　TBE DSL体系结构*
 
-上图展示了 TBE DSL 的完整体系结构。整个架构自顶向下分为三层：最上层是暴露给开发者的 **Python DSL 接口**（计算描述 -> 调度 -> 编译），中间层是 **TVM 编译框架** 负责张量表达式的优化与代码生成，底层是 **CCE 硬件后端** 将优化后的计算映射到昇腾310B 的 AI Core 指令。
+上图展示了TBE DSL的完整体系结构。整个架构自顶向下分为三层：最上层是暴露给开发者的 **Python DSL接口**（计算描述 -> 调度 -> 编译），中间层是 **TVM编译框架** 负责张量表达式的优化与代码生成，底层是 **CCE硬件后端** 将优化后的计算映射到昇腾310B的AI Core指令。
 
-#### DSL 与 TVM 的关系 {#src-book-chapter7-h14}
+#### DSL与TVM的关系 {#src-book-chapter7-h14}
 
-TBE 基于 **Apache TVM** 框架深度定制。TVM（Tensor Virtual Machine）是一个开源的深度学习编译器框架，它的核心能力是将高层张量计算描述编译为不同硬件后端的可执行代码。TBE 复用了 TVM 的编译基础设施，并将后端替换为昇腾自家的 CCE。
+TBE基于 **Apache TVM** 框架深度定制。TVM（Tensor Virtual Machine）是一个开源的深度学习编译器框架，它的核心能力是将高层张量计算描述编译为不同硬件后端的可执行代码。TBE复用了TVM的编译基础设施，并将后端替换为昇腾自家的CCE。
 
-TVM 在算子编译流程中承担三个关键角色：
+TVM在算子编译流程中承担三个关键角色：
 
 **表1　TVM组件在TBE DSL中的职责**
 
-| TVM 组件 | 职责 | 在 TBE DSL 中的体现 |
+| TVM组件 | 职责 | 在TBE DSL中的体现 |
 |:---|:---|:---|
-| **Tensor Expression (TE)** | 用张量表达式描述算子的数学逻辑（"算什么"） | `tbe.dsl` 中的计算 API（如 `dsl.vadd`） |
+| **Tensor Expression (TE)** | 用张量表达式描述算子的数学逻辑（"算什么"） | `tbe.dsl` 中的计算API（如 `dsl.vadd`） |
 | **Schedule Primitives** | 提供低层调度原语（分块、向量化、绑定等），决定计算顺序与并行策略（"怎么算"） | `dsl.auto_schedule()` 自动选择调度模板；也可手动调用 `tvm.create_schedule()` 精细控制 |
-| **CodeGen** | 将优化后的调度翻译为目标硬件指令 | 对接 **CCE Backend**，生成昇腾 AI Core 可执行的二进制码 |
+| **CodeGen** | 将优化后的调度翻译为目标硬件指令 | 对接 **CCE Backend**，生成昇腾AI Core可执行的二进制码 |
 
-#### 什么是 CCE？ {#src-book-chapter7-h15}
+#### 什么是CCE？ {#src-book-chapter7-h15}
 
-**CCE（Cube-based Compute Engine）** 是昇腾 CANN 的编译器后端，专为达芬奇架构设计。它的职责是将 TVM 优化后的计算图翻译为 AI Core 可直接执行的指令流，包括：
+**CCE（Cube-based Compute Engine）** 是昇腾CANN的编译器后端，专为达芬奇架构设计。它的职责是将TVM优化后的计算图翻译为AI Core可直接执行的指令流，包括：
 
-- 将计算任务分配到 Cube Unit、Vector Unit、Scalar Unit
-- 生成 MTE 数据搬运指令
-- 管理 L1 Buffer 与 Unified Buffer 的分配与回收
+- 将计算任务分配到Cube Unit、Vector Unit、Scalar Unit
+- 生成MTE数据搬运指令
+- 管理L1 Buffer与Unified Buffer的分配与回收
 
-CCE 的输入是 TVM 产生的优化 IR（中间表示），输出是可在昇腾310B 上加载运行的二进制算子文件（`.o` 和 `.json`）。在整个 DSL 开发流程中，开发者无需直接与 CCE 交互——`dsl.build()` 和 `cce_build_code()` 会自动调用它完成底层编译。
+CCE的输入是TVM产生的优化IR（中间表示），输出是可在昇腾310B上加载运行的二进制算子文件（`.o` 和 `.json`）。在整个DSL开发流程中，开发者无需直接与CCE交互——`dsl.build()` 和 `cce_build_code()` 会自动调用它完成底层编译。
 
-在 TBE 的声明式范式下，开发者**只需用 TE 描述计算逻辑**，调度部分由 `auto_schedule()` 自动完成。这正是 TBE 与 Ascend C 的根本区别——前者说"算什么"，后者必须亲自说"怎么算"。
+在TBE的声明式范式下，开发者**只需用TE描述计算逻辑**，调度部分由 `auto_schedule()` 自动完成。这正是TBE与Ascend C的根本区别——前者说"算什么"，后者必须亲自说"怎么算"。
 
-#### DSL 的核心 API 分层 {#src-book-chapter7-h16}
+#### DSL的核心API分层 {#src-book-chapter7-h16}
 
-TBE DSL 的 API 按职责分为三层：
+TBE DSL的API按职责分为三层：
 
 **表2　TBE DSL的API分层**
 
-| 层 | 职责 | 典型 API |
+| 层 | 职责 | 典型API |
 |:---|:---|:---|
 | **计算描述层** | 定义张量运算的数学逻辑 | `dsl.vadd`, `dsl.vmul`, `dsl.broadcast`, `dsl.conv`, `dsl.matmul` ... |
 | **调度层** | 将计算映射为硬件执行计划 | `dsl.auto_schedule`, `tvm.create_schedule` |
 | **编译层** | 生成昇腾设备可执行文件 | `dsl.build` |
 
-一个典型的 TBE DSL 算子开发流程就是这三层的顺序调用：先用计算描述层的 API 写出算子的数学表达式，然后交由调度层的 `auto_schedule()` 自动生成硬件执行计划，最后由编译层的 `dsl.build()` 生成可在昇腾设备上运行的二进制文件。这个从声明到编译的完整链路，即为前文图1中蓝色箭头所描绘的纵向路径。
+一个典型的TBE DSL算子开发流程就是这三层的顺序调用：先用计算描述层的API写出算子的数学表达式，然后交由调度层的 `auto_schedule()` 自动生成硬件执行计划，最后由编译层的 `dsl.build()` 生成可在昇腾设备上运行的二进制文件。这个从声明到编译的完整链路，即为前文图1中蓝色箭头所描绘的纵向路径。
 
-#### 声明式 vs 命令式 {#src-book-chapter7-h17}
+#### 声明式vs命令式 {#src-book-chapter7-h17}
 
-为了进一步理解 DSL 的定位，这里将其与下一节将要学习的 Ascend C 做个对比：
+为了进一步理解DSL的定位，这里将其与下一节将要学习的Ascend C做个对比：
 
 **表3　TBE DSL与Ascend C的编程方式**
 
@@ -176,7 +176,7 @@ TBE DSL 的 API 按职责分为三层：
 | **开发思路** | 描述"算什么" | 控制"怎么算" |
 | **调度策略** | `auto_schedule` 自动生成 | 开发者手动编排流水线 |
 | **内存管理** | 框架自动处理 | 开发者显式管理多级缓存 |
-| **代码量（以加法为例）** | ~20 行 | ~200 行 |
+| **代码量（以加法为例）** | ~20行 | ~200行 |
 | **性能天花板** | 接近硬件极限（官方模板保证） | 可达硬件理论极限 |
 | **适用场景** | 原型验证、标准算子 | 性能瓶颈算子、特殊计算模式 |
 
@@ -184,7 +184,7 @@ TBE DSL 的 API 按职责分为三层：
 
 ### 确定相加的元素和输出形状 {#src-book-chapter7-h18}
 
-假设一幅图像有两个像素，每个像素有三个颜色分量。把每个像素写成一行，得到形状为 `(2, 3)` 的张量。现在要给每个像素的三个分量分别加上 10、20 和 30。是否需要把这三个数复制两遍？
+假设一幅图像有两个像素，每个像素有三个颜色分量。把每个像素写成一行，得到形状为 `(2, 3)` 的张量。现在要给每个像素的三个分量分别加上10、20和30。是否需要把这三个数复制两遍？
 
 ```text
 输入 x           偏移量 y         输出 z
@@ -192,9 +192,9 @@ TBE DSL 的 API 按职责分为三层：
  4   5   6                        14  25  36
 ```
 
-偏移量的形状是 `(1, 3)`。广播使两行像素共用同一行偏移量，输出形状仍为 `(2, 3)`。例如，第二行第三列的结果是 6 加 30，等于 36。
+偏移量的形状是 `(1, 3)`。广播使两行像素共用同一行偏移量，输出形状仍为 `(2, 3)`。例如，第二行第三列的结果是6加30，等于36。
 
-判断两个形状能否广播时，从最右边一维开始比较，缺少的维度按 1 处理。对应维度相等，或其中一个为 1，才能对齐。例如，把偏移量改为 `(1, 2)` 后，最右边的 3 和 2 无法对齐。此时应检查输入形状，不能简单地取两个维度中的较大值。
+判断两个形状能否广播时，从最右边一维开始比较，缺少的维度按1处理。对应维度相等，或其中一个为1，才能对齐。例如，把偏移量改为 `(1, 2)` 后，最右边的3和2无法对齐。此时应检查输入形状，不能简单地取两个维度中的较大值。
 
 **表4　从加法表达式到结果检查**
 
@@ -203,13 +203,13 @@ TBE DSL 的 API 按职责分为三层：
 | 描述输入 | `tvm.placeholder` | 每个输入有几维，元素类型是什么？ |
 | 描述计算 | `dsl.broadcast`、`dsl.vadd` | 哪些位置共用同一个值，哪些元素相加？ |
 | 调度与编译 | `dsl.auto_schedule`、`dsl.build` | 能否为指定的输入规格生成目标文件？ |
-| 在 CPU 上调试表达式 | `debug`、`assert_allclose` | 每一步得到的数值是否与 NumPy 的计算结果一致？ |
+| 在CPU上调试表达式 | `debug`、`assert_allclose` | 每一步得到的数值是否与NumPy的计算结果一致？ |
 
 ### 用张量表达式描述加法 {#src-book-chapter7-h19}
 
 #### 准备开发板上的编译和调试环境 {#src-book-chapter7-h20}
 
-在开发板上打开终端，激活本书使用的 Python 环境，加载 CANN，再进入配套示例目录。以下命令使用同一个终端，后续编译和调试都在这个目录中进行。
+在开发板上打开终端，激活本书使用的Python环境，加载CANN，再进入配套示例目录。以下命令使用同一个终端，后续编译和调试都在这个目录中进行。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -220,7 +220,13 @@ cd ~/Ascend310B/samples/chapter7/add_tbe
 python -c "from tbe import tvm, dsl; import numpy, pytest"
 ```
 
-最后一条命令检查所需模块能否导入。若找不到 `tbe`，先检查当前终端是否成功加载了 CANN。若缺少 `pytest`，请在已激活的 `ascend` 环境中运行 `python -m pip install pytest`，再重复导入检查。TBE 的调试模块会用到这个依赖，即使编译成功，缺少它仍会影响后面的数值检查。
+最后一条命令检查所需模块能否导入。若找不到 `tbe`，先检查当前终端是否已加载CANN环境。若缺少 `pytest`，在已激活的 `ascend` 环境中安装它。
+
+```bash
+python -m pip install pytest
+```
+
+安装后重新执行导入检查。TBE的调试模块依赖 `pytest`，即使算子编译成功，缺少它仍会影响后续的数值检查。
 
 #### 先对齐输入形状，再逐元素相加 {#src-book-chapter7-h21}
 
@@ -297,17 +303,17 @@ if __name__ == '__main__':
 
 #### 占位符和实际数据有什么区别 {#src-book-chapter7-h23}
 
-程序末尾给出了形状 `(5, 6, 7)` 和数据类型 `float16`。这意味着每个输入都有 210 个元素，但编译时无需提供这 210 个数。`tvm.placeholder` 只描述将来要接收的张量。编译器据此安排计算，运行时才需要具体数值。
+程序末尾给出了形状 `(5, 6, 7)` 和数据类型 `float16`。这意味着每个输入都有210个元素，但编译时无需提供这210个数。`tvm.placeholder` 只描述将来要接收的张量。编译器据此安排计算，运行时才需要具体数值。
 
 示例以第一个输入的 `dtype` 创建两个占位符，允许填写 `float16`、`float32` 或 `int32`。因此，准备输入时应让两者的数据类型一致。只修改第二个输入字典的 `dtype`，不会得到混合精度加法。
 
 #### 从输出形状确定计算量 {#src-book-chapter7-h24}
 
-计算量取决于广播后的形状。前面的像素例子只有 3 个偏移量，却要做 6 次加法。程序用 `shape_util.broadcast_shapes` 求出共同形状，再把各维长度相乘，检查结果是否超过示例设置的元素数上限 `SHAPE_SIZE_LIMIT`。
+计算量取决于广播后的形状。前面的像素例子只有3个偏移量，却要做6次加法。程序用 `shape_util.broadcast_shapes` 求出共同形状，再把各维长度相乘，检查结果是否超过示例设置的元素数上限 `SHAPE_SIZE_LIMIT`。
 
-若两个输入的最后一维都为 1，且各自不止一维，示例会在创建占位符前省去这一维。例如，`(2, 3, 1)` 与 `(2, 3)` 都按相同顺序存放 6 个数。这里简化的是计算时使用的形状，不能把长度大于 1 的维度也直接删去。
+若两个输入的最后一维都为1，且各自不止一维，示例会在创建占位符前省去这一维。例如，`(2, 3, 1)` 与 `(2, 3)` 都按相同顺序存放6个数。这里简化的是计算时使用的形状，不能把长度大于1的维度也直接删去。
 
-得到输出表达式后，`dsl.auto_schedule` 在 CCE 目标下安排计算，`dsl.build` 按输入、输入、输出的顺序接收张量列表并生成目标文件。
+得到输出表达式后，`dsl.auto_schedule` 在CCE目标下安排计算，`dsl.build` 按输入、输入、输出的顺序接收张量列表并生成目标文件。
 
 ### 编译加法算子并检查生成文件 {#src-book-chapter7-h25}
 
@@ -319,15 +325,15 @@ python add.py && ls -l kernel_meta/add.o kernel_meta/add.json
 
 `add.o` 是目标文件，`add.json` 描述算子的相关信息。检查两个文件的大小和更新时间，避免把上一次编译留下的文件误认为本次结果。默认输入的形状相同，所以这次编译没有用到像素例子中一行偏移量扩展为两行的情形。
 
-### 在 CPU 上逐步核对加法结果 {#src-book-chapter7-h26}
+### 在CPU上逐步核对加法结果 {#src-book-chapter7-h26}
 
 如果只检查最后的输出，发现结果不对时，很难判断哪一步出了错。下面把两次加法连起来，先检查中间结果，再检查最终结果。
 
 #### 用同一组输入检查两次加法 {#src-book-chapter7-h27}
 
-假设某个位置的两个输入分别为 `a = 2` 和 `b = 3`。第一次计算 `c = a + b`，得到 5。第二次计算 `d = c + b`，得到 8。如果第二次误加了 `a`，就会得到 7。此时第一次检查仍然通过，第二次检查才会指出差异。
+假设某个位置的两个输入分别为 `a = 2` 和 `b = 3`。第一次计算 `c = a + b`，得到5。第二次计算 `d = c + b`，得到8。如果第二次误加了 `a`，就会得到7。此时第一次检查仍然通过，第二次检查才会指出差异。
 
-打开 `run.py`，找到 `data_c` 和 `data_d` 对应的两次 `dsl.vadd` 调用。程序生成两个形状为 `(2, 3, 4)` 的随机 FP32 张量，对全部 24 个位置分别进行上述检查。它在 CPU 上独立构建调试表达式，不会加载刚才生成的 `add.o`。
+打开 `run.py`，找到 `data_c` 和 `data_d` 对应的两次 `dsl.vadd` 调用。程序生成两个形状为 `(2, 3, 4)` 的随机FP32张量，对全部24个位置分别进行上述检查。它在CPU上独立构建调试表达式，不会加载刚才生成的 `add.o`。
 
 ```python
 # run.py
@@ -403,7 +409,7 @@ if __name__ == "__main__":
     addtest(input_output_dict, input_output_dict, input_output_dict, kernel_name="addtest")
 ```
 
-这里的 `build` 使用 `tvm.target.Target("c", host="llvm")`，与前面编译算子时选用的 CCE 目标不同。两段程序即使在同一块开发板上运行，检查的内容也不同。
+这里的 `build` 使用 `tvm.target.Target("c", host="llvm")`，与前面编译算子时选用的CCE目标不同。两段程序即使在同一块开发板上运行，检查的内容也不同。
 
 #### 根据两次检查定位计算错误 {#src-book-chapter7-h28}
 
@@ -415,16 +421,21 @@ python run.py
 
 每次生成的随机输入不同，打印出来的数组也会变化。请按顺序检查两条提示。
 
-1. 看到 `The value of data_c is the same as the expected value.`，说明第一次加法与 NumPy 计算的 `a + b` 在容差范围内一致。如果这一步失败，先核对输入的形状和数据类型，再查看当前目录下的 `samplefile.txt`，其中保存了中间张量的值。
-2. 看到 `The actual output is the same as the expected output.`，说明最终结果与 `(a + b) + b` 一致。如果第一次检查通过，第二次却报告数值不一致，先确认第二次加法使用的是 `data_c` 和 `data_b`，再核对传给 `run` 的输入、输出顺序。
+```text
+The value of data_c is the same as the expected value.
+The actual output is the same as the expected output.
+```
 
-**想一想**　两次检查都通过，能说明前面的广播加法已在 NPU 上正确执行吗？这里的两个输入形状相同，没有发生跨行广播，计算也只在 CPU 上执行。要检查广播，还需使用形状不同但可以对齐的输入。要检查设备执行结果，还需在 NPU 上运行相应的算子并取回输出。
+1. 第一条提示说明第一次加法与NumPy计算的 `a + b` 在容差范围内一致。如果这一步失败，先核对输入的形状和数据类型，再查看当前目录下的 `samplefile.txt`，其中保存了中间张量的值。
+2. 第二条提示说明最终结果与 `(a + b) + b` 一致。如果第一次检查通过，第二次却报告数值不一致，先确认第二次加法使用的是 `data_c` 和 `data_b`，再核对传给 `run` 的输入、输出顺序。
+
+**想一想**　两次检查都通过，能说明前面的广播加法已在NPU上正确执行吗？这里的两个输入形状相同，没有发生跨行广播，计算也只在CPU上执行。要检查广播，还需使用形状不同但可以对齐的输入。要检查设备执行结果，还需在NPU上运行相应的算子并取回输出。
 
 #### 性能实验的CPU基线 {#src-book-chapter7-h29}
 
-成功运行算子只是第一步，一个自然的问题是：**算子跑在 NPU 上到底比 CPU 快多少？**
+成功运行算子只是第一步，一个自然的问题是：**算子跑在NPU上到底比CPU快多少？**
 
-先用 NumPy 记录同一规模加法的 CPU 耗时：
+先用NumPy记录同一规模加法的CPU耗时：
 
 ```python
 import time
@@ -444,9 +455,9 @@ t_cpu = time.time() - t0
 print(f"CPU time: {t_cpu:.4f}s")
 ```
 
-比较 NPU 耗时时，使用相同的输入规模和精度，并分别记录 Kernel 执行与包含数据搬运的端到端耗时。`run.py` 采集的是 CPU 调试结果。性能采集方法见[第8章：性能分析与优化](./chapter8.md)。
+比较NPU耗时时，使用相同的输入规模和精度，并分别记录Kernel执行与包含数据搬运的端到端耗时。`run.py` 采集的是CPU调试结果。性能采集方法见[第8章：性能分析与优化](./chapter8.md)。
 
-需要强调的是，上述简单计时只适用于初步感受。系统性的性能分析应使用昇腾官方的 **Profiling 工具（msprof）**，它能精确采集 AI Core 执行周期、内存带宽利用率、算子耗时占比等关键指标。Profiling 的具体使用方法将在后续的性能优化章节中详细介绍。
+需要强调的是，上述简单计时只适用于初步感受。系统性的性能分析应使用昇腾官方的 **Profiling工具（msprof）**，它能精确采集AI Core执行周期、内存带宽利用率、算子耗时占比等关键指标。Profiling的具体使用方法将在后续的性能优化章节中详细介绍。
 
 ### TBE DSL开发的优势与局限 {#src-book-chapter7-h30}
 
@@ -485,11 +496,11 @@ print(f"CPU time: {t_cpu:.4f}s")
 
 ## 理解算子开发的核心概念 {#src-book-chapter7-h34}
 
-动手实践之后，还有三个核心概念必须掌握：算子原型定义、算子信息库（.ini 文件）以及 Tiling（分片计算）。无论使用 TBE DSL 还是 Ascend C，这些概念都是绕不开的基础知识。
+动手实践之后，还有三个核心概念必须掌握：算子原型定义、算子信息库（.ini文件）以及Tiling（分片计算）。无论使用TBE DSL还是Ascend C，这些概念都是绕不开的基础知识。
 
 ### 算子原型定义 {#src-book-chapter7-h35}
 
-一个算子要在 CANN 框架中被正确注册和调用，首先需要明确它的**原型（Prototype）**。算子原型定义了该算子的完整接口契约，包括：
+一个算子要在CANN框架中被正确注册和调用，首先需要明确它的**原型（Prototype）**。算子原型定义了该算子的完整接口契约，包括：
 
 **输入与输出（Inputs & Outputs）**：每个算子接受若干输入张量，产生若干输出张量。张量的规格包括：
 
@@ -501,24 +512,24 @@ print(f"CPU time: {t_cpu:.4f}s")
 | **Format** | 张量的内存排布格式 | `ND`（普通排布）、`NHWC`、`NCHW`、`FRACTAL_Z`（昇腾分形格式） |
 | **Dtype** | 数据类型 | `float16`、`float32`、`int32`、`int8` |
 
-昇腾支持多种内存排布格式，其中 **FRACTAL_Z** 是昇腾专为 Cube Unit 卷积/矩阵乘法设计的特殊格式，能最大化数据复用效率。在算子开发中，开发者需要明确算子支持的 format 列表，必要时在 compute 函数中完成格式转换。
+昇腾支持多种内存排布格式，其中 **FRACTAL_Z** 是昇腾专为Cube Unit卷积/矩阵乘法设计的特殊格式，能最大化数据复用效率。在算子开发中，开发者需要明确算子支持的format列表，必要时在compute函数中完成格式转换。
 
 **属性（Attributes）**：属性是在编译期确定的参数，不同于运行时可变的输入张量。典型的属性包括：
 
-- `axis`：规约操作的轴向（如 Softmax 的归一化维度）
+- `axis`：规约操作的轴向（如Softmax的归一化维度）
 - `kernel_size`、`stride`、`padding`：卷积算子的超参数
 - `eps`：归一化算子的小常数（防止除零）
 
-属性在算子注册时声明类型与默认值，在模型编译时固化到算子的 JSON 描述中。
+属性在算子注册时声明类型与默认值，在模型编译时固化到算子的JSON描述中。
 
-**算子类型（OpType）**：每个算子有唯一的类型名称，采用大驼峰命名，如 `Add`、`Conv2D`、`BatchNorm`。这个名称在算子信息库和 AscendCL 调用中均需保持一致。
+**算子类型（OpType）**：每个算子有唯一的类型名称，采用大驼峰命名，如 `Add`、`Conv2D`、`BatchNorm`。这个名称在算子信息库和AscendCL调用中均需保持一致。
 
-### 算子信息库（.ini 文件） {#src-book-chapter7-h36}
+### 算子信息库（.ini文件） {#src-book-chapter7-h36}
 
-**算子信息库**（Operator Information Library，简称 `.ini` 文件）是 CANN 算子管理体系的核心配置文件。每个自定义算子都需要一个对应的 `.ini` 文件，它的主要作用包括：
+**算子信息库**（Operator Information Library，简称 `.ini` 文件）是CANN算子管理体系的核心配置文件。每个自定义算子都需要一个对应的 `.ini` 文件，它的主要作用包括：
 
-1. **声明算子的存在**：告诉 CANN 图引擎"有哪些自定义算子可用"
-2. **描述算子规格**：输入输出的数量、支持的数据类型与 format
+1. **声明算子的存在**：告诉CANN图引擎"有哪些自定义算子可用"
+2. **描述算子规格**：输入输出的数量、支持的数据类型与format
 3. **关联实现文件**：指定算子对应的编译产物（`.o` 或 `.so` 文件）路径
 
 一个典型的 `.ini` 文件结构如下：
@@ -546,68 +557,68 @@ shape=dynamic
 - `op_type`：算子类型名称，与代码中注册的名称一致
 - `op_file`：算子实现文件（不含扩展名），对应 `kernel_meta/` 下的编译产物
 - `op_compute`：计算函数名
-- `[INPUT]` / `[OUTPUT]`：声明输入/输出张量支持的数据类型、format 和 shape（`dynamic` 表示不限制形状）
+- `[INPUT]` / `[OUTPUT]`：声明输入/输出张量支持的数据类型、format和shape（`dynamic` 表示不限制形状）
 - `[ATTR]`：声明算子的属性及其默认值
 
-在 TBE DSL 开发流程中，如果使用 `dsl.build` 编译算子，CANN 会自动生成对应的 `.json` 描述文件，简化了手动编写 `.ini` 的步骤。但在 Ascend C 开发中，手动配置 `.ini` 是必不可少的环节。
+在TBE DSL开发流程中，如果使用 `dsl.build` 编译算子，CANN会自动生成对应的 `.json` 描述文件，简化了手动编写 `.ini` 的步骤。但在Ascend C开发中，手动配置 `.ini` 是必不可少的环节。
 
 ### Tiling（分片计算）的基本思想 {#src-book-chapter7-h37}
 
-**Tiling（分片计算）** 是算子开发中最重要的性能优化概念之一。它的核心思想很简单：**当数据量超过 AI Core 的 Local Memory 容量时，将数据切成小块，逐块计算**。
+**Tiling（分片计算）** 是算子开发中最重要的性能优化概念之一。它的核心思想很简单：**当数据量超过AI Core的Local Memory容量时，将数据切成小块，逐块计算**。
 
-#### 为什么需要 Tiling？ {#src-book-chapter7-h38}
+#### 为什么需要Tiling？ {#src-book-chapter7-h38}
 
-回顾第6.1节介绍的存储层次：昇腾310B 的每个 AI Core 内部，用于计算的 **Unified Buffer（UB）** 容量有限（通常为 256KB 左右）。而 Global Memory 中的输入数据可能有数十 MB。如果一次加载全部数据到 UB，会直接溢出。
+回顾第6.1节介绍的存储层次：昇腾310B的每个AI Core内部，用于计算的 **Unified Buffer（UB）** 容量有限（通常为256KB左右）。而Global Memory中的输入数据可能有数十MB。如果一次加载全部数据到UB，会直接溢出。
 
-Tiling 的策略是：将输入张量按某个维度切分成多个 **Tile（分片）**，每次只搬运一个 Tile 到 UB，计算完后再搬走结果、加载下一片。这就像用一个小碗吃完一大锅饭——一次一碗，吃完再盛。
+Tiling的策略是：将输入张量按某个维度切分成多个 **Tile（分片）**，每次只搬运一个Tile到UB，计算完后再搬走结果、加载下一片。这就像用一个小碗吃完一大锅饭——一次一碗，吃完再盛。
 
-#### Tiling 的三个关键参数 {#src-book-chapter7-h39}
+#### Tiling的三个关键参数 {#src-book-chapter7-h39}
 
-设计 Tiling 策略时，需要确定三个数值：
+设计Tiling策略时，需要确定三个数值：
 
 **表8　Ascend C Tiling参数**
 
 | 参数 | 含义 | 约束 |
 |:---|:---|:---|
-| **Tile Size** | 每次搬入 UB 的数据块大小 | 不能超过 UB 容量；通常需对齐到 32B 或 64B |
-| **Tile Count** | 总共需要切分的片数 | 由总数据量 / Tile Size 决定 |
-| **Core Assignment** | 每个 AI Core 处理哪些 Tile | 多核时按 core_id 分配数据区间 |
+| **Tile Size** | 每次搬入UB的数据块大小 | 不能超过UB容量；通常需对齐到32B或64B |
+| **Tile Count** | 总共需要切分的片数 | 由总数据量 / Tile Size决定 |
+| **Core Assignment** | 每个AI Core处理哪些Tile | 多核时按core_id分配数据区间 |
 
-#### 一个简单的 Tiling 示例 {#src-book-chapter7-h40}
+#### 一个简单的Tiling示例 {#src-book-chapter7-h40}
 
 以向量加法为例，假设：
-- 输入向量长度 = 10,000,000（约 38MB float32）
-- UB 容量 = 256KB
-- 每块最多处理 `256KB / (3 tensors × 4 bytes) 约等于 21,000` 个元素（需要同时放下输入 x、y 和输出 z）
+- 输入向量长度 = 10,000,000（约38MB float32）
+- UB容量 = 256KB
+- 每块最多处理 `256KB / (3 tensors × 4 bytes) 约等于 21,000` 个元素（需要同时放下输入x、y和输出z）
 
-则定一个 Tile 处理 20,000 个元素，总共需要 `10,000,000 / 20,000 = 500` 个 Tile。每个 AI Core 处理其中的一部分 Tile，不同 Core 之间完全并行，互不干扰。
+则定一个Tile处理20,000个元素，总共需要 `10,000,000 / 20,000 = 500` 个Tile。每个AI Core处理其中的一部分Tile，不同Core之间完全并行，互不干扰。
 
-在 TBE DSL 中，`auto_schedule` 内部已经集成了自动 Tiling——开发者通常无需手动指定 Tile 大小。这也是 DSL 便利性的体现之一。但在 Ascend C 中，**Tiling 必须由开发者显式设计和编码**——这构成了下一节的核心挑战。
+在TBE DSL中，`auto_schedule` 内部已经集成了自动Tiling——开发者通常无需手动指定Tile大小。这也是DSL便利性的体现之一。但在Ascend C中，**Tiling必须由开发者显式设计和编码**——这构成了下一节的核心挑战。
 
 ### 小结 {#src-book-chapter7-h41}
 
-本节梳理了算子开发的三大基础设施：**原型定义** 规定了算子的"身份证"信息（输入输出、类型、属性），**算子信息库** 将其注册到 CANN 框架中，而 **Tiling** 则是突破 Local Memory 容量限制的核心技术。这些概念将直接应用于下一节的 Ascend C 实战。
+本节梳理了算子开发的三大基础设施：**原型定义** 规定了算子的"身份证"信息（输入输出、类型、属性），**算子信息库** 将其注册到CANN框架中，而 **Tiling** 则是突破Local Memory容量限制的核心技术。这些概念将直接应用于下一节的Ascend C实战。
 
 ## 深入底层：Ascend C算子开发入门 {#src-book-chapter7-h42}
 
-Ascend C 是 CANN 提供的 C++ 高性能算子开发语言。与 TBE DSL 的声明式风格不同，Ascend C 要求开发者**亲自设计数据流和指令流**，换取的回报是**逼近硬件理论极限的性能**。下面以向量加法为起点。
+Ascend C是CANN提供的C++ 高性能算子开发语言。与TBE DSL的声明式风格不同，Ascend C要求开发者**亲自设计数据流和指令流**，换取的回报是**逼近硬件理论极限的性能**。下面以向量加法为起点。
 
-### Ascend C 的编程模型 {#src-book-chapter7-h43}
+### Ascend C的编程模型 {#src-book-chapter7-h43}
 
-#### Host-Device 协同 {#src-book-chapter7-h44}
+#### Host-Device协同 {#src-book-chapter7-h44}
 
-Ascend C 采用经典的 **Host-Device 协同模型**：
+Ascend C采用经典的 **Host-Device协同模型**：
 
-- **Host 端（CPU）**：负责算子的入口逻辑——准备数据、调用 Kernel、回收结果。代码运行在 ARM CPU 上。
-- **Device 端（NPU）**：负责算子的实际计算——AI Core 执行 Kernel 函数中的计算逻辑。
+- **Host端（CPU）**：负责算子的入口逻辑——准备数据、调用Kernel、回收结果。代码运行在ARM CPU上。
+- **Device端（NPU）**：负责算子的实际计算——AI Core执行Kernel函数中的计算逻辑。
 
-这种分离意味着开发一个算子需要写两部分代码：一个 Host 侧的主控文件和一个 Device 侧的 Kernel 文件。
+这种分离意味着开发一个算子需要写两部分代码：一个Host侧的主控文件和一个Device侧的Kernel文件。
 
-#### SPMD 并行模型 {#src-book-chapter7-h45}
+#### SPMD并行模型 {#src-book-chapter7-h45}
 
-Ascend C 采用 **SPMD（Single Program Multiple Data，单程序多数据）** 架构。所有 AI Core 执行**同一份 Kernel 代码**，但通过内置变量 `block_idx` 获取各自的序号，从而处理不同的数据区间。
+Ascend C采用 **SPMD（Single Program Multiple Data，单程序多数据）** 架构。所有AI Core执行**同一份Kernel代码**，但通过内置变量 `block_idx` 获取各自的序号，从而处理不同的数据区间。
 
-昇腾310B 拥有多个 AI Core（具体数量取决于芯片版本），每个 Core 独立运行一份 Kernel。开发者需要利用 `block_idx` 来分配任务：
+昇腾310B拥有多个AI Core（具体数量取决于芯片版本），每个Core独立运行一份Kernel。开发者需要利用 `block_idx` 来分配任务：
 
 ```cpp
 // 伪代码：多核数据分配
@@ -620,25 +631,25 @@ uint32_t offset = block_idx * len_per_core;
 
 #### 三段式流水线 {#src-book-chapter7-h46}
 
-每个 AI Core 内部的执行流程被抽象为三个连续阶段，这也是 Ascend C Kernel 代码的标准结构：
+每个AI Core内部的执行流程被抽象为三个连续阶段，这也是Ascend C Kernel代码的标准结构：
 
 **表9　Ascend C三段流水线的职责**
 
 | 阶段 | 职责 | 关键操作 |
 |:---|:---|:---|
-| **CopyIn** | 将输入数据从 Global Memory 搬运到 Local Memory（UB） | `DataCopy`, `SetAtomicAdd` |
-| **Compute** | 在 Local Memory 中执行数学运算 | `Add`, `Mul`, `Mads`, `ReduceMax` |
-| **CopyOut** | 将计算结果从 UB 搬运回 Global Memory | `DataCopy` |
+| **CopyIn** | 将输入数据从Global Memory搬运到Local Memory（UB） | `DataCopy`, `SetAtomicAdd` |
+| **Compute** | 在Local Memory中执行数学运算 | `Add`, `Mul`, `Mads`, `ReduceMax` |
+| **CopyOut** | 将计算结果从UB搬运回Global Memory | `DataCopy` |
 
-需要注意的是，这三个阶段的粒度是**每个 Tile**——在一个 Tiling 循环中，每个 Tile 都要经历完整的 CopyIn -> Compute -> CopyOut 流程。这恰好对应到上一节 Tiling 概念的实际落地。
+需要注意的是，这三个阶段的粒度是**每个Tile**——在一个Tiling循环中，每个Tile都要经历完整的CopyIn -> Compute -> CopyOut流程。这恰好对应到上一节Tiling概念的实际落地。
 
-#### Kernel 与 Tiling 的关系 {#src-book-chapter7-h47}
+#### Kernel与Tiling的关系 {#src-book-chapter7-h47}
 
-在 Ascend C 中，Kernel 函数本身只描述"对一块数据的计算逻辑"，而 Tiling 参数（分几块、每块多大）由 Host 端计算好后传给 Kernel。这种分工清晰地分离了**计算逻辑**（Kernel 负责）和**数据切分策略**（Host 端的 Tiling 逻辑负责）。
+在Ascend C中，Kernel函数本身只描述"对一块数据的计算逻辑"，而Tiling参数（分几块、每块多大）由Host端计算好后传给Kernel。这种分工清晰地分离了**计算逻辑**（Kernel负责）和**数据切分策略**（Host端的Tiling逻辑负责）。
 
 ### 工程结构 {#src-book-chapter7-h48}
 
-本章使用 CANN 的 Ascend C CMake 模块，构建一个直接调用 Kernel 的程序：
+本章使用CANN的Ascend C CMake模块，构建一个直接调用Kernel的程序：
 
 ```text
 samples/chapter7/
@@ -649,11 +660,11 @@ samples/chapter7/
 └── mat_add_tiling/mat_add_custom.cpp    # 矩阵分块加法 Kernel
 ```
 
-`add_host.cpp` 按搬运对齐和分块要求补齐零，再把数据及 Tiling 参数复制到设备。两个 Kernel 分别执行 CopyIn、Compute 和 CopyOut。Host 等待流同步，取回整个输出缓冲区，与 CPU 结果逐元素比较。
+`add_host.cpp` 按搬运对齐和分块要求补齐零，再把数据及Tiling参数复制到设备。两个Kernel分别执行CopyIn、Compute和CopyOut。Host等待流同步，取回整个输出缓冲区，与CPU结果逐元素比较。
 
-### 向量加法的 Ascend C 实现 {#src-book-chapter7-h49}
+### 向量加法的Ascend C实现 {#src-book-chapter7-h49}
 
-下面是向量加法的 Ascend C Kernel 结构，完整入口见 `samples/chapter7/add_ascendc/add_custom.cpp`：
+下面是向量加法的Ascend C Kernel结构，完整入口见 `samples/chapter7/add_ascendc/add_custom.cpp`：
 
 ```cpp
 #include "kernel_operator.h"
@@ -736,17 +747,17 @@ extern "C" __global__ __aicore__ void add_custom(
 
 （本节中所述的三段式流水线代码与本段样例代码结构相同、逻辑一致。）
 
-这段代码体现了真实 Ascend C 的几个关键特征：
+这段代码体现了真实Ascend C的几个关键特征：
 
-- **类封装**：Kernel 逻辑封装在类中（`KernelAdd`），通过 `Init()` 初始化、`Process()` 执行主循环
-- **双缓冲队列**：`TQue` 配合 `EnQue`/`DeQue` 实现了 Double Buffer，CopyIn 和 Compute 可重叠执行
-- **多核感知**：`GetBlockNum()`、`GetBlockIdx()` 自动获取当前 AI Core 的编号与总数
-- **Tiling 数据**：Kernel 通过 `GM_ADDR tiling` 读取 `AddTiling` 中的补齐长度和每块分片数
-- **__aicore__ 属性**：标记所有运行在 AI Core 上的函数，编译器据此生成 DaVinci 指令
+- **类封装**：Kernel逻辑封装在类中（`KernelAdd`），通过 `Init()` 初始化、`Process()` 执行主循环
+- **双缓冲队列**：`TQue` 配合 `EnQue`/`DeQue` 实现了Double Buffer，CopyIn和Compute可重叠执行
+- **多核感知**：`GetBlockNum()`、`GetBlockIdx()` 自动获取当前AI Core的编号与总数
+- **Tiling数据**：Kernel通过 `GM_ADDR tiling` 读取 `AddTiling` 中的补齐长度和每块分片数
+- **__aicore__ 属性**：标记所有运行在AI Core上的函数，编译器据此生成DaVinci指令
 
 ### 编译与运行 {#src-book-chapter7-h50}
 
-在开发板上激活 `ascend` 并加载 CANN 后，从 `~/Ascend310B` 运行。8T 使用 `Ascend310B4`，20T 使用 `Ascend310B1`；每种 SoC 使用独立构建目录。
+在开发板上激活 `ascend` 并加载CANN后，从 `~/Ascend310B` 运行。8T使用 `Ascend310B4`，20T使用 `Ascend310B1`；每种SoC使用独立构建目录。
 
 ```bash
 export SOC_VERSION=Ascend310B4  # 20T 改为 Ascend310B1
@@ -757,63 +768,63 @@ cmake --build "$build_dir" -j 2
 "$build_dir/chapter7_add"
 ```
 
-程序应分别输出 `vector PASS` 和 `matrix 128x257 PASS`，并以 `0` 退出。向量用例校验 4093 个有效元素，矩阵用例校验 32896 个有效元素。两组用例都会额外检查补齐部分。可以传入 `vector` 或 `matrix` 单独运行对应的用例。
+程序应分别输出 `vector PASS` 和 `matrix 128x257 PASS`，并以 `0` 退出。向量用例校验4093个有效元素，矩阵用例校验32896个有效元素。两组用例都会额外检查补齐部分。可以传入 `vector` 或 `matrix` 单独运行对应的用例。
 
 <!-- pdf-needspace: 8 -->
 
-### Ascend C 与 TBE DSL 的对比回顾 {#src-book-chapter7-h51}
+### Ascend C与TBE DSL的对比回顾 {#src-book-chapter7-h51}
 
-经过 Ascend C 的初步体验，可以对照本章的 TBE DSL 加法示例：
+经过Ascend C的初步体验，可以对照本章的TBE DSL加法示例：
 
 **表10　Ascend C与TBE DSL的实现取舍**
 
 | 维度 | TBE DSL | Ascend C |
 |:---|:---|:---|
 | **语言** | Python | C++ |
-| **代码量** | ~20 行 | ~200 行 |
+| **代码量** | ~20行 | ~200行 |
 | **开发者需要关心的** | 数学表达式 | 数据搬运、Tiling、多核分配、指令映射 |
-| **编译方式** | `python add.py` 调用 CCE 编译 | 通过 CMake 构建 CANN Kernel 调用程序 |
-| **调试方式** | 在 CPU 上验证 DSL 表达式 | 在 NPU 上执行并对照 CPU 参考值 |
+| **编译方式** | `python add.py` 调用CCE编译 | 通过CMake构建CANN Kernel调用程序 |
+| **调试方式** | 在CPU上验证DSL表达式 | 在NPU上执行并对照CPU参考值 |
 | **适用场景** | 标准算子、快速原型 | 性能瓶颈算子、定制化需求 |
 
-两种方式并非二选一的关系。在实际项目中，**先用 TBE DSL 验证功能正确性，如果性能不达预期，再用 Ascend C 重写核心逻辑**，是最常见的开发流程。
+两种方式并非二选一的关系。在实际项目中，**先用TBE DSL验证功能正确性，如果性能不达预期，再用Ascend C重写核心逻辑**，是最常见的开发流程。
 
 ## 从简单到复杂：实现一个需要Tiling的算子（如矩阵加法） {#src-book-chapter7-h52}
 
-上一节的向量加法示例刻意简化了 Tiling 逻辑（Kernel 只处理单块数据）。下面以**矩阵加法**为例，完整实现一个带 Tiling 的 Ascend C 算子，说明分片计算怎么落地。
+上一节的向量加法示例刻意简化了Tiling逻辑（Kernel只处理单块数据）。下面以**矩阵加法**为例，完整实现一个带Tiling的Ascend C算子，说明分片计算怎么落地。
 
 ### 场景设定 {#src-book-chapter7-h53}
 
-- 两个矩阵 A 和 B，尺寸均为 `M × N = 1024 × 2048`，float32 类型
+- 两个矩阵A和B，尺寸均为 `M × N = 1024 × 2048`，float32类型
 - 每个矩阵占用 `1024 × 2048 × 4 = 8MB`
-- 昇腾310B 的 UB 容量为 256KB，显然无法一次性容纳
-- 需要设计 Tiling 策略，将矩阵切成小块逐块计算
+- 昇腾310B的UB容量为256KB，显然无法一次性容纳
+- 需要设计Tiling策略，将矩阵切成小块逐块计算
 
-### Tiling 策略设计 {#src-book-chapter7-h54}
+### Tiling策略设计 {#src-book-chapter7-h54}
 
 #### 分块大小计算 {#src-book-chapter7-h55}
 
-UB 中需要同时存放三块数据：输入 A 的 Tile、输入 B 的 Tile、输出 C 的 Tile。设每个 Tile 大小为 `T` 个 float32（4 字节），则占用的 UB 空间为 `3 × T × 4 = 12T` 字节。考虑到 UB 中还需留出空间给中间变量和指令缓存，一般取 UB 总容量的 60%–80% 作为数据区。
+UB中需要同时存放三块数据：输入A的Tile、输入B的Tile、输出C的Tile。设每个Tile大小为 `T` 个float32（4字节），则占用的UB空间为 `3 × T × 4 = 12T` 字节。考虑到UB中还需留出空间给中间变量和指令缓存，一般取UB总容量的60%–80% 作为数据区。
 
 ```text
 UB 数据区上限 约等于 256KB × 70% 约等于 180KB
 T_max 约等于 180KB / (3 × 4B) 约等于 15,000 个 float32
 ```
 
-在实际工程中，为了提高 Cube Unit 的计算效率，Tile 的尺寸通常还需要对齐到 16 或 32 的整数倍。取 `tile_num = 12,288`（即 `16 × 768`）作为一个合适的 Tile 大小。
+在实际工程中，为了提高Cube Unit的计算效率，Tile的尺寸通常还需要对齐到16或32的整数倍。取 `tile_num = 12,288`（即 `16 × 768`）作为一个合适的Tile大小。
 
 #### 多核任务分配 {#src-book-chapter7-h56}
 
-假设昇腾310B 有 8 个 AI Core，每个 Core 独立处理一部分数据。按行切分是最简单的策略：
+假设昇腾310B有8个AI Core，每个Core独立处理一部分数据。按行切分是最简单的策略：
 
 ```text
 每 Core 处理行数 = M / core_num = 1024 / 8 = 128 行
 每 Core 需处理的 Tile 数 = (128 × N) / tile_num = (128 × 2048) / 12288 约等于 22 个 Tile
 ```
 
-Host 端根据 `block_idx` 计算每个 Core 的数据起始偏移，Kernel 端在 for 循环中逐 Tile 执行 CopyIn -> Compute -> CopyOut。
+Host端根据 `block_idx` 计算每个Core的数据起始偏移，Kernel端在for循环中逐Tile执行CopyIn -> Compute -> CopyOut。
 
-### 带 Tiling 的 Kernel 伪代码 {#src-book-chapter7-h57}
+### 带Tiling的Kernel伪代码 {#src-book-chapter7-h57}
 
 ```cpp
 extern "C" __global__ __aicore__ void mat_add_with_tiling(
@@ -849,33 +860,33 @@ extern "C" __global__ __aicore__ void mat_add_with_tiling(
 }
 ```
 
-这个骨架代码展示了 Tiling 循环的基本结构。可运行的 Host 代码和构建入口见 `samples/chapter7/`，矩阵 Kernel 位于 `mat_add_tiling/mat_add_custom.cpp`。
+这个骨架代码展示了Tiling循环的基本结构。可运行的Host代码和构建入口见 `samples/chapter7/`，矩阵Kernel位于 `mat_add_tiling/mat_add_custom.cpp`。
 
 ### 调试技巧 {#src-book-chapter7-h58}
 
 #### 单独验证矩阵分块 {#src-book-chapter7-h59}
 
-完成本节的 NPU 构建后，可以只运行矩阵用例：
+完成本节的NPU构建后，可以只运行矩阵用例：
 
 ```bash
 "$build_dir/chapter7_add" matrix
 ```
 
-输出应显示 `2 blocks, 16 tiles per block`。数值校验失败时，Host 会打印首个不匹配的索引，并以非零状态退出。
+输出应显示 `2 blocks, 16 tiles per block`。数值校验失败时，Host会打印首个不匹配的索引，并以非零状态退出。
 
-#### printf 打印 {#src-book-chapter7-h60}
+#### printf打印 {#src-book-chapter7-h60}
 
-在 Kernel 中可以使用 `printf` 打印中间值（仅 CPU 模拟和 Debug 模式支持）：
+在Kernel中可以使用 `printf` 打印中间值（仅CPU模拟和Debug模式支持）：
 
 ```cpp
 printf("block_idx=%d, tile=%d, offset=%d\n", block_idx, i, offset);
 ```
 
-这在大规模数据中追踪特定 Tile 的行为时高效。注意在生产部署的 Release 版本中需要移除或条件编译，避免影响性能。
+这在大规模数据中追踪特定Tile的行为时高效。注意在生产部署的Release版本中需要移除或条件编译，避免影响性能。
 
-### Ascend C 学习小结与展望 {#src-book-chapter7-h61}
+### Ascend C学习小结与展望 {#src-book-chapter7-h61}
 
 矩阵用例把按行存储的矩阵作为连续元素分块处理。运行时检查有效元素和补齐元素，有助于发现尾部丢失、分块偏移和搬运长度错误。
 
-至此，我们已经覆盖了算子开发的核心内容——从 TBE DSL 的快速原型到 Ascend C 的深度优化，从无 Tiling 的简单算子到带分片策略的复杂实现。在下一章中，我们将转入算子开发的工程化环节：编译部署、单元测试以及系统性的性能优化，将自定义算子真正推向生产环境。
+至此，我们已经覆盖了算子开发的核心内容——从TBE DSL的快速原型到Ascend C的深度优化，从无Tiling的简单算子到带分片策略的复杂实现。在下一章中，我们将转入算子开发的工程化环节：编译部署、单元测试以及系统性的性能优化，将自定义算子真正推向生产环境。
 

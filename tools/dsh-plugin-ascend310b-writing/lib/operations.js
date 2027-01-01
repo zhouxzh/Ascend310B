@@ -202,7 +202,7 @@ export async function invoke(name, args = {}) {
       if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname) || !['http:', 'https:'].includes(url.protocol)) {
         throw new Error('页面排版工具只接受本机 HTTP 地址。');
       }
-      return collectPageLayoutFindings({ root, url: args.url, viewports: args.viewports || '1440x1000,390x844' });
+      return collectPageLayoutFindings({ root, url: args.url, viewports: args.viewports || undefined });
     }
     case 'ascend310b_writing_render': return render(args);
     case 'ascend310b_writing_push_check': {

@@ -13,6 +13,39 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'n
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from 'node:path';
 import { proseLanguageFinding } from './prose-language.js';
 import { DEFAULT_SETTINGS, resolveSettings } from './settings.js';
+import { readSidebarTargets } from './vuepress.js';
+
+/** One row of a two-cell Markdown table whose first cell is a backticked path. */
+const TABLE_ROW = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
+
+/**
+ * Read the frozen-name tables of `AGENTS.md`.
+ *
+ * Only rows whose first cell is a backticked `src/**.md` path qualify; the
+ * repository-map table names `README.md` and is skipped by the prefix, so no
+ * other table in the file can be mistaken for a frozen name.
+ *
+ * @param {string} root - absolute repository root.
+ * @returns {{ path: string, rows: Array<{ source: string, title: string, line: number }>, available: boolean }}
+ *   The frozen-name rows, or `available: false` when the file is absent.
+ */
+export function readFrozenNameTable(root, settings = DEFAULT_SETTINGS) {
+	const path = join(root, settings.agentsFile);
+	if (!existsSync(path)) return { path, rows: [], available: false };
+	const rows = [];
+	readFileSync(path, 'utf8')
+		.split(/\r?\n/u)
+		.forEach((line, index) => {
+			const match = TABLE_ROW.exec(line);
+			if (match === null) return;
+			const source = match[1];
+			// The frozen-name table names paths under the configured source root; on the
+			// built-in layout that is src/, and a restated layout moves it.
+			if (!source.startsWith(`${settings.sourceRoot}/`) || !source.endsWith('.md')) return;
+			rows.push({ source, title: match[2], line: index + 1 });
+		});
+	return { path, rows, available: true };
+}
 
 /**
  * The manuscript parts, their directory, and their frozen title shape.
@@ -42,11 +75,111 @@ const HALF_WIDTH_BRACKET = /[\u4e00-\u9fff][()][\u4e00-\u9fff]/u;
 /** Two spaces that should be one inside Chinese prose. */
 const DOUBLE_SPACE_IN_CJK = /[\u4e00-\u9fff] {2,}[\u4e00-\u9fff]/u;
 /** The author's Chinese-academic style forbids literal spaces at CJK/Latin boundaries. */
-const CJK_LATIN_SPACE = /[\u4e00-\u9fff][\u0020\u3000]+[A-Za-z0-9]|[A-Za-z0-9][\u0020\u3000]+[\u4e00-\u9fff]/gu;
+const CJK_LATIN_SPACE = /(?<=[\u4e00-\u9fff])[ \u3000]+(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])[ \u3000]+(?=[\u4e00-\u9fff])/gu;
 
-/** Count CJK/Latin boundary spaces without involving line-end whitespace. */
+// Protect frozen public names, URLs, code, formulas, attributes and link destinations.
+// Ordinary prose next to a token must not be joined to a path or shell argument.
+const NON_PROSE = /(?:w|h|width|height):\d+(?:px|%)?|实验[A-Z]　|[图表]\d+　|(?:案例|附录) \d+：(?:Ubuntu 教程|Python 基础|ROS2 基础|Vibe Coding 基础|工具箱与 FAQ|CANN 升级|COCO目标检测器基准与选型|昇腾310B(?:调试|写作)插件|开发板环境|实验异常解析)|(?:案例|附录) \d+|<!--.*?-->|<[^>]+>|\x60+[^\x60]*\x60+|\$[^$\n]+\$|\]\([^)]*\)|\{[#.][^}]*\}|https?:\/\/[^\s<>]+|(?:[\w.-]+\/)+[\w./-]+/gu;
+
+export function normalizeProseSpaces(line) {
+	const tokens = [];
+	const masked = line.replace(NON_PROSE, token => {
+		tokens.push(token);
+		return '\u0000';
+	});
+	let next = 0;
+	return masked.replace(CJK_LATIN_SPACE, '').replace(/\u0000/gu, () => tokens[next++]);
+}
+
+function visibleLines(lines) {
+	// Keep source line numbers, but do not publish Marp speaker notes as prose.
+	return lines.join('\n').replace(/<!--[\s\S]*?-->/gu, note => note.replace(/[^\n]/gu, '\uFFFC')).split('\n');
+}
+
+// Count only a heading's own uninterrupted list. Examples, sublists and
+// subsequent sections must not change the number of top-level items.
+function checkHeadingList(lines, index, findings) {
+	const title = lines[index].replace(/\s*\{#[^}]+\}\s*$/u, '').trim();
+	const match = /^#{1,6}\s+(?:[^\d一二两三四五六七八九十]*?)([一二两三四五六七八九十]|\d{1,2})(?:条|个|种|项|步|点)/u.exec(title);
+	// A comparison of two objects can legitimately use many criteria.
+	if (/(?:之间|的)?(?:协同关系|区别|异同|关系|对比|比较|差异)$/u.test(title)) return;
+	if (!match) return;
+	const expected = Number(match[1]) || '零一二三四五六七八九十'.indexOf(match[1].replace('两', '二'));
+	if (expected < 2) return;
+	let count = 0, marker, intro = false;
+	for (let i = index + 1; i < lines.length; i++) {
+		const line = lines[i].replace(/\uFFFC/gu, '').trimEnd();
+		if (!line || /^\s/u.test(line)) continue;
+		const item = /^(\d+[.)、]|[-+*])\s+\S/u.exec(line);
+		if (!item) {
+			if (!intro && !count && !/^[#|~>\x60<:-]/u.test(line) && /[：:]$/u.test(line)) { intro = true; continue; }
+			break;
+		}
+		const style = item[1].replace(/^\d+/u, '');
+		if (marker && marker !== style) return;
+		marker = style;
+		count++;
+	}
+	if (count >= 2 && count !== expected) findings.push({ rule: 'publication-heading-count', line: index + 1,
+		message: '标题写明' + expected + '项，紧随的列表有' + count + '项。请核对数量与分组，按实际内容调整标题或列表。' });
+}
+
+/** Inspect a whole rendered prose paragraph, including Markdown soft wraps. */
+export function inlineLayoutFindings(lines) {
+	const findings = [];
+	let paragraph = [], start = 0, fence = '', math = false;
+	function flush() {
+		if (!paragraph.length) return;
+		const text = paragraph.join(' ');
+		paragraph = [];
+		const spans = [...text.matchAll(/(?<![\\`])(`+)(?!`)(.+?)(?<!`)\1(?!`)/gu)].map(m => m[2].trim());
+		const commands = spans.filter(s => /^(?:python[23]?|bash|sh|ros2|git|docker|sudo|pip3?|conda|export|source|curl|ssh|scp|npm|pnpm|find|grep|systemctl|npu-smi|msprof|atc|dmesg|cat|head|tail)\s+\S/u.test(s));
+		const total = spans.reduce((n, s) => n + [...s].length, 0);
+		const commandLength = commands.reduce((n, command) => n + [...command].length, 0);
+		const action = /(?:执行|输入|运行|启动|调用|安装|使用|终端|命令|进入容器|可用|重新进入|查询)/u.test(text);
+		if (commands.some(s => [...s].length >= 36 || ([...s].length >= 28 && (action || /\s--\S+=/u.test(s))))
+			|| (commands.length >= 2 && commandLength >= 48) || (commands.length >= 3 && commandLength >= 36)) {
+			findings.push({ rule: 'layout-inline-command', line: start,
+				message: '长命令或连续命令挤入正文。操作放入独立代码块，原理段落保留目的和判断方法，避免重复后文命令。' });
+		} else if (spans.some(s => s.length >= 44 && s.split(/->|→/u).length >= 4)) {
+			findings.push({ rule: 'layout-inline-pipeline', line: start,
+				message: '多步流程挤在同一段行内代码中。请分步说明输入、处理和输出。' });
+		} else if ((spans.length >= 6 && total >= 60) || (spans.length >= 4 && total >= 100)
+			|| (spans.length >= 7 && text.length >= 75 && /[\u3400-\u9fff]/u.test(text))) {
+			findings.push({ rule: 'layout-inline-density', line: start,
+				message: '同段含' + spans.length + '处行内代码。按任务拆分步骤或对照解释，核对平板换行和字距。' });
+		}
+	}
+	const visible = visibleLines(lines);
+	for (const [i, line] of visible.entries()) {
+		if (fence) {
+			if (line.trim().startsWith(fence) && !line.trim().split(fence[0]).join('')) fence = '';
+			continue;
+		}
+		const open = /^\s*(`{3,}|~{3,})[^`]*$/u.exec(line);
+		if (open) { flush(); fence = open[1]; continue; }
+		if (line.trim() === '$$') { flush(); math = !math; continue; }
+		if (!math) {
+			if (line.startsWith('#')) checkHeadingList(visible, i, findings);
+			const prose = line.replace(/\]\([^)]*\)/gu, ']').replace(/\{#[^}]+\}/gu, '');
+			if (/(?:机器门|数值门(?!限|槛)|硬门(?!限|槛)|dirty[-_]base)/iu.test(prose)) {
+				findings.push({ rule: 'publication-internal-label', line: i + 1,
+					message: '正文或表格使用内部判定用语。请说明检查了什么、结果如何以及适用的环境，必要的原始字段另作解释。' });
+			}
+		}
+		if (math || !line.trim() || /^\s*(?:\||#{1,6}\s|!\[|:::|<|---$|\*\*?([图表])\d+)/u.test(line)
+			|| isTableDelimiter(line) || isTableDelimiter(lines[i+1])) { flush(); continue; }
+		if (/^\s*(?:[-*+]|\d+[.)])\s/u.test(line)) flush();
+		if (!paragraph.length) start = i + 1;
+		paragraph.push(line);
+		if (/ {2}$/u.test(line)) flush();
+	}
+	flush();
+	return findings;
+}
+
 function countCjkLatinSpaces(text) {
-	return [...String(text ?? '').matchAll(CJK_LATIN_SPACE)].length;
+	return text.length - normalizeProseSpaces(text.replace(/\u0000/gu, '\uFFFC')).length;
 }
 
 /** A file with this many tables needs a table/list/prose review. */
@@ -88,15 +221,17 @@ function collectTableStats(lines) {
 			continue;
 		}
 		if (fenced) continue;
-		if (/^## /u.test(lines[i])) {
+		if (/^#{2,6} /u.test(lines[i]) || lines[i] === '---') {
 			section = lines[i].replace(/\s*\{#[^}]+\}\s*$/u, '');
 			sectionLine = i + 1;
 		}
 		if (!/^\s*\|/u.test(lines[i]) || !isTableDelimiter(lines[i + 1])) continue;
-		starts.push(i + 1);
-		const current = bySection.get(section) ?? { line: sectionLine, count: 0 };
+		// Compare repeated one-dimensional tables within a file. Parameter
+		// matrices and tables on independent slides have their own local checks.
+		if (lines[i + 1].trim().replace(/^\||\|$/gu, '').split('|').length <= 2) starts.push(i + 1);
+		const current = bySection.get(sectionLine) ?? { name: section, line: sectionLine, count: 0 };
 		current.count += 1;
-		bySection.set(section, current);
+		bySection.set(sectionLine, current);
 	}
 	return { total: starts.length, firstLine: starts[0] ?? 1, sections: [...bySection].map(([name, value]) => ({ name, ...value })) };
 }
@@ -120,14 +255,14 @@ function collectListStats(lines) {
 			continue;
 		}
 		if (fenced) continue;
-		if (/^## /u.test(lines[i])) {
+		if (/^#{2,6} /u.test(lines[i]) || /^\S/u.test(lines[i]) && !/^(?:[-*+]|\d+[.)])\s/u.test(lines[i])) {
 			section = lines[i].replace(/\s*\{#[^}]+\}\s*$/u, '');
 			sectionLine = i + 1;
 		}
-		if (!/^\s*(?:[-*+]|\d+[.)])\s+/u.test(lines[i])) continue;
-		const current = bySection.get(section) ?? { line: sectionLine, count: 0 };
+		if (!/^[-*+]\s+(?!\[[ xX]\])/u.test(lines[i])) continue;
+		const current = bySection.get(sectionLine) ?? { name: section, line: sectionLine, count: 0 };
 		current.count += 1;
-		bySection.set(section, current);
+		bySection.set(sectionLine, current);
 	}
 	return [...bySection].map(([name, value]) => ({ name, ...value }));
 }
@@ -261,6 +396,7 @@ export function hasManualSectionNumber(text) {
 	const visible = text.replace(/\{#[^}\s]+\}/u, '').trim();
 	// An IPv4 address or decimal measurement is content, not section numbering.
 	if (/^\d{1,3}(?:\.\d{1,3}){3}(?:\s|$)/u.test(visible)) return false;
+	if (/^\d+\.\d+\s+(?:mm|cm|m|km|μm|ms|s|Hz|kHz|MHz|GHz|MB|GB|%)(?=\s|$|[\u4e00-\u9fff])/u.test(visible)) return false;
 	return MANUAL_SECTION_NUMBER.test(visible);
 }
 
@@ -456,6 +592,31 @@ export function documentTitleOf(file, part) {
 	return pickDocumentTitle(part, { frontmatter, headings: readManuscript(file).headings });
 }
 
+// Publication rules apply to learner manuscripts, never to the engineering archive.
+export function auditPublicationLine(line, report) {
+	const visible = line.replace(/^\s*#{1,6}\s+|\s*\{#[^}]*\}\s*$/gu, '').trim();
+	if ((/^\s*#{1,6}\s/u.test(line) || /^(?:\*\*.*\*\*|__.*__)$/u.test(visible)) &&
+		/[\w.-]+\.(?:py|sh|cpp|cc|hpp|c|h|js|ts|ipynb)\b/iu.test(visible.replace(/\]\([^)]*\)/gu, ']'))) {
+		report('publication-filename-heading', '标题应说明学习任务或概念。将程序文件名移到操作步骤或代码示例中。');
+	}
+	const prose = line.replace(/`[^`]*`/gu, '').replace(/!\[[^\]]*\]\([^)]*\)/gu, '');
+	if (/\[[^\]]*(?:实验记录|工程验收记录|测试记录|审计记录|故障记录|原始日志|测试报告)[^\]]*\](?:\(|\[)/u.test(prose)) {
+		report('publication-engineering-link', '请直接讲解操作与判断依据，删除指向实验或工程记录的链接。');
+		return;
+	}
+	const targets = prose.matchAll(/(?:\]\(\s*|^\s*\[[^\]]+\]:\s*|\bhref\s*=\s*["']|(?=https?:\/\/))<?([^\s<>"')]+)/giu);
+	for (const [, raw] of targets) {
+		let path = raw.split(/[?#]/u)[0];
+		try { path = decodeURIComponent(path); } catch { /* Keep readable path segments. */ }
+		path = path.replaceAll('\\', '/').replace(/\/{2,}/gu, '/');
+		if (/^(?:https?:)?\/\//iu.test(raw) && !/\/Ascend310B?\//iu.test(path)) continue;
+		if (/(?:^|\/)(?:samples\/(?:[^/]+\/)+docs|docs\/audits|docs\/evidence)(?:\/|$)/iu.test(path) &&
+			!(/\.(?:png|jpe?g|webp|svg|gif)$/iu.test(path))) {
+			report('publication-engineering-link', '教材不得链接工程文档、实验记录或审计材料。将必要的操作和判断依据写入正文。');
+		}
+	}
+}
+
 /**
  * Check one manuscript file and append its findings.
  *
@@ -467,8 +628,9 @@ export function documentTitleOf(file, part) {
  * @param {number} context.maxFindings - total finding cap.
  * @param {Map<string, number>} context.sidebarFiles - sidebar-listed files by relative path.
  */
+
 function auditFile(context) {
-	const { part, file, numbered, root, findings, maxFindings, sidebarFiles, sidebarFile } = context;
+	const { part, file, numbered, root, findings, maxFindings, sidebarFiles, sidebarFile, frozenTitles } = context;
 	// A Marp deck is Markdown but not a manuscript: the title, H1 and sidebar
 	// rules describe book chapters, and applying them to a slide run reports
 	// dozens of findings that are all correct by design.
@@ -483,7 +645,9 @@ function auditFile(context) {
 	const { frontmatter, body, bodyLine } = splitFrontmatter(text);
 	const { lines, headings } = readManuscript(file);
 	const stem = basename(file, '.md');
-	const expectedNumber = Number(part.filePattern?.exec(basename(file))?.[1] ?? 0);
+	// Appendix URLs retain their original filenames when the reading order changes.
+	const publicNumber = part.key === 'appendix' ? part.titlePattern?.exec(frozenTitles.get(rel) ?? '')?.[1] : undefined;
+	const expectedNumber = Number(publicNumber ?? part.filePattern?.exec(basename(file))?.[1] ?? 0);
 
 	// --- frozen title -------------------------------------------------------
 	// Only a numbered manuscript owns a frozen chapter/case/appendix title: a
@@ -500,7 +664,7 @@ function auditFile(context) {
 				'title-number-mismatch',
 				'error',
 				titleLine,
-				`标题编号 ${match[1]} 与文件名 ${basename(file)} 不一致`
+				`标题编号 ${match[1]} 与${publicNumber ? '冻结名表' : '文件名'}规定的编号 ${expectedNumber} 不一致`
 			);
 		}
 	}
@@ -668,6 +832,17 @@ function auditFile(context) {
 				);
 			}
 		}
+		// VuePress publishes Marp decks outside the manuscript directory. The
+		// asset audit checks the built HTML separately, including freshness.
+		if (part.key === 'presentation' && entry.kind === 'link' &&
+			dirname(absolute) === resolve(root, part.dir) && absolute.endsWith('.html')) {
+			const source = basename(absolute, '.html') + '.md';
+			if (part.filePattern?.test(source)) {
+				if (existsSync(join(root, part.dir, source))) continue;
+				push('link-missing', 'error', entry.line, `课件链接 ${entry.target} 缺少源文稿 ${source}`);
+				continue;
+			}
+		}
 		if (existsSync(absolute)) continue;
 		push(
 			entry.kind === 'image' ? 'image-missing' : 'link-missing',
@@ -678,10 +853,14 @@ function auditFile(context) {
 	}
 
 	// --- prose hygiene ------------------------------------------------------
+	if (/^src\/(?:book|experiment|appendix|presentation)\//u.test(rel)) {
+		for (const item of inlineLayoutFindings(lines)) push(item.rule, 'warning', item.line, item.message);
+	}
 	let fenced = false;
 	let fence = '';
 	let cjkLatinSpaceCount = 0;
 	let firstCjkLatinSpaceLine = null;
+	const visible = visibleLines(lines);
 	for (let i = 0; i < lines.length; i += 1) {
 		const line = lines[i];
 		const fenceMatch = /^\s*(`{3,}|~{3,})/u.exec(line);
@@ -695,6 +874,9 @@ function auditFile(context) {
 			continue;
 		}
 		if (fenced) continue;
+		if (/^src\/(?:book|experiment|appendix)\//u.test(rel)) {
+			auditPublicationLine(line, (rule, message) => push(rule, 'error', i + 1, message));
+		}
 		const trailing = /[ \t]+$/u.exec(line);
 		if (trailing !== null) {
 			const next = lines[i + 1];
@@ -728,7 +910,7 @@ function auditFile(context) {
 		// run of spaces between the characters that surrounded it.
 		const prose = line.replace(INLINE_CODE, INLINE_CODE_SENTINEL);
 		if (i + 1 >= bodyLine) {
-			const count = countCjkLatinSpaces(prose);
+			const count = countCjkLatinSpaces(visible[i]);
 			if (count > 0) {
 				cjkLatinSpaceCount += count;
 				firstCjkLatinSpaceLine ??= i + 1;
@@ -785,12 +967,12 @@ function auditFile(context) {
 		);
 	}
 	const tableStats = collectTableStats(lines);
-	if (tableStats.total > TABLE_FILE_LIMIT) {
+	if (!assetPart && tableStats.total > TABLE_FILE_LIMIT) {
 		push(
 			'table-density',
 			'warning',
 			tableStats.firstLine,
-			`本文件有 ${tableStats.total} 个表格，超过建议上限 ${TABLE_FILE_LIMIT}；逐表判断是否存在多个共享字段的横向比较，顺序、分类和单维清单改用列表或段落。`
+			`本文件有 ${tableStats.total} 个两列表格，超过建议上限 ${TABLE_FILE_LIMIT}；逐表判断是否存在多个共享字段的横向比较，顺序、分类和单维清单改用列表或段落。`
 		);
 	}
 	for (const section of tableStats.sections.filter((entry) => entry.count > TABLE_SECTION_LIMIT)) {
@@ -844,15 +1026,9 @@ export function readSidebarEntries(root, settings = DEFAULT_SETTINGS) {
 	const sidebarPath = join(root, settings.sidebarFile);
 	if (!existsSync(sidebarPath)) return new Map();
 	const listed = new Map();
-	let part = '';
-	for (const line of readFileSync(sidebarPath, 'utf8').split(/\r?\n/u)) {
-		const prefix = /prefix:\s*"\/([\w-]+)\/"/u.exec(line);
-		if (prefix !== null) {
-			part = prefix[1];
-			continue;
-		}
-		const child = /^\s*"([\w.-]+\.md)"/u.exec(line);
-		if (child !== null && part !== '') listed.set(`${part}/${child[1]}`, 0);
+	const { pages } = readSidebarTargets(readFileSync(sidebarPath, 'utf8'));
+	for (const { route, line } of pages) {
+		if (route.endsWith('.md')) listed.set(route.replace(/^\/+/, ''), line);
 	}
 	return listed;
 }
@@ -1016,6 +1192,7 @@ export function auditLearnerRecord({ root, file, maxFindings = 400 }) {
 	let fence = '';
 	let cjkLatinSpaceCount = 0;
 	let firstCjkLatinSpaceLine = null;
+	const visible = visibleLines(lines);
 	for (let i = 0; i < lines.length; i += 1) {
 		const line = lines[i];
 		const fenceMatch = /^\s*(`{3,}|~{3,})(.*)$/u.exec(line);
@@ -1038,7 +1215,7 @@ export function auditLearnerRecord({ root, file, maxFindings = 400 }) {
 		if (line.startsWith('    ')) continue;
 		const prose = line.replace(INLINE_CODE, INLINE_CODE_SENTINEL);
 		if (i + 1 >= bodyLine) {
-			const count = countCjkLatinSpaces(prose);
+			const count = countCjkLatinSpaces(visible[i]);
 			if (count > 0) {
 				cjkLatinSpaceCount += count;
 				firstCjkLatinSpaceLine ??= i + 1;
@@ -1189,6 +1366,7 @@ export function formatRecordAudit({ root, file, summary, findings }) {
 export function auditRepo({ root, scope = 'all', maxFindings = 400, extraFindings = [], settings }) {
 	const findings = [];
 	const s = settings ?? resolveSettings({ root });
+	const frozenTitles = new Map(readFrozenNameTable(root, s).rows.map(({ source, title }) => [source, title]));
 	const sidebarFiles = readSidebarEntries(root, s);
 	const parts = s.parts.filter((part) => scope === 'all' || part.key === scope);
 	const targets = new Set();
@@ -1197,7 +1375,7 @@ export function auditRepo({ root, scope = 'all', maxFindings = 400, extraFinding
 		for (const { file, numbered } of listPartFiles(root, part)) {
 			targets.add(relative(root, file).split(sep).join('/'));
 			files += 1;
-			auditFile({ part, file, numbered, root, findings, maxFindings: HARD_FINDING_LIMIT, sidebarFiles, sidebarFile: s.sidebarFile });
+			auditFile({ part, file, numbered, root, findings, maxFindings: HARD_FINDING_LIMIT, sidebarFiles, sidebarFile: s.sidebarFile, frozenTitles });
 		}
 	}
 	// Apply the same manuscript selection to cross-checks before counting and truncating.

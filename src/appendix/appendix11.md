@@ -16,7 +16,7 @@ next: /appendix/appendix8.html
 
 本附录采用“同一模型、同一输入合同、同一执行协议、分层判定”的方式组织结果。转换、ACL执行、原始张量一致性、COCO任务质量和推理性能分别记录，任何一层通过都不替代下一层结论。附录中的图表用于帮助读者发现取舍关系，而不是把某一个指标变成唯一排名标准。
 
-本文的性能示例取自 2026-11-14 基准快照，数据见[公开基准资料](https://huggingface.co/zhouxzh/ascend310b-coco-detector-benchmarks)。示例主要用于比较 FP32 与 mixed FP16、8T 与 20T，以及不同来源的 OM。COCO 任务质量应另用固定图像、类别映射、预测框和 COCOeval 协议评估。
+本文的性能示例取自2026-11-14基准快照，数据见[公开基准资料](https://huggingface.co/zhouxzh/ascend310b-coco-detector-benchmarks)。示例主要用于比较FP32与mixed FP16、8T与20T，以及不同来源的OM。COCO任务质量应另用固定图像、类别映射、预测框和COCOeval协议评估。
 
 ## 先读证据层级 {#src-appendix-appendix11-h2}
 
@@ -33,9 +33,11 @@ next: /appendix/appendix8.html
 | COCO任务质量 | 解码、NMS和类别映射后的检测结果如何？ | mAP、AP50、AP75和分尺度AP | 不能单独代表端到端部署吞吐 |
 | 性能与稳定性 | 延迟、FPS和重复运行是否稳定？ | 指定协议下的P50、P95、重复成功率 | 不能替代任务质量或长期服务验收 |
 
-状态统一使用`observed-pass`、`observed-fail`、`untested`和`blocked`。例如，ACL执行通过而原始数值未通过时，只能记录为“ACL执行通过、数值门未通过”，不能合并成一个笼统的“模型通过”。
+每项检查都要单独标明状态。`observed-pass` 和 `observed-fail` 分别表示实测通过和实测失败。尚未测试的项目标为 `untested`，因缺少必要条件而无法继续的项目标为 `blocked`。
 
-**注意事项。** 比较性能前，先核对重复运行是否完整。中途退出的组合单独标明中断阶段，并重新验证。数值比较按事先约定的容差单独报告，COCO 质量留到真实图像评测后再填写。
+例如，ACL成功执行了模型，但输出与ONNX参考值的差异超过允许范围。此时，ACL执行这一项通过，原始输出的数值比对这一项失败。仅凭程序运行结束，还不能判断计算结果是否正确。
+
+**注意事项。** 比较性能前，先核对重复运行是否完整。中途退出的组合单独标明中断阶段，并重新验证。数值比较按事先约定的容差单独报告，COCO质量留到真实图像评测后再填写。
 
 ## 结果数据如何组织 {#src-appendix-appendix11-h3}
 
@@ -48,7 +50,7 @@ next: /appendix/appendix8.html
 | 模型身份 | `model_id`、`family`、`variant`、`input_shape` | 比较模型系列、规模和输入分辨率 |
 | 精度与转换 | `precision`、`atc_status`、`precision_mode`、`om_bytes` | 比较转换选项和产物大小 |
 | 板卡关系 | `origin_tier`、`execution_tier`、`soc`、`cann`、`driver` | 区分本板执行与跨板执行，分开8T和20T证据 |
-| 数值门 | `output_count`、`max_abs_error`、`mean_abs_error`、`atol`、`rtol`、`numerical_status` | 判断原始输出是否接近参考 |
+| 原始输出与参考值的误差检查 | `output_count`、`max_abs_error`、`mean_abs_error`、`atol`、`rtol`、`numerical_status` | 核对输出数量，判断误差是否在允许范围内 |
 | 性能 | `warmup`、`loops`、`repeats`、`p50_ms`、`p95_ms`、`fps`、`repeat_success` | 比较速度和重复运行稳定性 |
 | 任务质量 | `dataset_revision`、`sample_count`、`decode_contract`、`nms_contract`、`map`、`ap50`、`ap75`、`aps`、`apm`、`apl` | 只在COCOeval证据齐全后填写 |
 | 追溯信息 | `onnx_sha256`、`om_sha256`、`input_sha256`、`golden_sha256`、`report` | 从图表回到原始报告和资产 |
@@ -93,7 +95,7 @@ next: /appendix/appendix8.html
 
 在生成任何mAP图表前，先固定数据集版本、标注文件、类别映射、预处理、输出解码、坐标还原、分数阈值、NMS阈值和最大检测数。评测结果必须能回指预测框文件和COCOeval报告；只保存一个mAP数字而没有预测框和评测合同，不能作为可复核证据。
 
-**注意事项。** 如果只保存了原始输出张量，先按模型合同完成解码和后处理，再用标注和预测框计算 COCO 指标。
+**注意事项。** 如果只保存了原始输出张量，先按模型合同完成解码和后处理，再用标注和预测框计算COCO指标。
 
 ## 性能比较：先固定协议，再解释差异 {#src-appendix-appendix11-h8}
 
@@ -101,7 +103,7 @@ next: /appendix/appendix8.html
 
 推荐先绘制两张图：第一张用P50或FPS展示模型之间的相对速度，第二张用重复运行的P95、离散程度和成功次数展示稳定性。任何执行中断都保留在状态矩阵中，不用平均值掩盖；性能失败与数值失败也分别着色。
 
-20T 的代表模型展示了精度与速度的取舍。例如表中 YOLOv5n 采用 mixed FP16 时更快，PicoDet-S-320 则采用 FP32 更快。比较精度选项时，固定模型、板卡和计时协议，按实测延迟判断。
+20T的代表模型展示了精度与速度的取舍。例如表中YOLOv5n采用mixed FP16时更快，PicoDet-S-320则采用FP32更快。比较精度选项时，固定模型、板卡和计时协议，按实测延迟判断。
 
 **表4　代表性检测模型在两种精度下的帧率**
 
@@ -117,7 +119,7 @@ next: /appendix/appendix8.html
 
 表中FPS由20T模型执行路径的P50延迟换算而来，不包含预处理、解码、NMS和COCO评测。该表是代表性协议示例，不是全量模型排名，也不能单独形成生产选型结论。
 
-![20T代表模型的FP32与mixed FP16性能对照](img9/coco-precision-representatives.png){.text-flow}
+![20T代表模型的FP32与mixed FP16性能对照](img9/coco-precision-representatives-book.png){.text-flow}
 
 *图1　20T代表模型在FP32与混合精度下的性能*
 
@@ -125,7 +127,7 @@ next: /appendix/appendix8.html
 
 8T与20T不能合并成一个“310B平均速度”。下图把同一模型的OM来源和执行档位分开，展示三种代表模型在两个算力档位和两种精度模式下的模型执行差异。它用于确定下一轮任务质量评测的候选，不用于推导跨板兼容性或端到端帧率。
 
-![8T与20T代表模型的性能对照](img9/coco-tier-representatives.png){.text-flow}
+![8T与20T代表模型的性能对照](img9/coco-tier-representatives-book.png){.text-flow}
 
 *图2　8T与20T代表模型的性能*
 
@@ -149,15 +151,15 @@ next: /appendix/appendix8.html
 
 | 场景 | 首选起点 | 备选起点 | 当前依据 | 必须补测 |
 | --- | --- | --- | --- | --- |
-| 20T实时smoke | SSDLite320 mixed FP16，59.80 FPS | NanoDet-Plus-M-320 mixed FP16，54.34 FPS | 当前数值门通过，模型执行路径较快 | COCO mAP、AP75、端到端预处理和NMS |
-| 8T实时smoke | SSDLite320 mixed FP16，68.03 FPS | NanoDet-Plus-M-320 mixed FP16，55.70 FPS | 当前数值门通过，8T模型执行路径较快 | COCO mAP、输入图像链路和长期稳定性 |
-| YOLO兼容性基线 | YOLOv5n mixed FP16 | YOLOv5n FP32，29.95 FPS（20T） | 两种精度均有数值门和性能记录 | 解码合同、COCO mAP、不同输入尺寸 |
-| 精度优先的回退组合 | SSDLite320 FP32 | YOLOv5n FP32 | 当前数值门通过，避免仅按mixed FP16名称选型 | 任务质量、端到端延迟和资源占用 |
+| 20T实时检测初测 | SSDLite320 mixed FP16，59.80 FPS | NanoDet-Plus-M-320 mixed FP16，54.34 FPS | 原始输出误差在允许范围内。所列帧率只反映模型执行速度 | COCO mAP、AP75和包含预处理、NMS的端到端帧率 |
+| 8T实时检测初测 | SSDLite320 mixed FP16，68.03 FPS | NanoDet-Plus-M-320 mixed FP16，55.70 FPS | 原始输出误差在允许范围内。帧率仅计入8T板上的模型执行时间 | COCO mAP、图像采集与预处理耗时、长期运行稳定性 |
+| YOLO兼容性基线 | YOLOv5n mixed FP16 | YOLOv5n FP32，29.95 FPS（20T） | 两种精度均已比对原始输出并测量性能 | 解码规则、COCO mAP、不同输入尺寸下的表现 |
+| 检查混合精度影响时的对照组 | SSDLite320 FP32 | YOLOv5n FP32 | 两个FP32模型的原始输出误差均在允许范围内，可与各自的混合精度版本对照 | 检测精度、端到端延迟和资源占用 |
 
 选型时，以实际数据上的检测质量、端到端速度和重复运行稳定性决定是否采用候选组合。
 
 ## 选型时的注意事项 {#src-appendix-appendix11-h11}
 
-- **分开比较板卡和 OM 来源。** 同一检测器在不同 SoC、精度和执行协议下的结果应独立列出。
-- **先查重复性，再比较速度。** 固定输入，核对每轮都完整执行，再比较 P50、P95 和帧率。
-- **用真实图像复核任务质量。** 固定标注、类别映射、解码和 NMS，用 COCOeval 计算 mAP 和各尺度 AP，再将结果与端到端性能一起纳入选型。
+- **分开比较板卡和OM来源。** 同一检测器在不同SoC、精度和执行协议下的结果应独立列出。
+- **先查重复性，再比较速度。** 固定输入，核对每轮都完整执行，再比较P50、P95和帧率。
+- **用真实图像复核任务质量。** 固定标注、类别映射、解码和NMS，用COCOeval计算mAP和各尺度AP，再将结果与端到端性能一起纳入选型。

@@ -14,7 +14,7 @@ header: "第5章：MindSpore应用开发"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 Tensor 与 Cell 到 MindIR 交付边界
+## 从Tensor与Cell到MindIR交付边界
 
 
 
@@ -30,10 +30,10 @@ header: "第5章：MindSpore应用开发"
 
 ## 本讲目标与路线
 
-- 区分 MindSpore、MindSpore Lite、MindNLP 与 CANN
-- 用 Tensor、Cell 与 ops 建最小网络
-- 完成训练、CKPT 与 MindIR 保存
-- 核对 MindIR 格式与 Lite 运行时版本
+- 区分MindSpore、MindSpore Lite、MindNLP与CANN
+- 用Tensor、Cell与ops建最小网络
+- 完成训练、CKPT与MindIR保存
+- 核对MindIR格式与Lite运行时版本
 
 > 本讲步骤：认识运行时 → 训练 → 保存模型 → 检查端侧加载
 
@@ -62,11 +62,11 @@ header: "第5章：MindSpore应用开发"
 | 组件 | 职责 | 不能混淆的对象 |
 |---|---|---|
 | MindSpore | 张量、自动微分、训练与图执行 | CANN、MindSpore Lite |
-| MindSpore Lite | 独立端侧推理运行时 | 全量 MindSpore |
-| MindNLP | MindSpore 上的 NLP 模型与加载器 | MindSpore 核心包 |
+| MindSpore Lite | 独立端侧推理运行时 | 全量MindSpore |
+| MindNLP | MindSpore上的NLP模型与加载器 | MindSpore核心包 |
 | CANN/驱动/固件 | 算子编译、运行时与设备访问 | 由不同安装包提供 |
 
-四个组件各有版本和 ABI。一个组件导入成功，不能证明另一组件的执行路径可用。
+四个组件各有版本和ABI。一个组件导入成功，不能证明另一组件的执行路径可用。
 
 
 <!--
@@ -77,9 +77,9 @@ header: "第5章：MindSpore应用开发"
 
 <!-- _class: visual -->
 
-## MindSpore 把图交给 CANN，而不是直接驱动寄存器
+## MindSpore把图交给CANN，而不是直接驱动寄存器
 
-![MindSpore 与 Ascend 310B 软件栈关系图](../book/img5/mindspore_ascend_stack.png)
+![MindSpore与Ascend 310B软件栈关系图](../book/img5/mindspore_ascend_stack.png)
 
 
 <!--
@@ -92,7 +92,7 @@ header: "第5章：MindSpore应用开发"
 
 ## 同一段程序为什么会导入不同的包？
 
-<div class="split lesson"><div><h3>解释器</h3><p>查看 sys.executable，确认脚本和终端使用同一环境。</p><p>用该解释器运行包管理命令。</p></div><div><h3>运行时</h3><p>查看 mindspore.__file__ 和版本号。</p><p>在独立进程中检查 Lite 的导入位置。</p></div></div>
+<div class="split lesson"><div><h3>解释器</h3><p>查看sys.executable，确认脚本和终端使用同一环境。</p><p>用该解释器运行包管理命令。</p></div><div><h3>运行时</h3><p>查看mindspore.__file__ 和版本号。</p><p>在独立进程中检查Lite的导入位置。</p></div></div>
 
 > 如果终端运行正常而服务启动失败，应比较哪些路径？
 
@@ -105,7 +105,7 @@ header: "第5章：MindSpore应用开发"
 
 <!-- header: "第5章：MindSpore应用开发　›　**张量、网络与数据管道**" -->
 
-## Tensor 的结果必须以取回数值为准
+## Tensor的结果必须以取回数值为准
 
 ```python
 import mindspore as ms
@@ -116,7 +116,7 @@ print(ops.matmul(a, a).asnumpy())
 ```
 
 
-先手算第一行。左上角为 1 × 1 + 2 × 3 = 7，右上角为 1 × 2 + 2 × 4 = 10。
+先手算第一行。左上角为1 × 1 + 2 × 3 = 7，右上角为1 × 2 + 2 × 4 = 10。
 
 <!--
 输出第二行为 15 和 22。对照形状和实际值，再检查运行设备。
@@ -124,7 +124,7 @@ print(ops.matmul(a, a).asnumpy())
 
 ---
 
-## Cell 管参数，ops 管无状态计算
+## Cell管参数，ops管无状态计算
 
 ```python
 class Fp16Linear(nn.Cell):
@@ -148,7 +148,7 @@ class Fp16Linear(nn.Cell):
 
 ## 手算一次线性层的输出
 
-<div class="split lesson"><div><h3>输入与权重</h3><p>设 x = [2, 3]，权重矩阵有两行，分别为 [1, 0]、[0, 2]。</p><p>偏置 b = [1, −1]。</p></div><div><h3>先乘再加</h3><p>矩阵乘法得到 [2, 6]。</p><p>逐项加上偏置，输出为 [3, 5]。</p></div></div>
+<div class="split lesson"><div><h3>输入与权重</h3><p>设x = [2, 3]，权重矩阵有两行，分别为 [1, 0]、[0, 2]。</p><p>偏置b = [1, −1]。</p></div><div><h3>先乘再加</h3><p>矩阵乘法得到 [2, 6]。</p><p>逐项加上偏置，输出为 [3, 5]。</p></div></div>
 
 > 如果输入换成两个样本，权重形状和输出形状各是什么？
 
@@ -165,9 +165,9 @@ class Fp16Linear(nn.Cell):
 
 | 阶段 | 本课样例 | 验证信号 |
 |---|---|---|
-| 生成 | Python 生成固定种子样本 | 同种子首批一致 |
-| 映射 | 显式 dtype 与形状 | 不产生 unknown type |
-| 批处理 | `batch=8` | 64 个样本得到 8 个批次 |
+| 生成 | Python生成固定种子样本 | 同种子首批一致 |
+| 映射 | 显式dtype与形状 | 不产生unknown type |
+| 批处理 | `batch=8` | 64个样本得到8个批次 |
 | 图输入 | 固定批形状 | 批形状 `[8, 4]` |
 
 `map` 返回未定型标量会在数据管道阶段失败。不要在这个阶段访问设备上下文。
@@ -192,16 +192,16 @@ class Fp16Linear(nn.Cell):
 
 <!-- _class: center -->
 
-## 先在 PyNative 调通，再切 Graph
+## 先在PyNative调通，再切Graph
 
 | 模式 | 特点 | 本课用途 |
 |---|---|---|
 | PyNative | 逐行执行，便于定位 | 调通张量、网络和错误 |
 | Graph | 先构图再执行 | 验证图模式一致性 |
-| PyNative 与 Graph | 同一计算均返回 `13.0` | 两种模式结果一致 |
+| PyNative与Graph | 同一计算均返回 `13.0` | 两种模式结果一致 |
 | 迁移顺序 | 先动态图，后静态图 | 避免错误混层 |
 
-`ms.jit` 需要真实源码文件；图模式中不要依赖 Python 副作用或随张量值变化的控制流。
+`ms.jit` 需要真实源码文件；图模式中不要依赖Python副作用或随张量值变化的控制流。
 
 
 <!--
@@ -218,7 +218,7 @@ class Fp16Linear(nn.Cell):
 - `weights=net.trainable_params()` 明确更新对象。
 - `set_train(True/False)` 切换训练与推理状态。
 - 保存更新前后的权重副本，逐项比较差异。
-- 图模式与 PyNative 结果要做一致性对照。
+- 图模式与PyNative结果要做一致性对照。
 
 
 <!--
@@ -229,9 +229,9 @@ class Fp16Linear(nn.Cell):
 
 ## 一步训练怎样改变权重？
 
-用最简单的模型 ŷ = wx。令 x = 2，目标值 y = 6，初始权重 w = 1，损失为 (ŷ − y)²。
+用最简单的模型 ŷ = wx。令x = 2，目标值y = 6，初始权重w = 1，损失为 (ŷ − y)²。
 
-<div class="split lesson"><div><h3>前向与求导</h3><p>预测值为 2，损失为 16。</p><p>损失对 w 的导数为 2 × (2 − 6) × 2 = −16。</p></div><div><h3>梯度下降</h3><p>学习率取 0.1，更新后 w = 1 − 0.1 × (−16) = 2.6。</p><p>再次预测得到 5.2，损失变为 0.64。</p></div></div>
+<div class="split lesson"><div><h3>前向与求导</h3><p>预测值为2，损失为16。</p><p>损失对w的导数为2 × (2 − 6) × 2 = −16。</p></div><div><h3>梯度下降</h3><p>学习率取0.1，更新后w = 1 − 0.1 × (−16) = 2.6。</p><p>再次预测得到5.2，损失变为0.64。</p></div></div>
 
 > 在计算完梯度之后，哪一次调用真正改变了参数？
 
@@ -300,7 +300,7 @@ net.set_train(False)
 reloaded.set_train(False)
 ```
 
-用相同结构创建 reloaded，检查是否有未加载的参数。再将同一个输入送入两个网络，比较输出形状与最大绝对误差。
+用相同结构创建reloaded，检查是否有未加载的参数。再将同一个输入送入两个网络，比较输出形状与最大绝对误差。
 
 <!-- 若要继续训练，还需考虑优化器状态与训练进度。导出 MindIR 时必须另外指定输入规格。 -->
 
@@ -308,14 +308,14 @@ reloaded.set_train(False)
 
 <!-- _class: center -->
 
-## 为什么能导入 Lite，却打不开 MindIR？
+## 为什么能导入Lite，却打不开MindIR？
 
-| 检查层 | 8T 记录 | 结论 |
+| 检查层 | 8T记录 | 结论 |
 |---|---|---|
-| Lite 导入 | 2.2.11 可导入 | 运行时存在 |
-| MindIR 版本 | MindSpore 2.4.10 导出 version 2 | 工件已生成 |
-| CPU 后端 | 仅支持到 version 1 | 格式校验未通过 |
-| Ascend 后端 | 同样停在格式校验 | 未进入后端 |
+| Lite导入 | 2.2.11可导入 | 运行时存在 |
+| MindIR版本 | MindSpore 2.4.10导出version 2 | 工件已生成 |
+| CPU后端 | 仅支持到version 1 | 格式校验未通过 |
+| Ascend后端 | 同样停在格式校验 | 未进入后端 |
 
 此例在读取文件格式时已停止。先核对导出端和读取端的版本。
 
@@ -328,7 +328,7 @@ reloaded.set_train(False)
 
 <!-- _class: center -->
 
-## MindNLP 加载语言模型要经过哪些步骤？
+## MindNLP加载语言模型要经过哪些步骤？
 
 <div class="split lesson"><div><h3>从配置到权重</h3><p>根据模型配置选择对应的网络类。</p><p>核对权重格式、参数形状与分词器。</p></div><div><h3>从输入到回答</h3><p>先用固定短句得到词元编号。</p><p>运行一次生成，解码后检查文本是否完整。</p></div></div>
 
@@ -360,10 +360,10 @@ reloaded.set_train(False)
 
 ## 排障顺序与课堂任务
 
-1. 先确认解释器、CANN 与各运行时导入路径。
+1. 先确认解释器、CANN与各运行时导入路径。
 2. 用取回数值的最小张量确认设备执行。
 3. 再验证数据管道、网络、图模式和梯度。
-4. 导出 CKPT/MindIR，记录哈希；Lite 先过格式检查。
+4. 导出 CKPT/MindIR，记录哈希；Lite先过格式检查。
 5. 用同一短句检查分词、生成和解码结果。
 
 

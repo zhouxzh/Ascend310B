@@ -79,7 +79,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 ## 本地网页与人工校验
 
-进入 VuePress 的教材 Markdown 源修改后必须查看对应本地页面，同时运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面与移动视口的横向溢出。根 `docs/` 是维护者治理文档，不进入 VuePress；其他非站点 Markdown 按其实际阅读载体审查。自动 audit、站点构建和 HTTP 200 不是人工验收；只有用户明确确认相应呈现后才算通过人工审查。
+进入 VuePress 的教材 Markdown 源修改后必须查看对应本地页面，同时运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面、平板横屏和平板竖屏视口的横向溢出。根 `docs/` 是维护者治理文档，不进入 VuePress；其他非站点 Markdown 按其实际阅读载体审查。自动 audit、站点构建和 HTTP 200 不是人工验收；只有用户明确确认相应呈现后才算通过人工审查。
 
 ## 停止条件
 

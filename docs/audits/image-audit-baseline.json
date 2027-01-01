@@ -1,8 +1,9 @@
 {
   "version": 1,
   "date": "2026-10-23",
-  "reason": "Frozen baseline for image-size violations documented in docs/case-image-audit-20261023.md. Remove entries as images are rebuilt.",
-  "entries": [
+  "reason": "The original size exceptions from docs/audits/20261023-case-images.md no longer apply. Retain them for historical comparison only.",
+  "entries": [],
+  "retiredEntries": [
     {
       "rule": "image-too-wide",
       "file": "src/appendix/img1/spidev1.png"

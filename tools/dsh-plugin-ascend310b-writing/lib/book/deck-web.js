@@ -58,7 +58,9 @@ function presentationDir(root, settings) {
 function unitsOf(text) {
 	const cjk = (text.match(/[\u4e00-\u9fff]/gu) ?? []).length;
 	const latin = (text.match(/[A-Za-z][A-Za-z0-9_.+-]*/gu) ?? []).length;
-	return cjk + latin * 2;
+	// Count measurements and frame numbers outside identifiers.
+	const numbers = (text.match(/(?<![\w.])\d+(?:[.,]\d+)*/gu) ?? []).length;
+	return cjk + (latin + numbers) * 2;
 }
 
 /**
@@ -81,12 +83,14 @@ function readSlides(directory) {
 			const text = strip(body);
 			const units = unitsOf(text);
 			const code = [...body.matchAll(/<pre\b[\s\S]*?<\/pre>/gu)]
-				.map((entry) => strip(entry[0]))
+				.map((entry) => entry[0].split(/\r?\n|<br\s*\/?>/iu).map(strip).filter(Boolean).join('\n'))
 				.join('\n');
 			const codeLines = code === '' ? 0 : code.split('\n').length;
 			const table = /<table\b/u.test(body);
 			const rows = (body.match(/<tr\b/gu) ?? []).length;
-			const columns = (body.match(/<th\b/gu) ?? []).length;
+			const columns = Math.max(0, ...Array.from(body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gu),
+				(row) => (row[1].match(/<t[hd]\b/gu) ?? []).length));
+			const cells = [...body.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gu)].filter(cell => strip(cell[1])).length;
 			const images = (body.match(/<img\b/gu) ?? []).length;
 			const bullets = (body.match(/<li\b/gu) ?? []).length;
 			const kind = /cover|title/u.test(className)
@@ -100,7 +104,7 @@ function readSlides(directory) {
 							: images > 0
 								? 'visual'
 								: 'prose';
-			slides.push({ file, page, className, theme, kind, units, codeLines, rows, columns, images, bullets });
+			slides.push({ file, page, className, theme, kind, units, codeLines, rows, columns, cells, images, bullets });
 		}
 	}
 	return slides;
@@ -162,7 +166,8 @@ export function collectDeckWebFindings({ root, settings }) {
 		}
 		if (slide.kind === 'table') {
 			const reasons = [];
-			if (slide.units < TABLE_MIN) reasons.push(`文字 ${slide.units} 单位 < ${TABLE_MIN}`);
+			// Populated cells also carry row/column relationships.
+			if (slide.units + 4 * slide.cells < TABLE_MIN) reasons.push(`文字 ${slide.units} 单位 < ${TABLE_MIN}`);
 			if (slide.rows > TABLE_ROWS_MAX) reasons.push(`${slide.rows} 行 > ${TABLE_ROWS_MAX}`);
 			if (slide.columns > TABLE_COLS_MAX) reasons.push(`${slide.columns} 列 > ${TABLE_COLS_MAX}`);
 			if (slide.units > TABLE_MAX) reasons.push(`文字 ${slide.units} 单位 > ${TABLE_MAX}`);
@@ -213,18 +218,18 @@ export function collectDeckWebFindings({ root, settings }) {
 	// prose and table pages are compared; code and screenshots have their own
 	// natural volumes.
 	for (const deck of decks) {
-		const list = slides
-			.filter((slide) => slide.file === deck && ['prose', 'table'].includes(slide.kind))
-			.map((slide) => slide.units);
-		if (list.length < 4) continue;
-		const min = Math.min(...list);
-		const max = Math.max(...list);
-		if (min > 0 && max / min >= UNEVEN_RATIO && max - min >= UNEVEN_GAP) {
+		const list = slides.filter(slide => slide.file === deck);
+		for (const [index, slide] of list.entries()) {
+			const prior = list[index - 1];
+			if (!prior || prior.kind !== slide.kind || !['prose', 'table'].includes(slide.kind)) continue;
+			const min = Math.min(prior.units, slide.units);
+			const max = Math.max(prior.units, slide.units);
+			if (!min || max / min < UNEVEN_RATIO || max - min < UNEVEN_GAP) continue;
 			findings.push({
 				rule: 'deck-web-density-uneven',
 				severity: 'warning',
 				file: relative(root, join(directory, deck)).split(sep).join('/'),
-				line: 1,
+				line: slide.page,
 				message: `正文/表格页密度跨度 ${min}–${max} 单位（${(max / min).toFixed(1)} 倍）；相邻页应保持相近的信息量`
 			});
 		}

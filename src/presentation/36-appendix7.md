@@ -14,7 +14,7 @@ header: "附录 4：ROS2 基础"
 
 <div class="byline">周贤中</div>
 
-## 从通信原理到 ROS 2 编程
+## 从通信原理到ROS 2编程
 
 
 <!--
@@ -25,7 +25,7 @@ header: "附录 4：ROS2 基础"
 
 <!-- header: "附录 4：ROS2 基础　›　**ROS 2 运行环境**" -->
 
-## ROS 2 的软件分层
+## ROS 2应用怎样通过客户端库调用下层通信功能？
 
 ![w:610](../appendix/img7/ros2-layered-architecture.svg)
 
@@ -36,9 +36,9 @@ header: "附录 4：ROS2 基础"
 
 ---
 
-## 在 Docker 中运行 ROS 2 Humble
+## 在Docker中运行ROS 2 Humble
 
-先按教材拉取固定的 Humble 桌面镜像，并设置本地标签。Windows 使用 WSL2 Ubuntu 与 Docker Desktop。
+先按教材拉取固定的Humble桌面镜像，并设置本地标签。Windows使用WSL2 Ubuntu与Docker Desktop。
 
 ```bash
 mkdir -p "$HOME/ros2_ws"
@@ -47,7 +47,11 @@ docker run --name ros2-classroom --network none -it \
   ros2-humble:classroom bash
 ```
 
-第二个宿主终端可使用 `docker exec -it ros2-classroom bash` 进入同一个 ROS 环境。挂载目录保留源码。
+挂载目录保留源码。保持容器运行，在宿主机的第二个终端进入同一容器。
+
+```bash
+docker exec -it ros2-classroom bash
+```
 
 
 <!--
@@ -70,9 +74,10 @@ export ROS_DOMAIN_ID=88 ROS_LOCALHOST_ONLY=1
 ros2 run demo_nodes_cpp talker
 # 终端 B
 ros2 run demo_nodes_cpp listener
+# 终端 C，核对节点、发布端和订阅端
+ros2 node list
+ros2 topic info /chatter --verbose
 ```
-
-另开终端查询 `ros2 node list` 和 `ros2 topic info /chatter --verbose`。
 
 
 <!--
@@ -85,7 +90,7 @@ ros2 run demo_nodes_cpp listener
 
 ## 找不到 /chatter，先检查什么？
 
-<div class="split lesson"><div><h3>先看节点</h3><p>在第三个终端运行 ros2 node list。</p><p>若发布者不在列表，核对容器、域号和本机通信设置。</p></div><div><h3>再看端点</h3><p>运行 ros2 topic info /chatter --verbose。</p><p>对照消息类型、发布者和订阅者的 QoS。</p></div></div>
+<div class="split lesson"><div><h3>先看节点</h3><p>在第三个终端运行ros2 node list。</p><p>若发布者不在列表，核对容器、域号和本机通信设置。</p></div><div><h3>再看端点</h3><p>运行ros2 topic info /chatter --verbose。</p><p>对照消息类型、发布者和订阅者的QoS。</p></div></div>
 
 > 只把订阅者换到另一个域，原来的发布者还能被它发现吗？
 
@@ -98,7 +103,7 @@ ros2 run demo_nodes_cpp listener
 
 <!-- header: "附录 4：ROS2 基础　›　**通信接口与工作空间**" -->
 
-## 三种通信模型
+## 连续数据、一次应答和长时任务分别用哪种通信模型？
 
 ![w:900](../appendix/img7/ros2-communication-models.svg)
 
@@ -115,10 +120,10 @@ ros2 run demo_nodes_cpp listener
 | --- | --- | --- |
 | Topic | 持续发布与订阅 | 激光扫描、点云 |
 | Service | 请求与响应 | 状态查询 |
-| Action | 目标、反馈、结果 | Nav2 目标导航 |
+| Action | 目标、反馈、结果 | Nav2目标导航 |
 | Parameter | 节点配置 | 地图分辨率 |
 
-QoS 规定传输可靠性、历史样本和队列深度。话题类型与通信策略都须兼容。
+QoS规定传输可靠性、历史样本和队列深度。话题类型与通信策略都须兼容。
 
 
 <!--
@@ -127,9 +132,9 @@ QoS 规定传输可靠性、历史样本和队列深度。话题类型与通信�
 
 ---
 
-## 能看到话题却收不到消息，怎样验证 QoS？
+## 能看到话题却收不到消息，怎样验证QoS？
 
-在两个已加载 ROS 2 Humble 的终端使用相同的域号。终端 A 每秒发两次，终端 B 只读一条。
+在两个已加载ROS 2 Humble的终端使用相同的域号。终端A每秒发两次，终端B只读一条。
 
 ```bash
 # 终端 A
@@ -140,7 +145,7 @@ ros2 topic echo /classroom/qos_test \
   --qos-reliability best_effort --once
 ```
 
-只把 B 改为 reliable，发布端还能满足接收端的要求吗？
+只把B改为reliable，发布端还能满足接收端的要求吗？
 
 <!-- 要求可靠传输的订阅者与尽力传输的发布者不匹配。恢复订阅设置再试一次。 -->
 
@@ -209,7 +214,7 @@ def tick(self):
 
 ## 从源文件到可运行节点，哪一步登记了入口？
 
-准备好教材中的 classroom_ros 功能包。检查 setup.py 中的 console_scripts，再在工作空间根目录运行。
+准备好教材中的classroom_ros功能包。检查setup.py中的console_scripts，再在工作空间根目录运行。
 
 ```bash
 cd ~/ros2_ws
@@ -219,7 +224,7 @@ ros2 pkg executables classroom_ros
 ros2 run classroom_ros sensor_demo
 ```
 
-若列表里没有 sensor_demo，先核对入口名称和当前终端加载的工作空间。
+若列表里没有sensor_demo，先核对入口名称和当前终端加载的工作空间。
 
 <!-- 构建成功后，新终端也需要加载工作空间。解释包名、入口名与 Python 文件的关系。 -->
 
@@ -237,7 +242,7 @@ ros2 param set /sensor_demo offset 0.25
 ros2 topic echo /classroom/range --once
 ```
 
-示例原始读数为 1.0，偏移量从 0 变为 0.25。为什么不用重启就能读到 1.25？
+示例原始读数为1.0，偏移量从0变为0.25。为什么不用重启就能读到1.25？
 
 <!-- 模拟节点在运行中读取 offset。把参数改回 0，观察读数是否恢复。 -->
 
@@ -247,10 +252,10 @@ ros2 topic echo /classroom/range --once
 
 - `create_subscription()` 注册距离消息回调。
 - `create_service()` 提供开启或暂停监测的服务。
-- `call_async()` 返回 Future，由执行器处理响应。
+- `call_async()` 返回Future，由执行器处理响应。
 - `ActionClient.send_goal_async()` 发送目标并接收反馈与结果。
 
-通过 `ros2 param set` 修改距离参数，观察监测状态；用 C++ 订阅节点验证跨语言通信。
+通过 `ros2 param set` 修改距离参数，观察监测状态；用C++ 订阅节点验证跨语言通信。
 
 
 <!--
@@ -261,9 +266,9 @@ ros2 topic echo /classroom/range --once
 
 <!-- header: "附录 4：ROS2 基础　›　**节点编排与跨语言通信**" -->
 
-## 用一份 launch 文件启动两个传感器
+## 用一份launch文件启动两个传感器
 
-停止上一个模拟节点。在已准备好 dual_sensor.launch.py 的工作空间中执行。
+停止上一个模拟节点。在已准备好dual_sensor.launch.py的工作空间中执行。
 
 ```bash
 cd ~/ros2_ws
@@ -281,19 +286,23 @@ ros2 launch ./dual_sensor.launch.py
 
 ---
 
-## Python 发布的距离，C++ 能直接读取吗？
+## Python发布的距离，C++ 能直接读取吗？
 
-先结束双传感器演示。使用教材中的 cpp_classroom 包，在工作空间根目录编译订阅端。
+先结束双传感器演示。在工作空间根目录打开两个终端。
 
 ```bash
+# 终端 A，编译并启动C++订阅节点
 colcon build --packages-select cpp_classroom
 source install/setup.bash
 ros2 run cpp_classroom range_listener
+# 终端 B，启动Python发布节点
+source install/setup.bash
+ros2 run classroom_ros sensor_demo
 ```
 
-另一终端运行 `ros2 run classroom_ros sensor_demo`。比较两端的话题名、消息类型和 QoS。
+观察终端A的距离值。若沿用上一页的新话题名，原订阅端还能收到数据吗？
 
-> 如果仍然使用上一页的两个新话题名，原订阅端会收到数据吗？
+<!-- 若没有数据，核对话题名、消息类型和QoS。 -->
 
 <!-- 两端共享消息定义即可跨语言通信。还要保证域号、名称、通信策略匹配。 -->
 
@@ -301,11 +310,11 @@ ros2 run cpp_classroom range_listener
 
 <!-- header: "附录 4：ROS2 基础　›　**坐标变换与可视化**" -->
 
-## TF2 与 URDF
+## TF2与URDF
 
 ![w:390](../appendix/img7/ros2-transform-tree.svg)
 
-TF2 保存坐标系的变换，URDF 描述刚体、关节及机器人结构。使用 `tf2_echo` 查询变换，并在 RViz2 的统一坐标系观察数据。
+TF2保存坐标系的变换，URDF描述刚体、关节及机器人结构。使用 `tf2_echo` 查询变换，并在RViz2的统一坐标系观察数据。
 
 
 <!--
@@ -318,9 +327,9 @@ TF2 保存坐标系的变换，URDF 描述刚体、关节及机器人结构。�
 
 ## 同一个点在两个坐标系中为何数值不同？
 
-<div class="split lesson"><div><h3>雷达坐标系</h3><p>假设雷达位于底盘中心前方 0.2 m，两个坐标系朝向一致。</p><p>目标在雷达正前方 1 m。</p></div><div><h3>底盘坐标系</h3><p>把安装位置的平移加到测量值上。</p><p>目标在底盘中心正前方 1.2 m。</p></div></div>
+<div class="split lesson"><div><h3>雷达坐标系</h3><p>假设雷达位于底盘中心前方0.2 m，两个坐标系朝向一致。</p><p>目标在雷达正前方1 m。</p></div><div><h3>底盘坐标系</h3><p>把安装位置的平移加到测量值上。</p><p>目标在底盘中心正前方1.2 m。</p></div></div>
 
-> 如果雷达朝向反转，直接加 0.2 m 还对吗？
+> 如果雷达朝向反转，直接加0.2 m还对吗？
 
 
 <!--
@@ -333,7 +342,7 @@ TF2 保存坐标系的变换，URDF 描述刚体、关节及机器人结构。�
 
 ## 怎样核对激光雷达在底盘上的安装位置？
 
-模拟雷达向前偏移 0.12 m、向上偏移 0.22 m，坐标轴方向与底盘一致。
+模拟雷达向前偏移0.12 m、向上偏移0.22 m，坐标轴方向与底盘一致。
 
 ```bash
 ros2 run tf2_ros static_transform_publisher \
@@ -342,7 +351,11 @@ ros2 run tf2_ros static_transform_publisher \
   --frame-id demo_base --child-frame-id demo_laser
 ```
 
-另一终端运行 `ros2 run tf2_ros tf2_echo demo_base demo_laser`。交换两个坐标系的顺序，平移量如何变化？
+在另一终端查询变换。交换两个坐标系的顺序，平移量如何变化？
+
+```bash
+ros2 run tf2_ros tf2_echo demo_base demo_laser
+```
 
 <!-- 本例没有旋转，逆变换的位移逐项取反。若有旋转，需先按逆旋转变换位移。 -->
 
@@ -372,16 +385,16 @@ ros2 bag play range_demo
 
 ## 两台电脑上的节点为什么互相看不见？
 
-在同一个课堂网络中，两个终端都加载 Humble，在启动示例节点前检查发现域和本机限制。
+在同一个课堂网络中，两个终端都加载Humble，在启动示例节点前检查发现域和本机限制。
 
 ```bash
 export ROS_DOMAIN_ID=88
 export ROS_LOCALHOST_ONLY=0
 ```
 
-一台运行 talker，另一台运行 listener。先确认能收消息，再只改接收端域号并重启接收节点。
+一台运行talker，另一台运行listener。先确认能收消息，再只改接收端域号并重启接收节点。
 
-> 恢复域号后仍然收不到，怎样区分没有发现发布者与 QoS 不兼容？
+> 恢复域号后仍然收不到，怎样区分没有发现发布者与QoS不兼容？
 
 <!-- 先看节点和端点数量，再用 ros2 topic info /chatter --verbose 核对通信策略。 -->
 
@@ -389,11 +402,11 @@ export ROS_LOCALHOST_ONLY=0
 
 ## 实验练习
 
-1. 启动示例节点，观察话题、QoS 和域号变化。
-2. 编译 Python 功能包，修改参数并使用服务控制监测状态。
+1. 启动示例节点，观察话题、QoS和域号变化。
+2. 编译Python功能包，修改参数并使用服务控制监测状态。
 3. 编写动作客户端，观察目标、反馈、结果。
-4. 使用 launch 启动两个实例，验证 Python 与 C++ 节点通信。
-5. 计算并查询 TF，记录和回放消息。
+4. 使用launch启动两个实例，验证Python与C++ 节点通信。
+5. 计算并查询TF，记录和回放消息。
 
 
 <!--

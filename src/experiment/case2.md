@@ -8,7 +8,7 @@
 
 图1（a）画的是启动时只做一次的准备工作。模型加载、视频打开后，进入图1（b）的逐帧处理。每帧先做SSD检测，跟踪模式还会更新轨迹。两个圆形A表示同一个接点，处理完一帧就回到这里读下一帧。读不到帧，或在显示窗口按下`q`，程序都会释放资源。
 
-![视频检测与跟踪程序流程](img2/流程图.png){#fig:ssd_flow width=100% .center .case2-wide-figure}
+![视频检测与跟踪程序流程](img2/流程图.png){#fig:ssd_flow width=94% .center .case2-wide-figure}
 
 *图1　视频检测与跟踪程序流程*
 
@@ -23,18 +23,24 @@
 
 可以在普通Linux主机上运行CPU模式，也可以在昇腾开发板上运行NPU模式。下列设备按所选模式和视频来源准备。
 
-* 一台 Linux 主机或昇腾开发环境
-* 一只 USB 摄像头，用于实时视频采集
-* Ascend 310B 或兼容昇腾 NPU 设备，运行 `npu` 模式时需要
+* 一台Linux主机或昇腾开发环境
+* 一只USB摄像头，用于实时视频采集
+* Ascend 310B或兼容昇腾NPU设备，运行 `npu` 模式时需要
 
 运行方式可以分为两类：
 
-* 实时演示：接入 USB 摄像头，使用 `--source 0` 作为输入
+* 实时演示：接入USB摄像头，使用 `--source 0` 作为输入
 * 离线演示：直接读取本地视频文件，例如 `--source demo.mp4`
 
-CPU 推理使用 ONNX，NPU 推理使用对应算力的 OM，并需要板端 ACL 环境。默认模型为 `ssd320_mobilenetv3_large_100`。
+CPU推理使用ONNX，NPU推理使用对应算力的OM，并需要板端ACL环境。默认模型为 `ssd320_mobilenetv3_large_100`。
 
-在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+在开发板上使用完整的教材仓库。仅在首次安装时克隆仓库。
+
+```bash
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+```
+
+已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
 cd ~/Ascend310B/samples/case2 || exit 1
@@ -46,23 +52,41 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case2) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case2) 下载对应芯片的文件。OM分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和SHA-256。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
+如果镜像尚未同步，可在当前终端切换到源站，再重新下载并校验。
 
-如需自行转换，先执行 `python scripts/download_models.py --onnx`，再用 `python scripts/download_models.py --onnx --check` 复核。转换时按本板选择 8T 对应的 Ascend310B4 或 20T 对应的 Ascend310B1。
+```bash
+export HF_ENDPOINT=https://huggingface.co
+```
+
+需要课堂测试数据时，在同一目录下载数据，再核对 `data/` 中的文件。
+
+```bash
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
+```
+
+如需自行转换，请先下载并核对ONNX文件。
+
+```bash
+python scripts/download_models.py --onnx
+python scripts/download_models.py --onnx --check
+```
+
+转换时按本板选择芯片型号。8T对应Ascend310B4，20T对应Ascend310B1。
 
 ## SSD模型及其输入尺寸 {#src-experiment-case2-h3}
 
 样例列出了使用两类骨干网络的SSD模型：
 
-* MobileNet 系列：`mobilenetv1`、`mobilenetv2`、`mobilenetv3`、`mobilenetv3_large_100`、`mobilenetv4`
-* ResNet 系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet152`
+* MobileNet系列：`mobilenetv1`、`mobilenetv2`、`mobilenetv3`、`mobilenetv3_large_100`、`mobilenetv4`
+* ResNet系列：`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet152`
 
 其中：
 
-* `ssd320_*` 主要对应 MobileNet 系列，输入尺寸通常为 `320 x 320`
-* `ssd300_*` 主要对应 ResNet 系列，输入尺寸通常为 `300 x 300`
+* `ssd320_*` 主要对应MobileNet系列，输入尺寸通常为 `320 x 320`
+* `ssd300_*` 主要对应ResNet系列，输入尺寸通常为 `300 x 300`
 
 MobileNet系列可用于观察轻量骨干的计算开销，ResNet系列可用于比较不同网络深度。比较时用同一段视频，并记录模型、输入尺寸和运行设备。
 
@@ -75,7 +99,7 @@ MobileNet系列可用于观察轻量骨干的计算开销，ResNet系列可用�
 
 例如，检测器在一帧中输出两个行人框和一个汽车框。到了下一帧，跟踪器要判断：
 
-* 当前这一帧左侧的行人，是不是上一帧的 3 号目标。
+* 当前这一帧左侧的行人，是不是上一帧的3号目标。
 * 被遮挡后重新出现的车辆，是否还是之前那一辆。
 * 两个目标交叉通过时，系统该如何保持它们的身份不交换。
 
@@ -87,14 +111,14 @@ MobileNet系列可用于观察轻量骨干的计算开销，ResNet系列可用�
 
 程序处理一帧视频，要读帧、预处理、运行模型、解码检测框，再更新轨迹并绘制结果。选模型时，要同时看模型大小、实际推理耗时和解码耗时。样例用MobileNet提取特征，用SSD根据这些特征预测检测框。同一段视频可以分别在CPU和NPU模式下运行，观察各步骤的耗时。
 
-### MobileNet 的网络结构 {#src-experiment-case2-h7}
+### MobileNet的网络结构 {#src-experiment-case2-h7}
 
 MobileNet v1用深度可分离卷积替换主干网络中的多处标准卷积，以减少参数和运算。
 
-标准卷积把空间卷积和通道融合同时完成，而 MobileNet 将其拆分成两步：
+标准卷积把空间卷积和通道融合同时完成，而MobileNet将其拆分成两步：
 
 1. Depthwise Convolution：对每个输入通道分别做空间卷积。
-2. Pointwise Convolution：使用 1×1 卷积完成通道之间的信息融合。
+2. Pointwise Convolution：使用1×1卷积完成通道之间的信息融合。
 
 如果标准卷积的输入通道数为 $M$，输出通道数为 $N$，卷积核大小为 $K \times K$，特征图大小为 $D \times D$，那么标准卷积的计算量大致为：
 
@@ -110,7 +134,7 @@ $$
 
 当 $K=3$ 时，把两个式子相除，深度可分离卷积的运算量约为标准卷积的 $1/N+1/9$。实际耗时还要在所用的设备上测量。
 
-从结构上看，MobileNet 可以理解为由以下几类模块反复堆叠而成：
+从结构上看，MobileNet可以理解为由以下几类模块反复堆叠而成：
 
 * 普通卷积层，用于最初级的特征提取。
 * 深度卷积层，用于逐通道提取空间信息。
@@ -119,7 +143,7 @@ $$
 
 用于SSD时，MobileNet输出的多层特征图会交给检测头。检测头在这些特征图上预测候选框的位置和类别分数。
 
-### MobileNet v1 至 v4 的版本演进 {#src-experiment-case2-h8}
+### MobileNet v1至v4的版本演进 {#src-experiment-case2-h8}
 
 图2至图5各选取一个步幅为1的模块，张量尺寸按「通道数×高度×宽度」标注。图中的通道数和卷积核大小对应所选模块，同一版本的其他模块可采用不同配置。
 
@@ -139,9 +163,9 @@ MobileNet v2引入倒残差结构（inverted residual）和线性瓶颈（linear
 
 结构特点：
 
-* 先通过 1×1 卷积扩张通道
-* 再做 depthwise convolution
-* 最后通过线性 bottleneck 压缩回较低维度
+* 先通过1×1卷积扩张通道
+* 再做depthwise convolution
+* 最后通过线性bottleneck压缩回较低维度
 * 在满足条件时使用残差连接
 
 倒残差块在较宽的中间层处理特征。步幅为1且输入、输出通道数相同时，块的输入可以直接加到输出上。最后的投影层省去激活函数，以减少在低维特征上的信息损失，这就是线性瓶颈。[MobileNet v2论文](https://arxiv.org/abs/1801.04381)
@@ -194,16 +218,16 @@ MobileNet v4把倒残差块扩展为通用倒瓶颈（UIB）。扩张层之前�
 
 观察实时画面时，可以先从MobileNet模型开始，记录每帧的推理时间。要研究网络深度对检测结果的影响，可以用同一段视频试跑几个ResNet版本，观察哪些目标漏检、哪些检测框明显抖动。MobileNet和ResNet对应的模型输入尺寸可能不同，比较时要一并记录输入尺寸和检测阈值。
 
-### SSD 的检测特点 {#src-experiment-case2-h15}
+### SSD的检测特点 {#src-experiment-case2-h15}
 
-SSD 是 Single Shot MultiBox Detector 的缩写，属于典型的一阶段检测器。它的核心特点是：不需要像两阶段检测器那样先生成候选区域，再做分类与回归，而是直接在不同尺度的特征图上预测目标位置和类别。
+SSD是Single Shot MultiBox Detector的缩写，属于典型的一阶段检测器。它的核心特点是：不需要像两阶段检测器那样先生成候选区域，再做分类与回归，而是直接在不同尺度的特征图上预测目标位置和类别。
 
-SSD 的关键思想包括：
+SSD的关键思想包括：
 
 * 在多个尺度特征图上进行检测，兼顾大目标和小目标。
-* 在每个位置预先定义一组 default boxes，也叫 prior boxes。
-* 网络直接回归 default box 的位置偏移量，同时预测各类别分数。
-* 经过解码和 NMS 后，输出最终的检测框。
+* 在每个位置预先定义一组default boxes，也叫prior boxes。
+* 网络直接回归default box的位置偏移量，同时预测各类别分数。
+* 经过解码和NMS后，输出最终的检测框。
 
 SSD在一次前向计算中得到类别分数和位置偏移。读检测头代码时，可以分别追踪分类和位置回归的输出，再看解码和NMS怎样把它们变成最后的检测框。先验框的尺寸和模型的输入分辨率会影响小目标的检测。目标密集或被遮挡时，可逐帧检查是否漏检，以及检测框的位置是否稳定。
 
@@ -221,77 +245,77 @@ SSD在一次前向计算中得到类别分数和位置偏移。读检测头代�
 
 ### 比较模型文件大小
 
-先看部署时需要多少存储空间。图7至图12中，ResNet 系列使用 SSD300，V1 至 V4 分别代表采用相应版本 MobileNet 的 SSDLite320。
+先看部署时需要多少存储空间。图7至图12中，ResNet系列使用SSD300，V1至V4分别代表采用相应版本MobileNet的SSDLite320。
 
-图7按 OM 文件大小从大到小排列。左右两图的横轴刻度相同，沿同一行就能比较转换前的 ONNX 和转换后的 OM 文件大小。8T 和 20T 各有自己的 OM 文件，同款模型的两个版本保留一位小数后大小相同，右图只列一次。
+图7按OM文件大小从大到小排列。左右两图的横轴刻度相同，沿同一行就能比较转换前的ONNX和转换后的OM文件大小。8T和20T各有自己的OM文件，同款模型的两个版本保留一位小数后大小相同，右图只列一次。
 
-![20 款检测模型转换前后的文件大小](img2/ssd-sizes.png){#fig:case2-ssd-sizes .center .case2-wide-figure width=143mm}
+![20款检测模型转换前后的文件大小](img2/ssd-sizes-book.png){#fig:case2-ssd-sizes .center .case2-wide-figure width=143mm}
 
-*图7　20 款检测模型的 ONNX 和 OM 文件大小*
+*图7　20款检测模型的ONNX和OM文件大小*
 
-ResNet-152 从 230.0 MB 减至 117.9 MB，MobileNetV3 Small 050 却从 5.9 MB 增至 6.4 MB。估算存储空间时，应查看转换后的文件大小。运行时的内存占用还包括输入、输出和中间特征，不能直接从文件大小推算。
+ResNet-152从230.0 MB减至117.9 MB，MobileNetV3 Small 050却从5.9 MB增至6.4 MB。估算存储空间时，应查看转换后的文件大小。运行时的内存占用还包括输入、输出和中间特征，不能直接从文件大小推算。
 
 ### 在相同图片上比较检测精度
 
-复现图8时，从[目标跟踪检测数据](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case2)选择 `--subset coco500`。默认的 32 张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
+复现图8时，从[目标跟踪检测数据](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case2)选择 `--subset coco500`。默认的32张图用于检查转换误差和耗时，不含行人标注，不能用来复现下图。
 
-从 COCO 2017 验证集固定抽取 500 张，其中 261 张有行人标注。8T 和 20T 各测了 20 款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50 和 AP75 分别要求预测框与标注框的 IoU 达到 0.50 和 0.75。mAP 则从 0.50 到 0.95 每隔 0.05 取一次 AP 后求平均。
+从COCO 2017验证集固定抽取500张，其中261张有行人标注。8T和20T各测了20款模型，同款模型在两块板上的三项指标一致，图8只列一次。AP50和AP75分别要求预测框与标注框的IoU达到0.50和0.75。mAP则从0.50到0.95每隔0.05取一次AP后求平均。
 
-图8中，蓝色表示 mAP，橙色表示 AP50，绿色表示 AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的 AP50 和 AP75 时，请直接看格内的百分数。
+图8中，蓝色表示mAP，橙色表示AP50，绿色表示AP75。每列按该指标的最低值和最高值分别设定色阶，同一列中颜色越深，得分越高。比较同一款模型的AP50和AP75时，请直接看格内的百分数。
 
-![20 款检测模型在同一批 500 张图片上的 mAP、AP50 和 AP75](img2/ssd-accuracy.png){#fig:case2-ssd-accuracy .center .case2-wide-figure width=143mm}
+![20款检测模型在同一批500张图片上的mAP、AP50和AP75](img2/ssd-accuracy-book.png){#fig:case2-ssd-accuracy .center .case2-wide-figure width=143mm}
 
-*图8　COCO 2017 验证集固定 500 张子集的检测精度*
+*图8　COCO 2017验证集固定500张子集的检测精度*
 
-以 MobileNetV4 Hybrid Medium 为例，AP50 为 39.56%，提高框的位置要求后，AP75 降到 24.11%。跟踪时若目标框偏离物体，相邻帧的框就更难匹配。检测 AP 只能说明单帧检测质量，跟踪 ID 能否连续保持还要用视频验证。
+以MobileNetV4 Hybrid Medium为例，AP50为39.56%，提高框的位置要求后，AP75降到24.11%。跟踪时若目标框偏离物体，相邻帧的框就更难匹配。检测AP只能说明单帧检测质量，跟踪ID能否连续保持还要用视频验证。
 
-本次只评测了固定子集，不能当作完整 COCO 验证集成绩。[查看 20 款模型的精度及校验清单](https://huggingface.co/zhouxzh/Ascend310B-Models/blob/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2/README.md)。
+本次只评测了固定子集，不能当作完整COCO验证集成绩。[查看20款模型的精度及校验清单](https://huggingface.co/zhouxzh/Ascend310B-Models/blob/b1a498e2af91da8e44aec6e7569d3c5ac743190f/case2/README.md)。
 
-### 用 msprof 测量设备端推理时间 {#case2-ssd-latency}
+### 用msprof测量设备端推理时间 {#case2-ssd-latency}
 
-如果希望每秒处理 30 帧，每帧从读取到显示只有约 33.3 ms。先看模型本身用掉多少时间。两块板分别加载本板的 20 个 OM，每次输入同一张预处理好的图片。用 msprof 记录 50 次迭代，去掉前 20 次预热，对后 30 次的设备端迭代时间求平均。
+如果希望每秒处理30帧，每帧从读取到显示只有约33.3 ms。先看模型本身用掉多少时间。两块板分别加载本板的20个OM，每次输入同一张预处理好的图片。用msprof记录50次迭代，去掉前20次预热，对后30次的设备端迭代时间求平均。
 
-![两块板上 20 款模型的 msprof 平均迭代时间](img2/ssd-latency.png){#fig:case2-ssd-latency .center .case2-wide-figure width=143mm}
+![两块板上20款模型的msprof平均迭代时间](img2/ssd-latency-book.png){#fig:case2-ssd-latency .center .case2-wide-figure width=143mm}
 
-*图9　8T 和 20T 的设备端平均迭代时间*
+*图9　8T和20T的设备端平均迭代时间*
 
-图9按 8T 的平均迭代时间从长到短排列。左图是 8T，右图是 20T，两图横轴刻度相同，条形越短，推理越快。沿同一行看，MobileNetV4 Hybrid Medium 在 8T 上用时 18.26 ms，在 20T 上用时 13.26 ms。换成 MobileNetV2 140，两块板都要约 35.5 ms，单次推理已经超出 33.3 ms 的预算。
+图9按8T的平均迭代时间从长到短排列。左图是8T，右图是20T，两图横轴刻度相同，条形越短，推理越快。沿同一行看，MobileNetV4 Hybrid Medium在8T上用时18.26 ms，在20T上用时13.26 ms。换成MobileNetV2 140，两块板都要约35.5 ms，单次推理已经超出33.3 ms的预算。
 
 ### 从同步推理吞吐率估算视频处理能力
 
-程序要把输入送到设备，还要将输出拷回主机。关闭 msprof 后，先预热 20 次，再连续测 3 组，每组 100 次。用 1000 除以这 300 次同步调用的平均毫秒数，得到图10的每秒推理帧数。
+程序要把输入送到设备，还要将输出拷回主机。关闭msprof后，先预热20次，再连续测3组，每组100次。用1000除以这300次同步调用的平均毫秒数，得到图10的每秒推理帧数。
 
-![计入输入输出拷贝后的同步推理吞吐率](img2/ssd-fps.png){#fig:case2-ssd-fps .center .case2-wide-figure width=143mm}
+![计入输入输出拷贝后的同步推理吞吐率](img2/ssd-fps-book.png){#fig:case2-ssd-fps .center .case2-wide-figure width=143mm}
 
-*图10　8T 和 20T 的单张同步推理吞吐率*
+*图10　8T和20T的单张同步推理吞吐率*
 
-图10沿用图9的模型顺序，左图为 8T，右图为 20T。图9的条形越短，设备执行一次模型用时越少。图10的条形越长，每秒完成的同步推理次数越多。
+图10沿用图9的模型顺序，左图为8T，右图为20T。图9的条形越短，设备执行一次模型用时越少。图10的条形越长，每秒完成的同步推理次数越多。
 
-以 MobileNetV4 Hybrid Medium 为例，8T 每次同步调用平均耗时 19.87 ms，约为 50.32 帧/秒。20T 平均耗时 17.06 ms，约为 58.63 帧/秒。这个测量范围没有包括读帧、预处理、检测框解码、跟踪和绘制。要知道实际预览能达到多少帧，还要运行后面的跟踪程序。
+以MobileNetV4 Hybrid Medium为例，8T每次同步调用平均耗时19.87 ms，约为50.32帧/秒。20T平均耗时17.06 ms，约为58.63帧/秒。这个测量范围没有包括读帧、预处理、检测框解码、跟踪和绘制。要知道实际预览能达到多少帧，还要运行后面的跟踪程序。
 
 ### 按时间预算选择检测模型
 
-图11左图为 8T，右图为 20T。每个点代表一款模型，横轴按对数刻度表示设备端平均迭代时间，纵轴表示图8中的 mAP。以 20 ms 为预算，先看竖虚线左侧的点，位置越高，检测精度越高。两枚菱形标出了下面要比较的两款模型。
+图11左图为8T，右图为20T。每个点代表一款模型，横轴按对数刻度表示设备端平均迭代时间，纵轴表示图8中的mAP。以20 ms为预算，先看竖虚线左侧的点，位置越高，检测精度越高。两枚菱形标出了下面要比较的两款模型。
 
-![各检测模型的设备端平均迭代时间与 mAP](img2/ssd-tradeoff.png){#fig:case2-ssd-tradeoff .center .case2-wide-figure width=143mm}
+![各检测模型的设备端平均迭代时间与mAP](img2/ssd-tradeoff-book.png){#fig:case2-ssd-tradeoff .center .case2-wide-figure width=143mm}
 
-*图11　设备端迭代时间与 COCO 500 张子集 mAP 的关系*
+*图11　设备端迭代时间与COCO 500张子集mAP的关系*
 
-例如，给 8T 上的模型留出 20 ms，MobileNetV3 Large 100 和 MobileNetV4 Hybrid Medium 都能满足平均耗时要求。前者用时 14.13 ms，后者用时 18.26 ms，mAP 从 20.62% 提高到 23.49%。如果还要给跟踪和绘制多留一些时间，可以先试前者，再用同一段视频比较漏检和轨迹中断的次数。
+例如，给8T上的模型留出20 ms，MobileNetV3 Large 100和MobileNetV4 Hybrid Medium都能满足平均耗时要求。前者用时14.13 ms，后者用时18.26 ms，mAP从20.62% 提高到23.49%。如果还要给跟踪和绘制多留一些时间，可以先试前者，再用同一段视频比较漏检和轨迹中断的次数。
 
 ### 从算子耗时看推理时间花在哪里
 
-在 msprof 的 `op_summary` 中，把同类算子的任务时长相加，再除以全部算子的任务时长之和。图12按这个比例划分每根横条。算子可能并行执行，所以不能把各项时长直接相加当作一次推理时间。
+在msprof的 `op_summary` 中，把同类算子的任务时长相加，再除以全部算子的任务时长之和。图12按这个比例划分每根横条。算子可能并行执行，所以不能把各项时长直接相加当作一次推理时间。
 
-![两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比](img2/ssd-operators.png){#fig:case2-ssd-operators .center .case2-wide-figure width=143mm}
+![两块板上卷积、类型转换、格式转换和拼接等算子的耗时占比](img2/ssd-operators-book.png){#fig:case2-ssd-operators .center .case2-wide-figure width=143mm}
 
-*图12　8T 和 20T 各模型的算子耗时分布*
+*图12　8T和20T各模型的算子耗时分布*
 
-回到图9中超过 33.3 ms 的 MobileNetV2 140。数据类型转换（`Cast`）在 8T 和 20T 上分别占 46.86% 和 48.77%，与卷积（`Conv2D`）接近。排查这款模型时，可以先看哪些层前后反复转换数据类型，再检查格式转换（`TransData`）和特征拼接（`ConcatD`）的开销。
+回到图9中超过33.3 ms的MobileNetV2 140。数据类型转换（`Cast`）在8T和20T上分别占46.86% 和48.77%，与卷积（`Conv2D`）接近。排查这款模型时，可以先看哪些层前后反复转换数据类型，再检查格式转换（`TransData`）和特征拼接（`ConcatD`）的开销。
 
 要找出速度差异来自哪里，可固定同一段视频，先只计时模型推理，再把图像缩放、候选框筛选和绘制加入计时。若两次耗时相差很大，优先检查前后处理。换用更小的检测模型只能缩短其中一部分时间。
 
-### MobileNet-SSD 用于目标跟踪的优缺点 {#src-experiment-case2-h16}
+### MobileNet-SSD用于目标跟踪的优缺点 {#src-experiment-case2-h16}
 
 MobileNet提取特征的计算量较小，SSD解码后得到的边界框、类别和分数可以直接交给跟踪器。在实拍视频中，远处的小目标容易漏检，密集遮挡也可能使检测框位置不稳。如果跟踪器主要根据框的位置和重叠程度做匹配，这些变化就可能导致轨迹中断或编号互换。长时间遮挡后，仅凭检测框的位置也难以确认是不是原来的目标。
 
@@ -333,9 +357,9 @@ DeepSORT在SORT的基础上加入外观特征，供遮挡、交叉或再次出�
 ### 检测层 {#src-experiment-case2-h22}
 
 * ssdlite/backend_base.py：统一检测后端基类，负责预处理、推理调度与输出解码。
-* ssdlite/cpu_backend.py：ONNXRuntime CPU 推理实现。
-* ssdlite/npu_backend.py：Ascend ACL NPU 推理实现。
-* ssdlite/decoder.py：SSD prior boxes、位置解码、类别概率与 NMS。
+* ssdlite/cpu_backend.py：ONNXRuntime CPU推理实现。
+* ssdlite/npu_backend.py：Ascend ACL NPU推理实现。
+* ssdlite/decoder.py：SSD prior boxes、位置解码、类别概率与NMS。
 
 ### 跟踪层 {#src-experiment-case2-h23}
 
@@ -346,7 +370,7 @@ DeepSORT在SORT的基础上加入外观特征，供遮挡、交叉或再次出�
 整条链路的执行顺序可以概括为：
 
 1. 读取摄像头或视频流。
-2. 对输入帧执行 MobileNet-SSD 检测。
+2. 对输入帧执行MobileNet-SSD检测。
 3. 解码输出张量并得到边界框、类别和分数。
 4. 将检测结果整理成跟踪器统一输入格式。
 5. 对已有轨迹进行预测。
@@ -358,7 +382,7 @@ DeepSORT在SORT的基础上加入外观特征，供遮挡、交叉或再次出�
 
 ### 从视频帧到检测结果 {#src-experiment-case2-h25}
 
-在 scripts/detection_app.py 中，主程序首先解析参数，然后根据 device 选择后端，再进入逐帧推理循环。这一设计体现了很清晰的工程结构：入口脚本只负责流程编排，把模型相关细节下沉到 ssdlite 模块。
+在 scripts/detection_app.py 中，主程序首先解析参数，然后根据device选择后端，再进入逐帧推理循环。这一设计体现了很清晰的工程结构：入口脚本只负责流程编排，把模型相关细节下沉到ssdlite模块。
 
 主流程的示意代码如下：
 
@@ -381,15 +405,15 @@ while True:
 这里需要关注的重点并非某一行语法细节，而是模块职责的划分方式：
 
 * 入口脚本负责参数、视频流、显示和保存。
-* backend 负责模型推理。
-* decoder 负责把原始张量变成检测框。
-* postprocessing 负责可视化。
+* backend负责模型推理。
+* decoder负责把原始张量变成检测框。
+* postprocessing负责可视化。
 
 这是一种很清晰的工程拆分方式。
 
 ### 用统一接口切换检测后端 {#src-experiment-case2-h26}
 
-ssdlite/backend_base.py 是检测部分最核心的代码之一。它把 CPU 与 NPU 两种后端统一到同一个抽象接口下。这样设计后，入口脚本就不用关心底层到底是 ONNXRuntime 还是 ACL。
+ssdlite/backend_base.py 是检测部分最核心的代码之一。它把CPU与NPU两种后端统一到同一个抽象接口下。这样设计后，入口脚本就不用关心底层到底是ONNXRuntime还是ACL。
 
 这个基类做了三件关键事情：
 
@@ -397,10 +421,10 @@ ssdlite/backend_base.py 是检测部分最核心的代码之一。它把 CPU 与
 * 统一图像预处理。
 * 统一输出解码流程。
 
-其中，infer_with_profile 的核心逻辑如下：
+`infer_with_profile`分别记录预处理、模型执行和解码耗时。略去计时代码后，数据依次经过以下三个步骤。
 
 ```python
-input_tensor = preprocess_frame(frame, self.input_hw)
+input_tensor = self.preprocess(frame, self.input_hw)
 outputs = self._run_model(input_tensor)
 detections = decode_detections(
 	outputs,
@@ -410,50 +434,51 @@ detections = decode_detections(
 	max_detections,
 	self.ssd_decoder,
 	self.strict_ssd,
+	allowed_class_ids=allowed_class_ids,
 )
 ```
 
 这段代码清晰地对应了检测系统中的三个阶段：
 
-1. 预处理：把原始图像缩放、归一化，并变成模型要求的 NCHW 张量。
+1. 预处理：把原始图像缩放、归一化，并变成模型要求的NCHW张量。
 2. 推理：调用不同后端执行前向计算。
 3. 解码：把输出张量还原成真实的目标框与类别分数。
 
-这里需要明确的一点是，模型推理本身并不等于最终检测结果。真正可用于后续跟踪的目标框，需要由模型输出经过解码与 NMS 后处理后才能得到。
+这里需要明确的一点是，模型推理本身并不等于最终检测结果。真正可用于后续跟踪的目标框，需要由模型输出经过解码与NMS后处理后才能得到。
 
-### preprocess_frame 体现了部署输入规范 {#src-experiment-case2-h27}
+### preprocess_frame体现了部署输入规范 {#src-experiment-case2-h27}
 
-在 backend_base.py 中，preprocess_frame 完成了以下操作：
+检测后端通过`self.preprocess`调用预处理函数。基类默认使用`preprocess_frame`，子类可以替换实现。比较不同实现时，先用同一帧检查张量的形状、通道顺序和数值范围，再比较耗时。默认实现依次完成以下操作。
 
-* BGR 转 RGB。
-* resize 到固定输入尺寸。
-* 像素值归一化到 0 到 1。
-* 按 ImageNet 风格均值与方差做标准化。
-* 从 HWC 转为 CHW。
-* 增加 batch 维度。
+* BGR转RGB。
+* resize到固定输入尺寸。
+* 像素值归一化到0到1。
+* 按ImageNet风格均值与方差做标准化。
+* 从HWC转为CHW。
+* 增加batch维度。
 
 这说明了一个重要的部署原则：模型输入的预处理流程必须与训练阶段的约定保持一致，否则推理结果将发生明显偏移。
 
-### 把 SSD 的预测值还原为检测框 {#src-experiment-case2-h28}
+### 把SSD的预测值还原为检测框 {#src-experiment-case2-h28}
 
-ssdlite/decoder.py 直接对应了 SSD 的理论结构，是整条检测链路中的关键部分。
+ssdlite/decoder.py 直接对应了SSD的理论结构，是整条检测链路中的关键部分。
 
 #### default boxes {#src-experiment-case2-h29}
 
-在 DefaultBoxes 类中，代码根据不同特征图尺度和长宽比生成先验框。这正是 SSD 的基础：网络并不是直接从零开始生成框，而是在预定义框基础上学习偏移量。
+在DefaultBoxes类中，代码根据不同特征图尺度和长宽比生成先验框。这正是SSD的基础：网络并不是直接从零开始生成框，而是在预定义框基础上学习偏移量。
 
 #### 位置回归的反变换 {#src-experiment-case2-h30}
 
-在 SSDDecoder.scale_back_batch 中，网络输出的并不是最终框坐标，而是相对于默认框的偏移量。代码中先利用 scale_xy 和 scale_wh 对偏移量进行还原，再把中心点形式转换为左上角和右下角坐标。
+在SSDDecoder.scale_back_batch中，网络输出的并不是最终框坐标，而是相对于默认框的偏移量。代码中先利用scale_xy和scale_wh对偏移量进行还原，再把中心点形式转换为左上角和右下角坐标。
 
 更直接地说：
 
 * 网络先预测相对于先验框的中心偏移和宽高缩放。
 * 解码阶段再把这些相对量恢复成图像上的实际边界框。
 
-#### 分类分数与 NMS {#src-experiment-case2-h31}
+#### 分类分数与NMS {#src-experiment-case2-h31}
 
-当前工程版本中的 decode_single 已经不是“对每个类别都扫描全部 prior”的基础写法，而是先对每个 prior 选出一个最佳前景类别，再进入后续筛选和 NMS。其主线思路更接近下面这样：
+当前工程版本中的decode_single已经不是“对每个类别都扫描全部prior”的基础写法，而是先对每个prior选出一个最佳前景类别，再进入后续筛选和NMS。其主线思路更接近下面这样：
 
 ```python
 foreground_scores = scores_in[:, class_ids]
@@ -466,41 +491,41 @@ candidate_scores = best_scores[keep_score]
 candidate_labels = class_ids[best_class_indices[keep_score]]
 ```
 
-随后，代码再按类别分别执行 NMS。这样做体现了 SSD 后处理中的三个关键工程点：
+随后，代码再按类别分别执行NMS。这样做体现了SSD后处理中的三个关键工程点：
 
-* 先为每个 prior 找到最可信的前景类别。
+* 先为每个prior找到最可信的前景类别。
 * 再根据阈值筛掉低置信度候选框。
-* 最后只对保留下来的候选框按类别做 NMS。
+* 最后只对保留下来的候选框按类别做NMS。
 
-如果仍然采用“每个类别都扫全部 prior”的方式，那么在 COCO 这类多类别场景里，解码阶段会产生大量无效扫描和重复 NMS，实时性会明显受影响。
+如果仍然采用“每个类别都扫全部prior”的方式，那么在COCO这类多类别场景里，解码阶段会产生大量无效扫描和重复NMS，实时性会明显受影响。
 
-#### NMS 的作用是什么 {#src-experiment-case2-h32}
+#### NMS的作用是什么 {#src-experiment-case2-h32}
 
-NMS 是 Non-Maximum Suppression，即非极大值抑制。它的核心作用可以概括为一句话：当多个候选框同时指向同一个目标时，只保留其中最可信的候选框，并删除其余高度重叠的框。
+NMS是Non-Maximum Suppression，即非极大值抑制。它的核心作用可以概括为一句话：当多个候选框同时指向同一个目标时，只保留其中最可信的候选框，并删除其余高度重叠的框。
 
-这是因为 SSD 会在每个特征图位置、每种先验框形状上产生候选框。对于一个真实目标，模型往往不会只输出一个框，而是会输出一组位置接近、分数相近的候选框。如果不执行 NMS，画面中就会出现大量相互覆盖的检测框，例如同一行人周围同时叠加 5 个到 10 个候选框。
+这是因为SSD会在每个特征图位置、每种先验框形状上产生候选框。对于一个真实目标，模型往往不会只输出一个框，而是会输出一组位置接近、分数相近的候选框。如果不执行NMS，画面中就会出现大量相互覆盖的检测框，例如同一行人周围同时叠加5个到10个候选框。
 
-NMS 的作用主要有四点：
+NMS的作用主要有四点：
 
 * 去除重复检测，让一个目标尽量只保留一个主框。
 * 降低后续显示和统计的混乱程度。
 * 为跟踪器提供更稳定、更稀疏的观测输入。
 * 避免同一目标在跟踪阶段被误认为多个目标。
 
-对本案例尤其要强调最后一点。如果检测器把同一目标输出成多个高重叠框，那么 tracking 模块在创建轨迹时，可能会把这些框错误地当成多个独立目标，从而造成重复轨迹、ID 混乱和后续匹配不稳定。
+对本案例尤其要强调最后一点。如果检测器把同一目标输出成多个高重叠框，那么tracking模块在创建轨迹时，可能会把这些框错误地当成多个独立目标，从而造成重复轨迹、ID混乱和后续匹配不稳定。
 
-NMS 的处理逻辑可以概括成下面 4 步：
+NMS的处理逻辑可以概括成下面4步：
 
 1. 按置信度从高到低排序所有候选框。
 2. 取当前分数最高的框作为保留框。
-3. 计算其余框与该保留框的 IOU。
-4. 删除所有 IOU 超过阈值的框，然后继续处理剩余框。
+3. 计算其余框与该保留框的IOU。
+4. 删除所有IOU超过阈值的框，然后继续处理剩余框。
 
-因此，NMS 本质上是在做“去重”。它不是提高分类能力，而是在后处理阶段把重复候选框压缩成更干净的检测结果。
+因此，NMS本质上是在做“去重”。它不是提高分类能力，而是在后处理阶段把重复候选框压缩成更干净的检测结果。
 
-#### ssdlite 中 \_nms 的实现解析 {#src-experiment-case2-h33}
+#### ssdlite中 \_nms的实现解析 {#src-experiment-case2-h33}
 
-当前工程版本中的 NMS 函数如下：
+当前工程版本中的NMS函数如下：
 
 ```python
 def _nms(boxes, scores, iou_threshold, presorted=False):
@@ -526,7 +551,7 @@ def _nms(boxes, scores, iou_threshold, presorted=False):
 	return np.array(keep, dtype=np.int64)
 ```
 
-这段实现虽然短，但几乎完整体现了经典 NMS 的核心流程。
+这段实现虽然短，但几乎完整体现了经典NMS的核心流程。
 
 第一步，处理空输入：
 
@@ -535,7 +560,7 @@ if len(boxes) == 0:
 	return np.empty((0,), dtype=np.int64)
 ```
 
-这一步是工程上必不可少的防御式处理。如果当前类别一个候选框都没有，就直接返回空索引，避免后续排序和 IOU 计算报错。
+这一步是工程上必不可少的防御式处理。如果当前类别一个候选框都没有，就直接返回空索引，避免后续排序和IOU计算报错。
 
 第二步，确定候选框顺序：
 
@@ -546,7 +571,7 @@ else:
 	order = np.argsort(scores)[::-1]
 ```
 
-这里多了一个 `presorted` 参数。其作用是：如果外部已经按分数把候选框排好了，就不必在 NMS 内部重复排序。这样可以减少一次多余的排序开销。
+这里多了一个 `presorted` 参数。其作用是：如果外部已经按分数把候选框排好了，就不必在NMS内部重复排序。这样可以减少一次多余的排序开销。
 
 第三步，循环保留最高分框：
 
@@ -557,7 +582,7 @@ while order.size > 0:
 	keep.append(index)
 ```
 
-这里的含义至关重要：每一轮循环都将当前最高分框作为“代表框”保留下来。NMS 的基本原则是，在一组高度重叠的候选框中，分数最高的框通常最应优先保留。
+这里的含义至关重要：每一轮循环都将当前最高分框作为“代表框”保留下来。NMS的基本原则是，在一组高度重叠的候选框中，分数最高的框通常最应优先保留。
 
 第四步，只剩一个框时直接结束：
 
@@ -566,9 +591,9 @@ if order.size == 1:
 	break
 ```
 
-如果当前只剩一个候选框，那么它已经被保留，没有必要再做 IOU 比较。
+如果当前只剩一个候选框，那么它已经被保留，没有必要再做IOU比较。
 
-第五步，计算其余候选框与当前最高分框的 IOU：
+第五步，计算其余候选框与当前最高分框的IOU：
 
 ```python
 remaining = order[1:]
@@ -579,17 +604,17 @@ iou = _calc_iou_with_box(boxes[remaining], boxes[index])
 
 * `boxes[index]` 是当前保留框。
 * `boxes[remaining]` 是除了它以外剩余的候选框。
-* `_calc_iou_with_box(...)` 直接计算“多框对单框”的 IOU。
+* `_calc_iou_with_box(...)` 直接计算“多框对单框”的IOU。
 
-如果某个候选框与保留框的 IOU 很高，就说明这两个框大概率描述的是同一个目标，此时就没有必要同时保留。
+如果某个候选框与保留框的IOU很高，就说明这两个框大概率描述的是同一个目标，此时就没有必要同时保留。
 
-第六步，删除 IOU 过高的重复框：
+第六步，删除IOU过高的重复框：
 
 ```python
 order = remaining[iou <= iou_threshold]
 ```
 
-这一行代码是整个 NMS 实现中最关键的语句之一。它表示：
+这一行代码是整个NMS实现中最关键的语句之一。它表示：
 
 * 只保留那些与当前主框重叠不太严重的候选框。
 * 不再通过 `np.where(...)+1` 做额外索引映射，而是直接对 `remaining` 做布尔筛选。
@@ -604,9 +629,9 @@ return np.array(keep, dtype=np.int64)
 
 最终返回的不是框本身，而是被保留框在原数组中的索引。后续代码再用这些索引去提取真正的框、分数和类别。
 
-#### calc_iou 为什么是 NMS 的基础 {#src-experiment-case2-h34}
+#### calc_iou为什么是NMS的基础 {#src-experiment-case2-h34}
 
-NMS 能否正确工作，取决于 IOU 计算是否准确。本案例在 decoder.py 中通过 calc_iou 计算两个框集合之间的交并比。其核心思想是：
+NMS能否正确工作，取决于IOU计算是否准确。本案例在decoder.py中通过calc_iou计算两个框集合之间的交并比。其核心思想是：
 
 $$
 IOU = \frac{\text{交集面积}}{\text{并集面积}}
@@ -618,62 +643,62 @@ $$
 * 再计算交集面积。
 * 最后用交集面积除以并集面积。
 
-如果 IOU 接近 1，说明两个框几乎重合；如果 IOU 接近 0，说明两个框几乎没有重叠。NMS 正是利用这一数值来判断“两个候选框是不是在描述同一个目标”。
+如果IOU接近1，说明两个框几乎重合；如果IOU接近0，说明两个框几乎没有重叠。NMS正是利用这一数值来判断“两个候选框是不是在描述同一个目标”。
 
-#### NMS 阈值对结果的影响 {#src-experiment-case2-h35}
+#### NMS阈值对结果的影响 {#src-experiment-case2-h35}
 
-NMS 中最重要的超参数是 `iou_threshold`。它决定了“多大程度的重叠应被视为重复”。
+NMS中最重要的超参数是 `iou_threshold`。它决定了“多大程度的重叠应被视为重复”。
 
-如果阈值较小，例如 0.3，那么算法会更严格：
+如果阈值较小，例如0.3，那么算法会更严格：
 
 * 只要两个框稍微重叠得多一点，就可能删除其中一个。
 * 输出框更少，更干净。
 * 但也可能误删本来相邻但不是同一目标的框。
 
-如果阈值较大，例如 0.6 或 0.7，那么算法会更宽松：
+如果阈值较大，例如0.6或0.7，那么算法会更宽松：
 
 * 允许更多重叠框同时保留。
 * 对密集目标场景可能更友好。
 * 但重复检测也更容易残留。
 
-因此，NMS 阈值本质上是在“去重强度”和“保留相邻目标”之间做权衡。
+因此，NMS阈值本质上是在“去重强度”和“保留相邻目标”之间做权衡。
 
-#### NMS 对跟踪效果的直接影响 {#src-experiment-case2-h36}
+#### NMS对跟踪效果的直接影响 {#src-experiment-case2-h36}
 
-NMS 容易被视为检测模块内部的技术细节，但在目标跟踪系统中，它实际上会直接影响跟踪质量。
+NMS容易被视为检测模块内部的技术细节，但在目标跟踪系统中，它实际上会直接影响跟踪质量。
 
 原因是跟踪器把检测器输出当作观测输入。如果检测结果中存在大量重复框，就会产生以下问题：
 
 * 同一目标可能在同一帧中生成多条新轨迹。
 * 轨迹关联时会出现多对一竞争。
 * 轨迹数目虚高，画面看起来混乱。
-* 目标 ID 容易抖动，甚至频繁切换。
+* 目标ID容易抖动，甚至频繁切换。
 
-从这个角度看，NMS 不是孤立的后处理技巧，而是整个“检测到跟踪”流水线稳定运行的重要保障。
+从这个角度看，NMS不是孤立的后处理技巧，而是整个“检测到跟踪”流水线稳定运行的重要保障。
 
-#### decode_single 中 NMS 的完整上下文 {#src-experiment-case2-h37}
+#### decode_single中NMS的完整上下文 {#src-experiment-case2-h37}
 
-在本案例中，NMS 不是单独执行的，而是被放在 decode_single 的类别循环中。其完整语义是：
+在本案例中，NMS不是单独执行的，而是被放在decode_single的类别循环中。其完整语义是：
 
 1. 针对每一个类别单独处理。
 2. 先按分数过滤掉置信度过低的框。
 3. 再保留该类别中得分最高的一部分候选框。
-4. 最后在这个类别内部做 NMS。
+4. 最后在这个类别内部做NMS。
 
-这意味着本案例采用的是“按类别分别做 NMS”的策略。这样设计的优点是：不同类别之间不会互相抑制。例如一个行人框和一个自行车框即使重叠较大，也不应该因为彼此重叠就被删除。
+这意味着本案例采用的是“按类别分别做NMS”的策略。这样设计的优点是：不同类别之间不会互相抑制。例如一个行人框和一个自行车框即使重叠较大，也不应该因为彼此重叠就被删除。
 
-### CPU 与 NPU 后端如何被统一接入 {#src-experiment-case2-h38}
+### CPU与NPU后端如何被统一接入 {#src-experiment-case2-h38}
 
-本案例中的 ssdlite/cpu_backend.py 与 ssdlite/npu_backend.py 都继承自 DetectionBackend，这意味着它们对外暴露的是同一套接口。这种设计有两层价值：
+本案例中的 ssdlite/cpu_backend.py 与 ssdlite/npu_backend.py 都继承自DetectionBackend，这意味着它们对外暴露的是同一套接口。这种设计有两层价值：
 
 * 从算法角度看，检测逻辑不依赖具体硬件后端。
-* 从工程角度看，同一套上层代码可以在 CPU 和 Ascend NPU 之间切换。
+* 从工程角度看，同一套上层代码可以在CPU和Ascend NPU之间切换。
 
 这也体现了一个重要的工程原则：算法主线尽量稳定，硬件适配尽量下沉到后端实现层。
 
 ## 从单帧检测到连续跟踪 {#src-experiment-case2-h39}
 
-如果说 detection_app.py 用于建立检测流程，那么 tracking_app.py 的作用就在于将“检测结果如何转化为轨迹”这一过程完整串联起来。
+如果说detection_app.py用于建立检测流程，那么tracking_app.py的作用就在于将“检测结果如何转化为轨迹”这一过程完整串联起来。
 
 在 scripts/tracking_app.py 中，检测模块与跟踪模块之间的桥接代码如下：
 
@@ -691,7 +716,7 @@ annotated = draw_tracks(...)
 3. 调用跟踪器更新轨迹状态。
 4. 把最新轨迹结果绘制到图像上。
 
-其中，utils/postprocessing.py 中的 detections_to_tracker_inputs 函数具有关键作用，因为它完成了检测模块与跟踪模块之间的数据接口统一。转换后的输入格式为：
+其中，utils/postprocessing.py 中的detections_to_tracker_inputs函数具有关键作用，因为它完成了检测模块与跟踪模块之间的数据接口统一。转换后的输入格式为：
 
 $$
 [x_1, y_1, x_2, y_2, score, class\_id]
@@ -701,9 +726,9 @@ $$
 
 ## 跟踪部分代码解析 {#src-experiment-case2-h40}
 
-### Track 类如何表示一条轨迹 {#src-experiment-case2-h41}
+### Track类如何表示一条轨迹 {#src-experiment-case2-h41}
 
-tracking/deepsort.py 中的 Track 类代表单个目标的历史状态。每条轨迹至少维护了以下信息：
+tracking/deepsort.py 中的Track类代表单个目标的历史状态。每条轨迹至少维护了以下信息：
 
 * track_id：目标编号。
 * bbox：当前边界框。
@@ -716,13 +741,13 @@ tracking/deepsort.py 中的 Track 类代表单个目标的历史状态。每条�
 
 这表明轨迹并不是静态边界框的简单记录，而是一个具有时间属性的状态对象。因此，“检测框”和“轨迹”必须明确区分。
 
-### predict 和 update 对应卡尔曼滤波两阶段 {#src-experiment-case2-h42}
+### predict和update对应卡尔曼滤波两阶段 {#src-experiment-case2-h42}
 
-Track 类中最核心的两个方法是 predict 和 update。
+Track类中最核心的两个方法是predict和update。
 
-predict 的作用是：即使当前帧还没有拿到新的检测结果，也先根据上一时刻状态预测目标现在大概会出现在哪里。
+predict的作用是：即使当前帧还没有拿到新的检测结果，也先根据上一时刻状态预测目标现在大概会出现在哪里。
 
-update 的作用是：一旦当前帧有新的检测框匹配到这条轨迹，就用新的观测值修正状态估计。
+update的作用是：一旦当前帧有新的检测框匹配到这条轨迹，就用新的观测值修正状态估计。
 
 这正对应卡尔曼滤波的两步：
 
@@ -767,9 +792,9 @@ $$
 
 ### 卡尔曼滤波器的发展历史与作者信息 {#src-experiment-case2-h44}
 
-卡尔曼滤波器的提出者是鲁道夫·埃米尔·卡尔曼，英文名 Rudolf Emil Kalman。他是匈牙利裔美国数学家和控制理论学者，1960 年发表了著名论文 A New Approach to Linear Filtering and Prediction Problems，系统建立了线性动态系统状态估计的现代形式。
+卡尔曼滤波器的提出者是鲁道夫·埃米尔·卡尔曼，英文名Rudolf Emil Kalman。他是匈牙利裔美国数学家和控制理论学者，1960年发表了著名论文A New Approach to Linear Filtering and Prediction Problems，系统建立了线性动态系统状态估计的现代形式。
 
-从历史背景看，卡尔曼滤波器并不是突然出现的。它的形成与 20 世纪中叶的控制理论、随机过程、航空航天导航和军事工程需求密切相关。第二次世界大战后，工程界越来越需要解决这样一类问题：
+从历史背景看，卡尔曼滤波器并不是突然出现的。它的形成与20世纪中叶的控制理论、随机过程、航空航天导航和军事工程需求密切相关。第二次世界大战后，工程界越来越需要解决这样一类问题：
 
 * 系统状态不能被直接完整观测。
 * 传感器观测存在噪声。
@@ -782,13 +807,13 @@ $$
 * 先根据上一时刻状态和系统模型预测当前状态。
 * 再根据当前观测对预测结果进行修正。
 
-这一思想后来在 20 世纪 60 年代迅速应用到阿波罗计划的导航系统中，也因此被广泛传播到航空航天、自动控制、机器人、计算机视觉和金融工程等领域。
+这一思想后来在20世纪60年代迅速应用到阿波罗计划的导航系统中，也因此被广泛传播到航空航天、自动控制、机器人、计算机视觉和金融工程等领域。
 
 在发展过程中，卡尔曼滤波形成了多个重要分支：
 
 * 标准卡尔曼滤波：用于线性高斯系统。
-* 扩展卡尔曼滤波 EKF：用于非线性系统的一阶近似。
-* 无迹卡尔曼滤波 UKF：通过采样点传播非线性分布。
+* 扩展卡尔曼滤波EKF：用于非线性系统的一阶近似。
+* 无迹卡尔曼滤波UKF：通过采样点传播非线性分布。
 * 粒子滤波：进一步放宽线性和高斯假设。
 
 本案例采用最基础的标准卡尔曼滤波器。采用这一形式，并非因为它代表当前最复杂的状态估计方案，而是因为它在入门阶段具有最清晰的解释路径：
@@ -824,7 +849,7 @@ $$
 
 从工程角度看，这个模型表达的是一个朴素但有效的假设：目标会以相对平滑的方式运动，而检测器给出的观测值只是对真实运动状态的带噪声测量。
 
-### 本案例中的 predict 与 update 如何对应算法公式 {#src-experiment-case2-h46}
+### 本案例中的predict与update如何对应算法公式 {#src-experiment-case2-h46}
 
 tracking/kalman_filter.py 中的两个核心函数正好对应卡尔曼滤波的两个阶段。
 
@@ -865,7 +890,7 @@ def update(self, z):
 当前实现和基础版相比还多了两点工程优化：
 
 * 用 `np.linalg.solve` 代替直接求逆，数值更稳定。
-* 用 Joseph form 更新协方差矩阵，更容易保持协方差的对称性和正定性。
+* 用Joseph form更新协方差矩阵，更容易保持协方差的对称性和正定性。
 
 这里最重要的量仍然是卡尔曼增益。它并非经验性设定的固定权重，而是由当前状态不确定性与观测噪声共同决定的自适应权重。
 
@@ -885,17 +910,17 @@ def update(self, z):
 * 能明显改善检测框抖动。
 * 在短时遮挡和漏检场景下能维持轨迹连续。
 
-如果在入门阶段直接引入 EKF、UKF 或粒子滤波，虽然理论上能够处理更复杂的运动模型，但理解成本会显著上升，主线结构反而更不易把握。因此，本案例采用标准卡尔曼滤波具有充分的合理性。
+如果在入门阶段直接引入EKF、UKF或粒子滤波，虽然理论上能够处理更复杂的运动模型，但理解成本会显著上升，主线结构反而更不易把握。因此，本案例采用标准卡尔曼滤波具有充分的合理性。
 
-### DeepSORT.update 如何体现多目标跟踪主线 {#src-experiment-case2-h48}
+### DeepSORT.update如何体现多目标跟踪主线 {#src-experiment-case2-h48}
 
 图13从当前帧的检测框画到轨迹输出。IoU匹配后，如果轨迹和检测框两边都有剩余，程序会按中心距离再匹配一次。接着，程序更新匹配的轨迹、为剩余检测框新建轨迹，并删除超期轨迹。只有本帧更新过、且累计匹配次数达到`min_hits`的轨迹才会绘制在画面上。
 
-![单帧轨迹预测、数据关联与更新流程](img2/主线图.png){#fig:ssd_main_line width=100% .center .case2-wide-figure}
+![单帧轨迹预测、数据关联与更新流程](img2/主线图.png){#fig:ssd_main_line width=93.9% .center .case2-wide-figure}
 
 *图13　单帧轨迹预测、数据关联与更新流程*
 
-tracking/deepsort.py 中的 DeepSORT.update 是整条跟踪主线最核心的函数，其执行顺序如下：
+tracking/deepsort.py 中的DeepSORT.update是整条跟踪主线最核心的函数，其执行顺序如下：
 
 ```python
 for track in self.tracks:
@@ -922,9 +947,9 @@ self.tracks = [track for track in self.tracks if track.time_since_update <= self
 
 换言之，跟踪并不是对检测框进行简单编号，而是在连续帧之间持续执行预测、匹配、更新与清理。
 
-### 数据关联为什么使用 IOU + 匈牙利算法 {#src-experiment-case2-h49}
+### 数据关联为什么使用IOU + 匈牙利算法 {#src-experiment-case2-h49}
 
-在 _associate 中，当前工程版本会先构造轨迹与检测之间的 IOU 矩阵和类别兼容矩阵，再调用匈牙利算法获得全局最优分配。对应代码思路如下：
+在 _associate中，当前工程版本会先构造轨迹与检测之间的IOU矩阵和类别兼容矩阵，再调用匈牙利算法获得全局最优分配。对应代码思路如下：
 
 ```python
 iou_matrix = self._calculate_iou_matrix(detections)
@@ -950,12 +975,12 @@ assignment_scores = np.where(class_mask, iou_matrix, -1.0)
 
 ### 匈牙利算法的发展历史与作者信息 {#src-experiment-case2-h50}
 
-匈牙利算法是解决二分图最优匹配和指派问题的经典算法。它最早由美国数学家哈罗德·W·库恩，英文名 Harold W. Kuhn，在 1955 年系统提出。之所以命名为“匈牙利算法”，是因为库恩的工作建立在两位匈牙利数学家的理论成果之上：
+匈牙利算法是解决二分图最优匹配和指派问题的经典算法。它最早由美国数学家哈罗德·W·库恩，英文名Harold W. Kuhn，在1955年系统提出。之所以命名为“匈牙利算法”，是因为库恩的工作建立在两位匈牙利数学家的理论成果之上：
 
-* 德奈什·克尼格，英文名 Dénes Kőnig。
-* 耶诺·埃格瓦里，英文名 Jenő Egerváry。
+* 德奈什·克尼格，英文名Dénes Kőnig。
+* 耶诺·埃格瓦里，英文名Jenő Egerváry。
 
-他们在图论和指派问题上的研究，为后来算法化求解最优匹配提供了重要理论基础。之后，美国数学家詹姆斯·芒克雷斯，英文名 James Munkres，在 1957 年进一步改进了该算法，使其在计算复杂度和工程实现上更加完善。因此，这一算法也常被称为 Kuhn-Munkres 算法。
+他们在图论和指派问题上的研究，为后来算法化求解最优匹配提供了重要理论基础。之后，美国数学家詹姆斯·芒克雷斯，英文名James Munkres，在1957年进一步改进了该算法，使其在计算复杂度和工程实现上更加完善。因此，这一算法也常被称为Kuhn-Munkres算法。
 
 从历史背景看，匈牙利算法主要服务于一类经典的组合优化问题：
 
@@ -963,7 +988,7 @@ assignment_scores = np.where(class_mask, iou_matrix, -1.0)
 * 每一种分配都有代价或收益。
 * 目标是在一一对应约束下，使总代价最小或总收益最大。
 
-这个问题后来被称为 assignment problem，即指派问题。它在生产调度、资源分配、路径规划、视觉跟踪等场景中都较为常见。
+这个问题后来被称为assignment problem，即指派问题。它在生产调度、资源分配、路径规划、视觉跟踪等场景中都较为常见。
 
 在多目标跟踪中，匈牙利算法的角色就是把“轨迹”和“当前检测框”看成两侧节点，把相似度或代价矩阵看成边权，然后求出全局最优的一一匹配关系。
 
@@ -971,7 +996,7 @@ assignment_scores = np.where(class_mask, iou_matrix, -1.0)
 
 在目标跟踪里，如果只有一条轨迹和一个检测框，那么匹配很简单。但一旦场景中存在多条轨迹和多个检测框，问题就会迅速复杂起来。
 
-例如，假设当前有 3 条旧轨迹和 3 个新检测框。此时系统不能只看“哪两个最像就先配对”，因为局部最优未必能得到全局最优。匈牙利算法解决的就是这个问题：
+例如，假设当前有3条旧轨迹和3个新检测框。此时系统不能只看“哪两个最像就先配对”，因为局部最优未必能得到全局最优。匈牙利算法解决的就是这个问题：
 
 * 它在满足一一对应约束的前提下，寻找整体代价最小或整体相似度最大的匹配方案。
 
@@ -990,9 +1015,9 @@ def _linear_assignment(self, cost_matrix):
 	return np.array(list(zip(row_ind, col_ind)), dtype=np.int64)
 ```
 
-这里调用的是 scipy.optimize.linear_sum_assignment，它是匈牙利算法在科学计算库中的标准实现。
+这里调用的是scipy.optimize.linear_sum_assignment，它是匈牙利算法在科学计算库中的标准实现。
 
-该函数默认求解最小化问题，而本案例构造的是 IOU 相似度矩阵，IOU 越大表示匹配越优。因此，代码中采用了一个典型的等价变换：
+该函数默认求解最小化问题，而本案例构造的是IOU相似度矩阵，IOU越大表示匹配越优。因此，代码中采用了一个典型的等价变换：
 
 ```python
 linear_sum_assignment(-cost_matrix)
@@ -1006,10 +1031,10 @@ linear_sum_assignment(-cost_matrix)
 
 在 `_associate` 中，数据关联的整体过程是：
 
-1. 先计算每一条轨迹与每一个检测框之间的 IOU。
+1. 先计算每一条轨迹与每一个检测框之间的IOU。
 2. 再构造类别兼容矩阵，屏蔽明显不合理的类别组合。
 3. 调用匈牙利算法得到全局最优分配。
-4. 对主匹配结果应用 IOU 阈值过滤。
+4. 对主匹配结果应用IOU阈值过滤。
 5. 对未匹配目标再执行一轮基于中心距离的补充匹配。
 
 对应代码主线是：
@@ -1030,30 +1055,30 @@ fallback_matches = self._match_by_center_distance(...)
 这段代码说明一个重要事实：匈牙利算法本身只负责“给出最优一一分配”，但它并不直接理解哪些匹配在语义上是合理的。因此，本案例又叠加了两层约束：
 
 * 类别必须兼容。
-* IOU 必须高于阈值。
-* 当 IOU 不足但中心运动关系合理时，还允许进入中心距离补充匹配。
+* IOU必须高于阈值。
+* 当IOU不足但中心运动关系合理时，还允许进入中心距离补充匹配。
 
 匈牙利算法提供的是全局分配框架，而不是完整的业务规则集合。
 
 ### 匈牙利算法相对于贪心匹配的优势 {#src-experiment-case2-h54}
 
-一个常见问题在于，为什么不直接选择当前最大 IOU 的一对进行匹配。该贪心策略看似简单，但存在明显局限：
+一个常见问题在于，为什么不直接选择当前最大IOU的一对进行匹配。该贪心策略看似简单，但存在明显局限：
 
 * 先做出的局部选择可能破坏后续整体最优。
 * 当多个轨迹都与同一个检测框接近时，容易造成冲突。
-* 在目标密集场景下，局部贪心更容易导致 ID 交换。
+* 在目标密集场景下，局部贪心更容易导致ID交换。
 
-匈牙利算法的价值就在于它能从全局角度处理这类一一匹配问题。虽然本案例的匹配度量比较简单，只用了 IOU，但只要场景中存在多目标竞争，使用全局分配通常都比局部贪心更稳健。
+匈牙利算法的价值就在于它能从全局角度处理这类一一匹配问题。虽然本案例的匹配度量比较简单，只用了IOU，但只要场景中存在多目标竞争，使用全局分配通常都比局部贪心更稳健。
 
 ### 匈牙利算法在多目标跟踪中的局限 {#src-experiment-case2-h55}
 
 需要说明的是，匈牙利算法并不是万能的。它解决的是“在给定代价矩阵时，如何求最优匹配”，但如果代价矩阵本身构造得不好，算法仍然可能得到错误匹配。
 
-在本案例中，主匹配代价矩阵主要由 IOU 构成，因此它会受到以下问题影响：
+在本案例中，主匹配代价矩阵主要由IOU构成，因此它会受到以下问题影响：
 
-* 快速运动目标与旧轨迹重叠变小，IOU 不足。
+* 快速运动目标与旧轨迹重叠变小，IOU不足。
 * 相邻目标位置太近，几何信息不够区分。
-* 遮挡后重新出现时，仅靠 IOU 难以恢复原身份。
+* 遮挡后重新出现时，仅靠IOU难以恢复原身份。
 
 这也是为什么当前工程版本又额外加入了“类别兼容矩阵”和“中心距离补充匹配”。匈牙利算法负责的是“最优分配”，但“什么样的代价矩阵才合理”仍然是跟踪算法设计的关键。
 
@@ -1063,7 +1088,7 @@ fallback_matches = self._match_by_center_distance(...)
 
 * max_age：轨迹最长允许失配多少帧。
 * min_hits：轨迹至少命中多少次后才输出。
-* iou_threshold：检测与轨迹关联所需的最小 IOU。
+* iou_threshold：检测与轨迹关联所需的最小IOU。
 
 这些参数分别控制三类问题：
 
@@ -1073,41 +1098,41 @@ fallback_matches = self._match_by_center_distance(...)
 
 通过调参可以直接观察以下现象：
 
-* max_age 过小，目标短时遮挡后容易断轨。
-* min_hits 过小，误检容易变成短暂轨迹。
-* iou_threshold 过高，快速移动目标更容易失配。
-* iou_threshold 过低，邻近目标更容易错配。
+* max_age过小，目标短时遮挡后容易断轨。
+* min_hits过小，误检容易变成短暂轨迹。
+* iou_threshold过高，快速移动目标更容易失配。
+* iou_threshold过低，邻近目标更容易错配。
 
 ## 可视化代码如何帮助理解算法结果 {#src-experiment-case2-h57}
 
-在 utils/postprocessing.py 中，draw_detections 与 draw_tracks 分别负责绘制检测结果和跟踪结果。尽管这部分并不直接构成算法主体，但其作用重要，因为可视化能够将抽象状态转化为可直接观察的现象。
+在 utils/postprocessing.py 中，draw_detections与draw_tracks分别负责绘制检测结果和跟踪结果。尽管这部分并不直接构成算法主体，但其作用重要，因为可视化能够将抽象状态转化为可直接观察的现象。
 
-其中，draw_tracks 中有两点尤其值得关注：
+其中，draw_tracks中有两点尤其值得关注：
 
-* 每条轨迹使用固定颜色，帮助观察 ID 是否稳定。
-* trail 轨迹拖尾可以直观看出运动路径与预测连续性。
+* 每条轨迹使用固定颜色，帮助观察ID是否稳定。
+* trail轨迹拖尾可以直观看出运动路径与预测连续性。
 
-因此，在调节参数时，不仅能够观察检测框是否正常输出，还能够观察 ID 是否发生跳变，以及轨迹是否保持连续。
+因此，在调节参数时，不仅能够观察检测框是否正常输出，还能够观察ID是否发生跳变，以及轨迹是否保持连续。
 
 ## 如何评价这个案例方案 {#src-experiment-case2-h58}
 
 ### 这个方案的优点 {#src-experiment-case2-h59}
 
-作为昇腾 310B 开发教程中的案例，本方案有很强的适配性：
+作为昇腾310B开发教程中的案例，本方案有很强的适配性：
 
 * 模型轻量，适合边缘侧实时实验。
 * 检测和跟踪两个阶段边界清晰，便于分层讲解。
 * 代码结构整洁，便于把入口、后端、解码、跟踪拆开讲。
-* DeepSORT 采用简化实现，避免课程一开始就陷入 ReID 细节。
-* 既能跑 CPU，也能跑 NPU，便于体现部署层面的思维。
+* DeepSORT采用简化实现，避免课程一开始就陷入ReID细节。
+* 既能跑CPU，也能跑NPU，便于体现部署层面的思维。
 
 ### 这个方案的不足 {#src-experiment-case2-h60}
 
 需要明确的是，本案例并不是为了追求最强跟踪精度：
 
-* 检测前端仍是经典 SSD，精度不是当前最先进水平。
+* 检测前端仍是经典SSD，精度不是当前最先进水平。
 * 跟踪器没有使用外观特征，因此遮挡恢复能力有限。
-* 数据关联主要依赖 IOU，对交叉目标和密集目标不够鲁棒。
+* 数据关联主要依赖IOU，对交叉目标和密集目标不够鲁棒。
 * 卡尔曼状态建模较简化，更偏向实现可解释性而不是工业最优效果。
 
 ### 作为入门案例的合理性 {#src-experiment-case2-h61}
@@ -1118,9 +1143,9 @@ fallback_matches = self._match_by_center_distance(...)
 * 检测结果如何进入跟踪器。
 * 为什么需要预测。
 * 为什么需要全局匹配。
-* 为什么轨迹管理会决定最终 ID 稳定性。
+* 为什么轨迹管理会决定最终ID稳定性。
 
-当这些基础概念建立起来后，再引入完整 DeepSORT、ByteTrack、OC-SORT 或更复杂的 ReID 模块，学习曲线会平缓很多。
+当这些基础概念建立起来后，再引入完整DeepSORT、ByteTrack、OC-SORT或更复杂的ReID模块，学习曲线会平缓很多。
 
 ## 实验设计 {#src-experiment-case2-h62}
 
@@ -1128,13 +1153,13 @@ fallback_matches = self._match_by_center_distance(...)
 
 ### 只运行检测链路 {#src-experiment-case2-h63}
 
-目标：理解 MobileNet-SSD 的输入输出与后处理。
+目标：理解MobileNet-SSD的输入输出与后处理。
 
 可观察：
 
 * 不同模型输入尺寸对速度和效果的影响。
-* score_threshold 对检测框数量的影响。
-* NMS 阈值对重复框抑制效果的影响。
+* score_threshold对检测框数量的影响。
+* NMS阈值对重复框抑制效果的影响。
 
 推荐命令：
 
@@ -1146,9 +1171,9 @@ python scripts/detection_app.py --device npu --source 0 --backbone resnet18
 
 实验提示：
 
-* 对比 `ssd320_*` 和 `ssd300_*` 两类模型时，不仅要看 FPS，还要同时观察检测框数量和画面稳定性。
+* 对比 `ssd320_*` 和 `ssd300_*` 两类模型时，不仅要看FPS，还要同时观察检测框数量和画面稳定性。
 * 当 `score-threshold` 较低时，解码后的候选框数会明显增加，后处理负担也会增大。
-* 当 `nms-threshold` 较大时，重复框更容易残留，后续 tracking 的输入质量也会受到影响。
+* 当 `nms-threshold` 较大时，重复框更容易残留，后续tracking的输入质量也会受到影响。
 
 ### 检测链路的性能拆分实验 {#src-experiment-case2-h64}
 
@@ -1174,7 +1199,7 @@ python scripts/detection_app.py --device npu --source 0 --camera-profile 1280x72
 
 * 如果 `Read` 明显高于 `Pre`，瓶颈更可能在摄像头采集或驱动路径，而不是模型预处理本身。
 * 如果 `Decode` 偏高，可以优先降低 `max-detections` 或缩小关注类别范围。
-* 如果启用 `--camera-mjpeg` 后 `Read` 下降，说明当前 USB 摄像头和驱动组合更适合 MJPEG 模式；如果反而上升，则应恢复默认模式。
+* 如果启用 `--camera-mjpeg` 后 `Read` 下降，说明当前USB摄像头和驱动组合更适合MJPEG模式；如果反而上升，则应恢复默认模式。
 * 如果请求的分辨率或帧率不是摄像头原生档位，驱动可能发生额外缩放或格式转换，`Read` 往往会明显上升。
 
 ### 在检测基础上启用跟踪 {#src-experiment-case2-h65}
@@ -1183,9 +1208,9 @@ python scripts/detection_app.py --device npu --source 0 --camera-profile 1280x72
 
 可观察：
 
-* 同一目标在连续帧中是否保持稳定 ID。
+* 同一目标在连续帧中是否保持稳定ID。
 * 当目标短时遮挡时，轨迹是否断裂。
-* 当多个目标接近时，是否发生 ID 交换。
+* 当多个目标接近时，是否发生ID交换。
 
 推荐命令：
 
@@ -1223,7 +1248,7 @@ python scripts/tracking_app.py --device npu --source 0 --track-classes person,bu
 * 当只关心少数类别时，优先在解码阶段就做类别过滤，比“先解出全部类别再过滤”更符合实时场景。
 * 如果场景中本来就几乎只有行人，那么 `--track-classes person` 的主要收益会体现在画面更干净和干扰更少，而不是极大的速度变化。
 
-### 调节 DeepSORT 参数 {#src-experiment-case2-h67}
+### 调节DeepSORT参数 {#src-experiment-case2-h67}
 
 目标：理解生命周期管理与关联阈值。
 
@@ -1277,9 +1302,9 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 
 为了让实验更有层次，可以按下面顺序组织：
 
-1. 先做 detection 基础实验，理解检测、解码和 NMS 的作用。
+1. 先做detection基础实验，理解检测、解码和NMS的作用。
 2. 再做性能拆分实验，判断瓶颈是在 `Read`、`Pre`、`Infer` 还是 `Decode`。
-3. 然后启用 tracking，观察轨迹生成与 ID 稳定性。
+3. 然后启用tracking，观察轨迹生成与ID稳定性。
 4. 最后再做 `track-classes`、中心距离阈值和平滑参数的组合对比。
 
 这样安排的好处是：
@@ -1295,75 +1320,75 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 
 ### 检测链路中的工程优化 {#src-experiment-case2-h71}
 
-#### 解码器不再对所有类别逐类扫描全部 prior {#src-experiment-case2-h72}
+#### 解码器不再对所有类别逐类扫描全部prior {#src-experiment-case2-h72}
 
-在基础版 SSD 后处理中，一个直观但开销较大的实现方式是：对每个类别都遍历全部 prior，然后分别做阈值筛选和 NMS。这样做虽然容易理解，但在 COCO 这类多类别场景里，后处理开销会明显增大。
+在基础版SSD后处理中，一个直观但开销较大的实现方式是：对每个类别都遍历全部prior，然后分别做阈值筛选和NMS。这样做虽然容易理解，但在COCO这类多类别场景里，后处理开销会明显增大。
 
 当前仓库中的 ssdlite/decoder.py 已经改成了更适合实时场景的实现：
 
-* 对每个 prior 先在候选前景类别中选出一个最佳类别。
+* 对每个prior先在候选前景类别中选出一个最佳类别。
 * 只保留分数超过阈值的候选框。
-* 再按类别分别做 NMS。
+* 再按类别分别做NMS。
 
 这样做的优点是：
 
 * 大幅减少无效类别扫描。
 * 降低候选框数量。
-* 避免同一个 prior 在多个类别上重复进入 NMS。
+* 避免同一个prior在多个类别上重复进入NMS。
 
-这类优化尤其适合边缘设备，因为它直接减少了解码阶段的 CPU 开销。
+这类优化尤其适合边缘设备，因为它直接减少了解码阶段的CPU开销。
 
 #### 支持在解码阶段按指定类别过滤 {#src-experiment-case2-h73}
 
-在当前工程版本中，tracking_app.py 增加了按类别跟踪的命令行参数：
+在当前工程版本中，tracking_app.py增加了按类别跟踪的命令行参数：
 
 ```bash
 python scripts/tracking_app.py --track-classes person
 python scripts/tracking_app.py --track-classes person,bus
 ```
 
-这里并不是“先把所有检测框都解出来，再在跟踪前简单过滤”，而是把允许的类别一直传递到 decoder 内部，让解码阶段只关注这些目标类别。这样做的意义在于：
+这里并不是“先把所有检测框都解出来，再在跟踪前简单过滤”，而是把允许的类别一直传递到decoder内部，让解码阶段只关注这些目标类别。这样做的意义在于：
 
 * 可以减少不关心类别的后处理开销。
 * 可以降低多类别场景中的误检测干扰。
 * 可以让跟踪器专注于任务相关目标，例如只跟踪行人或公交车。
 
-#### default boxes 的生成做了向量化改写 {#src-experiment-case2-h74}
+#### default boxes的生成做了向量化改写 {#src-experiment-case2-h74}
 
-基础版的 default boxes 生成通常会使用多层 Python 循环去枚举中心点和长宽比，这种写法直观，但初始化时效率较低。
+基础版的default boxes生成通常会使用多层Python循环去枚举中心点和长宽比，这种写法直观，但初始化时效率较低。
 
-当前实现已经把 DefaultBoxes 中的中心点网格生成和尺寸组合改写成 NumPy 向量化方式，同时拆分成更清晰的辅助函数：
+当前实现已经把DefaultBoxes中的中心点网格生成和尺寸组合改写成NumPy向量化方式，同时拆分成更清晰的辅助函数：
 
-* `_build_layer_sizes`：负责生成当前特征层的 anchor 尺寸集合。
+* `_build_layer_sizes`：负责生成当前特征层的anchor尺寸集合。
 * `_build_center_coordinates`：负责生成当前特征层的网格中心点。
 
-这样既提升了代码可读性，也减少了初始化阶段的 Python 循环开销。
+这样既提升了代码可读性，也减少了初始化阶段的Python循环开销。
 
-#### SSD300 与 SSDLite320 的 default boxes {#src-experiment-case2-h75}
+#### SSD300与SSDLite320的default boxes {#src-experiment-case2-h75}
 
-当前 decoder.py 中保留了两个明确区分的入口：
+当前decoder.py中保留了两个明确区分的入口：
 
-* `dboxes300_coco()`：对应原始 SSD300 论文风格的 default boxes 设计。
-* `dboxes320_coco()`：对应 torchvision SSDLite / MobileNet-SSD 路径使用的 default boxes 设计。
+* `dboxes300_coco()`：对应原始SSD300论文风格的default boxes设计。
+* `dboxes320_coco()`：对应torchvision SSDLite / MobileNet-SSD路径使用的default boxes设计。
 
-这并不只是输入尺寸从 `300` 换成 `320`，而是两种不同模型家族在先验框配置上的区别。把这两个入口拆开写清楚，有助于读者理解“不同 SSD 变体的 prior boxes 设计并不完全相同”。
+这并不只是输入尺寸从 `300` 换成 `320`，而是两种不同模型家族在先验框配置上的区别。把这两个入口拆开写清楚，有助于读者理解“不同SSD变体的prior boxes设计并不完全相同”。
 
-#### IOU 与 NMS 的实现做了进一步优化 {#src-experiment-case2-h76}
+#### IOU与NMS的实现做了进一步优化 {#src-experiment-case2-h76}
 
-在当前工程版本中，decoder.py 里的 `calc_iou`、`_calc_iou_with_box` 和 `_nms` 已经做了两类优化：
+在当前工程版本中，decoder.py里的 `calc_iou`、`_calc_iou_with_box` 和 `_nms` 已经做了两类优化：
 
-* 用更直接的广播写法计算 IOU，提高可读性并减少中间变量。
-* 在 NMS 中区分“多框对单框”的专用 IOU 计算路径，避免重复走更通用但更重的函数。
+* 用更直接的广播写法计算IOU，提高可读性并减少中间变量。
+* 在NMS中区分“多框对单框”的专用IOU计算路径，避免重复走更通用但更重的函数。
 * 对已经按分数排序的候选框，不再重复做一次完整排序。
 
 这说明同一个算法模块往往可以分成两种层次来理解：
 
-* 原理层：为什么需要 IOU 和 NMS。
+* 原理层：为什么需要IOU和NMS。
 * 工程层：怎样把同样的逻辑写得更适合实时设备。
 
 #### 预处理与读帧时间被明确分开统计 {#src-experiment-case2-h77}
 
-在早期实验中，容易把摄像头读取时间和图像预处理时间混在一起看，从而误以为“预处理最慢”。当前版本已经在 detection_app.py 和 tracking_app.py 中把以下时间分开统计：
+在早期实验中，容易把摄像头读取时间和图像预处理时间混在一起看，从而误以为“预处理最慢”。当前版本已经在detection_app.py和tracking_app.py中把以下时间分开统计：
 
 * `Read`：摄像头或视频流读取时间。
 * `Pre`：真正的模型输入预处理时间。
@@ -1375,28 +1400,28 @@ python scripts/tracking_app.py --track-classes person,bus
 
 #### 摄像头实时输入增加了更适合实时场景的参数 {#src-experiment-case2-h78}
 
-当前 detection_app.py 和 tracking_app.py 都支持：
+当前detection_app.py和tracking_app.py都支持：
 
 * `--camera-profile`
 * `--camera-mjpeg`
 * `--no-camera-mjpeg`
 
-其中 `--camera-profile` 用一个参数统一表达摄像头原生采集档位，例如 `1280x720@60`、`1024x576@30` 或 `@30`。这种写法比同时暴露宽、高、FPS 三个独立参数更适合教学，因为读者更容易把“摄像头采集模式”理解成一个完整组合。
+其中 `--camera-profile` 用一个参数统一表达摄像头原生采集档位，例如 `1280x720@60`、`1024x576@30` 或 `@30`。这种写法比同时暴露宽、高、FPS三个独立参数更适合教学，因为读者更容易把“摄像头采集模式”理解成一个完整组合。
 
-其中 `--camera-mjpeg` 适用于部分 USB 摄像头。如果摄像头和驱动支持 MJPEG，启用后有时可以降低实时读取延迟。但要注意，这类参数是否有效，与具体摄像头、驱动和板端 OpenCV 构建方式密切相关，因此需要实测。
+其中 `--camera-mjpeg` 适用于部分USB摄像头。如果摄像头和驱动支持MJPEG，启用后有时可以降低实时读取延迟。但要注意，这类参数是否有效，与具体摄像头、驱动和板端OpenCV构建方式密切相关，因此需要实测。
 
-此外，当前工程版本已经把 OpenCV 运行时辅助逻辑合并到 `utils/opencv_runtime.py` 中，这个文件现在同时负责：
+此外，当前工程版本已经把OpenCV运行时辅助逻辑合并到 `utils/opencv_runtime.py` 中，这个文件现在同时负责：
 
-* OpenCV Qt 字体目录修复
+* OpenCV Qt字体目录修复
 * 摄像头启动日志与阶段计时
-* V4L2 优先打开实时摄像头
+* V4L2优先打开实时摄像头
 * 请求较小缓冲区以减轻实时场景中的采集积压
 
-在一组 OrangePi AI Pro / Ascend 310B 的实测中，针对一只支持 `MJPG 1280x720@60` 的 USB 摄像头，启用 V4L2 优先后端和 `buffer=1` 请求后，tracking 的显示 FPS 从约 `20` 提升到了约 `26`。这个结果并不是固定值，但足以说明：在边缘端实时链路中，摄像头读帧路径本身就值得单独优化。
+在一组OrangePi AI Pro / Ascend 310B的实测中，针对一只支持 `MJPG 1280x720@60` 的USB摄像头，启用V4L2优先后端和 `buffer=1` 请求后，tracking的显示FPS从约 `20` 提升到了约 `26`。这个结果并不是固定值，但足以说明：在边缘端实时链路中，摄像头读帧路径本身就值得单独优化。
 
 ### 进一步提高帧率的建议 {#src-experiment-case2-h79}
 
-如果在完成当前这轮采集优化后，FPS 仍然没有达到目标，可以继续按下面顺序做进一步优化：
+如果在完成当前这轮采集优化后，FPS仍然没有达到目标，可以继续按下面顺序做进一步优化：
 
 * 优先选择摄像头原生支持的 `camera-profile`，避免非原生分辨率触发驱动缩放或格式转换。
 * 如果目标是稳定跟踪帧率，而不是单纯追求更大画面，优先尝试 `1024x576@30`、`800x448@30` 这类更均衡的原生档位。
@@ -1410,23 +1435,23 @@ python scripts/tracking_app.py --track-classes person,bus
 
 #### 关联前先做类别兼容性约束 {#src-experiment-case2-h81}
 
-基础版多目标跟踪常见的写法是：先对所有轨迹和检测框计算 IOU，再在匹配完成后排除类别不兼容的结果。当前版本把类别兼容性提前到了关联阶段本身，也就是说：
+基础版多目标跟踪常见的写法是：先对所有轨迹和检测框计算IOU，再在匹配完成后排除类别不兼容的结果。当前版本把类别兼容性提前到了关联阶段本身，也就是说：
 
 * 不兼容的类别对在进入匈牙利匹配前就会被屏蔽。
 * 这样可以减少无效匹配占用全局分配机会。
 
 这种处理对多类别场景尤其重要，因为它可以有效降低“行人轨迹误匹配到车辆框”这类明显错误。
 
-#### IOU 矩阵改成向量化计算 {#src-experiment-case2-h82}
+#### IOU矩阵改成向量化计算 {#src-experiment-case2-h82}
 
-tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Python 循环改成了 NumPy 向量化实现。这样做有两个好处：
+tracking/deepsort.py 中轨迹和检测之间的IOU矩阵，已经从双层Python循环改成了NumPy向量化实现。这样做有两个好处：
 
 * 匹配阶段速度更快。
 * 代码更容易与“矩阵形式的数据关联”这一概念对应起来。
 
 #### 增加基于中心距离的补充匹配 {#src-experiment-case2-h83}
 
-仅靠 IOU 做关联时，如果目标移动较快、检测框尺寸波动较大，或者短时遮挡后重新出现，轨迹容易断开。当前工程版本在 IOU 关联失败后，又增加了一轮基于中心距离的补充匹配：
+仅靠IOU做关联时，如果目标移动较快、检测框尺寸波动较大，或者短时遮挡后重新出现，轨迹容易断开。当前工程版本在IOU关联失败后，又增加了一轮基于中心距离的补充匹配：
 
 * 先计算轨迹中心和检测框中心的归一化距离。
 * 再结合类别约束，做一次补充关联。
@@ -1435,7 +1460,7 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 
 #### 轨迹框尺寸与分数做了平滑 {#src-experiment-case2-h84}
 
-在 Track.update 中，当前版本不再每一帧都直接用新检测框完全替换轨迹框，而是对宽高和分数做指数平滑：
+在Track.update中，当前版本不再每一帧都直接用新检测框完全替换轨迹框，而是对宽高和分数做指数平滑：
 
 * `size_smoothing`：控制框宽高变化的平滑程度。
 * `score_smoothing`：控制置信度显示的平滑程度。
@@ -1448,7 +1473,7 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 
 #### 轨迹类别不再只看最近一帧 {#src-experiment-case2-h85}
 
-当前 Track 类中维护了 `class_scores`，会对每个轨迹在历史匹配过程中累计类别分数，再选择当前最可信的类别。这比简单采用“最近一帧的 class_id”更稳定，尤其适合检测框偶尔分类波动的场景。
+当前Track类中维护了 `class_scores`，会对每个轨迹在历史匹配过程中累计类别分数，再选择当前最可信的类别。这比简单采用“最近一帧的class_id”更稳定，尤其适合检测框偶尔分类波动的场景。
 
 ### 卡尔曼滤波器中的工程优化 {#src-experiment-case2-h86}
 
@@ -1469,7 +1494,7 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 
 #### 过程噪声和观测噪声被显式区分 {#src-experiment-case2-h88}
 
-当前 KalmanFilter 中把位置过程噪声、速度过程噪声和观测噪声分开定义，而不是用单个常量矩阵草草代替。这样做的好处是：
+当前KalmanFilter中把位置过程噪声、速度过程噪声和观测噪声分开定义，而不是用单个常量矩阵草草代替。这样做的好处是：
 
 * 参数意义更清楚。
 * 后续调参更方便。
@@ -1480,13 +1505,13 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 当前实现中：
 
 * 卡尔曼增益计算使用 `np.linalg.solve`，而不是直接显式求逆。
-* 协方差更新使用 Joseph form，而不是简单的 `P = P - KHP`。
+* 协方差更新使用Joseph form，而不是简单的 `P = P - KHP`。
 
 这种改法在数学上更稳定，尤其适合连续多帧递推的视觉跟踪任务，因为协方差矩阵的对称性和正定性更容易保持。
 
 ### 选择视频源、检测模型和跟踪参数 {#src-experiment-case2-h90}
 
-当前 tracking_app.py 在基础版参数之外，还支持以下跟踪专有参数：
+当前tracking_app.py在基础版参数之外，还支持以下跟踪专有参数：
 
 * `--track-max-age`
 * `--track-min-hits`
@@ -1499,7 +1524,7 @@ tracking/deepsort.py 中轨迹和检测之间的 IOU 矩阵，已经从双层 Py
 这些参数分别对应：
 
 * 轨迹生命周期控制。
-* IOU 关联阈值。
+* IOU关联阈值。
 * 中心距离补充匹配阈值。
 * 轨迹框和分数的平滑强度。
 * 指定只跟踪哪些类别。
@@ -1531,14 +1556,14 @@ python scripts/tracking_app.py --device npu --source 0 --track-center-distance-t
 
 因此，建议阅读顺序是：
 
-1. 先按前文把 MobileNet-SSD、NMS、卡尔曼滤波和数据关联的原理主线理清。
+1. 先按前文把MobileNet-SSD、NMS、卡尔曼滤波和数据关联的原理主线理清。
 2. 再结合当前仓库代码，对照本节总结理解这些优化为什么能够改善实时效果。
 
 ## 在浏览器查看实时跟踪 {#src-experiment-case2-web}
 
 开发板读取USB摄像头，在NPU上检测目标，由跟踪器分配ID，并将标注后的画面发给浏览器。让一个目标缓慢移动，观察检测框是否跟随，以及连续可见时ID是否保留。
 
-在开发板的 `samples/case2` 目录激活 `ascend` 并加载 CANN，依次执行 `python scripts/download_models.py` 和 `python scripts/download_models.py --check`。查看 `models/.active-tier`，确认下方命令读取的是本板对应的 OM。若已安装可正常导入的 `opencv-python-headless`，保留该包，避免同时安装两个提供 `cv2` 的发行包。
+在开发板的 `samples/case2` 目录激活 `ascend` 环境并加载CANN。按前文步骤下载并校验模型后，查看 `models/.active-tier`，确认下方命令读取的是本板对应的OM。若已安装可正常导入的 `opencv-python-headless`，保留该包，避免同时安装两个提供 `cv2` 的发行包。
 
 进入板端的`samples/case2`，激活`ascend`和CANN。用`v4l2-ctl --list-devices`选定USB摄像头索引，确认设备已释放，再启动网页服务。
 
@@ -1551,7 +1576,7 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 
 ## 检查跟踪结果是否连续 {#src-experiment-case2-board-evidence}
 
-各板分别将同一份默认 SSDLite320 模型转换为对应算力的 OM，再用同一段短视频测试 NPU 检测与跟踪。验收时应完整解码输出视频，并核对输入、输出帧数一致。
+各板分别将同一份默认SSDLite320模型转换为对应算力的OM，再用同一段短视频测试NPU检测与跟踪。验收时应完整解码输出视频，并核对输入、输出帧数一致。
 
 **表2　三套板端环境的目标检测与跟踪验收**
 
@@ -1561,17 +1586,17 @@ python scripts/tracking_web.py --host 0.0.0.0 --port 5002 --device npu \
 | Ascend 310B4／8T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
 | Ascend 310B1／20T | 8.0.0／25.2.0 | 通过 | 帧数一致 | 帧数一致 |
 
-检查实时跟踪时，让同一目标沿画面缓慢移动，观察框的位置和 ID，再暂停并恢复预览。若画面连续而 ID 发生变化，回看变化前后的检测框，判断是目标短暂漏检，还是相邻两帧的关联出了问题。
+检查实时跟踪时，让同一目标沿画面缓慢移动，观察框的位置和ID，再暂停并恢复预览。若画面连续而ID发生变化，回看变化前后的检测框，判断是目标短暂漏检，还是相邻两帧的关联出了问题。
 
 ## 章节总结 {#src-experiment-case2-h92}
 
 本案例展示了一条较为典型的目标跟踪实现路线：
 
-* 用 MobileNet 作为轻量骨干网络，降低边缘侧计算成本。
-* 用 SSD 作为一阶段检测器，直接输出类别与边界框。
-* 用统一检测后端把 CPU 与 Ascend NPU 推理过程封装起来。
-* 用简化版 DeepSORT 完成轨迹预测、数据关联与轨迹维护。
+* 用MobileNet作为轻量骨干网络，降低边缘侧计算成本。
+* 用SSD作为一阶段检测器，直接输出类别与边界框。
+* 用统一检测后端把CPU与Ascend NPU推理过程封装起来。
+* 用简化版DeepSORT完成轨迹预测、数据关联与轨迹维护。
 
 对照图1和图13可以检查轨迹中断的原因。先看当前帧有没有检出目标，再看检测框能否与预测轨迹匹配，最后检查轨迹是否达到显示条件。
 
-对于昇腾 310B 教程而言，这个案例的价值正在于此。它既保留了真实部署场景中需要考虑的实时性与工程组织问题，又把目标跟踪最核心的算法逻辑清楚地呈现出来，适合作为后续学习更复杂视觉任务的基础章节。
+对于昇腾310B教程而言，这个案例的价值正在于此。它既保留了真实部署场景中需要考虑的实时性与工程组织问题，又把目标跟踪最核心的算法逻辑清楚地呈现出来，适合作为后续学习更复杂视觉任务的基础章节。

@@ -137,7 +137,7 @@ UI/API 服务
 
 ## 本地网页与人工校验
 
-样例工程 docs 的 Markdown 进入站点后，和教材正文一样必须做本地网页验收；根 `docs/` 不进入 VuePress，非站点文档在实际阅读载体中审查。站点页面运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面与移动视口的横向溢出和图片/SVG 越界。`human-review: pending` 只保留在外部任务或审查元数据中，不写入发布的 Markdown 正文或课件；用户确认相应呈现、命令、示例和限制后才算通过人工审查。没有人工确认时不得把它描述为最终交付。
+样例工程 docs 的 Markdown 进入站点后，和教材正文一样必须做本地网页验收；根 `docs/` 不进入 VuePress，非站点文档在实际阅读载体中审查。站点页面运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面、平板横屏和平板竖屏视口的横向溢出和图片/SVG 越界。`human-review: pending` 只保留在外部任务或审查元数据中，不写入发布的 Markdown 正文或课件；用户确认相应呈现、命令、示例和限制后才算通过人工审查。没有人工确认时不得把它描述为最终交付。
 
 ## 停止条件
 

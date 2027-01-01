@@ -19,7 +19,7 @@ next: /appendix/appendix4.html
 
 ROS 2是运行在Linux等操作系统上的机器人软件框架。一个节点（Node）是具有名称及通信接口的计算单元，一个进程可以运行一个或多个节点。假设距离测量节点用C++ 编写，数据监测节点用Python编写，两个进程仍然能够按照统一的消息定义交换数据。
 
-![ROS 2 两个进程通过 rcl、RMW 和 DDS 通信的软件分层](img7/ros2-layered-architecture.png){#fig:appendix7-ros2-architecture .appendix7-figure width=100mm}
+![ROS 2两个进程通过rcl、RMW和DDS通信的软件分层](img7/ros2-layered-architecture.png){#fig:appendix7-ros2-architecture .appendix7-figure width=100mm}
 
 *图1　ROS 2客户端库、核心接口、中间件抽象及DDS通信层。*
 
@@ -57,7 +57,11 @@ docker pull --platform linux/amd64 "$ROS_IMAGE"
 docker tag "$ROS_IMAGE" ros2-humble:classroom
 ```
 
-`docker pull` 下载镜像，`docker tag` 为其设置本地名称。其他CPU架构应选择对应平台的镜像。已有 `smart-car:humble` 镜像的读者可直接复用，也可执行 `docker tag smart-car:humble ros2-humble:classroom` 为课堂练习设置同一标签。
+`docker pull` 下载镜像，`docker tag` 为其设置本地名称。其他CPU架构应选择对应平台的镜像。如果已有 `smart-car:humble` 镜像，可以直接复用，也可为课堂练习添加以下标签。
+
+```bash
+docker tag smart-car:humble ros2-humble:classroom
+```
 
 **创建容器。** 在宿主机创建工作空间并挂载到容器内：
 
@@ -79,7 +83,21 @@ ros2 pkg executables demo_nodes_cpp
 
 应显示 `humble`、`colcon` 路径与示例节点列表。`--network none` 保留容器内部回环通信，`-v` 挂载使容器内的 `~/ros2_ws` 对应宿主工作空间。不同架构或系统环境的构建产物须分别生成。
 
-**多终端与重用。** 在另一个宿主终端执行 `docker exec -it ros2-classroom bash` 进入同一容器；主容器退出后，执行 `docker start -ai ros2-classroom` 重新进入。每个终端都按下一节加载ROS环境。
+**在多个终端中使用同一容器**
+
+如果容器仍在运行，在宿主机上另开一个终端，进入同一容器。
+
+```bash
+docker exec -it ros2-classroom bash
+```
+
+如果容器已经停止，在宿主机上重新启动它并连接到主终端。
+
+```bash
+docker start -ai ros2-classroom
+```
+
+进入容器后，每个终端都要按下一节的步骤加载ROS环境。
 
 **运行RViz2（Windows WSLg）。** 使用以下命令创建支持图形显示的独立容器：
 
@@ -93,9 +111,22 @@ docker run --rm -it --name ros2-classroom-gui --network none \
   ros2-humble:classroom bash
 ```
 
-加载ROS环境后执行 `rviz2`，需要发布数据时另开宿主终端运行 `docker exec -it ros2-classroom-gui bash`。图形程序与发布节点须在同一图形容器内通信。退出图形容器后，挂载的工作空间继续保存。
+加载ROS环境后，在图形容器中执行 `rviz2`。如需发布数据，另开宿主机终端，用下面的命令进入同一个容器。
 
-项目需要额外功能包时，可在 Dockerfile 中用 `FROM` 指定基础镜像，用 `RUN` 安装依赖。以案例 6 的显示端为例，在 x86-64 电脑的 WSL Ubuntu 中进入 `samples/case6`，执行 `docker build --platform linux/amd64 -t smart-car:humble ros2/astra_preview`。最后一个参数指定构建目录。构建后用 `docker image inspect smart-car:humble` 检查镜像名称和架构，避免把电脑端的显示镜像当作开发板镜像。
+```bash
+docker exec -it ros2-classroom-gui bash
+```
+
+退出容器后，挂载的工作空间仍保存在宿主机上。
+
+项目需要额外功能包时，可在Dockerfile中用 `FROM` 指定基础镜像，用 `RUN` 安装依赖。以案例 6 的显示端为例，在x86-64电脑的WSL Ubuntu中进入 `samples/case6`，构建并检查镜像。
+
+```bash
+docker build --platform linux/amd64 -t smart-car:humble ros2/astra_preview
+docker image inspect smart-car:humble
+```
+
+第一条命令的最后一个参数指定构建目录。第二条命令用于核对镜像名称和架构。这里生成的是电脑端的显示镜像。
 
 ### 加载环境与隔离实验域
 
@@ -136,7 +167,9 @@ ros2 topic echo /chatter --once
 ros2 topic hz /chatter
 ```
 
-预期可看到 `/talker` 与 `/listener` 节点，以及类型为 `std_msgs/msg/String` 的 `/chatter` 话题。`topic info --verbose` 显示通信端点与QoS，`topic echo` 读取实际消息，`topic hz` 统计接收频率。实验结束后分别按 `Ctrl+C` 停止程序。
+预期可看到 `/talker` 与 `/listener` 节点，以及类型为 `std_msgs/msg/String` 的 `/chatter` 话题。
+
+`topic info --verbose` 显示通信端点与QoS，`topic echo` 读取实际消息，`topic hz` 统计接收频率。实验结束后分别按 `Ctrl+C` 停止程序。
 
 ## 节点、话题、服务与动作
 
@@ -168,7 +201,15 @@ ros2 interface show std_srvs/srv/SetBool
 ros2 interface show action_tutorials_interfaces/action/Fibonacci
 ```
 
-`Twist` 包含线速度 `linear` 与角速度 `angular`，差速底盘常使用 `linear.x`（m/s）和 `angular.z`（rad/s）。练习中使用独立话题 `/classroom/text`，在一个终端发布一次字符串，在另一终端提前运行 `ros2 topic echo /classroom/text std_msgs/msg/String`：
+`Twist` 包含线速度 `linear` 与角速度 `angular`，差速底盘常使用 `linear.x`（m/s）和 `angular.z`（rad/s）。
+
+练习时使用独立的字符串话题。先在第一个终端启动订阅，等待消息。
+
+```bash
+ros2 topic echo /classroom/text std_msgs/msg/String
+```
+
+再在第二个终端发布一次字符串，观察第一个终端收到的内容。
 
 ```bash
 ros2 topic pub --once /classroom/text \
@@ -246,7 +287,10 @@ ros2_ws/
 └── log/           # 构建日志
 ```
 
-功能包使用 `package.xml` 声明名称、版本和依赖。C++ 包通常采用 `ament_cmake`，编译配置位于 `CMakeLists.txt`；Python包通常采用 `ament_python`，由 `setup.py` 和 `setup.cfg` 指定安装及可执行入口。
+功能包使用 `package.xml` 声明名称、版本和依赖。
+
+- C++ 包通常采用 `ament_cmake`，编译配置位于 `CMakeLists.txt`。
+- Python包通常采用 `ament_python`，由 `setup.py` 和 `setup.cfg` 指定安装及可执行入口。
 
 以下在已安装ROS 2 Humble和 `colcon` 的课堂电脑上创建独立练习目录。
 
@@ -259,7 +303,9 @@ ros2 pkg create --build-type ament_python \
   --node-name sensor_demo classroom_ros
 ```
 
-`--node-name sensor_demo` 创建节点文件和 `console_scripts` 入口。运行 `ros2 run classroom_ros sensor_demo` 会调用Python模块的 `main()`。增加节点后，须在 `setup.py` 中登记入口并重新构建。在 `~/ros2_ws/src/classroom_ros/` 下，将 `classroom_ros/sensor_demo.py` 替换为以下程序。
+指定 `--node-name sensor_demo` 后，创建功能包的工具会生成节点文件，并在 `console_scripts` 中登记入口。以后用 `ros2 run` 启动该节点时，系统会调用相应Python模块的 `main()` 函数。
+
+增加节点后，须在 `setup.py` 中登记入口并重新构建。在 `~/ros2_ws/src/classroom_ros/` 下，将 `classroom_ros/sensor_demo.py` 替换为以下程序。
 
 ### 编写模拟传感器节点
 
@@ -303,7 +349,7 @@ if __name__ == '__main__':
 
 程序每隔0.5秒发布一个模拟距离值。`create_publisher` 创建发布接口，其中参数 `10` 为保持最近消息的队列深度。`create_timer` 注册定时回调，`offset` 是可修改的浮点参数。`rclpy.init` 初始化ROS通信上下文，`rclpy.spin` 将节点加入执行器，处理回调直至程序结束。
 
-![ROS 2 执行器等待通信及定时事件并调用相应回调](img7/ros2-executor.png){#fig:appendix7-executor .appendix7-figure width=84mm}
+![ROS 2执行器等待通信及定时事件并调用相应回调](img7/ros2-executor.png){#fig:appendix7-executor .appendix7-figure width=84mm}
 
 *图3　ROS 2执行器与订阅、定时器、服务回调。*
 
@@ -330,7 +376,11 @@ ros2 param set /sensor_demo offset 0.25
 ros2 topic echo /classroom/range --once
 ```
 
-参数修改前距离为1.0，修改后为1.25。节点在运行中读取参数，因而无需重启。也可在启动时通过 `ros2 run classroom_ros sensor_demo --ros-args -p offset:=0.5` 设置初始值。
+参数修改前距离为1.0，修改后为1.25。节点在运行中读取参数，因而无需重启。若要在启动时就设定初始偏移量，先停止原节点，再执行以下命令。
+
+```bash
+ros2 run classroom_ros sensor_demo --ros-args -p offset:=0.5
+```
 
 ### 编写订阅者与服务节点
 
@@ -384,7 +434,9 @@ if __name__ == '__main__':
     main()
 ```
 
-`create_subscription()` 指定消息类型、话题、订阅回调与队列深度。收到消息后，`on_range()` 读取消息的 `data` 字段。本例服务使用 `std_srvs/srv/SetBool`，请求携带布尔值，`on_enable()` 修改监测状态并返回 `success` 和 `message`。由于默认执行器串行处理两个回调，这个布尔状态不需要额外的并发保护。
+`create_subscription()` 指定消息类型、话题、订阅回调与队列深度。收到消息后，`on_range()` 读取消息的 `data` 字段。
+
+本例服务使用 `std_srvs/srv/SetBool`，请求携带布尔值，`on_enable()` 修改监测状态并返回 `success` 和 `message`。由于默认执行器串行处理两个回调，这个布尔状态不需要额外的并发保护。
 
 在 `classroom_ros/setup.py` 的 `entry_points` 中保留原有入口，并增加监测节点入口：
 
@@ -464,7 +516,7 @@ if __name__ == '__main__':
 
 ### 动作客户端：发送目标、接收反馈与结果
 
-使用前面的Fibonacci动作服务器，保存如下程序为 `~/ros2_ws/fibonacci_client.py`。确认 `action_tutorials_interfaces` 功能包已安装，另一个终端启动 `ros2 run action_tutorials_py fibonacci_action_server` 后执行 `python3 fibonacci_client.py`。
+将下面的程序保存为 `~/ros2_ws/fibonacci_client.py`。确认已安装 `action_tutorials_interfaces`，在另一个终端启动前文的Fibonacci动作服务器。保存程序后，在 `~/ros2_ws` 目录执行 `python3 fibonacci_client.py`，观察反馈和最终结果。
 
 ```python
 import rclpy
@@ -586,7 +638,13 @@ source install/setup.bash
 ros2 run cpp_classroom range_listener
 ```
 
-在另一个终端启动之前编写的Python模拟传感器 `ros2 run classroom_ros sensor_demo`，观察C++ 订阅端收到的距离值。两者使用相同话题、消息类型和兼容QoS，客户端库的编程语言不同仍然可以通信。
+保持C++订阅节点运行，在另一个已加载工作空间的终端中启动前面编写的Python模拟传感器。
+
+```bash
+ros2 run classroom_ros sensor_demo
+```
+
+回到第一个终端，观察收到的距离值。两个节点使用相同的话题和消息类型，服务质量（QoS）设置也相互兼容，因此用不同语言编写的节点可以通信。
 
 ## 坐标变换TF2与机器人模型URDF
 
@@ -594,7 +652,7 @@ ros2 run cpp_classroom range_listener
 
 机器人上的传感器通常在各自坐标系中输出数据。一台激光雷达测得前方1 m有障碍，这个位置随机器人运动而改变。ROS 2的TF2保存坐标系之间随时间变化的刚体变换，使应用能够把不同来源的数据变换到同一坐标系。
 
-![参考坐标、机器人坐标与传感器的 TF 树](img7/ros2-transform-tree.png){#fig:appendix7-transform-tree .appendix7-figure width=104mm}
+![参考坐标、机器人坐标与传感器的TF树](img7/ros2-transform-tree.png){#fig:appendix7-transform-tree .appendix7-figure width=104mm}
 
 *图4　动态位姿与固定传感器安装变换组成坐标树。*
 
@@ -625,7 +683,13 @@ ros2 run tf2_ros static_transform_publisher \
 ros2 run tf2_ros tf2_echo demo_base demo_laser
 ```
 
-预期平移接近 `[0.12, 0.0, 0.22]`，转动为单位旋转。这个示例对应雷达相对车身的安装位置。静态变换持续有效，动态变换由运动估计节点不断更新。可以使用 `ros2 run tf2_tools view_frames` 生成当前TF树图，检查缺失或重复关系。
+平移向量应接近 `[0.12, 0.0, 0.22]`，旋转应为单位旋转。这组数值描述了雷达相对车身的安装位置。雷达固定在车身上，两者之间的变换保持不变。小车行驶时，运动估计节点会持续更新车身相对里程计坐标系的变换。
+
+运行下面的命令生成当前的TF树图，沿着雷达到车身的路径检查坐标系之间的连接是否缺失或重复。
+
+```bash
+ros2 run tf2_tools view_frames
+```
 
 ### 在Python节点中查询TF
 
@@ -715,7 +779,9 @@ rviz2
 | Map | `OccupancyGrid`；查看占用栅格与代价地图 |
 | MarkerArray | `MarkerArray`；显示目标标记及轨迹 |
 
-其中 `LaserScan`、`PointCloud2` 消息属于 `sensor_msgs`，`OccupancyGrid` 属于 `nav_msgs`，`MarkerArray` 属于 `visualization_msgs`。
+激光扫描和点云属于传感器消息，`LaserScan` 与 `PointCloud2` 都由 `sensor_msgs` 提供。
+
+地图和可视化标记来自不同的功能包。栅格地图使用 `nav_msgs/msg/OccupancyGrid`，标记集合使用 `visualization_msgs/msg/MarkerArray`。
 
 可在前面的静态TF实验运行期间把Fixed Frame设置为 `demo_base`，添加TF显示并观察 `demo_laser` 是否位于预期位置。若显示状态出现变换错误，应核对消息的 `frame_id`、Fixed Frame以及TF树。
 
@@ -775,4 +841,4 @@ ros2 param get /range_monitor threshold
 4. 使用launch启动两个独立传感器实例，编译C++ 订阅者并接收Python节点发布的消息。
 5. 发布静态TF，预测局部点变换后的坐标，使用Python查询与RViz2验证，并录制、回放模拟距离数据。
 
-**注意事项。** 在 Humble Docker 环境中练习时，先加载容器里的 ROS 2 环境和当前工作空间，再检查发布订阅、服务、坐标变换或记录回放。换到实际机器人后，另行核对设备权限和通信配置。进一步学习可查阅 [ROS 2 Humble 文档源码](https://github.com/ros2/ros2_documentation/tree/humble/source/Tutorials)。
+**注意事项。** 在Humble Docker环境中练习时，先加载容器里的ROS 2环境和当前工作空间，再检查发布订阅、服务、坐标变换或记录回放。换到实际机器人后，另行核对设备权限和通信配置。进一步学习可查阅 [ROS 2 Humble文档源码](https://github.com/ros2/ros2_documentation/tree/humble/source/Tutorials)。

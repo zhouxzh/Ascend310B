@@ -12,6 +12,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 import { hasManualSectionNumber } from './audit-core.js';
 import { listFiles } from './code.js';
@@ -42,6 +43,18 @@ function newest(root, paths) {
 		}
 	}
 	return latest === 0 ? null : new Date(latest).toISOString();
+}
+
+// Checkout order can make files in a single commit appear minutes apart.
+// Fall back to the time check outside Git or with pending source edits.
+function documentedTogether(directory) {
+	const git = (...args) => {
+		const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8', timeout: 5000 });
+		return result.status === 0 ? result.stdout.trim() : null;
+	};
+	if (git('status', '--porcelain', '--', '.') !== '') return false;
+	const last = git('log', '-1', '--format=%H', '--', '.');
+	return Boolean(last) && last === git('log', '-1', '--format=%H', '--', 'README.md', 'docs');
 }
 
 function isMeaningfulDoc(path) {
@@ -109,7 +122,7 @@ export function collectCodeDocs({ root }) {
 		const meaningfulDocs = docs.filter(isMeaningfulDoc);
 		const code = files.filter(isCode);
 		const codeTimes = code.map((file) => `${sampleRel}/${file}`);
-		const docTimes = docs.map((file) => `${sampleRel}/${file}`);
+		const docTimes = (readme ? [...docs, 'README.md'] : docs).map((file) => `${sampleRel}/${file}`);
 		const newestCodeAt = newest(root, codeTimes);
 		const newestDocsAt = newest(root, docTimes);
 		const issues = [];
@@ -118,7 +131,7 @@ export function collectCodeDocs({ root }) {
 		// carries reading order; manual 1./1.1 prefixes duplicate it. Archived
 		// evidence is historical and therefore reported by neither this rule nor
 		// the current docs freshness check.
-		const activeDocs = docs.filter((file) => !file.startsWith('docs/archive/'));
+		const activeDocs = docs.filter((file) => !/^docs\/(?:archive|evidence)\//u.test(file));
 		const manualTargets = [...activeDocs, ...(readme ? ['README.md'] : [])];
 		const manualDocFindings = [];
 		for (const targetRel of manualTargets) {
@@ -136,7 +149,7 @@ export function collectCodeDocs({ root }) {
 		if (manualDocFindings.length > 0) issues.push('手写章节编号');
 
 		const languageTargets = [
-			...activeDocs.filter((file) => !file.startsWith('docs/evidence/')),
+			...activeDocs,
 			...(readme ? ['README.md'] : [])
 		];
 		if (files.includes('CHANGELOG.md')) languageTargets.push('CHANGELOG.md');
@@ -174,7 +187,7 @@ export function collectCodeDocs({ root }) {
 				message: `${sampleRel} 有 ${code.length} 个代码文件，但 docs/ 下没有代码说明文档。`
 			});
 		}
-		if (newestCodeAt !== null && newestDocsAt !== null && newestCodeAt > newestDocsAt) {
+		if (newestCodeAt !== null && newestDocsAt !== null && newestCodeAt > newestDocsAt && !documentedTogether(absolute)) {
 			issues.push('docs 落后于代码');
 			findings.push({
 				file: `${sampleRel}/docs`,

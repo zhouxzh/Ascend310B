@@ -69,7 +69,7 @@
 <g id="node7" class="node">
 <title>relay</title>
 <path fill="#eae5f8" stroke="#665a8c" d="M524.35,-182.42C524.35,-182.42 339.12,-182.42 339.12,-182.42 333.12,-182.42 327.12,-176.42 327.12,-170.42 327.12,-170.42 327.12,-137.96 327.12,-137.96 327.12,-131.96 333.12,-125.96 339.12,-125.96 339.12,-125.96 524.35,-125.96 524.35,-125.96 530.35,-125.96 536.35,-131.96 536.35,-137.96 536.35,-137.96 536.35,-170.42 536.35,-170.42 536.35,-176.42 530.35,-182.42 524.35,-182.42"/>
-<text xml:space="preserve" text-anchor="middle" x="431.74" y="-160.74" font-family="Microsoft YaHei" font-size="16.00" fill="#172b3d">板端 map_relay.py</text>
+<text xml:space="preserve" text-anchor="middle" x="431.74" y="-160.74" font-family="Microsoft YaHei" font-size="16.00" fill="#172b3d">板端地图转发</text>
 <text xml:space="preserve" text-anchor="middle" x="431.74" y="-138.99" font-family="Microsoft YaHei" font-size="16.00" fill="#172b3d">地图、TF、点云、语义标记</text>
 </g>
 <!-- geometry&#45;&gt;relay -->

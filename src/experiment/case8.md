@@ -117,7 +117,7 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 ## 神经网络的实测结果
 
-先用六张公开图片检查模型转换，再用[HaGRIDv2 的固定测试子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)评估精度，最后换成石头剪刀布图片。三次实验分别回答三个问题：转换后结果变了吗？模型能认出多少手势？换个拍摄场景还能认出来吗？需要复现实测时，按[测试数据下载步骤](#case8-data)选择对应子集。
+先用六张公开图片检查模型转换，再用[HaGRIDv2的固定测试子集](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case8)评估精度，最后换成石头剪刀布图片。三次实验分别回答三个问题：转换后结果变了吗？模型能认出多少手势？换个拍摄场景还能认出来吗？需要复现实测时，按[测试数据下载步骤](#case8-data)选择对应子集。
 
 ### 重叠的两个框为何少了一个
 
@@ -141,7 +141,14 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 *图11　相同输入下原生OM与ONNX的最高分差异*
 
-两块板上，每个模型的六张图最高分标签都与各自的ONNX一致。两款 `gestures` 依次给出 `fist`、`like`、`one`、`peace`、`palm`、`palm`。两款 `hands` 的最高分索引始终是0，网页按标签表显示 `grabbing`。即使对着镜头点赞也看到这个词，先检查选的是哪一类模型。这里的6次一致只能说明转换前后这几次预测相符。要评估检测精度，还需逐框比对人工标注。
+在8T和20T板上，每个OM模型对六张图片给出的最高分标签都与对应的ONNX模型一致。按图片顺序，两款手势分类模型（`gestures`）给出了相同的结果。
+
+- 前三张依次为拳头（`fist`）、点赞（`like`）和伸出一指（`one`）。
+- 第四张为剪刀手（`peace`），第五张和第六张均为手掌（`palm`）。
+
+两款手部检测模型（`hands`）的最高分索引始终为0，网页按标签表显示 `grabbing`。如果对着镜头点赞时也看到这个词，先检查是否选用了手部检测模型。
+
+这六张图只能用来核对模型转换前后的预测是否一致。要评估检测精度，还需将预测框与人工标注逐一比对。
 
 再看六张图通过0.25分数阈值后的框数。两块板上的 `x_hands` 各有7个框，另外三个模型各有6个。统一抑制和按类别抑制都没有改变这组数量。图10中的构造框能稳定展示两种规则的区别，单靠这六张图看不出来。
 
@@ -207,7 +214,15 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 两块板各用四个原生OM跑完同一组100张验证图，共有160个标注框，其中石头58个、布56个、剪刀46个。图15上半部分考查手势，位置和类别都要正确。下半部分只考查手的位置，把三种手势都算作“手”。比较模型时应在同一任务内看。
 
-本次把 `fist` 归为石头，把 `palm`、`stop` 和 `stop_inverted` 归为布，把 `peace` 和 `peace_inverted` 归为剪刀。先用网页默认的置信度阈值0.25和NMS阈值0.45筛选，再按IoU不低于0.50逐一匹配。每个标注框只能匹配一次。以轻量手势模型为例，99个预测框中有40个标为 `no_gesture`，另有45个属于三种手势之外的类别。这85个框不参加三类预测的计数，未匹配的标注仍算漏检。
+评估三种手势时，先把模型输出的标签对应到标注类别。
+
+- 石头对应 `fist`。
+- 布包括 `palm`、`stop` 和 `stop_inverted`。
+- 剪刀包括 `peace` 和 `peace_inverted`。
+
+筛选预测框时，沿用网页默认的置信度阈值0.25和NMS阈值0.45。匹配时要求交并比（IoU）不低于0.50，每个标注框只能匹配一次。
+
+以轻量手势模型为例，99个预测框中有40个标为 `no_gesture`，另有45个属于三种手势之外的类别。去掉这85个框后，只有14个预测框参加三类手势的统计。未匹配的标注仍算漏检。
 
 - **精确率（Precision）**回答“报出来的石头、布、剪刀有多少是对的”。14个三类预测中有12个匹配成功，精确率为12÷14，约85.71%。
 - **召回率（Recall）**回答“应该认出的手势找回了多少”。160个标注中只匹配了12个，召回率为12÷160，即7.50%。
@@ -252,7 +267,9 @@ C2f模块先用1×1卷积调整通道，再将特征分成两部分。一部分�
 
 *图18　实时手势识别与WebRTC推流。两种H.264编码方式共用同一条NPU推理路径。*
 
-在 `samples/case8` 中，`hagrid_yolo` 负责预处理、调用PyACL、恢复坐标和绘制检测框，`scripts` 提供模型转换、OM推理和WebRTC服务入口。网页来自 `web`，相机、数字视觉预处理（DVPP）和硬件视频编码（VENC）的适配代码在 `webrtc_app` 中。打开网页后，浏览器从 `/health` 读取默认设置，从 `/models` 获取模型列表。点击「开始」才经 `/offer` 交换会话描述（SDP），协商视频连接。运行时可从 `/stats` 查看采集、推理和编码状态。
+在 `samples/case8` 中，`hagrid_yolo` 负责预处理、调用PyACL、恢复坐标和绘制检测框，`scripts` 提供模型转换、OM推理和WebRTC服务入口。网页来自 `web`，相机、数字视觉预处理（DVPP）和硬件视频编码（VENC）的适配代码在 `webrtc_app` 中。
+
+打开网页后，浏览器从 `/health` 读取默认设置，从 `/models` 获取模型列表。点击「开始」才经 `/offer` 交换会话描述（SDP），协商视频连接。运行时可从 `/stats` 查看采集、推理和编码状态。
 
 ### 采集、推理和编码为什么可以不同步
 
@@ -368,7 +385,13 @@ python scripts/infer_om_camera.py \
 
 ### 从开发板打开页面
 
-已有服务时，直接打开老师提供的地址，跳过启动命令。自己启动服务时，在同一案例目录运行 `python scripts/webrtc_om_app.py --source /dev/video0`，按实际情况替换设备名。保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。例如 `http://192.0.2.10:8080` 是文档示例地址，实际访问时必须替换为开发板的 IP 和程序打印的端口。不要在电脑上用 `localhost` 代替开发板地址。
+已有服务时，直接打开老师提供的地址，跳过启动命令。自行启动时，在案例目录执行以下命令，将设备名换成实际值。
+
+```bash
+python scripts/webrtc_om_app.py --source /dev/video0
+```
+
+保持终端开启。在同一局域网的电脑浏览器打开程序打印的地址。端口默认从8080开始，已被占用时可能顺延。例如 `http://192.0.2.10:8080` 是文档示例地址，实际访问时必须替换为开发板的IP和程序打印的端口。不要在电脑上用 `localhost` 代替开发板地址。
 
 ### 用彩条检查浏览器播放 {#case8-bars}
 
@@ -380,7 +403,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
   -frames:v 2400 -c:v mpeg4 -q:v 4 pattern.avi
 ```
 
-1. 在网页选择 `YOLOv10n_gestures.om`。把「摄像头」文本框里的设备名**替换为** `pattern.avi`，选择 `OpenCV`、`640 x 480`、`30 fps` 和 `CPU libx264`。
+1. 在网页选择 `YOLOv10n_gestures.om`。把「摄像头」文本框里的设备名**替换为** `pattern.avi`，选择 `OpenCV`、640×480、30 fps和 `CPU libx264`。
 2. 点击「开始」。当「Peer」显示 `connected` 时，检查左下角帧号是否递增、NPU耗时是否更新。彩条中没有手，「检测目标」应为0。文件可能比实时播放更快读完，点击「停止」后可以重新开始。
 3. 继续做实拍实验前，先点击「停止」，把「摄像头」改回实际设备名。只做回放的同学到这里即可结束推流。
 
@@ -431,7 +454,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 两块板都在合成视频上建立了WebRTC连接，使用CPU libx264时浏览器收到640×480画面。换用CANN VENC，两块板在本次CANN 8.0.0、驱动25.2.0环境中均在创建编码通道时返回 `507018`。图21中，即使日志先出现 `connected`，编码器仍可能在随后初始化时报告错误，连接随之停止。
 
-![网页日志中连接已建立、随后出现 VENC 初始化失败](img8/gesture-venc.png){#fig:case8-venc width=100% .center .text-flow}
+![网页日志中连接已建立、随后出现VENC初始化失败](img8/gesture-venc.png){#fig:case8-venc width=100% .center .text-flow}
 
 *图21　WebRTC连接建立后出现的VENC通道错误*
 
@@ -441,9 +464,11 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 ### 官方Atlas开发板验证 {#官方-atlas-开发板验证}
 
-官方Atlas 200I A2（310B4）已有完整运行记录。将用户加入video组，重新登录并拔插摄像头后，程序从 `/dev/video0` 读取MJPG，NPU执行OM，CANN VENC完成H.264编码，浏览器通过WebRTC持续收到视频。该机使用Ubuntu 22.04.5 LTS、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、固件 `7.8.0.5.216`、驱动及npu-smi `25.5.0`（驱动内部版本 `V100R001C23SPC005B219`）、CANN `9.2.0-beta.2`。系统未单列HDK版本。
+官方Atlas 200I A2（310B4）已有完整运行记录。将用户加入video组，重新登录并拔插摄像头后，程序从 `/dev/video0` 读取MJPG，NPU执行OM，CANN VENC完成H.264编码，浏览器通过WebRTC持续收到视频。
 
-香橙派 8T 上，`YOLOv10n_gestures.om` 的 NPU 推理与 WebRTC 视频编码是两个独立环节。遇到 `iommu_map failed -34` 时，可手动切换 CPU libx264 验证浏览器接收链路，再按系统和固件组合排查 VENC 通道的缓冲区映射。若软件编码能显示画面，只能确认浏览器能接收这一路视频。切回硬件编码后，仍须分别检查通道创建、码流输出和浏览器解码。
+该机使用Ubuntu 22.04.5 LTS、内核 `6.6.0-72.0.0.76.h914.eulerosv2r15.ascend.aarch64`、固件 `7.8.0.5.216`、驱动及npu-smi `25.5.0`（驱动内部版本 `V100R001C23SPC005B219`）、CANN `9.2.0-beta.2`。系统未单列HDK版本。
+
+香橙派8T上，`YOLOv10n_gestures.om` 的NPU推理与WebRTC视频编码是两个独立环节。遇到 `iommu_map failed -34` 时，可手动切换CPU libx264验证浏览器接收链路，再按系统和固件组合排查VENC通道的缓冲区映射。若软件编码能显示画面，只能确认浏览器能接收这一路视频。切回硬件编码后，仍须分别检查通道创建、码流输出和浏览器解码。
 
 ### 为什么能打开网页却没有视频
 
@@ -457,7 +482,7 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 *图23　20T服务启动后的页面*
 
-摄像头设备编号会随板卡和接入顺序变化。启动前先枚举 `/dev/video*`，将实际采集设备传给 `--source`。打开页面后，先检查 `/health` 和 `/models`，再等 Peer 连通并确认浏览器收到有尺寸的画面。
+摄像头设备编号会随板卡和接入顺序变化。启动前先枚举 `/dev/video*`，将实际采集设备传给 `--source`。打开页面后，先检查 `/health` 和 `/models`，再等Peer连通并确认浏览器收到有尺寸的画面。
 
 ```{=latex}
 \Needspace{.60\textheight}
@@ -465,21 +490,27 @@ ffmpeg -nostdin -n -loglevel error -f lavfi -i smptebars=size=640x480:rate=30 \
 
 ## 独立部署与模型转换 {#case8-convert}
 
-已有服务时可跳过本节。新板先下载原生 OM。想了解转换过程时，再单独下载 ONNX 并编译到实验目录。
+已有服务时可跳过本节。新板先下载原生OM。想了解转换过程时，再单独下载ONNX并编译到实验目录。
 
 ### 在新板上准备同一份程序
 
-本案例使用[HaGRID 团队在 HaGRIDv2 上训练的 YOLOv10 模型](https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/README.md#models)。课程使用从原作者权重导出的ONNX。两块板可以下载同一份ONNX，各自在板端运行ATC，生成适合本机芯片的OM。
+本案例使用[HaGRID团队在HaGRIDv2上训练的YOLOv10模型](https://github.com/hukenovs/hagrid/blob/1f2ff7b2a6e648ad50328e565428bb1130cced01/README.md#models)。课程使用从原作者权重导出的ONNX。两块板可以下载同一份ONNX，各自在板端运行ATC，生成适合本机芯片的OM。
 
 ![同一份ONNX分别编译为两种芯片的原生OM](img8/gesture-deploy.png){#fig:case8-deploy .center width=103.3mm}
 
 *图24　下载并校验ONNX，在目标芯片上转换和验证OM*
 
-运行 `npu-smi info`，确认 8T 显示 310B4，20T 显示 310B1。
+运行 `npu-smi info`，确认8T显示310B4，20T显示310B1。
 
 ### 直接下载双板模型 {#case8-download}
 
-在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+在开发板上使用完整的教材仓库。仅在首次安装时克隆仓库。
+
+```bash
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+```
+
+已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
 cd ~/Ascend310B/samples/case8 || exit 1
@@ -491,9 +522,15 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case8) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case8) 下载对应芯片的文件。OM分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和SHA-256。
 
-本板应校验 12 个文件，四款模型各有 OM、标签和元数据。
+如果镜像尚未同步，可在当前终端切换到源站，再重新下载并校验。
+
+```bash
+export HF_ENDPOINT=https://huggingface.co
+```
+
+本板应校验12个文件，四款模型各有OM、标签和元数据。
 
 ### 下载并校验ONNX（选做）
 
@@ -529,7 +566,7 @@ python scripts/infer_om_camera.py --model "$out/YOLOv10n_gestures.om" \
 
 只看握拳图或彩条视频时无需下载数据集。复现图12至图15时，在 `~/Ascend310B/samples/case8` 运行下面的命令，脚本将数据写入 `data/`。
 
-按需选择一组命令。HaGRIDv2 只从 HF 下载索引和标注，再从原作者服务器分段读取 340 张图，约 468 MB。石头剪刀布包直接包含 100 张验证图和 160 个框。两组数据都支持离线复核。
+按需选择一组命令。HaGRIDv2只从HF下载索引和标注，再从原作者服务器分段读取340张图，约468 MB。石头剪刀布包直接包含100张验证图和160个框。两组数据都支持离线复核。
 
 ```bash
 # HaGRIDv2 官方 test 子集
@@ -541,7 +578,7 @@ python scripts/download_datasets.py --subset rps100
 python scripts/download_datasets.py --subset rps100 --check
 ```
 
-HaGRID 的图片由原站分段提供。若连接中断，保留 `data/` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换 HF 镜像只能改变索引的下载来源。
+HaGRID的图片由原站分段提供。若连接中断，保留 `data/` 目录，重新执行不带 `--check` 的下载命令，脚本会复核并复用已下载的图片。全部下载完成后再运行 `--check`。更换HF镜像只能改变索引的下载来源。
 
 ## 实验练习
 

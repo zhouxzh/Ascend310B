@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
  * @param {string} [options.viewports] - comma-separated viewport list.
  * @returns {{available:boolean, ok:boolean, text:string, issues:string[], results:object[]}}
  */
-export function collectPageLayoutFindings({ root, url, viewports = '1440x1000,390x844' }) {
+export function collectPageLayoutFindings({ root, url, viewports = '1440x1000,1024x768,768x1024' }) {
 	const script = join(root, 'scripts', 'check_page_layout.mjs');
 	if (!existsSync(script)) {
 		return {
@@ -52,6 +52,10 @@ export function collectPageLayoutFindings({ root, url, viewports = '1440x1000,39
 		};
 	}
 	const issues = (payload.hardFailures ?? []).map((issue) => {
+		if (issue.type === 'inline-code-justify' || issue.type === 'inline-code-overflow') {
+			const reason = issue.type === 'inline-code-justify' ? '中文与代码混排仍在两端对齐' : '行内代码超出段落';
+			return reason + '（' + issue.viewport.width + 'px）' + issue.sample;
+		}
 		if (issue.type === 'page-horizontal-overflow') {
 			return `页面横向溢出：${issue.viewport.width}x${issue.viewport.height}`;
 		}

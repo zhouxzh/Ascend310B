@@ -41,7 +41,7 @@ header: "案例 4：掌纹识别"
 
 <!-- _class: visual -->
 
-## 一帧图像怎样得到识别结果
+## 手部检测和掌心检查通过后，才提取掌纹特征
 
 <img src="../experiment/img4/palmprint-minimal-loop.png" alt="手部检测、掌心判断、ROI检查、特征提取和模板比较" style="max-height: 430px" />
 
@@ -73,7 +73,7 @@ header: "案例 4：掌纹识别"
 
 ## 为什么要先判断掌心，再比较身份？
 
-<div class="split lesson"><div><h3>图像是否合格</h3><p>检测框说明手在哪里。裁剪后，掌心模型判断这块区域是否适合提取掌纹。</p></div><div><h3>掌纹属于谁</h3><p>通过掌心判断后，CCNet 将灰度区域编码为 2048 维向量，再与已登记的模板比较。</p></div></div>
+<div class="split lesson"><div><h3>图像是否合格</h3><p>检测框说明手在哪里。裁剪后，掌心模型判断这块区域是否适合提取掌纹。</p></div><div><h3>掌纹属于谁</h3><p>通过掌心判断后，CCNet将灰度区域编码为2048维向量，再与已登记的模板比较。</p></div></div>
 
 > 手背被挡在第一关时，降低身份阈值能让它进入比对吗？
 
@@ -85,7 +85,7 @@ header: "案例 4：掌纹识别"
 
 <!-- _class: visual -->
 
-## 边框怎样映射回原图
+## 先扣除补边，再按缩放比例把检测框映射回原图
 
 <img src="../experiment/img4/palmprint-letterbox.png" alt="LetterBox 等比例缩放、填充与边框坐标恢复" style="max-height: 430px" />
 
@@ -100,9 +100,9 @@ header: "案例 4：掌纹识别"
 
 ## 缩放与补边怎样一起还原？
 
-<div class="split lesson"><div><h3>先看输入</h3><p>课堂算例将 640 × 480 的原图等比缩放到 320 × 240，上下各补 40 像素。</p></div><div><h3>再看检测点</h3><p>模型坐标为 (100, 90)。</p><p>横坐标为 100 ÷ 0.5 = 200，纵坐标为 (90 − 40) ÷ 0.5 = 100。</p></div></div>
+<div class="split lesson"><div><h3>先看输入</h3><p>课堂算例将640 × 480的原图等比缩放到320 × 240，上下各补40像素。</p></div><div><h3>再看检测点</h3><p>模型坐标为 (100, 90)。</p><p>横坐标为100 ÷ 0.5 = 200，纵坐标为 (90 − 40) ÷ 0.5 = 100。</p></div></div>
 
-> 若直接把两个坐标乘 2，框会向哪个方向偏移多少像素？
+> 若直接把两个坐标乘2，框会向哪个方向偏移多少像素？
 
 
 <!--
@@ -113,16 +113,16 @@ header: "案例 4：掌纹识别"
 
 <!-- _class: center -->
 
-## 边框偏移会影响 AP75
+## 边框偏移会影响AP75
 
-在同一批 1600 张图像上，用相同预处理和解码方法比较 NanoDet 转换前后的结果。
+在同一批1600张图像上，用相同预处理和解码方法比较NanoDet转换前后的结果。
 
-| 指标 | ONNX | 混合精度 OM |
+| 指标 | ONNX | 混合精度OM |
 | --- | ---: | ---: |
 | AP50 | 0.9856 | 0.9803 |
 | AP75 | 0.8262 | 0.5983 |
 
-AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘偏移也可能影响判定。
+AP75要求预测框与标注框的重合度达到0.75，框住手部的边缘偏移也可能影响判定。
 
 
 <!--
@@ -137,7 +137,7 @@ AP75 要求预测框与标注框的重合度达到 0.75，框住手部的边缘�
 
 ## 自己搭建工作台时，先核对本板模型
 
-在开发板上激活 ascend 并加载 CANN，进入案例目录。
+在开发板上激活ascend并加载CANN，进入案例目录。
 
 ```bash
 cd ~/Ascend310B/samples/case4
@@ -146,7 +146,7 @@ python scripts/download_models.py --check
 cat models/.active-tier
 ```
 
-- 8T 和 20T 分别读取 models/om/8T 和 models/om/20T。
+- 8T和20T分别读取 models/om/8T 和 models/om/20T。
 - 校验通过后启动工作台，在「模型测试」核对课堂所选模型。模型清单还包含其他用途的文件。
 
 
@@ -194,7 +194,7 @@ cat models/.active-tier
 
 <img src="../experiment/img4/palmprint-ui-enrollment-20t.png" alt="掌纹注册页的手掌侧别、注册方式和采集进度" style="max-height: 390px" />
 
-左掌保存后点「继续登记右掌」，两侧各采满 5 张。
+左掌保存后点「继续登记右掌」，两侧各采满5张。
 
 
 <!--
@@ -222,7 +222,7 @@ cat models/.active-tier
 
 ## 正确模板排第一，仍可能未匹配
 
-8T 上用 CCNet 登记左右掌各 5 张，再用新图查询，身份阈值设为 **0.60**。
+8T上用CCNet登记左右掌各5张，再用新图查询，身份阈值设为 **0.60**。
 
 | 查询 | 相似度 | 判定 |
 | --- | ---: | --- |
@@ -258,7 +258,7 @@ cat models/.active-tier
 
 <!-- _class: visual -->
 
-## 检测：转换前后的边框 AP
+## 用同一批图像比较转换前后的边框平均精度
 
 <img src="../experiment/img4/palmprint-nanodet-ap.png" alt="NanoDet ONNX 与 8T、20T OM 的边框 AP 对照" style="max-height: 430px" />
 
@@ -271,7 +271,7 @@ cat models/.active-tier
 
 <!-- _class: visual -->
 
-## 掌心判断：看两种错误率
+## 掌心检查既要看误放了多少，也要看误拒了多少
 
 <img src="../experiment/img4/palmprint-palm-gate-metrics.png" alt="掌心分类器的准确率、掌心误拒率和拒绝类误接受率" style="max-height: 430px" />
 
@@ -284,7 +284,7 @@ cat models/.active-tier
 
 <!-- _class: visual -->
 
-## 身份匹配：排序和阈值各回答什么
+## 排名说明谁最相似，阈值决定是否接受这次匹配
 
 <img src="../experiment/img4/palmprint-tongji-20t-subset.png" alt="CCNet 和五个 CompNet 权重在 20T Tongji 子集上的指标" style="max-height: 430px" />
 
@@ -297,7 +297,7 @@ cat models/.active-tier
 
 ## 特征方向几乎相同，为什么仍要做身份测试？
 
-8T 上用 100 张 Tongji 图像比较 CompNet Tongji 600 的 ONNX 输出和混合精度 OM 输出。
+8T上用100张Tongji图像比较CompNet Tongji 600的ONNX输出和混合精度OM输出。
 
 - 同一张图在转换前后，最低余弦相似度约 **0.9999993**。
 - 另取同一人的不同照片，检查能否从图库中找回正确身份。
@@ -313,7 +313,7 @@ cat models/.active-tier
 
 <!-- _class: visual -->
 
-## 耗时：先看计时从哪里开始
+## 模型执行时间和一次请求的总耗时从哪里开始计时？
 
 <img src="../experiment/img4/palmprint-acl-smoke-latency.png" alt="课堂三个模型在 8T 与 20T 上的单次 ACL 耗时" style="max-height: 430px" />
 
@@ -338,7 +338,7 @@ cat models/.active-tier
 
 <!-- _class: center -->
 
-## 根据本帧结果定位问题
+## 课堂练习：根据本帧结果定位识别中断的位置
 
 - 没有框：检查采集输入、画面和本帧提示。
 - 掌心未通过：检查掌心朝向和掌心阈值。

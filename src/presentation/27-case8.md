@@ -42,11 +42,11 @@ header: "案例 8：实时手势识别"
 
 ## 从一个检测框开始做三次验证
 
-1. 在同一张握拳图上比较 ONNX 和本板 OM 的输出。
+1. 在同一张握拳图上比较ONNX和本板OM的输出。
 2. 用带标注的图检查漏检与误检，换一组图片再试。
 3. 把固定输入的推理耗时和浏览器的实际收帧情况分开记录。
 
-准备一块 8T 或 20T 开发板、配套电源和同一局域网的电脑。没有 USB 摄像头时可用公开图片和彩条视频。
+准备一块8T或20T开发板、配套电源和同一局域网的电脑。没有USB摄像头时可用公开图片和彩条视频。
 
 
 <!--
@@ -71,12 +71,12 @@ header: "案例 8：实时手势识别"
 
 | 模型 | 观察什么 | 标签表 |
 | --- | --- | --- |
-| YOLOv10n_gestures | 动作与位置 | 34 项 |
-| YOLOv10x_gestures | 动作与位置 | 34 项 |
-| YOLOv10n_hands | 每只手的位置 | 34 项 |
-| YOLOv10x_hands | 每只手的位置 | 48 项 |
+| YOLOv10n_gestures | 动作与位置 | 34项 |
+| YOLOv10x_gestures | 动作与位置 | 34项 |
+| YOLOv10n_hands | 每只手的位置 | 34项 |
+| YOLOv10x_hands | 每只手的位置 | 48项 |
 
-先用轻量的 n 模型。识别动作选 `gestures`，统计手的数量选 `hands`。
+先用轻量的n模型。识别动作选 `gestures`，统计手的数量选 `hands`。
 
 
 <!--
@@ -87,11 +87,11 @@ header: "案例 8：实时手势识别"
 
 <!-- _class: visual -->
 
-## YOLOv10n 在三个尺度上找手
+## YOLOv10n在三个尺度上找手
 
 <figure><img src="../experiment/img8/yolov10n-gestures-textbook.png" alt="YOLOv10n手势模型的主干、FPN与PAN融合以及一对一检测头" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-输入为 640 × 640 的图像。主干提取特征，融合网络交换信息，检测头预测位置和类别。
+输入为640 × 640的图像。主干提取特征，融合网络交换信息，检测头预测位置和类别。
 
 
 <!--
@@ -106,7 +106,7 @@ header: "案例 8：实时手势识别"
 
 <figure><img src="../experiment/img8/gesture-backbone.png" alt="主干网络的三个特征尺度" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-一只宽 40 像素的手，在 P3、P4、P5 上分别约占 5 格、2.5 格和 1.25 格。
+一只宽40像素的手，在P3、P4、P5上分别约占5格、2.5格和1.25格。
 
 
 <!--
@@ -117,11 +117,11 @@ header: "案例 8：实时手势识别"
 
 <!-- _class: visual -->
 
-## C2f 如何同时保留边缘与组合特征？
+## C2f如何同时保留边缘与组合特征？
 
 <figure><img src="../experiment/img8/gesture-c2f.png" alt="C2f的通道拆分、瓶颈块与拼接" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-沿短路径保留局部细节，再把各个瓶颈块的输出拼接起来，用 1 × 1 卷积混合通道。
+沿短路径保留局部细节，再把各个瓶颈块的输出拼接起来，用1 × 1卷积混合通道。
 
 
 <!--
@@ -132,11 +132,11 @@ header: "案例 8：实时手势识别"
 
 <!-- _class: visual -->
 
-## SCDown 把通道变换和下采样分开
+## SCDown把通道变换和下采样分开
 
 <figure><img src="../experiment/img8/gesture-scdown.png" alt="SCDown的逐点卷积与逐通道下采样" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-逐点卷积先混合通道，逐通道卷积再以步幅 2 缩小空间尺寸。
+逐点卷积先混合通道，逐通道卷积再以步幅2缩小空间尺寸。
 
 
 <!--
@@ -153,7 +153,7 @@ header: "案例 8：实时手势识别"
 
 <figure><img src="../experiment/img8/gesture-neck.png" alt="主干特征与双向特征融合" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节传回低分辨率特征图。
+FPN将深层的形状信息传向高分辨率特征图，PAN再把定位细节传回低分辨率特征图。
 
 
 <!--
@@ -179,11 +179,11 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <!-- _class: visual -->
 
-## 8,400 个位置怎样变成 300 行候选？
+## 8,400个位置怎样变成300行候选？
 
 <figure><img src="../experiment/img8/gesture-head.png" alt="三个尺度的分类和边框回归" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-每行依次记录两个角的坐标、分数和类别索引。300 是输出容量，画面中的手通常远少于这个数。
+每行依次记录两个角的坐标、分数和类别索引。300是输出容量，画面中的手通常远少于这个数。
 
 
 <!--
@@ -194,11 +194,11 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <!-- _class: visual -->
 
-## 把检测框画回 1280 × 720 的原图
+## 把检测框画回1280 × 720的原图
 
 <figure><img src="../experiment/img8/gesture-letterbox.png" alt="原图到模型输入和坐标逆变换" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-先减去顶部的 140 行补边，再除以缩放系数 0.5。模型中的 (160, 230) 对应原图的 (320, 180)。
+先减去顶部的140行补边，再除以缩放系数0.5。模型中的 (160, 230) 对应原图的 (320, 180)。
 
 
 <!--
@@ -209,10 +209,10 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 ## 模型在图上找对了手，框却画偏了多少？
 
-假设 1280 × 720 的画面等比例缩成 640 × 360，上下各补 140 像素。模型框的两个角为 (160, 200) 和 (320, 350)。
+假设1280 × 720的画面等比例缩成640 × 360，上下各补140像素。模型框的两个角为 (160, 200) 和 (320, 350)。
 
-1. 去掉上边的 140 像素，纵坐标变成 60 和 210。
-2. 横纵坐标都除以缩放比 0.5，得到 (320, 120) 和 (640, 420)。
+1. 去掉上边的140像素，纵坐标变成60和210。
+2. 横纵坐标都除以缩放比0.5，得到 (320, 120) 和 (640, 420)。
 3. 对照原图，确认框覆盖手掌，边界没有超出画面。
 
 > 如果漏掉减法，整个框会沿哪个方向错开多少像素？
@@ -239,7 +239,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <figure><img src="../experiment/img8/gesture-nms.png" alt="两个不同类别重叠框的抑制结果" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-两个不同标签的框，IoU 约为 0.68。阈值取 0.45 时，统一 NMS 只留下高分框。
+两个不同标签的框，IoU约为0.68。阈值取0.45时，统一NMS只留下高分框。
 
 
 <!--
@@ -254,7 +254,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <figure><img src="../experiment/img8/gesture-delta.png" alt="两种芯片上四个模型与ONNX的最高分偏差" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-8T 轻量手势模型的最高分从 0.9441 变为 0.9434，标签仍是 `fist`。
+8T轻量手势模型的最高分从0.9441变为0.9434，标签仍是 `fist`。
 
 
 <!--
@@ -263,17 +263,17 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 ---
 
-## 正确的 ok 为什么会被过滤？
+## 正确的ok为什么会被过滤？
 
-同一只手的两个候选框都与标注框重合约 76%。分数均超过 0.25。
+同一只手的两个候选框都与标注框重合约76%。分数均超过0.25。
 
 | 离线处理方式 | 留下的预测 | 结果 |
 | --- | --- | --- |
-| 免 NMS | grabbing 0.303、ok 0.287 | 同一位置两个标签 |
-| 统一 NMS | grabbing 0.303 | 漏掉正确的 ok |
-| 按类别 NMS | grabbing 0.303、ok 0.287 | 跨类别不互相抑制 |
+| 免NMS | grabbing 0.303、ok 0.287 | 同一位置两个标签 |
+| 统一NMS | grabbing 0.303 | 漏掉正确的ok |
+| 按类别NMS | grabbing 0.303、ok 0.287 | 跨类别不互相抑制 |
 
-网页默认统一 NMS。调整 IoU 阈值和切换抑制方式是两种实验。
+网页默认统一NMS。调整IoU阈值和切换抑制方式是两种实验。
 
 
 <!--
@@ -286,11 +286,11 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <!-- _class: visual -->
 
-## HaGRIDv2 子集上找回了多少手势？
+## HaGRIDv2子集上找回了多少手势？
 
 <figure><img src="../experiment/img8/gesture-hagrid-gestures.png" alt="双板手势模型在三种后处理下的精度对照" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-官方 test 每类固定抽 10 张，共 340 张。轻量模型使用统一 NMS，找回 408 个标注中的 406 个。
+官方test每类固定抽10张，共340张。轻量模型使用统一NMS，找回408个标注中的406个。
 
 
 <!--
@@ -305,7 +305,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <figure><img src="../experiment/img8/gesture-hagrid-hands.png" alt="双板手部定位模型在三种后处理下的精度对照" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-同一组图有 408 个手势框、478 个单手框。x_hands 加入 NMS 后，误检由 13 个降到 7 个。
+同一组图有408个手势框、478个单手框。x_hands加入NMS后，误检由13个降到7个。
 
 
 <!--
@@ -320,7 +320,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <figure><img src="../experiment/img8/gesture-predictions.jpg" alt="张掌、剪刀和握拳的人工标注与模型预测" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-左图预测为张掌，但 IoU 只有 0.459，未达到 0.50。右下图两只手都握拳，模型只认对一只。
+左图预测为张掌，但IoU只有0.459，未达到0.50。右下图两只手都握拳，模型只认对一只。
 
 
 <!--
@@ -331,11 +331,11 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <!-- _class: visual -->
 
-## 换成石头剪刀布，召回率为何只有 7.50%？
+## 换成石头剪刀布，召回率为何只有7.50%？
 
 <figure><img src="../experiment/img8/gesture-accuracy.png" alt="四个模型在两块开发板上的精确率、召回率与平均精度均值" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-100 张图中有 160 个标注。轻量模型报出 14 个三类预测，12 个匹配，精确率 85.71%，召回率 7.50%。
+100张图中有160个标注。轻量模型报出14个三类预测，12个匹配，精确率85.71%，召回率7.50%。
 
 
 <!--
@@ -352,7 +352,7 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <figure><img src="../experiment/img8/gesture-p50.png" alt="四个模型在两块板上的推理耗时中位数" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-轻量手势模型的中位耗时为 8T 28.38 ms、20T 24.05 ms。大型模型分别为 220.97 ms 和 166.86 ms。
+轻量手势模型的中位耗时为8T 28.38 ms、20T 24.05 ms。大型模型分别为220.97 ms和166.86 ms。
 
 
 <!--
@@ -363,11 +363,11 @@ FPN 将深层的形状信息传向高分辨率特征图，PAN 再把定位细节
 
 <!-- _class: visual -->
 
-## 每秒 30 帧，单次推理能跟上吗？
+## 每秒30帧，单次推理能跟上吗？
 
 <figure><img src="../experiment/img8/gesture-p95.png" alt="四个模型在两块板上的推理耗时第95百分位数" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-每帧间隔约 33.3 ms。轻量手势模型的 P95 为 8T 28.51 ms、20T 24.69 ms。还要给采集、绘制和编码留时间。
+每帧间隔约33.3 ms。轻量手势模型的P95为8T 28.51 ms、20T 24.69 ms。还要给采集、绘制和编码留时间。
 
 
 <!--
@@ -403,12 +403,12 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 ---
 
-## 用 ChatGPT 或 DSH 确认板端环境
+## 用ChatGPT或DSH确认板端环境
 
-- **ChatGPT** 有板端连接权限时，先核对目标和执行预览。只有对话权限时，按生成的命令在 SSH 终端逐项检查。
-- **DSH** 选择对应的 8T 或 20T 目标，确认 SSH 用户、工作目录和操作权限。
+- **ChatGPT** 有板端连接权限时，先核对目标和执行预览。只有对话权限时，按生成的命令在SSH终端逐项检查。
+- **DSH** 选择对应的8T或20T目标，确认SSH用户、工作目录和操作权限。
 
-> 先只读列出芯片、ascend 环境、CANN、模型和相机节点。确认后计时 20 次，采集 60 帧。只返回数字和错误，不保存或上传相机画面。
+> 先只读列出芯片、ascend环境、CANN、模型和相机节点。确认后计时20次，采集60帧。只返回数字和错误，不保存或上传相机画面。
 
 
 <!--
@@ -425,7 +425,7 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 2. 在 `~/Ascend310B/samples/case8` 检查模型、标签和元数据。
 3. 新板先按教材克隆仓库，再进入案例目录下载本板模型。
 
-8T 对应 310B4，20T 对应 310B1。两套 OM 分开存放。
+8T对应310B4，20T对应310B1。两套OM分开存放。
 
 
 <!--
@@ -434,9 +434,9 @@ P95 只反映模型调用。显示帧率和检测更新频率取决于完整程�
 
 ---
 
-## 新板可以直接下载原生 OM
+## 新板可以直接下载原生OM
 
-在板端激活 `ascend` 并加载 CANN，脚本自动识别算力。
+在板端激活 `ascend` 并加载CANN，脚本自动识别算力。
 
 ```bash
 cd ~/Ascend310B/samples/case8
@@ -444,7 +444,7 @@ python scripts/download_models.py
 python scripts/download_models.py --check
 ```
 
-每板校验 12 个文件，四款模型各有 OM、标签和元数据。
+每板校验12个文件，四款模型各有OM、标签和元数据。
 
 手动转换时加 `--onnx` 下载源模型。
 
@@ -457,11 +457,11 @@ python scripts/download_models.py --check
 
 <!-- _class: visual -->
 
-## 选做：从同一份 ONNX 编译两套 OM
+## 选做：从同一份ONNX编译两套OM
 
 <figure><img src="../experiment/img8/gesture-deploy.png" alt="同一份ONNX分别编译为两种芯片的原生OM" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-只在目标板执行 ATC。转换前检查芯片和输入名称，另用空目录，避免覆盖已下载的 OM。
+只在目标板执行ATC。转换前检查芯片和输入名称，另用空目录，避免覆盖已下载的OM。
 
 
 <!--
@@ -470,7 +470,7 @@ python scripts/download_models.py --check
 
 ---
 
-## 在案例目录检查 Python、CANN 和模型
+## 在案例目录检查Python、CANN和模型
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -482,7 +482,7 @@ npu-smi info
 python scripts/download_models.py --check
 ```
 
-检查 Python 来自 ascend 环境，并找到同名前缀的 OM、标签和元数据。
+检查Python来自ascend环境，并找到同名前缀的OM、标签和元数据。
 
 
 <!--
@@ -504,8 +504,8 @@ python scripts/download_datasets.py --subset rps100
 python scripts/download_datasets.py --subset rps100 --check
 ```
 
-- HaGRIDv2 官方测试子集共 340 张。HF 提供索引，图片从原站获取。
-- 石头剪刀布包包含 100 张图和 160 个框，用于观察跨数据集表现。
+- HaGRIDv2官方测试子集共340张。HF提供索引，图片从原站获取。
+- 石头剪刀布包包含100张图和160个框，用于观察跨数据集表现。
 
 
 <!--
@@ -526,7 +526,7 @@ python scripts/infer_om_camera.py \
 - 输入应为 `(1, 3, 640, 640)`，输出应为 `(1, 300, 6)`。
 - 找到 `benchmark runs=20`，记录平均、最短和最长耗时。
 
-这次快速检查只有 20 次。复现前面的 P50 和 P95 时，要按三组各 20 次重新计时。
+这次快速检查只有20次。复现前面的P50和P95时，要按三组各20次重新计时。
 
 
 <!--
@@ -544,7 +544,7 @@ python scripts/infer_om_camera.py \
   --source inputs/fist.jpg --once --no-window
 ```
 
-两板轻量手势模型均得到类别索引 14，对应 `fist`，置信度约 94.34%。
+两板轻量手势模型均得到类别索引14，对应 `fist`，置信度约94.34%。
 
 若框的位置合理而类别总是错位，先检查同名标签表。
 
@@ -564,9 +564,9 @@ v4l2-ctl -d /dev/video0 --list-formats-ext
 fuser /dev/video0
 ```
 
-确认节点属于 USB 摄像头，支持所选尺寸和像素格式。若有其他程序占用，先请使用者释放设备。
+确认节点属于USB摄像头，支持所选尺寸和像素格式。若有其他程序占用，先请使用者释放设备。
 
-同一只摄像头重新插拔后编号可能变化。8T 曾使用 `/dev/video2`。
+同一只摄像头重新插拔后编号可能变化。8T曾使用 `/dev/video2`。
 
 
 <!--
@@ -575,7 +575,7 @@ fuser /dev/video0
 
 ---
 
-## 采集 60 帧，一定会推理 60 次吗？
+## 采集60帧，一定会推理60次吗？
 
 ```bash
 python scripts/infer_om_camera.py \
@@ -583,9 +583,9 @@ python scripts/infer_om_camera.py \
   --camera-fps 30 --max-frames 60 --no-window
 ```
 
-20T 实测采集 60 帧，异步推理 59 次。加上 `--sync-infer` 后，60 帧都执行了推理。
+20T实测采集60帧，异步推理59次。加上 `--sync-infer` 后，60帧都执行了推理。
 
-8T 本次未读到首帧。单图推理已成功，先检查 USB、设备节点和采集格式。
+8T本次未读到首帧。单图推理已成功，先检查USB、设备节点和采集格式。
 
 
 <!--
@@ -600,7 +600,7 @@ python scripts/infer_om_camera.py \
 
 # 04
 
-## 用彩条和真实手势检查 WebRTC
+## 用彩条和真实手势检查WebRTC
 
 <!-- 依次检查服务、收帧、编码器和动作。静态界面作为故障对照。 -->
 
@@ -630,11 +630,11 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 <!-- _class: visual -->
 
-## 8T 彩条回放：先看帧号是否递增
+## 8T彩条回放：先看帧号是否递增
 
 <figure><img src="../experiment/img8/gesture-8t.png" alt="8T通过H.264传送合成视频时的运行页面" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-「摄像头」填 `pattern.avi`，选择 OpenCV、640 × 480、30 fps 和 CPU libx264，再点「开始」。
+「摄像头」填 `pattern.avi`，选择OpenCV、640 × 480、30 fps和CPU libx264，再点「开始」。
 
 
 <!--
@@ -645,11 +645,11 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 <!-- _class: visual -->
 
-## 20T 彩条回放：没有检测框是正常的吗？
+## 20T彩条回放：没有检测框是正常的吗？
 
 <figure><img src="../experiment/img8/gesture-20t.png" alt="20T上使用彩条回放核对采集和推理状态" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-彩条中没有手，检测目标为 0 符合预期。核对实际画面尺寸和推理耗时，再点「停止」。
+彩条中没有手，检测目标为0符合预期。核对实际画面尺寸和推理耗时，再点「停止」。
 
 
 <!--
@@ -662,9 +662,9 @@ python scripts/webrtc_om_app.py --source /dev/video0
 
 ## 把彩条换成手，观察三次动作
 
-1. 点「停止」，在「OM 模型」选 `YOLOv10n_gestures.om`。「摄像头」填已核实的设备路径。
-2. 选 OpenCV、640 × 480、30 fps、MJPG 和 CPU libx264。码率 4000 kbps，Conf 0.25，IoU 0.45，推理间隔 1。
-3. 确认只有手入镜再点「开始」。握拳、点赞、比 OK，各保持两秒，观察 `fist`、`like`、`ok` 和检测框。
+1. 点「停止」，在「OM模型」选 `YOLOv10n_gestures.om`。「摄像头」填已核实的设备路径。
+2. 选OpenCV、640 × 480、30 fps、MJPG和CPU libx264。码率4000 kbps，Conf 0.25，IoU 0.45，推理间隔1。
+3. 确认只有手入镜再点「开始」。握拳、点赞、比OK，各保持两秒，观察 `fist`、`like`、`ok` 和检测框。
 
 结束时点「停止」释放设备。「清空」只清除日志。
 
@@ -677,11 +677,11 @@ MJPG 须由相机支持，DVPP JPEGD 需要 MJPG 输入。摄像头不可用时�
 
 <!-- _class: visual -->
 
-## Peer 已连接，为什么画面又停了？
+## Peer已连接，为什么画面又停了？
 
 <figure><img src="../experiment/img8/gesture-venc.png" alt="硬件视频编码通道初始化失败时的网页日志" style="width:100%;max-height:400px;object-fit:contain"></figure>
 
-先看连接状态和帧号，再点「停止」，只把编码器改为 CPU libx264 后重试。
+先看连接状态和帧号，再点「停止」，只把编码器改为CPU libx264后重试。
 
 
 <!--
@@ -694,7 +694,7 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 ## 同一段视频，怎样分辨采集与编码故障？
 
-<div class="split lesson"><div><h3>先固定输入</h3><p>使用带帧号的彩条，确认读取尺寸和帧号。</p><p>在教学板 CANN 8.0.0 环境中，libx264 能送出画面。</p></div><div><h3>仅切换编码器</h3><p>两块教学板的 VENC 通道创建均返回 507018。</p><p>保留首条报错，核对通道配置。</p></div></div>
+<div class="split lesson"><div><h3>先固定输入</h3><p>使用带帧号的彩条，确认读取尺寸和帧号。</p><p>在教学板CANN 8.0.0环境中，libx264能送出画面。</p></div><div><h3>仅切换编码器</h3><p>两块教学板的VENC通道创建均返回507018。</p><p>保留首条报错，核对通道配置。</p></div></div>
 
 > 浏览器能显示彩条，是否说明摄像头和手势检测都正常？
 
@@ -705,12 +705,12 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 ---
 
-## 相同的 310B4，怎样解释两种编码结果？
+## 相同的310B4，怎样解释两种编码结果？
 
-| 测试环境 | 视频输入 | CANN VENC 结果 |
+| 测试环境 | 视频输入 | CANN VENC结果 |
 |---|---|---|
-| 教学板，驱动 25.2.0，CANN 8.0.0 | 合成视频 | 创建通道返回 507018 |
-| Atlas 200I A2，驱动 25.5.0，CANN 9.2.0-beta.2 | USB 相机 MJPG | H.264 编码成功，浏览器持续收帧 |
+| 教学板，驱动25.2.0，CANN 8.0.0 | 合成视频 | 创建通道返回507018 |
+| Atlas 200I A2，驱动25.5.0，CANN 9.2.0-beta.2 | USB相机MJPG | H.264编码成功，浏览器持续收帧 |
 
 多项条件同时改变。要检验某个因素的影响，先在同一台设备上固定输入和通道参数，再比较可控的差异。
 
@@ -726,9 +726,9 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 | 当前状态 | 新观测 | 下一步 |
 |---|---|---|
-| 等待 | 连续 3 帧握拳 | 翻一页，进入锁定 |
+| 等待 | 连续3帧握拳 | 翻一页，进入锁定 |
 | 锁定 | 继续握拳 | 保持锁定 |
-| 锁定 | 连续 3 帧张开手掌 | 重新允许触发 |
+| 锁定 | 连续3帧张开手掌 | 重新允许触发 |
 
 > 输入“握、握、握、握、张、张、握”时，应该翻几页？
 
@@ -738,8 +738,8 @@ CANN 8.0.0、驱动 25.2.0。硬件编码需要 NV12，VENC 报错时服务停�
 
 ## 课堂练习：一次只改变一个条件
 
-- **换模型**　同一幅图从 n 换到 x，记录框、分数与推理时间。
-- **改阈值**　固定 IoU，把 Conf 从 0.25 改为 0.50。恢复 Conf 后再单独改 IoU，解释消失的框。
+- **换模型**　同一幅图从n换到x，记录框、分数与推理时间。
+- **改阈值**　固定IoU，把Conf从0.25改为0.50。恢复Conf后再单独改IoU，解释消失的框。
 - **换输入**　分别写下单图、彩条和相机最先出现异常的位置，以及下一步要查的信号。
 
 最后回答：网页能打开、模型能推理、浏览器收到视频，分别要看什么？

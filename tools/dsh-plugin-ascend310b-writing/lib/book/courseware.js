@@ -89,7 +89,7 @@ export function auditCoursewareText({ file, text }) {
 		// A closing slide does not have to be titled "小结": "课堂交付",
 		// "本讲结论边界" and "下一步" all close the lesson. Only the last two
 		// slides are considered, so an early mention cannot satisfy the rule.
-		const closingPattern = /小结|总结|回顾|课堂任务|思考题|练习|结论|交付|证据边界|下一步|检查清单|使用顺序/u;
+		const closingPattern = /小结|总结|回顾|课堂(?:交接)?任务|课堂检查|自检|思考题|练习|结论|交付|证据边界|下一步|检查清单|使用顺序/u;
 		const closing = slides
 			.slice(-2)
 			.some((slide) => closingPattern.test(/^#{1,3}\s+(.+?)(?:\s+\{#[^}]+\})?\s*$/mu.exec(slide.lines.join('\n'))?.[1] ?? ''));

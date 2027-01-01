@@ -4,7 +4,7 @@ editLink: false
 
 # 教材配套演示
 
-本目录提供《昇腾310B实战》的 29 份教学课件，覆盖全部 10 章理论、9 个实践案例以及除附录 8 外的各篇附录。附录 8 的目标检测器基准与选型内容见[教材正文](../appendix/appendix11.md)。
+本目录提供《昇腾310B实战》的29份教学课件，覆盖全部10章理论、9个实践案例以及除附录 8 外的各篇附录。附录 8 的目标检测器基准与选型内容见[教材正文](../appendix/appendix11.md)。
 
 在下方选择正在学习的章节或案例，点击“打开放映版”。课堂上可用课件讲解概念和演示关键步骤。复现实验时，请回到教材正文和样例运行说明核对环境、命令与预期结果。
 
@@ -92,7 +92,7 @@ pnpm run docs:slides:scaffold
 pnpm run docs:slides:scaffold:write
 ```
 
-修改 `catalog.mjs` 后，同步静态侧栏和 README 索引：
+修改 `catalog.mjs` 后，同步静态侧栏和README索引：
 
 ```bash
 pnpm run docs:slides:index:write
@@ -104,7 +104,7 @@ pnpm run docs:slides:index:write
 pnpm run docs:slides:check
 ```
 
-构建全部放映页，并在浏览器中核对 1280×720 裁切与图片加载：
+构建全部放映页，并在浏览器中核对1280×720裁切与图片加载：
 
 ```bash
 pnpm run docs:slides
@@ -132,7 +132,7 @@ pnpm run docs:dev
 - `board-8t`：Ascend 310B4 / 8T
 - `board-20t`：Ascend 310B1 / 20T
 
-采集前把页面、操作步骤、视口、隐私场景和结论范围写入 `screenshots/capture-plan.json`。URL 通过 `BOARD_8T_ORIGIN` 和 `BOARD_20T_ORIGIN` 注入，不把板卡地址和凭据写进课件。
+采集前把页面、操作步骤、视口、隐私场景和结论范围写入 `screenshots/capture-plan.json`。URL通过 `BOARD_8T_ORIGIN` 和 `BOARD_20T_ORIGIN` 注入，不把板卡地址和凭据写进课件。
 
 先预览任务，再执行写入：
 
@@ -141,7 +141,7 @@ node scripts/capture_presentation_ui.mjs
 node scripts/capture_presentation_ui.mjs --id=case4-palmprint-live-idle --write
 ```
 
-原生 OpenCV 或 Qt 窗口先在板端桌面截图，再把 PNG 登记到同一清单：
+原生OpenCV或Qt窗口先在板端桌面截图，再把PNG登记到同一清单：
 
 ```bash
 node scripts/register_presentation_screenshot.mjs \
@@ -150,14 +150,14 @@ node scripts/register_presentation_screenshot.mjs \
   --write
 ```
 
-截图只允许合成数据或匿名数据。采集后 `capture-manifest.json` 记录开发板档位、页面、视口、时间、截图与 JS/CSS/HTML 的 SHA-256、应用资产组合摘要、隐私分类和“能证明什么”的边界说明。原生窗口登记时会计算 `applicationFiles` 的源码哈希。8T 与 20T 的界面和性能证据不能合并成一组。
+截图只允许合成数据或匿名数据。采集后 `capture-manifest.json` 记录开发板档位、页面、视口、时间、截图与 JS/CSS/HTML 的SHA-256、应用资产组合摘要、隐私分类和“能证明什么”的边界说明。原生窗口登记时会计算 `applicationFiles` 的源码哈希。8T与20T的界面和性能证据不能合并成一组。
 
 ## 课件规范
 
-- 每页正文汉字不超过 320 字，代码不超过 22 行，表格不超过 6 列 × 10 行，列表不超过 8 条。
+- 每页正文汉字不超过320字，代码不超过22行，表格不超过6列 × 10行，列表不超过8条。
 - 正文与代码字号不低于主题规定值，不用缩小字号解决溢出，改用分页。
 - 每个代码页标明 `samples/` 来源，每张图给出原图路径，每个结论说明结论范围。
-- 每页使用 Marp 演讲者备注说明授课重点、误区和提问点。
+- 每页使用Marp演讲者备注说明授课重点、误区和提问点。
 - 理论课件按章节推进，案例课件必须包含真实前端截图或明确的待采集说明。
 
 详细写作规范由 `ascend310b-writing` 技能和外部 `dsh-writing-suite` 审计器执行；本目录的目录检查不替代教材写作审计。

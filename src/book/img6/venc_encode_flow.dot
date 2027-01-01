@@ -3,7 +3,7 @@ digraph venc_encode_flow {
     graph [fontsize=16,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=195,
+        dpi=138,
         pad=0.2,
         nodesep=0.5,
         ranksep=0.55

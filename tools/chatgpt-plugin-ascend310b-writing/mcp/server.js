@@ -46,7 +46,7 @@ export function createMcpServer() {
     '用真实浏览器检查已生成 Marp 课件的裁切和图片加载情况。',
     { root, deck: z.string().optional() });
   register('ascend310b_writing_page_layout', '检查网页排版',
-    '检查本地 VuePress 页面在桌面和移动视口的溢出；人工视觉验收仍须完成。',
+    '检查本地 VuePress 页面在桌面、平板横屏和平板竖屏视口的溢出；人工视觉验收仍须完成。',
     { root, url: z.string().url(), viewports: z.string().optional() });
   register('ascend310b_writing_render', '检查 PDF 渲染',
     '读取 LaTeX 构建日志、缺字形、引用、页面溢出、产物新鲜度和源锚点映射。',

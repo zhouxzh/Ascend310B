@@ -5,6 +5,14 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 # 昇腾310B理论章节写作
 
+## 全书出版要求
+
+理论章节、实践案例和附录（含各分区首页）必须自成一体。标题和加粗小标题写概念或学习任务，禁止用程序文件名组织讲解。文件名只在定位源码、执行命令或解释代码时出现。
+
+正文不得链接实验记录、工程文档、原始日志、测试报告或审计材料，包括换名链接、脚注、相对路径和外部托管副本。将必要条件、操作、判断依据和排错方法直接写给读者，保留有教学意义的例子。工程记录留在维护目录。可按各章限制引用源码、配图、教材章节和正式参考资料。
+
+运行全书审查，修正 `publication-engineering-link` 和 `publication-filename-heading`。逐项人工复核自动检查无法判断的链接用途和叙述方式。所有改动须交用户人工审核，未经确认不得认定通过或发布。
+
 本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 ## 范围
@@ -12,9 +20,9 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 处理 `src/book/` 下的理论章节和 `src/appendix/` 下的附录理论内容。章节索引可提供导航意图；`src/.vuepress/sidebar.ts` 和生成区块由 `ascend310b-writing-vuepress` 维护。章节和附录的冻结名称、编号和全角冒号来自 `AGENTS.md`，除非用户明确要求改名，否则不得改变：
 
 ```text
-第1章：昇腾310B边缘计算基础
+第1章：边缘计算基础
 ...
-第10章：AI项目交付闭环
+第10章：AI项目工程化与交付
 附录 1：开发板环境
 ...
 后续附录按当前分支 AGENTS.md 和 src/appendix/README.md 核对。
@@ -26,7 +34,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 ## 章节编号
 
-理论章节 frontmatter 的 `title` 保留冻结章号，例如 `第4章：PyACL应用开发基础`；附录保留 `附录 N：` 对应的冻结标题。正文 H2–H6 使用语义标题，不手写章节编号。PDF 的编号由 LaTeX 自动生成，VuePress 若显示编号由渲染层生成。审计规则 `heading-manual-number` 会报告手写编号标题。
+理论章节 frontmatter 的 `title` 保留冻结章号，例如 `第4章：PyACL应用开发`；附录保留 `附录 N：` 对应的冻结标题。正文 H2–H6 使用语义标题，不手写章节编号。PDF 的编号由 LaTeX 自动生成，VuePress 若显示编号由渲染层生成。审计规则 `heading-manual-number` 会报告手写编号标题。
 
 ## 写作流程
 
@@ -69,7 +77,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 
 ## 本地网页与人工校验
 
-理论章节或附录修改后必须确认 `pnpm run docs:dev` 正在运行，并打开对应 `book/...html` 或 `appendix/...html` 页面。运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面与移动视口；内容、公式、图片、锚点和 sidebar 都必须由用户在本地网页上人工确认。`docs:build` 和自动 audit 通过只算机械证据；`human-review: pending` 只保留在外部任务或审查元数据中，不写入发布正文，用户确认后才能通过。
+理论章节或附录修改后必须确认 `pnpm run docs:dev` 正在运行，并打开对应 `book/...html` 或 `appendix/...html` 页面。运行 `node scripts/check_page_layout.mjs --url <URL>` 检查桌面、平板横屏和平板竖屏视口；内容、公式、图片、锚点和 sidebar 都必须由用户在本地网页上人工确认。`docs:build` 和自动 audit 通过只算机械证据；`human-review: pending` 只保留在外部任务或审查元数据中，不写入发布正文，用户确认后才能通过。
 
 ## 停止条件
 

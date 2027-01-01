@@ -17,7 +17,7 @@ digraph Case3mididdsparchitecture {
     out [pos="320,75!", label="保存 WAV\n版本化音频库", width=1.61, height=0.58, shape=box, fillcolor="#EAE5F8", color="#665A8C"];
     top [pos="256,283!", label="Expression Generator · 从符号输入到表情", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
     mid [pos="256,202!", label="Synthesis Generator · 从帧级条件到音色控制", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
-    note [pos="258,35!", label="stateful v2 共八个 OM 组件，按静态 batch 1 / 2 / 4 / 8 调度。", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
+    note [pos="258,35!", label="stateful v2的8个OM组件按静态批量1、2、4、8调度", shape=plaintext, style="", fixedsize=false, width=0, height=0, margin=0, fontsize=13];
 
     input -> token [pos="e,134.5,244 122,244 122,244 128.1,244 128.1,244"];
     token -> decode [pos="e,262,244 249.5,244 249.5,244 255.6,244 255.6,244"];

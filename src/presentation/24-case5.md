@@ -14,7 +14,7 @@ header: "案例 5：智能数据采集分析仪"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从采样窗口到 NPU 输出
+## 从采样窗口到NPU输出
 
 
 
@@ -26,12 +26,12 @@ header: "案例 5：智能数据采集分析仪"
 
 <!-- header: "案例 5：智能数据采集分析仪　›　**方波采集任务**" -->
 
-## 从 CAL 方波做完一次可复核的采集
+## 从CAL方波做完一次可复核的采集
 
-1. 准备开发板，用 PulseView 确认 Hantek 的 CAL 方波。
-2. 下载并验证本板的固定 DFT OM，在仪表盘观察频谱。
+1. 准备开发板，用PulseView确认Hantek的CAL方波。
+2. 下载并验证本板的固定DFT OM，在仪表盘观察频谱。
 3. 停止采集，从一条分析记录找回原始窗口。
-4. 扩展到 RTL-SDR，比较双板推理耗时，校验模型并复核采集结果。
+4. 扩展到RTL-SDR，比较双板推理耗时，校验模型并复核采集结果。
 
 
 <!--
@@ -46,13 +46,13 @@ header: "案例 5：智能数据采集分析仪"
 
 # 01
 
-## Hantek 采集、OM 频谱与会话复核
+## Hantek采集、OM频谱与会话复核
 
 <!-- 从准备开发板开始，到找回生成频谱的原始窗口为止。 -->
 
 ---
 
-## 先检查开发板上的 CANN 和 Python 环境
+## 先检查开发板上的CANN和Python环境
 
 在开发板进入 `~/Ascend310B/samples/case5`，确认 `scripts/download_models.py` 存在。
 
@@ -66,7 +66,7 @@ command -v atc
 python -c 'import numpy, onnx, onnxruntime, acl; print(acl.__file__)'
 ```
 
-看到 ATC 路径且导入成功后，沿用这个终端。
+看到ATC路径且导入成功后，沿用这个终端。
 
 
 <!--
@@ -75,9 +75,9 @@ python -c 'import numpy, onnx, onnxruntime, acl; print(acl.__file__)'
 
 ---
 
-## 按算力下载 Hantek 频谱模型
+## 按算力下载Hantek频谱模型
 
-程序读取芯片型号，8T 和 20T 使用各自的 OM。
+程序读取芯片型号，8T和20T使用各自的OM。
 
 ```bash
 cd ~/Ascend310B/samples/case5
@@ -86,9 +86,9 @@ python scripts/download_models.py
 python scripts/download_models.py --check
 ```
 
-离线复核应显示本板算力和已校验的 2 个文件，分别为 ONNX 和 OM。
+离线复核应显示本板算力和已校验的2个文件，分别为ONNX和OM。
 
-默认从 HF Mirror 下载。若镜像尚未同步，执行下面的命令后重新下载。
+默认从HF Mirror下载。若镜像尚未同步，执行下面的命令后重新下载。
 
 ```bash
 export HF_ENDPOINT=https://huggingface.co
@@ -103,7 +103,7 @@ export HF_ENDPOINT=https://huggingface.co
 
 <!-- _class: visual -->
 
-## CH1 只接低压 CAL 输出
+## 校准时把CH1探头接到示波器的低压CAL输出端
 
 <figure><img src="../experiment/img5/hardware-connections-textbook.png" alt="教材图 1：Hantek 与 RTL-SDR 的硬件连接及安全边界" style="width:100%;max-height:490px"></figure>
 
@@ -116,7 +116,7 @@ export HF_ENDPOINT=https://huggingface.co
 
 <!-- _class: visual -->
 
-## 先用 PulseView 观察 CAL 方波
+## 先用PulseView观察CAL方波
 
 1. 在已激活`ascend`的板端样例目录运行USB诊断，确认设备已识别且当前用户可访问。若显示`writable=False`，先检查udev权限。
 2. 将CH1探头接到6022BE的低压`CAL`输出。在PulseView选择Hantek 6022BE、1 MHz和10 k samples。
@@ -139,7 +139,7 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 <!-- _class: visual -->
 
-## 连续的 10,000 点组成一个分析窗口
+## 每个分析窗口取连续一万个采样点计算频谱
 
 <figure><img src="../experiment/img5/hantek-acquisition-textbook.png" alt="Hantek桥接帧到固定分析窗口" style="width:100%;max-height:490px"></figure>
 
@@ -154,17 +154,17 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 ---
 
-## 把 10 000 个采样点换成频率刻度
+## 把10 000个采样点换成频率刻度
 
-采样率为 1 MS/s，一个窗口有 10 000 点。窗口持续 10 ms，频率间隔为 1 000 000 ÷ 10 000 = **100 Hz**。
+采样率为1 MS/s，一个窗口有10 000点。窗口持续10 ms，频率间隔为1 000 000 ÷ 10 000 = **100 Hz**。
 
 | 频点编号 | 0 | 1 | 10 | 200 |
 |---|---:|---:|---:|---:|
 | 对应频率 | 直流 | 100 Hz | 1 kHz | 20 kHz |
 
-包含两端共 201 个频点。若窗口点数加倍，频率间隔减半，等齐一个窗口的时间也会加倍。
+包含两端共201个频点。若窗口点数加倍，频率间隔减半，等齐一个窗口的时间也会加倍。
 
-> 界面显示回调吞吐只有 0.993 MS/s，应据此重画频率轴吗？
+> 界面显示回调吞吐只有0.993 MS/s，应据此重画频率轴吗？
 
 <!-- 频率轴按硬件实际采样率计算。改变点数还会改变固定 DFT 模型的输入形状。 -->
 
@@ -172,11 +172,11 @@ python -m time_frequency_dashboard.acquisition.usb_diagnostics
 
 ## 波形叠加直流偏置后，哪几个量会变？
 
-取四个电压读数 1、3、1、3 V。均值为 2 V，峰峰值为 2 V。
+取四个电压读数1、3、1、3 V。均值为2 V，峰峰值为2 V。
 
-<div class="split lesson"><div><h3>原始有效值</h3><p>四个平方值的平均为 5，开平方得到约 2.24 V。</p></div><div><h3>交流有效值</h3><p>每项减去均值，得到 −1、1、−1、1 V。有效值为 1 V。</p></div></div>
+<div class="split lesson"><div><h3>原始有效值</h3><p>四个平方值的平均为5，开平方得到约2.24 V。</p></div><div><h3>交流有效值</h3><p>每项减去均值，得到 −1、1、−1、1 V。有效值为1 V。</p></div></div>
 
-Hantek 的频谱分析先去直流，再用 Hann 窗减小频谱泄漏。原始统计量保留偏置。
+Hantek的频谱分析先去直流，再用Hann窗减小频谱泄漏。原始统计量保留偏置。
 
 <!-- RTL-SDR 检测模型使用约定的 Blackman 窗。两条路径的预处理不能任意互换。 -->
 
@@ -184,7 +184,7 @@ Hantek 的频谱分析先去直流，再用 Hann 窗减小频谱泄漏。原始�
 
 <!-- _class: visual -->
 
-## 固定 DFT OM 生成两通道功率谱
+## 固定DFT模型把两个通道的时域采样变成功率谱
 
 <figure><img src="../experiment/img5/hantek-om-textbook.png" alt="Hantek固定DFT从ONNX到OM" style="width:100%;max-height:490px"></figure>
 
@@ -199,14 +199,14 @@ OM 失败显示 `NPU unavailable`，不使用 CPU FFT。
 
 ---
 
-## 编译采集桥并验证板端 OM
+## 编译采集桥并验证板端OM
 
 ```bash
 bash scripts/build_sigrok_capture_bridge.sh
 python -m time_frequency_dashboard.model.verify_npu_model
 ```
 
-下载校验只确认文件完整。现在让 NPU 处理同一个测试窗口，检查输出形状、数值是否有限，以及与 ONNX 参考结果的误差。
+下载校验只确认文件完整。现在让NPU处理同一个测试窗口，检查输出形状、数值是否有限，以及与ONNX参考结果的误差。
 
 
 <!--
@@ -223,8 +223,8 @@ python -m time_frequency_dashboard.model.verify_npu_model
 bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 ```
 
-1. 在 Hantek 工作区点「连接」，观察 CH1 的 CAL 方波。
-2. 打开「频谱与瀑布」，确认顶部显示 `NPU (Ascend 310B)`，找出约 1 kHz 的基频。
+1. 在Hantek工作区点「连接」，观察CH1的CAL方波。
+2. 打开「频谱与瀑布」，确认顶部显示 `NPU (Ascend 310B)`，找出约1 kHz的基频。
 3. 记下底部「会话」路径，点「停止」，等写入结束。
 
 
@@ -236,11 +236,11 @@ bash scripts/run_dashboard.sh --sigrok-bridge build/sigrok_capture_bridge
 
 <!-- _class: screenshot -->
 
-## 8T 实测中的 CAL 波形与 NPU 状态
+## 8T实测中的CAL波形与NPU状态
 
-![Hantek CAL 波形和 NPU 状态](screenshots/cases/historical/case5-hantek-dashboard-1920x1010.png)
+![Hantek CAL波形和NPU状态](screenshots/cases/historical/case5-hantek-dashboard-book.png)
 
-CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
+CH1显示CAL方波，绿色状态块显示实际NPU后端。
 
 
 <!--
@@ -274,7 +274,7 @@ CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
 
 ---
 
-## Hantek 有效采样率随请求值变化
+## Hantek有效采样率随请求值变化
 
 | 请求采样率 | 单通道有效速率 | 双通道每通道有效速率 |
 | ---: | ---: | ---: |
@@ -283,7 +283,7 @@ CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
 | 16 MS/s | 15.169 MS/s | 14.742 MS/s |
 | 24 MS/s | 20.843 MS/s | 20.011 MS/s |
 
-以上为主机采集回调吞吐量。课堂实验的频率轴按驱动读回的 1 MS/s 计算。
+以上为主机采集回调吞吐量。课堂实验的频率轴按驱动读回的1 MS/s 计算。
 
 
 <!--
@@ -298,17 +298,17 @@ CH1 显示 CAL 方波，绿色状态块显示实际 NPU 后端。
 
 # 02
 
-## RTL-SDR 与实时链路
+## RTL-SDR与实时链路
 
 <!-- 完成 Hantek 后接入 RTL-SDR，说明 IQ 如何生成时频图，再操作校验和短跑。 -->
 
 ---
 
-## 接上天线后，先区分 I 和 Q
+## 接上天线后，先区分I和Q
 
-1. 停止 Hantek 会话，连接 RTL-SDR 和天线，确认其他接收程序已退出。
+1. 停止Hantek会话，连接RTL-SDR和天线，确认其他接收程序已退出。
 2. 确认扩展实验所需的 `rtl-sdr` 和 `libfftw3-single3` 已就绪。
-3. I 和 Q 组成一个复样本。以 2.048 MS/s 采集时，频谱覆盖中心频率两侧。
+3. I和Q组成一个复样本。以2.048 MS/s 采集时，频谱覆盖中心频率两侧。
 
 
 <!--
@@ -322,7 +322,7 @@ Hantek 每通道收到实值波形，RTL-SDR 每个样本是一对 I/Q。完整�
 
 <figure><img src="../experiment/img5/iq-to-spectrogram-mapping-textbook.png" alt="RTL-SDR IQ到1024乘1024时频图的映射" style="width:100%;max-height:402px"></figure>
 
-在 2.048 MS/s 下，1024 点一行覆盖 0.5 ms，完整 1024 行覆盖 0.512 s；每个频率 bin 为 2 kHz。
+在2.048 MS/s 下，1024点一行覆盖0.5 ms，完整1024行覆盖0.512 s；每个频率bin为2 kHz。
 
 
 <!--
@@ -333,9 +333,9 @@ Hantek 每通道收到实值波形，RTL-SDR 每个样本是一对 I/Q。完整�
 
 <!-- _class: center -->
 
-## 检测框横跨 256 个像素，信号持续多久？
+## 检测框横跨256个像素，信号持续多久？
 
-<div class="split lesson"><div><h3>把像素换成时间</h3><p>1024 列覆盖 0.512 秒，每列代表 0.5 ms。</p><p>若左右边界为 128 和 384，持续时间为 128 ms。</p></div><div><h3>把行号换成频率</h3><p>每行间隔 2 kHz。</p><p>图像纵轴向下，读频率时要核对翻转方向和中心频率。</p></div></div>
+<div class="split lesson"><div><h3>把像素换成时间</h3><p>1024列覆盖0.512秒，每列代表0.5 ms。</p><p>若左右边界为128和384，持续时间为128 ms。</p></div><div><h3>把行号换成频率</h3><p>每行间隔2 kHz。</p><p>图像纵轴向下，读频率时要核对翻转方向和中心频率。</p></div></div>
 
 > 两幅图里同一个信号一样亮，就能说接收功率相同吗？
 
@@ -350,7 +350,7 @@ Hantek 每通道收到实值波形，RTL-SDR 每个样本是一对 I/Q。完整�
 
 <!-- _class: visual -->
 
-## YOLO11s 输出候选区域，不直接输出调制类别
+## YOLO11s输出候选区域，不直接输出调制类别
 
 <figure><img src="../experiment/img5/yolo11s-architecture-textbook.png" alt="YOLO11s时频目标检测网络结构" style="width:100%;max-height:510px"></figure>
 
@@ -383,11 +383,11 @@ CPU 将输出转成候选行并解码框坐标。
 
 <!-- _class: visual -->
 
-## 一个窗口的推理能在 512 ms 内完成吗？
+## 一个窗口的推理能在512 ms内完成吗？
 
 <figure><img src="../experiment/img5/torchsig-latency.png" alt="TorchSig YOLO11s 双板 CPU 与 NPU 单窗口耗时中位数及 NPU P95" style="width:100%;max-height:420px"></figure>
 
-两块板的 NPU 推理 P95 均低于窗口时长。采集时还要检查排队和丢批。
+两块板的NPU推理P95均低于窗口时长。采集时还要检查排队和丢批。
 
 
 <!--
@@ -400,7 +400,7 @@ CPU 将输出转成候选行并解码框坐标。
 
 <!-- _class: visual -->
 
-## RTL-SDR：CPU 生成时频图，NPU 检测
+## RTL-SDR采样后由CPU生成时频图，NPU检测信号
 
 <figure><img src="../experiment/img5/rtl-service-flow-textbook.png" alt="RTL-SDR从CU8到OM检测与会话记录" style="width:100%;max-height:490px"></figure>
 
@@ -415,7 +415,7 @@ CPU生成的是模型输入而非NPU FFT。卷积、特征融合和检测头由O
 
 ---
 
-## 按算力下载 TorchSig 检测模型
+## 按算力下载TorchSig检测模型
 
 在同一终端继续，读取下载脚本记录的算力。
 
@@ -425,13 +425,13 @@ python scripts/download_models.py --profile torchsig
 python scripts/download_models.py --profile torchsig --check
 ```
 
-校验通过后检查本板 OM 和验证记录。
+校验通过后检查本板OM和验证记录。
 
 ```bash
 ls "models/om/$TIER/torchsig"
 ```
 
-两块板共用 ONNX。OM 和精度配置随算力变化，不能混用。
+两块板共用ONNX。OM和精度配置随算力变化，不能混用。
 
 
 <!--
@@ -449,7 +449,7 @@ export CASE5_RTL_MANIFEST="$DIR/$NAME"
 (cd "$DIR" && sha256sum -c SHA256SUMS)
 ```
 
-1. 核对五行 `OK`。清单与 ONNX、OM 放在同一目录。
+1. 核对五行 `OK`。清单与ONNX、OM放在同一目录。
 2. 用教材的启动前检查核对模型版本、文件摘要和已有的推理验证记录。
 3. 若校验失败，先查 `TIER` 和目录。保留原文件，在干净的项目副本中重新下载。
 
@@ -460,7 +460,7 @@ export CASE5_RTL_MANIFEST="$DIR/$NAME"
 
 ---
 
-## 接好天线后做一次 10 秒短跑
+## 接好天线后做一次10秒短跑
 
 下面是教材命令的采集部分。若已执行完整命令，直接观察结果。
 
@@ -471,7 +471,7 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
   --rf-input-context antenna_connected --duration-seconds 10
 ```
 
-预计 20 个完整窗口，共 10.240 s。记录输出的 `inference.jsonl` 路径。
+预计20个完整窗口，共10.240 s。记录输出的 `inference.jsonl` 路径。
 
 
 <!--
@@ -485,8 +485,8 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
 ## 怎样把一条检测结果对应到原始采样？
 
 1. 用教材中的 `rtl_sdr_run_report` 命令读取本次 `inference.jsonl`。
-2. 核对 CU8 大小与 SHA-256，并确认 metadata、各批及 footer 均记录 `NPU (Ascend 310B)`。
-3. 核对生产与完成批数、丢批数和 `post_capture_pipeline_max_ms`。后采集处理预算是 512 ms。
+2. 核对CU8大小与SHA-256，并确认metadata、各批及footer均记录 `NPU (Ascend 310B)`。
+3. 核对生产与完成批数、丢批数和 `post_capture_pipeline_max_ms`。后采集处理预算是512 ms。
 
 
 <!--
@@ -497,7 +497,7 @@ bash scripts/run_rtl_sdr_npu_inference.sh \
 
 ## 不用重新采集，怎样复核一段无线信号？
 
-在案例目录执行，输入本次生成的 inference.jsonl 路径。输出文件要使用新名称。
+在案例目录执行，输入本次生成的inference.jsonl路径。输出文件要使用新名称。
 
 ```bash
 read -r -p 'inference.jsonl 路径：' report
@@ -506,21 +506,21 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
   --output "$(dirname "$report")/qc_summary.json"
 ```
 
-核对原始 CU8 的长度与摘要，再读 I/Q 偏置、削顶率和各阶段延迟。复核已有记录时无需再次启动接收机。
+核对原始CU8的长度与摘要，再读 I/Q 偏置、削顶率和各阶段延迟。复核已有记录时无需再次启动接收机。
 
 <!-- 先确认目标文件尚不存在。要求学生从报告里指出原始文件完整性和计算速度分别由哪些字段说明。 -->
 
 ---
 
-## 为什么申请采集 10 秒，实际会得到 20 批？
+## 为什么申请采集10秒，实际会得到20批？
 
-| 8T 天线采集 | 实测 |
+| 8T天线采集 | 实测 |
 | --- | ---: |
 | 完成 / 计划批数 | 20 / 20 |
 | 推理队列丢批 | 0 |
-| 端到端 P95 | 902.59 ms |
+| 端到端P95 | 902.59 ms |
 
-每批覆盖 0.512 秒。19 批只有 9.728 秒，20 批才覆盖 10.24 秒。
+每批覆盖0.512秒。19批只有9.728秒，20批才覆盖10.24秒。
 
 
 <!--
@@ -536,11 +536,11 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 | 运行时间 | 600.145 s |
 | 完成 / 计划批数 | 1,170 / 1,170 |
 | 推理队列丢批 | 0 |
-| 后采集流水线 P95 / 最大值 | 255.858 / 282.768 ms |
-| 主机至主机 NPU 调用 P95 | 139.881 ms |
-| FFTW 预处理 P95 | 79.410 ms |
+| 后采集流水线P95 / 最大值 | 255.858 / 282.768 ms |
+| 主机至主机NPU调用P95 | 139.881 ms |
+| FFTW预处理P95 | 79.410 ms |
 
-这次采集用的是早期 OM。新版双板测试只测模型调用，不能沿用这里的零丢批结论。
+这次采集用的是早期OM。新版双板测试只测模型调用，不能沿用这里的零丢批结论。
 
 
 <!--
@@ -553,9 +553,9 @@ python -m time_frequency_dashboard.rtl_sdr_run_report \
 
 <!-- _class: center -->
 
-## 先用已知单音检查 RTL-IQ 频谱
+## 先用已知单音检查RTL-IQ频谱
 
-在板端案例目录加载 ascend 和 CANN 环境。先检查本板模型，再转换并验证。
+在板端案例目录加载ascend和CANN环境。先检查本板模型，再转换并验证。
 
 ```bash
 python scripts/download_models.py --check
@@ -563,8 +563,8 @@ python -m time_frequency_dashboard.model.prepare_rtl_iq_model
 python -m time_frequency_dashboard.model.verify_rtl_iq_model
 ```
 
-- 脚本自动识别 8T 或 20T。指定 --soc-version 时，型号必须与板端一致。
-- 双板测试中，两处峰值分别为 +128 kHz 和 −352 kHz。这里检查的是数字信号，经射频接收的信号还会受到天线和环境影响。
+- 脚本自动识别8T或20T。指定 --soc-version时，型号必须与板端一致。
+- 双板测试中，两处峰值分别为 +128 kHz和 −352 kHz。这里检查的是数字信号，经射频接收的信号还会受到天线和环境影响。
 
 
 <!--
@@ -573,16 +573,16 @@ python -m time_frequency_dashboard.model.verify_rtl_iq_model
 
 ---
 
-## 同一份 IQ 的固定 DFT 延迟比较
+## 同一份IQ的固定DFT延迟比较
 
 | 实现 | P50 | P95 |
 | --- | ---: | ---: |
 | ARM FFTW3 | 0.136 ms | 0.141 ms |
 | NumPy FFT | 1.208 ms | 1.270 ms |
 | Ascend OM | 1.618 ms | 1.641 ms |
-| CPU 稠密 DFT | 6.168 ms | 6.421 ms |
+| CPU稠密DFT | 6.168 ms | 6.421 ms |
 
-Ascend OM 快于同算法的 CPU 稠密 DFT，本次用时最短的是 ARM FFTW3。
+Ascend OM快于同算法的CPU稠密DFT，本次用时最短的是ARM FFTW3。
 
 
 <!--
@@ -593,9 +593,9 @@ Ascend OM 快于同算法的 CPU 稠密 DFT，本次用时最短的是 ARM FFTW3
 
 ## 课堂检查：从结果找回这次运行的输入
 
-- Hantek：展示 CAL 方波、NPU 频谱，并从一条分析结果定位原始帧。
+- Hantek：展示CAL方波、NPU频谱，并从一条分析结果定位原始帧。
 - RTL-SDR：核对本板模型与验证清单，检查一次短跑的后端、批数与丢批。
-- 解释 512 ms 比较的是哪段处理时间，说明哪些结论还需要标注和校准。
+- 解释512 ms比较的是哪段处理时间，说明哪些结论还需要标注和校准。
 
 
 <!--

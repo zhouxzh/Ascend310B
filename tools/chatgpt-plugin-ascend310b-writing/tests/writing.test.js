@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,76 @@ import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
-import { auditRepo } from '../lib/book/audit-core.js';
+import { auditRepo, auditPublicationLine } from '../lib/book/audit-core.js';
+import { auditPublicationLine as auditDshLine, auditRepo as auditDshRepo } from '../../dsh-plugin-ascend310b-writing/lib/book/audit-core.js';
+
+test('复核短命令、密集短标识、表格用语和标题数量，区分示例与正文', async () => {
+  for (const host of ['chatgpt', 'dsh']) {
+    const { inlineLayoutFindings: scan } = await import('../../' + host + '-plugin-ascend310b-writing/lib/book/audit-core.js');
+    for (const command of ['python -m pip install pytest', 'python scripts/measure_capture.py',
+      'python scripts/check_brightness.py', 'ros2 run classroom_ros sensor_demo',
+      'ros2 run tf2_tools view_frames', 'docker exec -it ros2-classroom bash']) {
+      assert.equal(scan(['在终端运行 `' + command + '`。'])[0]?.rule, 'layout-inline-command', command);
+    }
+    assert.equal(scan(['`docker update --restart=always` 会让容器自动启动。'])[0]?.rule, 'layout-inline-command');
+    assert.equal(scan(['在终端执行 `docker exec -it demo bash` 或 `docker start -ai demo-container`。'])[0]?.rule, 'layout-inline-command');
+    const dense = ['重叠键`Q`与`,`、`W`与`.`、`E`与`/`分别对应同一个音。同时按住一对键只发一个音，',
+      '松开最后一个键时才停音。`←`和`→`移动八度，按住空格延音。'];
+    assert.equal(scan(dense)[0]?.rule, 'layout-inline-density');
+    const rows = ['### 三条不可逾越的记录边界 {#rules}', '', '1. 型号', '   - 子项', '2. 环境', '3. 失败', '4. 数值',
+      '', '| 模型 | 机器门结果 |', '|---|---|', '| A | `experimental_dirty_base` |', '本次使用 `dirty-base`。', '检查数值门。'];
+    assert.deepEqual(scan(rows).map(x => [x.rule, x.line]), [
+      ['publication-heading-count', 1], ...[9, 11, 12, 13].map(n => ['publication-internal-label', n])
+    ]);
+    assert.deepEqual(scan(['### 两条路径的协同关系', '- 甲', '- 乙', '- 丙', '',
+      '### 2项检查', '1. 设备', '   - 传感器', '2. 环境', '### 附注', '1. 错误',
+      '数值门限与硬门槛。', '[环境](./dirty-base.md)', '<!-- 机器门 -->', '```text',
+      '### 三条要求', '1. A', '2. B', '机器门', '```', '查看 `docker ps` 和 `docker ps -a`。']), []);
+  }
+});
+
+test('正文混排按自然段核对，保留短命令对照与独立示例', async () => {
+  for (const host of ['chatgpt', 'dsh']) {
+    const { inlineLayoutFindings } = await import('../../' + host + '-plugin-ascend310b-writing/lib/book/audit-core.js');
+    const command = '`python scripts/download_models.py --check`';
+    const ros = '检查 `ros2 node list`、`ros2 topic list -t`、`ros2 topic info /scan` 和 `ros2 action info /navigate_to_pose`。';
+    const dense = ['先看 `/odom_combined` 与 `base_footprint`，再看 `/nav_imu`，',
+      '比较 `/navigate_to_pose`、`/room/safe_cmd_vel` 和 `/scan`。'];
+    const findings = inlineLayoutFindings(['说明', '', ...dense, '', ros, '', '执行 ' + command]);
+    assert.equal(inlineLayoutFindings(['流程 `CPU preprocess -> H2D -> execute -> D2H -> argmax`'])[0].rule, 'layout-inline-pipeline');
+    assert.deepEqual(findings.map(f => [f.rule, f.line]), [
+      ['layout-inline-density', 3], ['layout-inline-command', 6], ['layout-inline-command', 8]
+    ]);
+    assert.deepEqual(inlineLayoutFindings([
+      '`docker ps`、`docker ps -a` 和 `docker images` 的区别。', '',
+      '```bash', ros, '```', '~~~text', ros, '~~~', '<!--', ros, '-->',
+      '| 命令 | 作用 |', '|---|---|', '| ' + command + ' | 检查 |', '',
+      '- ' + dense[0], '- ' + dense[1], '', '按 `Q`、`W`、`E`、`R`、`T` 和 `Y`。'
+    ]), []);
+  }
+});
+
+test('publication rules distinguish teaching material from engineering records on both hosts', () => {
+  for (const check of [auditPublicationLine, auditDshLine]) {
+    const rules = line => {
+      const found = [];
+      check(line, rule => found.push(rule));
+      return found;
+    };
+    for (const line of [
+      '[算子测试说明](https://github.com/zhouxzh/Ascend310B/blob/main/samples/chapter3/docs/02-operator-validation.md)',
+      '[更多](../../samples/case3/docs#part)', '[a]: /docs/audits/entry.md',
+      '<a href="/samples/case1/docs/evidence/log.txt">详情</a>',
+      '[实验记录](https://example.org/run)'
+    ]) assert.deepEqual(rules(line), ['publication-engineering-link']);
+    for (const line of ['**2. 基础运算 (`test_ops.py`)**', '### 运行 app.py {#run}'])
+      assert.deepEqual(rules(line), ['publication-filename-heading']);
+    for (const line of ['执行 `python app.py`', '### [比较结果](./example.py)',
+      '[官方文档](https://example.org/samples/api/docs/)', '![图](../../samples/case1/docs/images/a.png)',
+      '[源码](../../samples/chapter3/test/test_float16_ops.py)', '`[记录](/docs/audits/a.md)`'])
+      assert.deepEqual(rules(line), []);
+  }
+});
 import { collectFigureFindings, measurePrintFont } from '../lib/book/figures.js';
 import { collectFigureFindings as collectDshFigureFindings, measurePrintFont as measureDshPrintFont } from '../../dsh-plugin-ascend310b-writing/lib/book/figures.js';
 import { pandocLatexId } from '../lib/book/checks.js';
@@ -14,6 +84,197 @@ import { pandocLatexId as pandocDshLatexId } from '../../dsh-plugin-ascend310b-w
 import { resolveRoot } from '../mcp/operations.js';
 
 const plugin = fileURLToPath(new URL('../', import.meta.url));
+
+test('出版空格、图表、列表和课件密度按读者看到的内容检查', async () => {
+  const parent = resolve(plugin, '../../tmp');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(join(parent, 'writing-density-'));
+  try {
+    const dist = join(root, 'src/.vuepress/dist/presentation');
+    mkdirSync(dist, { recursive: true });
+    mkdirSync(join(root, 'src/book'), { recursive: true });
+    const section = (n, html) => '<section data-marpit-pagination="' + n + '">' + html + '</section>';
+    const row = '<tr>' + '<td>10 ms</td>'.repeat(4) + '</tr>';
+    writeFileSync(join(dist, '10-test.html'), [
+      section(1, '<pre>a\nb\nc\nd</pre>'),
+      section(2, '<pre>a</pre>'),
+      section(3, '<table>' + row.repeat(4) + '</table>'),
+      section(4, '<table><tr><td>1</td></tr></table>'),
+      section(5, '<table><tr>' + '<td>文本</td>'.repeat(8) + '</tr></table>'),
+      section(6, '<img src="example.png">')
+    ].join('\n'));
+    const intro = '---\ntitle: 第1章：示例\n---\n## 原理\n';
+    const list = '- 说明\n'.repeat(6);
+    const table = '| 名称 | 含义 |\n| --- | --- |\n| 甲 | 乙 |\n\n';
+    for (const host of ['chatgpt', 'dsh']) {
+      const base = '../../' + host + '-plugin-ascend310b-writing/lib/book/';
+      const { normalizeProseSpaces, auditRepo, resolveSettings } = await import(base + 'audit-core.js');
+      const { collectDeckWebFindings } = await import(base + 'deck-web.js');
+      const { collectFigureFindings } = await import(base + 'figures.js');
+      const fixed = '附录 2：Ubuntu 教程　![w:760 h:390 流程](img/a.png) `文件 1` **表2　内容**';
+      assert.equal(normalizeProseSpaces(fixed), fixed);
+      assert.equal(normalizeProseSpaces('共 5 个样本，用 Python 3.9 读取'), '共5个样本，用Python 3.9读取');
+      const settings = resolveSettings({ root });
+      const web = collectDeckWebFindings({ root, settings });
+      assert.deepEqual(web.findings.map(f => f.line), [2, 4, 5, 6]);
+      assert.match(web.findings.find(f => f.line === 5).message, /8 列/);
+      const rules = body => {
+        writeFileSync(join(root, 'src/book/chapter1.md'), intro + body);
+        return auditRepo({ root, maxFindings: 1000 }).findings.map(f => f.rule);
+      };
+      const split = rules(list + '### 应用\n' + list + '<!--\n讲解 5 例\n-->\n');
+      assert.ok(!split.includes('list-section-density') && !split.includes('cjk-latin-space'));
+      const dense = rules(list.repeat(2) + '\n' + table.repeat(13));
+      for (const rule of ['table-density', 'table-section-overuse', 'list-section-density']) assert.ok(dense.includes(rule), rule);
+      const png = Buffer.alloc(32);
+      png.set([137, 80, 78, 71]);
+      png.writeUInt32BE(800, 16);
+      png.writeUInt32BE(400, 20);
+      writeFileSync(join(root, 'src/book/a.dot'), 'digraph a { a -> b }');
+      for (const name of ['a.png', 'b.png']) writeFileSync(join(root, 'src/book', name), png);
+      const figures = body => {
+        rules(body);
+        return collectFigureFindings({ root, settings }).findings.map(f => f.rule);
+      };
+      const single = figures('![甲](a.png)');
+      assert.ok(!single.includes('image-duplicate') && !single.includes('dot-size-missing'));
+      assert.ok(figures('![甲](a.png)\n![乙](b.png)').includes('image-duplicate'));
+      assert.ok(figures('![甲](a.png){pdf-details="0,300,0,110"}').includes('pdf-crop-invalid'));
+      assert.ok(!figures('![甲](a.png){pdf-details="0,300,0,90"}').includes('pdf-crop-invalid'));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('出版审查区分讲师备注、历史证据和可见内容，保留实际错误', async () => {
+  const parent = resolve(plugin, '../../tmp');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(join(parent, 'writing-publication-'));
+  try {
+    for (const dir of ['latex', 'src/book', 'src/presentation', 'samples/case6/docs/evidence']) {
+      mkdirSync(join(root, dir), { recursive: true });
+    }
+    const write = (path, text) => writeFileSync(join(root, path), text);
+    write('src/book/chapter10.md', '---\ntitle: 第10章：项目交付\n---\n正文');
+    write('samples/case6/docs/01-test.md', '## 2.5 cm 单分辨率\n## 2.5 运行步骤\n');
+    write('samples/case6/docs/evidence/past.md', '## 1. 历史编号\n');
+    const image = Buffer.alloc(1600000);
+    image.set([137, 80, 78, 71]);
+    image.writeUInt32BE(2600, 16);
+    image.writeUInt32BE(1200, 20);
+    write('src/book/unused.png', image);
+    write('src/book/example.png', image);
+    write('src/book/linked image.png', Buffer.alloc(20));
+    write('src/book/download.png', Buffer.alloc(21));
+    write('src/presentation/10-chapter1.md', [
+      '<figure><img src="../book/example.png"></figure>',
+      '[练习图](../book/linked%20image.png?v=2#example)',
+      '<a href="../book/download.png">原图</a>',
+      '<!-- ![旧图](../book/unused.png) -->',
+      '`[示例](../book/unused.png)`',
+      '*图17　`final.bt`*',
+      '![终端截图](terminal.png)'
+    ].join('\n'));
+    for (const host of ['chatgpt', 'dsh']) {
+      const base = '../../' + host + '-plugin-ascend310b-writing/lib/book/';
+      const { collectLatexChapterFindings } = await import(base + 'checks.js');
+      const { collectCodeDocs } = await import(base + 'code-docs.js');
+      const { auditDeckText, measureSlide } = await import(base + 'deck.js');
+      const { resolveSettings } = await import(base + 'audit-core.js');
+      const { collectFigureFindings } = await import(base + 'figures.js');
+      const settings = resolveSettings({ root });
+      const chapter = '\\chapter{项目交付}\n\\begingroup\n% 插图\n\\graphicspath{{../src/book/}}\n';
+      const input = '\\input{chapters/chapter10.tex}';
+      write('latex/book.tex', chapter + input);
+      assert.deepEqual(collectLatexChapterFindings({ root, settings }).findings, []);
+      write('latex/book.tex', chapter + '% ' + input);
+      assert.equal(collectLatexChapterFindings({ root, settings }).findings[0].rule, 'latex-chapter-missing');
+      const manual = collectCodeDocs({ root }).findings.filter(f => f.rule === 'code-docs-manual-heading-number');
+      assert.deepEqual(manual.map(f => f.line), [2]);
+      const slide = measureSlide(['## 内容', '1. 一项', '<figure><img src="x"></figure>', '<!--', '备注'.repeat(200), '-->可见']);
+      assert.deepEqual([slide.bullets, slide.paragraphs, slide.images, slide.cjk], [1, 1, 1, 6]);
+      assert.equal(measureSlide(['~~~', '<!--', '示例', '-->', '~~~']).codeLines, 3);
+      assert.ok(auditDeckText({ file: 'sample.md', text: '正文\n'.repeat(30) })
+        .some(f => f.rule === 'deck-slide-overflow'));
+      const figures = collectFigureFindings({ root, settings }).findings;
+      for (const rule of ['image-too-heavy', 'image-too-wide']) {
+        assert.deepEqual(figures.filter(f => f.rule === rule && f.severity === 'error').map(f => f.file), ['src/book/example.png']);
+      }
+      assert.ok(figures.some(f => f.rule === 'image-orphan' && f.file.endsWith('unused.png')));
+      assert.equal(figures.filter(f => f.rule === 'image-orphan').length, 1);
+      assert.equal(figures.find(f => f.rule === 'figure-caption-filename').line, 6);
+      assert.ok(figures.some(f => f.rule === 'figure-terminal-review'));
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      const record = { manuscript: 'src/book/chapter10.md', source: 'capture.png',
+        sha256: createHash('sha256').update(image).digest('hex') };
+      write('scripts/textbook-image-sources.json', JSON.stringify({
+        sources: {}, archivedDot: {}, originalResults: { 'src/book/example.png': record }
+      }));
+      const invalid = () => collectFigureFindings({ root, settings }).findings.filter(f => f.rule === 'image-source-invalid');
+      assert.equal(invalid().length, 1); // A deck alone cannot replace the original in the chapter.
+      write('src/book/chapter10.md', '![实测结果](example.png)\n*图1　离线模型（.om）*');
+      assert.equal(invalid().length, 0);
+      write('capture.png', 'different capture');
+      assert.equal(invalid().length, 1);
+      write('capture.png', image);
+      write('src/book/chapter10.md', '---\ntitle: 第10章：项目交付\n---\n正文');
+      rmSync(join(root, 'scripts/textbook-image-sources.json'));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('分组侧栏和冻结附录编号以公开目录为准，仍能检出漏项和错号', () => {
+  const parent = resolve(plugin, '../../tmp');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(join(parent, 'writing-appendix-'));
+  try {
+    mkdirSync(join(root, 'src/.vuepress'), { recursive: true });
+    mkdirSync(join(root, 'src/appendix'));
+    writeFileSync(join(root, 'AGENTS.md'), '| `src/appendix/appendix7.md` | 附录 4：ROS2 基础 |\n');
+    const file = join(root, 'src/appendix/appendix7.md');
+    const sidebar = join(root, 'src/.vuepress/sidebar.ts');
+    for (const audit of [auditRepo, auditDshRepo]) {
+      const rules = () => audit({ root, scope: 'appendix' }).findings.map(f => f.rule);
+      writeFileSync(file, '# 附录 4：ROS2 基础\n\n学习话题通信。\n');
+      writeFileSync(sidebar, 'prefix: "/appendix/",\nchildren: [\n  {\n    children: ["appendix1.md", "appendix7.md"],\n  },\n]\n');
+      assert.ok(!rules().includes('title-number-mismatch'));
+      assert.ok(!rules().includes('sidebar-missing'));
+      writeFileSync(sidebar, 'prefix: "/appendix/",\nchildren: ["appendix1.md"],\n');
+      assert.ok(rules().includes('sidebar-missing'));
+      writeFileSync(file, '# 附录 7：ROS2 基础\n\n学习话题通信。\n');
+      assert.ok(rules().includes('title-number-mismatch'));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('课件索引可链接生成页，残留 HTML 不能掩盖源稿丢失', () => {
+  const parent = resolve(plugin, '../../tmp');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(join(parent, 'writing-slide-links-'));
+  try {
+    const dir = join(root, 'src/presentation');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'README.md'), [
+      '[课程](./10-chapter1.html?view=1#2)',
+      '[缺稿](./11-chapter2.html)',
+      '[错误目录](../book/10-chapter1.html)',
+      '[普通页面](./guide.html)',
+    ].join('\n'));
+    writeFileSync(join(dir, '10-chapter1.md'), '# 课程\n');
+    writeFileSync(join(dir, '11-chapter2.html'), '旧版');
+    for (const audit of [auditRepo, auditDshRepo]) {
+      const report = audit({ root, scope: 'presentation' });
+      assert.deepEqual(report.findings.filter(f => f.rule === 'link-missing').map(f => f.line), [2, 3, 4]);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('Pandoc 中文和混合锚点与 LaTeX 标签一致', () => {
   for (const encode of [pandocLatexId, pandocDshLatexId]) {
@@ -33,6 +294,8 @@ test('教材图字号依据成书尺寸和 SVG 渲染缩放核算', () => {
     assert.equal(matched.maxPt, 10.5);
     const oversized = measure(svg, raster, 180, 'width=100%', layout);
     assert.equal(oversized.maxPt, 16);
+    assert.equal(measure(svg, raster, 180, 'width=153mm', layout).printWidth,
+      measure(svg, raster, 180, 'width=143mm', layout).printWidth);
     assert.equal(measure(svg, { width: 1000, height: 800 }, 180, '', layout), null);
     assert.equal(measure(svg, raster, 180, 'fig:broken width=262.5pt', layout), null);
     assert.equal(measure(svg, raster, 180, '#fig:valid width=262.5pt', layout).minPt, 10.5);

@@ -3,7 +3,7 @@ digraph cann_acl_dvpp_stack {
     graph [fontsize=16,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=230,
+        dpi=160,
         pad=0.25,
         nodesep=0.55,
         ranksep=0.65

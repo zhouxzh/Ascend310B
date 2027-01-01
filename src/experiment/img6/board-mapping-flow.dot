@@ -12,7 +12,7 @@ digraph BoardMapping {
   nav [label="CPU 导航\nexplore_lite → Nav2\n目标、代价地图、规划与控制", fillcolor="#FFF0CC", color="#92713A", group="control"];
   npu [label="昇腾 NPU（按需启用）\nPyACL 执行 OM\n语义、深度或人员模型", fillcolor="#DFF3EA", color="#40745F", group="display"];
   safe [label="速度平滑 → 碰撞监控\n/room/safe_cmd_vel", fillcolor="#FFF0CC", color="#92713A", group="control"];
-  relay [label="板端 map_relay.py\n地图、TF、点云、语义标记", fillcolor="#EAE5F8", color="#665A8C", group="display"];
+  relay [label="板端地图转发\n地图、TF、点云、语义标记", fillcolor="#EAE5F8", color="#665A8C", group="display"];
   motor [label="R550 驱动 → 电机", fillcolor="#EEF2F6", group="control"];
   rviz [label="电脑 Docker RViz2\n地图、机器人、点云与语义显示", fillcolor="#EAE5F8", color="#665A8C", group="display"];
 

@@ -14,7 +14,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, sep } from 'node:path';
 
-import { auditRepo, documentTitleOf, listPartFiles } from './audit-core.js';
+import { auditRepo, documentTitleOf, listPartFiles, readFrozenNameTable } from './audit-core.js';
+export { readFrozenNameTable };
 import { DEFAULT_SETTINGS, resolveSettings } from './settings.js';
 import { collectVuepressFindings } from './vuepress.js';
 import { collectCodeDrift, collectCodeFindings, collectDriftPairs } from './code.js';
@@ -27,8 +28,6 @@ import { collectDeckWebFindings } from './deck-web.js';
 import { collectDeckRenderFindings } from './deck-render.js';
 import { collectCiStatus } from './ci.js';
 
-/** One row of a two-cell Markdown table whose first cell is a backticked path. */
-const TABLE_ROW = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 /** `Missing character: There is no X (U+NNNN) in font NAME...` */
 const MISSING_CHARACTER = /^Missing character: There is no (.*) \((U\+[0-9A-Fa-f]{4,6})\) in font ([^/]+)/u;
 /** `LaTeX Warning: Reference `key' on page N undefined ...` */
@@ -48,35 +47,6 @@ const OVERFULL_REPORT_LIMIT = 5;
 
 /** The POSIX form of a part's directory, for comparing against table paths. */
 const partDir = (part) => part.dir.split(sep).join('/');
-
-/**
- * Read the frozen-name tables of `AGENTS.md`.
- *
- * Only rows whose first cell is a backticked `src/**.md` path qualify; the
- * repository-map table names `README.md` and is skipped by the prefix, so no
- * other table in the file can be mistaken for a frozen name.
- *
- * @param {string} root - absolute repository root.
- * @returns {{ path: string, rows: Array<{ source: string, title: string, line: number }>, available: boolean }}
- *   The frozen-name rows, or `available: false` when the file is absent.
- */
-export function readFrozenNameTable(root, settings = DEFAULT_SETTINGS) {
-	const path = join(root, settings.agentsFile);
-	if (!existsSync(path)) return { path, rows: [], available: false };
-	const rows = [];
-	readFileSync(path, 'utf8')
-		.split(/\r?\n/u)
-		.forEach((line, index) => {
-			const match = TABLE_ROW.exec(line);
-			if (match === null) return;
-			const source = match[1];
-			// The frozen-name table names paths under the configured source root; on the
-			// built-in layout that is src/, and a restated layout moves it.
-			if (!source.startsWith(`${settings.sourceRoot}/`) || !source.endsWith('.md')) return;
-			rows.push({ source, title: match[2], line: index + 1 });
-		});
-	return { path, rows, available: true };
-}
 
 /**
  * Compare the frozen-name table against the titles the manuscripts publish,
@@ -1006,8 +976,19 @@ export function collectLatexChapterFindings({ root, settings }) {
 	}
 
 	const mappings = new Map();
-	for (const match of tex.matchAll(/\\chapter\{([^}]*)\}\s*\\input\{chapters\/chapter(\d+)\.tex\}/gu)) {
-		mappings.set(Number(match[2]), match[1].trim());
+	// A chapter may locally set the graphics search path before its input.
+	// Never associate an input with a previous chapter or a commented command.
+	let chapterTitle;
+	for (const line of tex.split(/\r?\n/u)) {
+		const live = line.replace(/(?<!\\)%.*/u, '');
+		for (const match of live.matchAll(/\\chapter(\*?)\{([^}]*)\}|\\input\{chapters\/chapter(\d+)\.tex\}/gu)) {
+			if (match[2] !== undefined) {
+				chapterTitle = match[1] ? undefined : match[2].trim();
+			} else if (chapterTitle !== undefined) {
+				mappings.set(Number(match[3]), chapterTitle);
+				chapterTitle = undefined;
+			}
+		}
 	}
 	const normalize = (value) =>
 		value

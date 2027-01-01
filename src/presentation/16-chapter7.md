@@ -14,7 +14,7 @@ header: "第7章：自定义算子开发"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 从 TBE DSL 表达式到 Ascend C 内核
+## 从TBE DSL表达式到Ascend C内核
 
 
 
@@ -31,7 +31,7 @@ header: "第7章：自定义算子开发"
 ## 本讲目标与路线
 
 - 判断什么时候需要自定义算子
-- 理解 TBE DSL 与 Ascend C 的分工
+- 理解TBE DSL与Ascend C的分工
 - 写出算子接口说明与最小验证骨架
 - 区分编译、运行与硬件执行证据
 
@@ -51,7 +51,7 @@ header: "第7章：自定义算子开发"
 
 # 01
 
-## 算子要求与 TBE DSL
+## 算子要求与TBE DSL
 
 ---
 
@@ -59,12 +59,12 @@ header: "第7章：自定义算子开发"
 
 ## 什么时候需要自定义算子
 
-- CANN 算子库没有模型所需的算子。
-- ATC 转换遇到不支持的算子或组合。
+- CANN算子库没有模型所需的算子。
+- ATC转换遇到不支持的算子或组合。
 - 已有算子成为明确性能瓶颈。
 - 后处理需要下沉到设备侧执行。
 
-典型路径是先用 TBE DSL 快速验证功能，再决定是否用 Ascend C 重写热点。
+典型路径是先用TBE DSL快速验证功能，再决定是否用Ascend C重写热点。
 
 
 <!--
@@ -75,13 +75,13 @@ header: "第7章：自定义算子开发"
 
 <!-- _class: center -->
 
-## 310B 的计算单元与存储层次
+## 310B的计算单元与存储层次
 
-- Cube Unit 承担矩阵乘法、卷积等高密度计算。
-- Vector Unit 承担激活、归一化、池化和格式转换。
-- Scalar Unit 负责控制流、地址计算与调度。
-- Global Memory 经 L1 或 Unified Buffer 进入计算单元。
-- MTE 负责多级缓冲之间的搬运、对齐与格式重排。
+- Cube Unit承担矩阵乘法、卷积等高密度计算。
+- Vector Unit承担激活、归一化、池化和格式转换。
+- Scalar Unit负责控制流、地址计算与调度。
+- Global Memory经L1或Unified Buffer进入计算单元。
+- MTE负责多级缓冲之间的搬运、对齐与格式重排。
 
 
 <!--
@@ -92,13 +92,13 @@ header: "第7章：自定义算子开发"
 
 <!-- _class: center -->
 
-## TBE DSL 与 Ascend C 的分工
+## TBE DSL与Ascend C的分工
 
 | 维度 | TBE DSL | Ascend C |
 |---|---|---|
-| 语言 | Python 声明式表达 | C++ 命令式实现 |
+| 语言 | Python声明式表达 | C++ 命令式实现 |
 | 开发者关注 | 算什么，调度交给模板 | 怎么算、怎么搬、怎么分核 |
-| 内存与流水 | 框架自动处理 | 显式管理 UB、队列和流水 |
+| 内存与流水 | 框架自动处理 | 显式管理UB、队列和流水 |
 | 适合阶段 | 原型、标准算子 | 性能热点、特殊数据流 |
 | 渐进路线 | 先验证功能 | 再优化底层实现 |
 
@@ -115,9 +115,9 @@ header: "第7章：自定义算子开发"
 
 <!-- _class: visual -->
 
-## TBE DSL 把声明、调度和编译分层
+## TBE DSL先描述计算，再安排执行顺序并编译
 
-![TBE DSL 体系结构](../book/img7/dsl_architecture.png)
+![TBE DSL体系结构](../book/img7/dsl_architecture.png)
 
 
 <!--
@@ -133,10 +133,10 @@ header: "第7章：自定义算子开发"
 | 接口项 | 需要定义 |
 |---|---|
 | OpType | 唯一名称，例如 `Add` |
-| 输入输出 | 数量、shape、format 与 dtype |
+| 输入输出 | 数量、shape、format与dtype |
 | 属性 | `axis`、`kernel_size`、`eps` 等编译期参数 |
 | 信息库 | 注册算子及实现产物 |
-| 验证 | 参考结果、容差、边界 shape |
+| 验证 | 参考结果、容差、边界shape |
 
 原型或 `.ini` 写错时，计算代码可能正确，但图引擎仍无法找到或正确调用算子。
 
@@ -149,10 +149,12 @@ header: "第7章：自定义算子开发"
 
 <!-- _class: center -->
 
-## TBE DSL 加法示例步骤
+## TBE DSL加法示例步骤
 
-1. 用 `placeholder` 描述输入张量与 dtype。
-2. 用 `broadcast` 对齐输入 shape。
+如果两个输入形状不同，先写出广播后的形状，再判断需要比较多少个元素。
+
+1. 用 `placeholder` 描述输入张量与dtype。
+2. 用 `broadcast` 对齐输入shape。
 3. 用 `vadd` 描述逐元素加法。
 4. 用 `auto_schedule` 生成调度。
 5. 用 `build` 与 `run` 进入验证路径。
@@ -164,7 +166,7 @@ header: "第7章：自定义算子开发"
 
 ---
 
-## 最小 TBE DSL 验证骨架
+## 最小TBE DSL验证骨架
 
 ```python
 data_c = dsl.vadd(data_a, data_b)
@@ -176,7 +178,7 @@ tvm.testing.assert_allclose(
     d.asnumpy(), a.asnumpy() + b.asnumpy() + b.asnumpy())
 ```
 
-这是 CPU 调试片段。中间结果是 a + b，最终输出是 a + 2b。
+这是CPU调试片段。中间结果是a + b，最终输出是a + 2b。
 
 
 <!--
@@ -188,6 +190,8 @@ tvm.testing.assert_allclose(
 <!-- _class: center -->
 
 ## 怎样给向量加法准备一组可手算的输入？
+
+第二个位置恰好抵消为零。再加一次同样的向量，这个位置应当等于第二个输入的对应元素。
 
 <div class="split lesson"><div><h3>输入</h3><p>a = [2, −3, 0, 4]</p><p>b = [1, 3, −2, 5]</p></div><div><h3>两次逐元素相加</h3><p>c = a + b = [3, 0, −2, 9]</p><p>d = c + b = [4, 3, −4, 14]</p></div></div>
 
@@ -207,19 +211,19 @@ tvm.testing.assert_allclose(
 
 # 02
 
-## Ascend C 内核与分块计算
+## Ascend C内核与分块计算
 
 ---
 
 <!-- _class: center -->
 
-## Ascend C 把数据流显式写出来
+## Ascend C把数据流显式写出来
 
-- Host 端准备输入、Tiling 参数并调用 Kernel。
-- Device 端 Kernel 在 AI Core 上执行。
-- SPMD 让各 Core 运行同一份代码、处理不同区间。
-- 每个 Tile 执行 CopyIn、Compute、CopyOut。
-- 多核偏移、双缓冲和 UB 容量由开发者管理。
+- Host端准备输入、Tiling参数并调用Kernel。
+- Device端Kernel在AI Core上执行。
+- SPMD让各Core运行同一份代码、处理不同区间。
+- 每个Tile执行CopyIn、Compute、CopyOut。
+- 多核偏移、双缓冲和UB容量由开发者管理。
 
 
 <!--
@@ -228,7 +232,7 @@ tvm.testing.assert_allclose(
 
 ---
 
-## Ascend C Kernel 的关键骨架
+## Ascend C Kernel的关键骨架
 
 ```cpp
 for (int32_t i = 0; i < loopCount; i++) {
@@ -245,7 +249,7 @@ for (int32_t i = 0; i < loopCount; i++) {
 
 ---
 
-## Ascend C 入口怎样启动分块计算？
+## Ascend C入口怎样启动分块计算？
 
 ```cpp
 extern "C" __global__ __aicore__ void add_custom(
@@ -269,16 +273,16 @@ extern "C" __global__ __aicore__ void add_custom(
 
 <!-- _class: center -->
 
-## Tiling 把大数据切进片上缓冲
+## Tiling把大数据切进片上缓冲
 
 | 参数 | 含义 | 约束 |
 |---|---|---|
-| Tile Size | 每次搬入 UB 的元素数 | 不超过可用缓冲，并满足对齐 |
-| Tile Count | 总数据切成的块数 | 由总长度与 Tile Size 决定 |
-| Core Assignment | 每个 AI Core 处理的数据区间 | 按 block index 分配 |
+| Tile Size | 每次搬入UB的元素数 | 不超过可用缓冲，并满足对齐 |
+| Tile Count | 总数据切成的块数 | 由总长度与Tile Size决定 |
+| Core Assignment | 每个AI Core处理的数据区间 | 按block index分配 |
 | Buffer Budget | 输入、输出和中间量的总占用 | 为双缓冲及临时空间留余量 |
 
-Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、对齐和边界尾部。
+Tiling不只是按大小切分，还要同时考虑搬运次数、并行度、对齐和边界尾部。
 
 
 <!--
@@ -291,7 +295,7 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 ## 分块计算怎样处理最后一块？
 
-<div class="split lesson"><div><h3>能整除</h3><p>每块 128 个元素。</p><p>长度 512 需要 4 块，每块完整处理。</p></div><div><h3>不能整除</h3><p>长度 515 仍有 4 个完整块。</p><p>最后一块只有 3 个有效元素，写回应限制在有效范围。</p></div></div>
+<div class="split lesson"><div><h3>能整除</h3><p>每块128个元素。</p><p>长度512需要4块，每块完整处理。</p></div><div><h3>不能整除</h3><p>长度515仍有4个完整块。</p><p>最后一块只有3个有效元素，写回应限制在有效范围。</p></div></div>
 
 > 从零开始编号，最后一块应该写回哪些位置？
 
@@ -304,12 +308,12 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 ## 片上缓冲能同时装下几块数据？
 
-向量加法需要两份输入和一份输出。假设每块 1024 个 FP16 元素，每个元素占 2 字节。
+向量加法需要两份输入和一份输出。假设每块1024个FP16元素，每个元素占2字节。
 
 | 占用项 | 单缓冲 | 双缓冲 |
 |---|---:|---:|
-| 输入 A 和 B | 4 KiB | 8 KiB |
-| 输出 C | 2 KiB | 4 KiB |
+| 输入A和B | 4 KiB | 8 KiB |
+| 输出C | 2 KiB | 4 KiB |
 | 总计 | 6 KiB | 12 KiB |
 
 双缓冲可以让下一块的搬入与当前块计算重叠。还要为对齐和临时变量留出空间。
@@ -318,9 +322,9 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 ---
 
-## 四个计算核怎样分完 10 块数据？
+## 四个计算核怎样分完10块数据？
 
-按连续块划分。每核先分 2 块，剩余 2 块各交给前两个核中的一个。
+按连续块划分。每核先分2块，剩余2块各交给前两个核中的一个。
 
 | 核编号 | 起始块号 | 块数 | 最后一块 |
 |---|---:|---:|---:|
@@ -340,10 +344,10 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 ## 从内核源码到板端调用
 
 1. 用 `msopgen` 生成算子工程与注册骨架。
-2. 对齐算子原型、`.ini` 信息库和 Kernel 实现。
+2. 对齐算子原型、`.ini` 信息库和Kernel实现。
 3. 编译并安装自定义算子包，记录 `.o`、`.json`、`.so` 与安装位置。
-4. 在真实板卡用 AscendCL 加载和执行，保存退出码与原始日志。
-5. 对同一输入比较 CPU 参考值、NPU 输出与边界 shape。
+4. 在真实板卡用AscendCL加载和执行，保存退出码与原始日志。
+5. 对同一输入比较CPU参考值、NPU输出与边界shape。
 
 
 <!--
@@ -356,9 +360,9 @@ Tiling 不只是按大小切分，还要同时考虑搬运次数、并行度、�
 
 ## 练习：怎样识别一次错误的写回？
 
-<div class="split lesson"><div><h3>构造输入</h3><p>让 x 的值等于元素下标，y 的每一项都是 1。</p><p>为不同分块选择不同的首元素。</p></div><div><h3>检查输出</h3><p>比较每块首尾与参考值。</p><p>若第二块重复第一块，检查搬入与写回的偏移量。</p></div></div>
+<div class="split lesson"><div><h3>构造输入</h3><p>让x的值等于元素下标，y的每一项都是1。</p><p>为不同分块选择不同的首元素。</p></div><div><h3>检查输出</h3><p>比较每块首尾与参考值。</p><p>若第二块重复第一块，检查搬入与写回的偏移量。</p></div></div>
 
-> 所有输入都填成 1，会漏掉哪一类错误？
+> 所有输入都填成1，会漏掉哪一类错误？
 
 
 <!--

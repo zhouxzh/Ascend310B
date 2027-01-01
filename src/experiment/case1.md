@@ -48,7 +48,7 @@
 
 **MobileFaceNet怎样描述一张脸。** 特征提取器处理裁剪后的人脸图像。残差块用逐通道卷积处理空间信息，用逐点卷积混合通道，再把局部特征汇成一个512维向量。样例将这个向量交给主机，以余弦相似度查询已登记的人脸。[MobileFaceNets论文](https://arxiv.org/abs/1804.07573)
 
-![人脸特征编码器与残差块结构](img1/face-encoder.png){#fig:case1-face-encoder width=98% .center}
+![人脸特征编码器与残差块结构](img1/face-encoder.png){#fig:case1-face-encoder width=90.9% .center}
 
 *图2　人脸特征编码器与残差块结构*
 
@@ -66,7 +66,9 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 ### 两个模型文件各做什么 {#文件角色}
 
-人脸检测模型由`models/onnx/det_500m.onnx`转换为`models/om/<算力>/face_detection.om`，为主机提供解码候选框所需的分数和距离。特征提取模型由`models/onnx/w600k_mbf.onnx`转换为`models/om/<算力>/face_recognition.om`，输出用于匹配的512维人脸特征向量。
+人脸检测模型由`models/onnx/det_500m.onnx`转换为`models/om/<算力>/face_detection.om`，为主机提供解码候选框所需的分数和距离。
+
+特征提取模型由`models/onnx/w600k_mbf.onnx`转换为`models/om/<算力>/face_recognition.om`，输出用于匹配的512维人脸特征向量。
 
 检测模型的ONNX文件有九个输出。步幅8、16、32各有一个分数张量、一个边界框距离张量和一个五点坐标张量。当前`decode_bbox`只读取前六个输出，即三组分数和三组框距离。如果换用另一个导出的ONNX文件，先使用`check_onnx.py`和`check_onnx_out.py`核对输出张量的数量、形状和顺序，再用板端样本验证解码结果。
 
@@ -84,9 +86,19 @@ ArcFace是一种用于训练人脸识别网络的损失函数。训练时先将�
 
 识别模型输出512个`float32`数，程序将它们按二进制存入SQLite的BLOB字段。更换识别模型时，还要核对向量维度、字节序和归一化方式，并用新模型重新提取已登记的人脸特征。
 
-### 从 ONNX 到 OM
+### 从ONNX到OM
 
-检测和特征提取使用不同的输入。先在开发板的 `samples/case1` 目录运行 `python scripts/download_models.py --onnx` 获取模型，再用 `npu-smi info` 核对芯片型号。用 ATC 将 ONNX 转成目标板可加载的 OM 时，`--soc_version` 应与芯片型号一致。检测模型的 `--input_shape` 为 `input.1:1,3,640,640`，特征模型为 `input.1:1,3,112,112`。前者接收整幅缩放图，后者接收对齐后的人脸。若直接使用配套 OM，可按后文的下载步骤跳过转换。
+若直接使用配套OM，可跳过转换。自行转换时，先在开发板的 `samples/case1` 目录下载ONNX模型并核对芯片型号。
+
+```bash
+python scripts/download_models.py --onnx
+npu-smi info
+```
+
+ATC的 `--soc_version` 应与芯片型号一致。两个模型的 `--input_shape` 取决于输入图像的用途。
+
+- 检测模型接收整幅缩放图，输入形状为 `input.1:1,3,640,640`。
+- 特征模型接收对齐后的人脸，输入形状为 `input.1:1,3,112,112`。
 
 归档OM时，在文件名中写明板型、算力和CANN版本，例如`face_detection_ascend310b4-8t-cann7.0.om`。安装到样例时，程序统一读取`models/om/<算力>/face_detection.om`和`models/om/<算力>/face_recognition.om`。
 
@@ -105,7 +117,7 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 
 ### 模型转换与推理检查
 
-先用纯色图检查输出格式。检测器可能返回零个人脸框，这是合理的。再给特征模型单独送入符合尺寸要求的图像，检查输出是否包含 512 个有限数值。即使这两项都符合预期，也还需要用同一人的不同照片和其他人的照片检查识别效果。
+先用纯色图检查输出格式。检测器可能返回零个人脸框，这是合理的。再给特征模型单独送入符合尺寸要求的图像，检查输出是否包含512个有限数值。即使这两项都符合预期，也还需要用同一人的不同照片和其他人的照片检查识别效果。
 
 **表1　三套板端环境的OM转换与推理结果**
 
@@ -131,15 +143,15 @@ ATC生成OM后，再用ACL加载并执行一次推理。若推理失败，就从
 
 ### 同一个人换一张照片，得分会是多少 {#case1-demo-score}
 
-在 8T 和 20T 上使用相同的合成练习图。两板分别运行本板的检测和特征模型，`enroll.png` 与 `query.png` 都各检出一张脸。按手动打卡的算法裁出最大人脸、提取特征，再计算两向量的余弦相似度，两板均为 **0.7964**。在只登记这名虚构用户时，该分数超过 0.5，满足匹配条件。这里直接比较向量，没有写入考勤库。
+在8T和20T上使用相同的合成练习图。两板分别运行本板的检测和特征模型，`enroll.png` 与 `query.png` 都各检出一张脸。按手动打卡的算法裁出最大人脸、提取特征，再计算两向量的余弦相似度，两板均为 **0.7964**。在只登记这名虚构用户时，该分数超过0.5，满足匹配条件。这里直接比较向量，没有写入考勤库。
 
-如果把阈值提高到 0.8，同一对照片就会被拒绝。要了解提高阈值的代价，还要准备多名获授权的参与者，分别采集登记照和不同时间的查询照，另留一组从未登记的人。固定登记库和阈值，用独立的查询照统计三种结果。
+如果把阈值提高到0.8，同一对照片就会被拒绝。要了解提高阈值的代价，还要准备多名获授权的参与者，分别采集登记照和不同时间的查询照，另留一组从未登记的人。固定登记库和阈值，用独立的查询照统计三种结果。
 
 - 已登记者被正确认出的次数除以已登记者查询总数，得到正确识别率。
 - 已登记者被拒绝或被认成其他人的次数要分开统计，前者是拒识，后者是错认。
 - 未登记者被当成库中某人的次数除以未登记者查询总数，得到未登记者的误接受率。
 
-另外记录没有检出人脸的次数，计算整套系统的成功率时保留这些请求。练习包只有一对同人照片，不能由 0.7964 推算识别准确率。
+另外记录没有检出人脸的次数，计算整套系统的成功率时保留这些请求。练习包只有一对同人照片，不能由0.7964推算识别准确率。
 
 <a id="系统架构"></a>
 
@@ -249,7 +261,13 @@ SQLite保存用户名、人脸特征、头像文件名和考勤事件。BLOB只�
 
 在独立的教学实例里，用[合成人脸练习包](https://huggingface.co/datasets/zhouxzh/Ascend310B-Datasets/tree/main/case1)中的 `enroll.png` 和虚构姓名登记，再用 `query.png` 手动打卡。比较两次检测框和匹配结果。两张图来自同一虚构人物，不能用这组结果估计真实考勤准确率。
 
-在开发板上使用完整的教材仓库。首次安装执行 `git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B`。已有仓库请核对课程指定的提交，保留本地改动。
+在开发板上使用完整的教材仓库。仅在首次安装时克隆仓库。
+
+```bash
+git clone https://github.com/zhouxzh/Ascend310B.git ~/Ascend310B
+```
+
+已有仓库请核对课程指定的提交，保留本地改动。
 
 ```bash
 cd ~/Ascend310B/samples/case1 || exit 1
@@ -261,11 +279,22 @@ python scripts/download_models.py &&
 python scripts/download_models.py --check
 ```
 
-脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case1) 下载对应芯片的文件。OM 分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和 SHA-256。镜像未同步时，执行 `export HF_ENDPOINT=https://huggingface.co` 后重试。
+脚本从 `models/manifest.json` 读取文件清单，再从[教材模型仓库](https://huggingface.co/zhouxzh/Ascend310B-Models/tree/main/case1) 下载对应芯片的文件。OM分别保存在 `models/om/8T/` 和 `models/om/20T/`。看到本案例的算力和已校验文件数后再继续。`--check` 只在本地核对字节数和SHA-256。
 
-需要课堂测试数据时，在同一目录运行 `python scripts/download_datasets.py`，再运行 `python scripts/download_datasets.py --check` 复核 `data/`。
+如果镜像尚未同步，可在当前终端切换到源站，再重新下载并校验。
 
-自行转换时先执行 `python scripts/download_models.py --onnx`。InsightFace 预训练模型仅供非商业研究。
+```bash
+export HF_ENDPOINT=https://huggingface.co
+```
+
+需要课堂测试数据时，在同一目录下载数据，再核对 `data/` 中的文件。
+
+```bash
+python scripts/download_datasets.py
+python scripts/download_datasets.py --check
+```
+
+自行转换模型时，按前文的步骤下载ONNX文件。InsightFace预训练模型仅供非商业研究。
 
 ### 获取源码、构建界面并启动
 
@@ -290,11 +319,22 @@ cd ~/Ascend310B/samples/case1 || exit 1
 python -c 'import acl, cv2, numpy, fastapi, uvicorn, multipart; print(cv2.__version__)'
 ```
 
-已有可用的 `opencv-python-headless` 时，保留这套 OpenCV。两个 OpenCV 发行包都提供 `cv2`，同时安装可能覆盖共用文件。恢复依赖后，依次检查 `cv2` 导入、NPU 推理和摄像头取帧。可用 `python -m pip show opencv-python opencv-python-headless` 查看安装情况，用 `python -c "import cv2; print(cv2.__file__)"` 确认实际加载位置。
+已有可用的 `opencv-python-headless` 时，保留这套OpenCV。两个OpenCV发行包都提供 `cv2`，同时安装可能覆盖共用文件。恢复依赖后，依次检查 `cv2` 导入、NPU推理和摄像头取帧。先检查安装了哪些发行包，再确认解释器实际加载的位置。
 
-模型校验通过后执行 `python app.py --host 127.0.0.1 --port 5000`，从板端打开 `http://127.0.0.1:5000/`。
+```bash
+python -m pip show opencv-python opencv-python-headless
+python -c "import cv2; print(cv2.__file__)"
+```
 
-### 开发机上的纯 Python 检查
+模型校验通过后，在开发板上启动服务。
+
+```bash
+python app.py --host 127.0.0.1 --port 5000
+```
+
+在开发板的浏览器中打开 `http://127.0.0.1:5000/`。
+
+### 开发机上的纯Python检查
 
 在开发机上，可以先核对样例目录和Python语法。若要检查接口怎样处理错误，可查看`tests/test_api_contract.py`，其中的模拟运行时可以直接返回指定状态，方便观察FastAPI的响应。
 
@@ -310,12 +350,12 @@ python -m py_compile app.py face_attendance/*.py
 
 在已加载CANN环境的昇腾310B开发板上，按这个顺序检查：
 
-1. 检查设备状态、摄像头节点和 Python `acl` 导入；
+1. 检查设备状态、摄像头节点和Python `acl` 导入；
 2. 核对ONNX的输入和输出。若尚未生成OM，按目标SoC运行ATC。
-3. 加载两个 OM，执行一次检测和一次特征提取，确认输出形状；
-4. 启动 FastAPI，检查 `/api/health`、静态首页、用户 API 和 MJPEG 首帧；
+3. 加载两个OM，执行一次检测和一次特征提取，确认输出形状；
+4. 启动FastAPI，检查 `/api/health`、静态首页、用户API和MJPEG首帧；
 5. 用合成或经同意的测试图像，分别试一次注册、手动打卡和自动打卡；
-6. 发送停止信号，检查摄像头、模型、ACL context 和服务进程均已释放。
+6. 发送停止信号，检查摄像头、模型、ACL context和服务进程均已释放。
 
 每做完一步，记下用的是哪块板、哪个模型、什么输入，以及看到的输出。比如`/api/health`显示就绪后，还要读到MJPEG首帧，才能确认预览能出画面。延迟、帧率和识别率要用各自的测量方法记录。
 
@@ -350,15 +390,11 @@ curl -F 'image=@synthetic-face.jpg' \
 
 同一只USB摄像头逐块接入测试。8T/CANN 7.0与20T/CANN 8.0使用`/dev/video0`，8T/CANN 8.0使用`/dev/video2`。三套环境均读取到视频帧，健康接口显示模型和摄像头就绪，MJPEG收到实际画面。设备索引取决于板端枚举顺序，每次接入后可通过`v4l2-ctl --list-devices`确认。
 
-在浏览器中打开首页，检查用户列表能否加载，再观察摄像头画面。移动手中的物体，确认画面连续更新。若页面能打开却没有新画面，先检查摄像头是否被其他程序占用，再核对设备支持的 MJPEG 分辨率。最后用已登记的人脸完成一次识别，并检查考勤记录是否随之更新。
+在浏览器中打开首页，检查用户列表能否加载，再观察摄像头画面。移动手中的物体，确认画面连续更新。若页面能打开却没有新画面，先检查摄像头是否被其他程序占用，再核对设备支持的MJPEG分辨率。最后用已登记的人脸完成一次识别，并检查考勤记录是否随之更新。
 
-![8T版考勤机界面（摄像头接入前）](img1/board-8t-home.png){#fig:case1-board-8t-home}
+![摄像头接入前的考勤机界面](img1/board-8t-home.png){#fig:case1-board-8t-home}
 
-*图4　8T版考勤机界面（摄像头接入前）*
-
-![20T版考勤机界面（摄像头接入前）](img1/board-20t-home.png){#fig:case1-board-20t-home}
-
-*图5　20T版考勤机界面（摄像头接入前）*
+*图4　摄像头接入前的考勤机界面*
 
 <a id="小结"></a>
 

@@ -27,7 +27,7 @@ header: "附录 6：昇腾310B写作插件"
 
 <!-- _class: visual -->
 
-## 图上的35分钟和36分钟分别表示什么？
+## 第五天的35分钟和全周平均36分钟怎样区分？
 
 ![五天的学习时长与平均线](../appendix/img4/study-minutes-mean.png)
 
@@ -61,7 +61,7 @@ header: "附录 6：昇腾310B写作插件"
 
 <!-- _class: visual -->
 
-## 技能说明怎样写，工具负责逐项查
+## 技能说明审校方法，工具逐项检查文稿中的问题
 
 ![两种工作区中的审校步骤](../appendix/img4/writing-review.png)
 
@@ -235,7 +235,7 @@ DSH写作套件1.3.0配合课程仓库的17个写作技能。ChatGPT写作插件
 above = [value > mean for value in minutes]
 ```
 
-<div class="split lesson"><div><h3>教程解释原因</h3><p>逐项比较当天时长和平均值。相等时条件为假，所以等于平均值的柱子保持原色。</p></div><div><h3>手册告诉读者怎么验收</h3><p>输入 20、30、40，生成图像。应只有第三根柱子换色。若第二根也变色，检查比较符号。</p></div></div>
+<div class="split lesson"><div><h3>教程解释原因</h3><p>逐项比较当天时长和平均值。相等时条件为假，所以等于平均值的柱子保持原色。</p></div><div><h3>手册告诉读者怎么验收</h3><p>输入20、30、40，生成图像。应只有第三根柱子换色。若第二根也变色，检查比较符号。</p></div></div>
 
 <!-- 让读者只拿到其中一段，观察能否完成相应任务。 -->
 
@@ -245,12 +245,12 @@ above = [value > mean for value in minutes]
 
 ## 故意写错一次
 
-在仓库的临时练习目录里放入图片 mean.png 和一份记录。
+在仓库的临时练习目录里放入图片mean.png和一份记录。
 
 - 第1行写一级标题“五天的学习时长”。
 - 第3行用三级标题写“计算结果”。
 - 第5行写“五天的平均学习时长是35分钟。”
-- 第7行插图时写成 mean-old.png。
+- 第7行插图时写成mean-old.png。
 
 <div class="callout">保留原稿。先让助手指出行号和原因，再只改标题和图片路径，暂时别动35分钟。</div>
 
@@ -339,7 +339,7 @@ above = [value > mean for value in minutes]
 
 <!-- _class: visual -->
 
-## 恰好等于平均值时走哪条路？
+## 当天时长等于平均值时，柱子仍然使用灰蓝色
 
 ![按平均值选择颜色](../appendix/img5/mean-colors.png)
 
@@ -534,7 +534,7 @@ above = [value > mean for value in minutes]
 
 > 用附录模板做两页。先看图找出写错的数字，翻页再看三份记录的检查结果。
 
-<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五天学习时长，虚线表示平均值" style="max-height:315px"><figcaption>五天学习时长与平均线</figcaption></figure><div><strong>先读图，再核对文字</strong><ol><li>第五天学了多少分钟？</li><li>虚线表示多少分钟？</li><li>如果正文把平均值写成 35 分钟，哪一处图形能帮你发现问题？</li></ol></div></div>
+<div class="split"><figure><img src="../appendix/img4/study-minutes-mean.png" alt="五天学习时长，虚线表示平均值" style="max-height:315px"><figcaption>五天学习时长与平均线</figcaption></figure><div><strong>先读图，再核对文字</strong><ol><li>第五天学了多少分钟？</li><li>虚线表示多少分钟？</li><li>如果正文把平均值写成35分钟，哪一处图形能帮你发现问题？</li></ol></div></div>
 
 
 <!--
@@ -568,8 +568,8 @@ above = [value > mean for value in minutes]
 | 页眉小节 | 本页标题 | 屏幕上保留什么？ |
 |---|---|---|
 | 平均值 | 哪两天超过平均线？ | 柱状图和问题 |
-| 平均值 | 36 分钟是怎样算出的？ | 五个加数、总和与分母 |
-| 边界条件 | 正好 30 分钟换不换色？ | 新数据与两种判定结果 |
+| 平均值 | 36分钟是怎样算出的？ | 五个加数、总和与分母 |
+| 边界条件 | 正好30分钟换不换色？ | 新数据与两种判定结果 |
 
 前两页共用小节名，第三页切换主题。把提问后的追问和预期回答放进讲师备注。
 
@@ -635,7 +635,7 @@ above = [value > mean for value in minutes]
 
 ## 怎样检验“图片正确”这条新审核规则？
 
-先写出预期，再分别让 DSH 和 ChatGPT 检查相同的四份材料。
+先写出预期，再分别让DSH和ChatGPT检查相同的四份材料。
 
 | 测试材料 | 预期判断 |
 |---|---|
@@ -654,7 +654,7 @@ above = [value > mean for value in minutes]
 
 ## 怎样把“模型已经能用”改成可核对的结论？
 
-<div class="split lesson"><div><h3>只有转换日志和 OM</h3><p>可写“已用 ATC 将模型转换为 OM”。</p><p>还需在目标设备加载并执行。</p></div><div><h3>另有输入、执行记录和输出</h3><p>可写“开发板完成了这次推理”。</p><p>判断准确率还需要带标注的测试集。</p></div></div>
+<div class="split lesson"><div><h3>只有转换日志和OM</h3><p>可写“已用ATC将模型转换为OM”。</p><p>还需在目标设备加载并执行。</p></div><div><h3>另有输入、执行记录和输出</h3><p>可写“开发板完成了这次推理”。</p><p>判断准确率还需要带标注的测试集。</p></div></div>
 
 > 只有一张结果截图，怎样查明它对应哪一次输入？
 

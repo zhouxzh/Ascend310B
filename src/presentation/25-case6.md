@@ -13,7 +13,7 @@ header: "案例 6：智能小车"
 
 <div class="byline">周贤中</div>
 
-## ROS 2 自主导航、空间建图与 NPU 感知
+## ROS 2自主导航、空间建图与NPU感知
 
 
 <!--
@@ -24,15 +24,15 @@ header: "案例 6：智能小车"
 
 <!-- header: "案例 6：智能小车　›　**导航系统与传感器**" -->
 
-## ROS 2 连接传感器与导航控制
+## ROS 2连接传感器与导航控制
 
-- R550 底盘：差速运动与里程计
-- M10P 雷达：二维环境扫描
-- Astra S：RGB-D 图像与三维点云
+- R550底盘：差速运动与里程计
+- M10P雷达：二维环境扫描
+- Astra S：RGB-D图像与三维点云
 - SLAM Toolbox / RTAB-Map：地图与位姿估计
-- Nav2：路径规划、控制和避障；explore_lite 提交探索目标
+- Nav2：路径规划、控制和避障；explore_lite提交探索目标
 
-RViz2 在电脑端显示实时地图、机器人、局部代价地图及传感器观测。
+RViz2在电脑端显示实时地图、机器人、局部代价地图及传感器观测。
 
 
 <!--
@@ -41,7 +41,7 @@ RViz2 在电脑端显示实时地图、机器人、局部代价地图及传感�
 
 ---
 
-## CPU 导航与 NPU 感知独立运行
+## CPU负责建图和导航，NPU独立处理感知任务
 
 ![w:575 导航与感知的板端分工](../experiment/img6/board-mapping-flow.png)
 
@@ -52,7 +52,7 @@ RViz2 在电脑端显示实时地图、机器人、局部代价地图及传感�
 
 ---
 
-## 从 ROS 2 话题到控制闭环
+## 从ROS 2话题到控制闭环
 
 - EKF：`/odom`、`/nav_imu` → `odom_combined`
 - SLAM：`map → odom_combined`，更新占用地图。
@@ -61,7 +61,7 @@ RViz2 在电脑端显示实时地图、机器人、局部代价地图及传感�
 
 `/room/nav_vel` → `/room/smoothed` → `/room/safe_cmd_vel` → 底盘
 
-RViz2 的 Fixed Frame 设为 `map`，在统一坐标系观察环境。
+RViz2的Fixed Frame设为 `map`，在统一坐标系观察环境。
 
 
 <!--
@@ -76,9 +76,9 @@ RViz2 的 Fixed Frame 设为 `map`，在统一坐标系观察环境。
 
 ## 雷达能显示，为什么地图上看不到扫描点？
 
-<div class="split lesson"><div><h3>数据到达了吗？</h3><p>在 RViz2 中先按雷达自身的坐标系显示扫描。</p><p>观察数据是否持续刷新。</p></div><div><h3>坐标能转换吗？</h3><p>再把固定坐标系切换为 map。</p><p>核对扫描时间和雷达到底盘、底盘到地图的变换。</p></div></div>
+<div class="split lesson"><div><h3>数据到达了吗？</h3><p>在RViz2中先按雷达自身的坐标系显示扫描。</p><p>观察数据是否持续刷新。</p></div><div><h3>坐标能转换吗？</h3><p>再把固定坐标系切换为map。</p><p>核对扫描时间和雷达到底盘、底盘到地图的变换。</p></div></div>
 
-> 换回雷达坐标系就能看到扫描点，应先检查话题还是 TF？
+> 换回雷达坐标系就能看到扫描点，应先检查话题还是TF？
 
 
 <!--
@@ -100,7 +100,7 @@ RViz2 的 Fixed Frame 设为 `map`，在统一坐标系观察环境。
 
 ---
 
-## 静止建图及 RViz2
+## 静止建图及RViz2
 
 ```bash
 python -Bu ros2/src/ascend_r550_navigation/native_room.py \
@@ -110,7 +110,7 @@ python -Bu ros2/src/ascend_r550_navigation/native_room.py \
 bash ros2/rviz/run_live.sh board-user@192.0.2.10
 ```
 
-通过 ROS 2 话题查看扫描、地图、里程计和 TF。默认禁用运动，完成静止检查后才进行现场监督实验。
+通过ROS 2话题查看扫描、地图、里程计和TF。默认禁用运动，完成静止检查后才进行现场监督实验。
 
 
 <!--
@@ -123,7 +123,7 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 ## 为什么传点云比传深度图更占带宽？
 
-以 320 × 240、每秒 30 帧为例。深度值用 2 字节，每个点云采样位置按 16 字节计算，暂不计传输协议开销。
+以320 × 240、每秒30帧为例。深度值用2字节，每个点云采样位置按16字节计算，暂不计传输协议开销。
 
 | 载荷 | 每帧字节数 | 每秒数据量 |
 |---|---:|---:|
@@ -143,9 +143,9 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 ## 一张深度图怎样变成空间点？
 
-<div class="split lesson"><div><h3>看图像</h3><p>假设目标距离相机 2 m，像素比主点向右偏 50 个像素，横向焦距为 500 像素。</p></div><div><h3>算相机坐标</h3><p>横向距离 = 50 × 2 ÷ 500 = 0.2 m。</p><p>再用采集时刻的 TF 变换到地图坐标。</p></div></div>
+<div class="split lesson"><div><h3>看图像</h3><p>假设目标距离相机2 m，像素比主点向右偏50个像素，横向焦距为500像素。</p></div><div><h3>算相机坐标</h3><p>横向距离 = 50 × 2 ÷ 500 = 0.2 m。</p><p>再用采集时刻的TF变换到地图坐标。</p></div></div>
 
-> 同一个像素偏移，深度变为 4 m，横向距离变成多少？
+> 同一个像素偏移，深度变为4 m，横向距离变成多少？
 
 
 <!--
@@ -157,11 +157,11 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 ## 从二维雷达融合到三维建图
 
 - 深度图结合相机内参反投影为点云。
-- TF 将点云转换到地图坐标。
-- OctoMap 使用体素记录三维占用。
-- RTAB-Map 基于 RGB-D 观测建立位姿图。
+- TF将点云转换到地图坐标。
+- OctoMap使用体素记录三维占用。
+- RTAB-Map基于RGB-D观测建立位姿图。
 
-比较 5 cm 与 2.5 cm 体素的地图细节、吞吐和资源负载。
+比较5 cm与2.5 cm体素的地图细节、吞吐和资源负载。
 
 
 <!--
@@ -174,9 +174,9 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 ## 体素边长减半，格子数量会翻倍吗？
 
-<div class="split lesson"><div><h3>5 cm 体素</h3><p>在边长 1 m 的立方体中，每条边有 20 格。</p><p>稠密划分共 20³ = 8,000 格。</p></div><div><h3>2.5 cm 体素</h3><p>每条边有 40 格。</p><p>稠密划分共 40³ = 64,000 格。</p></div></div>
+<div class="split lesson"><div><h3>5 cm体素</h3><p>在边长1 m的立方体中，每条边有20格。</p><p>稠密划分共20³ = 8,000格。</p></div><div><h3>2.5 cm体素</h3><p>每条边有40格。</p><p>稠密划分共40³ = 64,000格。</p></div></div>
 
-> 格子数增至 8 倍，OctoMap 的实际内存也一定增至 8 倍吗？
+> 格子数增至8倍，OctoMap的实际内存也一定增至8倍吗？
 
 
 <!--
@@ -220,7 +220,7 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 ![w:760 h:390 自主探索与返航流程](../experiment/img6/smart-car-navigation-flow.png)
 
-案例程序与 explore_lite 管理探索和返航，Nav2 执行每次目标导航。运动实验需要现场监护。
+案例程序与explore_lite管理探索和返航，Nav2执行每次目标导航。运动实验需要现场监护。
 
 
 <!--
@@ -233,7 +233,7 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 ## 自主探索时，谁决定下一步去哪里？
 
-<div class="split lesson"><div><h3>选择目标</h3><p>在已知空闲区域和未知区域的交界寻找候选目标。</p><p>探索程序提交目标位姿。</p></div><div><h3>执行导航</h3><p>Nav2 规划路径、跟随路径并处理障碍。</p><p>通过动作反馈观察进度和结果。</p></div></div>
+<div class="split lesson"><div><h3>选择目标</h3><p>在已知空闲区域和未知区域的交界寻找候选目标。</p><p>探索程序提交目标位姿。</p></div><div><h3>执行导航</h3><p>Nav2规划路径、跟随路径并处理障碍。</p><p>通过动作反馈观察进度和结果。</p></div></div>
 
 > 地图上还有未知区域，却没有可达目标，能断言房间已全部扫描吗？
 
@@ -246,16 +246,16 @@ bash ros2/rviz/run_live.sh board-user@192.0.2.10
 
 <!-- header: "案例 6：智能小车　›　**语义识别与地图验证**" -->
 
-## 按需启用 NPU 语义感知
+## 按需启用NPU语义感知
 
 | 模型 | 应用 |
 | --- | --- |
-| EMSANet / ESANet | RGB-D 分割，EMSANet 还提供实例信息 |
+| EMSANet / ESANet | RGB-D分割，EMSANet还提供实例信息 |
 | DR-SPAAM / DROW3 | 激光雷达人员检测 |
 | DFNet | 深度补全 |
 | PointNet / PointNet++ | 三维点云分割 |
 
-CPU 准备模型输入、解码与坐标转换，NPU 执行 OM 推理。几何导航与运动控制仍由 CPU 完成。
+CPU准备模型输入、解码与坐标转换，NPU执行OM推理。几何导航与运动控制仍由CPU完成。
 
 
 <!--
@@ -268,9 +268,9 @@ CPU 准备模型输入、解码与坐标转换，NPU 执行 OM 推理。几何�
 
 ## 为什么模型耗时接近，地图刷新速度却不同？
 
-教材移动建图实验，ACL 时间包含数据拷贝。
+教材移动建图实验，ACL时间包含数据拷贝。
 
-| 模型 | ACL 调用 | CPU 后处理 | 采集到发布 P95 |
+| 模型 | ACL调用 | CPU后处理 | 采集到发布P95 |
 |---|---:|---:|---:|
 | ESANet | 512.48 ms | 317.49 ms | 2.496 s |
 | EMSANet | 517.83 ms | 620.16 ms | 3.754 s |
@@ -284,7 +284,7 @@ CPU 准备模型输入、解码与坐标转换，NPU 执行 OM 推理。几何�
 
 ---
 
-## RViz2 静止语义实验
+## RViz2静止语义实验
 
 ```bash
 python -Bu ros2/src/ascend_r550_navigation/native_room.py \
@@ -309,7 +309,7 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview \
 
 ## 怎样确认语义标签落在正确的位置？
 
-<div class="split lesson"><div><h3>先静止</h3><p>对照彩色图与深度图，在桌面边缘选一个明显的目标。</p><p>检查类别与轮廓是否对应。</p></div><div><h3>再对齐</h3><p>在 RViz2 中对照点云、相机位姿和语义结果。</p><p>查看同一物体的边缘是否重合。</p></div></div>
+<div class="split lesson"><div><h3>先静止</h3><p>对照彩色图与深度图，在桌面边缘选一个明显的目标。</p><p>检查类别与轮廓是否对应。</p></div><div><h3>再对齐</h3><p>在RViz2中对照点云、相机位姿和语义结果。</p><p>查看同一物体的边缘是否重合。</p></div></div>
 
 > 类别正确却整体偏移，重训模型之前应先检查什么？
 
@@ -320,11 +320,19 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview \
 
 ---
 
+## 哪些障碍物是传感器直接测到的？
+
+<div class="split"><figure><img src="../experiment/img6/r550-board-5cm-fdct.png" alt="FDCT移动建图时的三维障碍物分布" style="max-height:430px;max-width:100%;object-fit:contain"></figure><div><p>先找到黄色小车，再看左侧的方块。</p><ul><li>蓝色方块对应传感器的深度观测。</li><li>黄色方块对应模型补出的深度。</li></ul><p>如果要核实黄色区域有没有障碍物，可以从哪个方向再观察一次？</p></div></div>
+
+<!-- 改变观察角度，让传感器直接看到原先被遮挡的区域，再比较实测深度和预测深度。 -->
+
+---
+
 <!-- header: "案例 6：智能小车　›　**静态建图与动态表面清理**" -->
 
 ## 同一组瓶杯，八种模型分别画出了什么？
 
-<div class="split"><figure><img src="../experiment/img6/r550-static-vessel-eight.png" alt="左上为原图，其余八格展示同一瓶杯场景的建图结果" style="max-height:430px;max-width:100%;object-fit:contain"></figure><div><p>从左上角原图开始，按行观察。</p><ul><li>上排：两种语义模型怎样区分物体？</li><li>中排：黄色是 FDCT 预测补出的深度。右侧为雷达结果。</li><li>下排：对照雷达结果与两种点云分类结果。</li></ul></div></div>
+<div class="split"><figure><img src="../experiment/img6/r550-static-vessel-eight-book.png" alt="左上为原图，其余八格展示同一瓶杯场景的建图结果" style="max-height:430px;max-width:100%;object-fit:contain"></figure><div><p>从左上角原图开始，按行观察。</p><ul><li>上排：两种语义模型怎样区分物体？</li><li>中排：黄色是FDCT预测补出的深度。右侧为雷达结果。</li><li>下排：对照雷达结果与两种点云分类结果。</li></ul></div></div>
 
 <!-- 先找出原图。ESANet 与 EMSANet 给出语义，DFNet 与 FDCT 补全深度，DROW3 与 DR-SPAAM 处理雷达观测，PointNet 系列处理点云。 -->
 
@@ -334,7 +342,7 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview \
 
 累计建图融合了先前看到的表面。人离开后，原来的位置需要新的深度观测才能更新。
 
-<div class="split lesson"><div><h3>看到了后方墙面</h3><p>同一条视线穿过原来的人体位置，落在更远的墙面上。旧表面与新观测冲突。</p></div><div><h3>后方超出量程</h3><p>本次相机使用 0.4～2 m 的有效深度范围。背景太远，仍缺少新的有效深度。</p></div></div>
+<div class="split lesson"><div><h3>看到了后方墙面</h3><p>同一条视线穿过原来的人体位置，落在更远的墙面上。旧表面与新观测冲突。</p></div><div><h3>后方超出量程</h3><p>本次相机使用0.4～2 m的有效深度范围。背景太远，仍缺少新的有效深度。</p></div></div>
 
 > 人员掩码能阻止新的人体点进入地图，已经融合的旧点怎么办？
 
@@ -351,7 +359,7 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview \
 | EMSANet · 圆凳 | 808 | 0 | 4012 / 4574 |
 | FDCT · 水杯 | 12 | 0 | 559 / 572 |
 
-两次都清除了选中的前景，背景恢复率分别为 87.71% 和 97.73%。实验物体不同，不能据此给两个模型排名。
+两次都清除了选中的前景，背景恢复率分别为87.71% 和97.73%。实验物体不同，不能据此给两个模型排名。
 
 <!-- 让学生计算各自还缺少的背景顶点数，分别为 562 和 13。 -->
 
@@ -359,7 +367,7 @@ bash ros2/rviz/run_live.sh --semantic --rgb-preview \
 
 ## 实验总结
 
-1. 观察 ROS 2 话题与 TF，分析地图、传感器和底盘的数据关系。
+1. 观察ROS 2话题与TF，分析地图、传感器和底盘的数据关系。
 2. 对比两种体素分辨率和三种传感器配置的建图效果。
 3. 记录监督探索、返航及导航状态。
 4. 根据实测精度、延迟和资源选择语义模型。

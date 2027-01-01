@@ -1,4 +1,5 @@
 digraph CANN_Architecture {
+    graph [size="16,10", dpi=96];
     rankdir=TB;
     fontsize=12;
     fontname="Noto Sans SC";

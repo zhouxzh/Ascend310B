@@ -3,7 +3,7 @@ digraph int8_ptq_pipeline {
     graph [fontsize=16,
         rankdir=TB,
         bgcolor="transparent",
-        dpi=194,
+        dpi=138,
         pad=0.22,
         nodesep=0.42,
         ranksep=0.55
@@ -32,14 +32,14 @@ digraph int8_ptq_pipeline {
     ];
 
     prepare [
-        label="03_prepare_quantization.py\nopset 转换 / 生成 config",
+        label="准备量化模型\n转换算子集并生成配置",
         fillcolor="#E3F2FD",
         color="#1976D2",
         fontcolor="#0D47A1"
     ];
 
     calibrate [
-        label="04_calibrate_quantization.py\n收集激活范围 / 冻结 deploy ONNX",
+        label="校准激活范围\n导出校准后的 ONNX 模型",
         fillcolor="#FFF8E1",
         color="#F9A825",
         fontcolor="#E65100"

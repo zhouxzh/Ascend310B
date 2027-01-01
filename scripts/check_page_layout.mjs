@@ -5,15 +5,16 @@
  * checks for page-level horizontal scrolling, finds images/SVGs/tables that
  * escape the viewport, and measures how far source images are downscaled.
  * Desktop image scaling above 2.5x is a warning; above 3x is a hard failure.
- * Mobile downscaling is reported as a warning only. It does not replace human
+ * Tablet downscaling (up to 1024 CSS px) is reported as a warning only. It does not replace human
  * visual review.
  *
  * Usage:
- *   node scripts/check_page_layout.mjs --url <url> [--viewports 1440x1000,390x844] [--json]
+ *   node scripts/check_page_layout.mjs --url <url> [--viewports 1440x1000,1024x768,768x1024] [--json]
  */
 
 import { existsSync } from 'node:fs';
 import puppeteer from 'puppeteer';
+import { inspectInlineLayout } from './check_inline_layout.mjs';
 
 const argv = process.argv.slice(2);
 const value = (name, fallback = '') => {
@@ -23,10 +24,10 @@ const value = (name, fallback = '') => {
 const jsonMode = argv.includes('--json');
 const url = value('--url');
 if (!url) {
-	console.error('usage: node scripts/check_page_layout.mjs --url <local page URL> [--viewports 1440x1000,390x844] [--json]');
+	console.error('usage: node scripts/check_page_layout.mjs --url <local page URL> [--viewports 1440x1000,1024x768,768x1024] [--json]');
 	process.exit(2);
 }
-const viewports = value('--viewports', '1440x1000,390x844')
+const viewports = value('--viewports', '1440x1000,1024x768,768x1024')
 	.split(',')
 	.map((item) => item.trim())
 	.filter(Boolean)
@@ -85,7 +86,7 @@ try {
 					renderedWidth: Math.round(rect.width),
 					scale: Number(scale.toFixed(2))
 				};
-				if (scale > 3 && innerWidth >= 1024) hard.push(detail);
+				if (scale > 3 && innerWidth > 1024) hard.push(detail);
 				else if (scale > 2.5) warnings.push(detail);
 				if (rect.height > innerHeight * 1.8) {
 					warnings.push({
@@ -133,6 +134,9 @@ try {
 				warnings
 			};
 		});
+		const inline = await page.evaluate(inspectInlineLayout);
+		result.inlineBlocks = inline.blocks;
+		result.hard.push(...inline.hard);
 		results.push(result);
 		await page.close();
 	}
@@ -147,6 +151,7 @@ const hardFailures = results.flatMap((result) =>
 ).concat(results.flatMap((result) => result.hard.map((issue) => ({ ...issue, viewport: result.viewport }))));
 
 const issueText = (issue) => {
+	if (issue.sample) return issue.type + ' ' + issue.sample;
 	if (issue.source) {
 		if (issue.scale !== undefined) {
 			return `${issue.source} 原图 ${issue.naturalWidth}px，显示 ${issue.renderedWidth}px，缩小 ${issue.scale}×`;

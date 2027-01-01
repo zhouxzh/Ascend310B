@@ -131,6 +131,26 @@ local function cover_brand_names(latex, panels)
   end)
 end
 
+local function panel_column(image, index, compact)
+  local width = tonumber((image.attributes.width or ''):match('^(%d+)%%$'))
+  assert(width and width > 0 and width < 100, 'grouped image requires a percentage width')
+  local panel = image:clone()
+  panel.attributes.width = '100%'
+  local picture = pandoc.write(pandoc.Pandoc({pandoc.Plain({panel})}), 'latex'):gsub('%s+$', '')
+  local name = pandoc.write(pandoc.Pandoc({pandoc.Plain(image.caption)}), 'latex'):gsub('%s+$', '')
+  local label = string.char(string.byte('a') + index - 1)
+  return table.concat({
+    ('\\begin{minipage}[t]{%.2f\\linewidth}'):format(width / 100),
+    '\\vspace{0pt}',
+    compact and '' or '\\noindent{\\small\\bfseries (' .. label .. ')}\\par\\smallskip',
+    '\\centering',
+    picture,
+    '\\par\\smallskip',
+    '{\\small ' .. (compact and '(' .. label .. ') ' or '') .. name .. '\\par}',
+    '\\end{minipage}',
+  }, '\n')
+end
+
 function Blocks(blocks)
   local result = pandoc.List()
   local index = 1
@@ -139,18 +159,33 @@ function Blocks(blocks)
     local next_block = blocks[index + 1]
     if panel_row(block) then
       local caption = assert(title(next_block, 'Emph', '图'), 'grouped figure requires a numbered caption')
-      local row = pandoc.Plain(block.content)
       local labels = {}
       local panels = {}
+      local columns = {}
       for _, inline in ipairs(block.content) do
         if inline.t == 'Image' then
           panels[#panels + 1] = inline
+          columns[#columns + 1] = panel_column(inline, #panels, panels[1].classes:includes('view-grid'))
           if inline.identifier ~= '' then
             assert(inline.identifier:match('^[%w:_.%-]+$'), 'invalid grouped figure identifier')
             labels[#labels + 1] = '\\label{' .. inline.identifier .. '}'
           end
         end
       end
+      if panels[1].classes:includes('view-grid') then
+        assert(#columns == 8, 'view grid requires four rows of two')
+        local rows = {}
+        for i = 1, 8, 2 do
+          rows[#rows + 1] = columns[i] .. '\\hspace{4mm}' .. columns[i + 1]
+        end
+        columns = {'\\centering\n' .. table.concat(rows, '\n\\par\\smallskip\n')}
+      elseif panels[1].classes:includes('map-grid') then
+        assert(#columns == 8, 'map grid requires two rows of four')
+        columns = {table.concat(columns, '\n\\hfill\n', 1, 4) .. '\n\\par\\medskip\n'
+          .. table.concat(columns, '\n\\hfill\n', 5, 8)}
+      end
+      local row = pandoc.RawBlock('latex', table.concat(columns, '\n\\hfill\n') ..
+        '\n\\captionsetup{justification=centering}')
       local latex = format_figure(pandoc.Figure({row}, pandoc.Caption(caption)), 'H')
       latex = cover_brand_names(latex, panels)
       latex = latex:gsub('\\end{figure}', table.concat(labels) .. '\n\\end{figure}', 1)

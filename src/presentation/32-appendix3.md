@@ -32,7 +32,7 @@ header: "附录 3：Python 基础"
 
 - 掌握数据类型与容器
 - 用控制流和函数组织脚本
-- 读写 JSON 与命令行参数
+- 读写JSON与命令行参数
 - 用调试和验证保证可复现
 
 > 本讲步骤：处理数据 → 编写控制流 → 组织函数 → 读写文件 → 调试验证
@@ -55,7 +55,7 @@ header: "附录 3：Python 基础"
 
 <!-- _class: center -->
 
-## 数字 10 和文本 "10" 相加会发生什么？
+## 数字10和文本 "10" 相加会发生什么？
 
 ```python
 value = "10"
@@ -105,7 +105,7 @@ print(model["model_id"])
 print(model.get("status", "待检查"))
 ```
 
-必填字段直接按键读取，可选字段用 `get` 指定默认值。
+必填字段直接按键读取，可选字段用 `get` 指定默认值。这里没有 `status` 键，所以输出“待检查”。如果键存在但值为 `None`，输出会怎样变化？
 
 
 <!--
@@ -125,9 +125,9 @@ for i, name in enumerate(ids):
     seen.add(name)
 ```
 
-第二次遇到 a 时输出 `2 a`。集合适合判断一个编号是否出现过，列表保留输入顺序。
+第二次遇到a时输出 `2 a`。集合适合判断一个编号是否出现过，列表保留输入顺序。
 
-> 只保留 set(ids)，还能找出重复项原本位于哪一行吗？
+> 只保留set(ids)，还能找出重复项原本位于哪一行吗？
 
 <!-- 比较集合去重和逐项检查。下标从零开始，给用户显示行号时注意偏移。 -->
 
@@ -137,7 +137,7 @@ for i, name in enumerate(ids):
 
 <!-- _class: center -->
 
-## 遍历清单，只选择 FP16 条目
+## 遍历清单，只选择FP16条目
 
 ```python
 models = [{"precision_mode": "fp16"},
@@ -148,7 +148,7 @@ for i, model in enumerate(models):
         print(i)
 ```
 
-输出下标为 0 和 2。若只想找第一项，应在哪里加 `break`？
+输出下标为0和2。若只想找第一项，应在哪里加 `break`？
 
 
 <!--
@@ -170,7 +170,7 @@ def count_by_precision(models):
     return result
 ```
 
-把上一页的列表传给函数。为什么第二次读到 fp16 时计数会变成 2？
+把上一页的列表传给函数。为什么第二次读到fp16时计数会变成2？
 
 
 <!--
@@ -190,7 +190,7 @@ print(label("net_b", precision="fp32"))
 print(label("net_c", None))
 ```
 
-省略第二个参数时使用 fp16。显式传入 None 时，函数会收到 None。
+省略第二个参数时使用fp16。显式传入None时，函数会收到None。
 
 > 如果不允许空精度，应在函数的哪里检查？
 
@@ -203,12 +203,12 @@ print(label("net_c", None))
 
 # 02
 
-## 文件、JSON 与验证
+## 文件、JSON与验证
 ---
 
 <!-- _class: center -->
 
-## 用 dataclass 给每条记录固定字段
+## 用dataclass给每条记录固定字段
 
 ```python
 from dataclasses import dataclass
@@ -222,7 +222,7 @@ record = ModelRecord("demo", 512)
 print(record.embedding_dim)
 ```
 
-再建一条维度为 256 的记录，两条记录分别保存自己的属性。
+再建一条维度为256的记录，两条记录分别保存自己的属性。
 
 
 <!--
@@ -256,7 +256,7 @@ print(count_by_precision(models))
 
 <!-- _class: center -->
 
-## JSON 文本怎样变回列表？
+## JSON文本怎样变回列表？
 
 模型列表中的每个元素都用一条字典表示。
 
@@ -269,7 +269,7 @@ print(type(text), type(restored))
 assert restored == rows
 ```
 
-若把 text 直接交给统计函数，循环会依次取出什么？
+若把text直接交给统计函数，循环会依次取出什么？
 
 
 <!--
@@ -300,7 +300,7 @@ def main():
 
 ## 为什么要单独判断程序入口？
 
-在 pick.py 的 main 函数定义之后添加以下两行。
+在pick.py的main函数定义之后添加以下两行。
 
 ```python
 if __name__ == "__main__":
@@ -309,7 +309,7 @@ if __name__ == "__main__":
 
 | 运行方式 | 发生什么？ |
 |---|---|
-| `python pick.py --model-id demo` | 执行 main，打印 demo |
+| `python pick.py --model-id demo` | 执行main，打印demo |
 | `python pick.py` | 提示缺少必需参数 |
 | `import pick` | 定义函数，等待调用 |
 
@@ -351,7 +351,7 @@ print(result.returncode)
 print(result.stdout, result.stderr)
 ```
 
-程序返回后，先读退出码，再分别查看标准输出和错误输出。使用当前解释器可避免误用另一套 Python。
+程序返回后，先读退出码，再分别查看标准输出和错误输出。使用当前解释器可避免误用另一套Python。
 
 <!-- 让学生把版本参数改成一个不存在的选项，观察非零退出码。 -->
 
@@ -425,7 +425,7 @@ def validate(rows):
 
 ## 练习：给模型清单增加输入检查
 
-<div class="split lesson"><div><h3>先约定规则</h3><p>每条记录都需要精度字段。</p><p>空列表返回空字典，缺少字段时指出出错下标。</p></div><div><h3>再验证程序</h3><p>测试空列表、两条同精度记录和一条缺字段记录。</p><p>从 JSON 文本恢复后再测一次。</p></div></div>
+<div class="split lesson"><div><h3>先约定规则</h3><p>每条记录都需要精度字段。</p><p>空列表返回空字典，缺少字段时指出出错下标。</p></div><div><h3>再验证程序</h3><p>测试空列表、两条同精度记录和一条缺字段记录。</p><p>从JSON文本恢复后再测一次。</p></div></div>
 
 > 如果有人把数字写成字符串，应该在哪一步检查类型？
 

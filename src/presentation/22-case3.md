@@ -14,7 +14,7 @@ header: "案例 3：智能电子琴"
 
 <div class="byline">周贤中 · zhouxzh@gdut.edu.cn</div>
 
-## 神经网络控制量，CPU 合成声音
+## 神经网络控制量，CPU合成声音
 
 
 
@@ -30,12 +30,12 @@ header: "案例 3：智能电子琴"
 
 ## 本讲目标与路线
 
-- 分清实时演奏、MIDI 渲染与音色转换
-- 理解神经网络控制量与 CPU 合成分工
+- 分清实时演奏、MIDI渲染与音色转换
+- 理解神经网络控制量与CPU合成分工
 - 核对三套模型与转换路径
 - 按四层证据验收界面、模型与音频
 
-> 为什么按键需要逐帧计算，渲染 MIDI 却要先读完整首曲子？
+> 为什么按键需要逐帧计算，渲染MIDI却要先读完整首曲子？
 
 
 <!--
@@ -60,7 +60,7 @@ header: "案例 3：智能电子琴"
 
 | 任务 | 输入 | 模型输出 | 产物 |
 |---|---|---|---|
-| 实时演奏 | 电脑键盘、触摸屏或 MIDI | Piano-DDSP控制量 | 实时声音 |
+| 实时演奏 | 电脑键盘、触摸屏或MIDI | Piano-DDSP控制量 | 实时声音 |
 | MIDI渲染 | MIDI文件 | Expression与Synthesis控制 | WAV与版本 |
 | 音色转换 | 实体麦克风 | Feature与Control控制量 | 实时单音音色 |
 
@@ -75,11 +75,11 @@ header: "案例 3：智能电子琴"
 
 <!-- _class: visual -->
 
-## DDSP 怎样合成声音
+## DDSP怎样合成声音
 
 <img src="../experiment/img3/ddsp-synthesis-flow-textbook.png" alt="DDSP 怎样合成声音" style="max-height:430px;max-width:100%;object-fit:contain">
 
-网络逐帧预测幅度、谐波和噪声，CPU 在音频采样率下合成波形。
+网络逐帧预测幅度、谐波和噪声，CPU在音频采样率下合成波形。
 
 
 <!--
@@ -90,7 +90,7 @@ header: "案例 3：智能电子琴"
 
 ## 一个谐波在相邻采样之间走过多少相位？
 
-设采样率为 16 000 Hz，基频为 400 Hz。一个基频周期有 40 个采样点。
+设采样率为16 000 Hz，基频为400 Hz。一个基频周期有40个采样点。
 
 | 分量 | 频率 | 每个采样间隔的相位增量 |
 |---|---:|---:|
@@ -106,11 +106,11 @@ header: "案例 3：智能电子琴"
 
 ## 音高升高，能保留的谐波为什么变少？
 
-继续用 16 kHz 采样。只保留频率低于 8 kHz 的谐波。
+继续用16 kHz采样。只保留频率低于8 kHz的谐波。
 
-<div class="split lesson"><div><h3>基频 400 Hz</h3><p>第 19 次谐波为 7600 Hz。第 20 次已到上限，保留前 19 次。</p></div><div><h3>基频 800 Hz</h3><p>第 9 次谐波为 7200 Hz。第 10 次已到上限，只能保留前 9 次。</p></div></div>
+<div class="split lesson"><div><h3>基频400 Hz</h3><p>第19次谐波为7600 Hz。第20次已到上限，保留前19次。</p></div><div><h3>基频800 Hz</h3><p>第9次谐波为7200 Hz。第10次已到上限，只能保留前9次。</p></div></div>
 
-> 若把 8800 Hz 的分量直接采样，它会混叠到哪个频率？
+> 若把8800 Hz的分量直接采样，它会混叠到哪个频率？
 
 <!-- 折回到 7200 Hz。说明音高改变时为何还要调整可合成的频谱范围。 -->
 
@@ -120,7 +120,7 @@ header: "案例 3：智能电子琴"
 
 <!-- _class: visual -->
 
-## Piano-DDSP 怎样同时演奏多个音符
+## Piano-DDSP怎样同时演奏多个音符
 
 <img src="../experiment/img3/piano-ddsp-architecture-textbook.png" alt="Piano-DDSP 怎样同时演奏多个音符" style="max-height:430px;max-width:100%;object-fit:contain">
 
@@ -135,7 +135,7 @@ header: "案例 3：智能电子琴"
 
 <!-- _class: visual -->
 
-## MIDI-DDSP 怎样为乐谱加上表情
+## MIDI-DDSP怎样为乐谱加上表情
 
 <img src="../experiment/img3/midi-ddsp-architecture-textbook.png" alt="MIDI-DDSP 怎样为乐谱加上表情" style="max-height:430px;max-width:100%;object-fit:contain">
 
@@ -150,11 +150,11 @@ header: "案例 3：智能电子琴"
 
 <!-- _class: visual -->
 
-## DDSP-VST 怎样保留音高并改变音色
+## DDSP-VST怎样保留音高并改变音色
 
 <img src="../experiment/img3/ddsp-vst-architecture-textbook.png" alt="DDSP-VST 怎样保留音高并改变音色" style="max-height:430px;max-width:100%;object-fit:contain">
 
-Feature 提取音高等特征，Control 结合上一帧状态预测目标音色。
+Feature提取音高等特征，Control结合上一帧状态预测目标音色。
 
 
 <!--
@@ -194,7 +194,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 | MIDI-DDSP | 上游TFLite | 重构8类stateful组件 | 版本化OM包 |
 | DDSP-VST | 上游TFLite | Feature与Control分别流式化 | Feature OM与11个Control OM |
 
-三套网络先导出 ONNX，在板端转换成对应算力的 OM，再逐帧核对输出。
+三套网络先导出ONNX，在板端转换成对应算力的OM，再逐帧核对输出。
 
 
 <!--
@@ -217,14 +217,14 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 小提琴音色的转换误差
 
-8T 上用相同输入逐帧运行 Control，各自回传 GRU 状态。以 ONNX Runtime FP32 为参考，比较归一化均方根误差。
+8T上用相同输入逐帧运行Control，各自回传GRU状态。以ONNX Runtime FP32为参考，比较归一化均方根误差。
 
 | 输出 | FP16 | 混合精度 |
 |---|---:|---:|
 | 幅度 | 0.1803% | 0.0646% |
 | 有效谐波幅度 | 0.2326% | 0.0880% |
 | 噪声系数 | 0.3515% | 0.1916% |
-| GRU 状态 | 0.1840% | 0.0880% |
+| GRU状态 | 0.1840% | 0.0880% |
 
 数值更接近参考输出后，还要在相同音量下试听。
 
@@ -241,13 +241,13 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 | 任务 | 8T | 20T |
 |---|---:|---:|
-| 钢琴单帧 P95 | 1.060 ms | 0.882 ms |
-| MIDI 整曲渲染 | 16.339 s | 16.015 s |
-| 变声双模型同帧 P95 | 11.137 ms | 5.976 ms |
+| 钢琴单帧P95 | 1.060 ms | 0.882 ms |
+| MIDI整曲渲染 | 16.339 s | 16.015 s |
+| 变声双模型同帧P95 | 11.137 ms | 5.976 ms |
 
-- 钢琴按 C4，预热 30 帧，计时 1,000 帧。
-- 同一首 30 音符的曲子，两板都生成了 12.936 秒的 WAV。
-- 输入 440 Hz 数字单音，预热 30 帧，计时 300 帧。变声控制周期为 20 ms。
+- 钢琴按C4，预热30帧，计时1,000帧。
+- 同一首30音符的曲子，两板都生成了12.936秒的WAV。
+- 输入440 Hz数字单音，预热30帧，计时300帧。变声控制周期为20 ms。
 
 
 <!--
@@ -262,7 +262,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <img src="../experiment/img3/piano-performance.png" alt="钢琴控制网络的单次执行耗时" style="max-height:430px;max-width:100%;object-fit:contain">
 
-固定零输入，预热 10 次，计时 150 次。这里不含音频合成和播放缓冲。
+固定零输入，预热10次，计时150次。这里不含音频合成和播放缓冲。
 
 
 <!--
@@ -277,9 +277,9 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 切换音色会让变声跟不上吗
 
-<img src="../experiment/img3/vst-performance.png" alt="切换音色会让变声跟不上吗" style="max-height:430px;max-width:100%;object-fit:contain">
+<img src="../experiment/img3/vst-performance-book.png" alt="切换音色会让变声跟不上吗" style="max-height:430px;max-width:100%;object-fit:contain">
 
-两板的 Control 耗时 P95 都低于 0.5 ms。还要为 Feature 和音频处理留出时间。
+两板的Control耗时P95都低于0.5 ms。还要为Feature和音频处理留出时间。
 
 
 <!--
@@ -294,7 +294,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <img src="../experiment/img3/midi-performance.png" alt="渲染整首曲子，时间花在哪里" style="max-height:402px;max-width:100%;object-fit:contain">
 
-分母为八个组件的累计推理时间。20T 的音色预测只调用一次，就用了约 4.05 秒。
+分母为八个组件的累计推理时间。20T的音色预测只调用一次，就用了约4.05秒。
 
 
 <!--
@@ -305,11 +305,11 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <!-- _class: visual -->
 
-## 用 msprof 分开看执行与等待
+## 用msprof分开看执行与等待
 
 <img src="../experiment/img3/timbre-performance.png" alt="用 msprof 分开看执行与等待" style="max-height:430px;max-width:100%;object-fit:contain">
 
-固定零输入下采集 5 次迭代。20T 音色预测的任务间等待累计约 1.69 秒。
+固定零输入下采集5次迭代。20T音色预测的任务间等待累计约1.69秒。
 
 
 <!--
@@ -330,7 +330,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <!-- _class: visual -->
 
-## 开发电脑与板端的职责边界
+## 开发电脑检查模型，开发板编译模型并处理音频
 
 ![案例3开发电脑与Ascend 310B开发板边界](../experiment/img3/runtime-boundary-textbook.png)
 
@@ -358,7 +358,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 <!-- _class: center -->
 
-## FastAPI 用三种通信承载不同状态
+## FastAPI用三种通信承载不同状态
 
 | 通信 | 用途 | 约束 |
 |---|---|---|
@@ -387,7 +387,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 | 短音可见性 | 真实note edge | 保留最小可见高度 | 快按快放不丢失 |
 | 长曲目 | 解析后的音符数据 | 分层Canvas，避免逐音符DOM | 控制缩放与重绘成本 |
 
-放大后开启自动跟随，曲中光标稳定在视窗约 30% 处。暂停、跳转和循环后再核对声音。
+放大后开启自动跟随，曲中光标稳定在视窗约30% 处。暂停、跳转和循环后再核对声音。
 
 
 <!--
@@ -410,7 +410,7 @@ Feature 提取音高等特征，Control 结合上一帧状态预测目标音色�
 
 ## 开发板准备模型与曲目
 
-首次克隆教材到 ~/Ascend310B。先进入 samples/case3，确认两端 Git 提交一致。
+首次克隆教材到 ~/Ascend310B。先进入 samples/case3，确认两端Git提交一致。
 
 ```bash
 source /usr/local/miniconda3/etc/profile.d/conda.sh
@@ -438,7 +438,7 @@ python scripts/download_datasets.py
 python scripts/download_datasets.py --check
 ```
 
-脚本按芯片选择 8T 或 20T 文件，检查大小和 SHA-256。
+脚本按芯片选择8T或20T文件，检查大小和SHA-256。
 
 
 <!--
@@ -451,7 +451,7 @@ python scripts/download_datasets.py --check
 
 ## 从电脑同步前端，再到开发板启动
 
-在电脑的 samples/case3 下执行，将 ascend8t 换成目标板的 SSH 别名。
+在电脑的 samples/case3 下执行，将ascend8t换成目标板的SSH别名。
 
 ```powershell
 python tools/deploy_webui.py ascend8t
@@ -464,7 +464,7 @@ python scripts/check_webui_env.py
 python scripts/run_webui.py
 ```
 
-电脑浏览器打开启动日志中的局域网地址，端口为 8765。
+电脑浏览器打开启动日志中的局域网地址，端口为8765。
 
 
 <!--
@@ -494,9 +494,9 @@ python scripts/run_webui.py
 
 <!-- _class: screenshot -->
 
-## 8T 上的实时演奏工作台
+## 8T上的实时演奏工作台
 
-![8T 上的智能电子琴实时演奏页面](screenshots/cases/case3-performance-main-1920x1080.png)
+![8T上的智能电子琴实时演奏页面](screenshots/cases/case3-performance-main-book.png)
 
 在实时演奏工作区选择输入方式和音色，开始演奏后可在卷帘上查看音符。
 
@@ -513,7 +513,7 @@ python scripts/run_webui.py
 
 <img src="../experiment/img3/ui-computer-keyboard.png" alt="电脑键盘与浏览器出声" style="max-height:430px;max-width:100%;object-fit:contain">
 
-选择「电脑键盘」和「当前浏览器」，点「开始演奏」。按 Z 弹出 C4。
+选择「电脑键盘」和「当前浏览器」，点「开始演奏」。按Z弹出C4。
 
 
 <!--
@@ -528,11 +528,11 @@ python scripts/run_webui.py
 
 | 音域 | 白键 | 黑键 |
 |---|---|---|
-| C4 至 B4 | Z X C V B N M | S D G H J |
-| C5 至 C6 | Q W E R T Y U I | 2 3 5 6 7 |
+| C4至B4 | Z X C V B N M | S D G H J |
+| C5至C6 | Q W E R T Y U I | 2 3 5 6 7 |
 
-1. 连按 `M , . /`，听 B4、C5、D5、E5。
-2. 按住逗号再按 Q，两键共用 C5，最后一个键松开才停音。
+1. 连按 `M , . /`，听B4、C5、D5、E5。
+2. 按住逗号再按Q，两键共用C5，最后一个键松开才停音。
 3. 方向键左右移八度，空格延音。试奏后点「停止」。
 
 
@@ -546,7 +546,7 @@ python scripts/run_webui.py
 
 ## 实时演奏：触摸屏模式
 
-<img src="screenshots/cases/historical/case3-touch-performance-redacted.png" alt="实时演奏触摸屏模式" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-touch-performance-redacted-book.png" alt="实时演奏触摸屏模式" style="max-height:430px">
 
 点按屏幕琴键，实时卷帘显示演奏音符。
 
@@ -561,9 +561,9 @@ python scripts/run_webui.py
 
 ## 实时演奏：实体MIDI模式
 
-<img src="screenshots/cases/historical/case3-midi-keyboard-redacted.png" alt="实时演奏实体MIDI模式" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-keyboard-redacted-book.png" alt="实时演奏实体MIDI模式" style="max-height:430px">
 
-选择实体 MIDI 输入端口，查看实时演奏卷帘。
+选择实体MIDI输入端口，查看实时演奏卷帘。
 
 
 <!--
@@ -593,9 +593,9 @@ python scripts/run_webui.py
 
 ## MIDI-DDSP：新建整曲渲染
 
-<img src="screenshots/cases/historical/case3-midi-ddsp-render-redacted.png" alt="MIDI-DDSP新建渲染" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-ddsp-render-redacted-book.png" alt="MIDI-DDSP新建渲染" style="max-height:430px">
 
-在「新建渲染」选择 ddsp-test.mid，核对声部和音色，点「开始渲染」。
+在「新建渲染」选择ddsp-test.mid，核对声部和音色，点「开始渲染」。
 
 
 <!--
@@ -608,7 +608,7 @@ python scripts/run_webui.py
 
 ## MIDI-DDSP：音频库
 
-<img src="screenshots/cases/historical/case3-midi-ddsp-library-redacted.png" alt="MIDI-DDSP音频库" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-midi-ddsp-library-redacted-book.png" alt="MIDI-DDSP音频库" style="max-height:430px">
 
 选中刚渲染的版本，将「播放位置」设为「当前浏览器」，点「浏览器播放」。
 
@@ -623,9 +623,9 @@ python scripts/run_webui.py
 
 ## DDSP-VST：实时音色控制
 
-<img src="screenshots/cases/historical/case3-vst-tone-redacted.png" alt="DDSP-VST音色控制" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-vst-tone-redacted-book.png" alt="DDSP-VST音色控制" style="max-height:430px">
 
-停止钢琴会话，选择板端 USB 麦克风、音色和「当前浏览器」，点「启动」。
+停止钢琴会话，选择板端USB麦克风、音色和「当前浏览器」，点「启动」。
 
 
 <!--
@@ -638,7 +638,7 @@ python scripts/run_webui.py
 
 ## DDSP-VST：输入门与安全状态
 
-<img src="screenshots/cases/historical/case3-vst-gate-redacted.png" alt="DDSP-VST输入门" style="max-height:430px">
+<img src="screenshots/cases/historical/case3-vst-gate-redacted-book.png" alt="DDSP-VST输入门" style="max-height:430px">
 
 安静等待校准，再用独立声源播放持续单音。听完点「停止」。
 
@@ -651,7 +651,7 @@ python scripts/run_webui.py
 
 ## 模型赶上了每帧的期限，为什么还听到回声？
 
-假设每块音频覆盖 20 ms。采集端积压 3 块，播放端还排着 4 块，模型与合成共耗时 15 ms。
+假设每块音频覆盖20 ms。采集端积压3块，播放端还排着4块，模型与合成共耗时15 ms。
 
 **估算等待与计算耗时 = (3 + 4) × 20 + 15 = 155 ms**
 
@@ -696,7 +696,7 @@ python scripts/run_webui.py
 
 <!-- _class: center -->
 
-## 用 ChatGPT 或 DSH 排查无声问题
+## 用ChatGPT或DSH排查无声问题
 
 1. 比较两端的 `git rev-parse HEAD`，确认程序版本。
 2. 在板端检查模型和环境，找出第一条错误。
@@ -706,7 +706,7 @@ python scripts/run_webui.py
 curl -fsS http://127.0.0.1:8765/api/v1/status
 ```
 
-把输出交给 ChatGPT，或在案例目录用 DSH 查看。请它区分键盘输入、会话状态和播放位置，逐项给出验证方法。最后按键试听。
+把输出交给ChatGPT，或在案例目录用DSH查看。请它区分键盘输入、会话状态和播放位置，逐项给出验证方法。最后按键试听。
 
 
 <!--
@@ -719,7 +719,7 @@ curl -fsS http://127.0.0.1:8765/api/v1/status
 
 ## 按键亮了却没有声音，怎样缩小范围？
 
-<div class="split lesson"><div><h3>先看输入</h3><p>确认页面收到按下和松开事件。</p><p>核对当前演奏模式和 MIDI 输入设备。</p></div><div><h3>再看输出</h3><p>区分浏览器播放与开发板输出。</p><p>核对所选设备，观察是否生成了非静音音频。</p></div></div>
+<div class="split lesson"><div><h3>先看输入</h3><p>确认页面收到按下和松开事件。</p><p>核对当前演奏模式和MIDI输入设备。</p></div><div><h3>再看输出</h3><p>区分浏览器播放与开发板输出。</p><p>核对所选设备，观察是否生成了非静音音频。</p></div></div>
 
 > 如果界面没有收到按键事件，第一项检查应该放在哪一端？
 

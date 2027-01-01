@@ -53,7 +53,7 @@ digraph quantization_debug_order {
     ];
 
     val [
-        label="5. val_list.txt\n三份 OM 是否同集横向比较",
+        label="5. 验证集\n三种模型是否使用同一批图片",
         fillcolor="#FCE4EC",
         color="#C62828",
         fontcolor="#B71C1C"

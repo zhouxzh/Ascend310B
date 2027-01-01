@@ -12,10 +12,10 @@ const base = site.base as `/${string}`;
 
 export default defineUserConfig({
   base,
-  // Reuse the theme's Git history (including renames) without touching the
-  // manuscript and thereby changing its last edit or its contributors.
+  // 本版教材统一署名，完整贡献记录保留在 Git 中。日期仍按文件历史计算。
   extendsPage(page) {
-    const git = page.data.git as { createdTime?: number } | undefined;
+    const git = page.data.git as { createdTime?: number; contributors?: { name: string; email: string }[] } | undefined;
+    if (git?.contributors) git.contributors = [{ name: "周贤中", email: "zhouxzh@gdut.edu.cn" }];
     if (git?.createdTime) {
       const first = new Date(git.createdTime);
       page.frontmatter.date = first;

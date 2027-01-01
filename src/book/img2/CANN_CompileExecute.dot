@@ -1,0 +1,18 @@
+digraph CANN_CompileExecute {
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="8.0,4.5", dpi=144, pad=0.04, nodesep=0.23, ranksep=0.21, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  ranksep=0.40;
+  atc [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>(a) 计算编译层 Compilation Layer</B><BR ALIGN="CENTER"/>ATC · Ascend Tensor Compiler</TD></TR></TABLE>>];
+  graphc [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>图编译器</B><BR ALIGN="CENTER"/>Graph Compiler</TD></TR></TABLE>>];
+  tbe [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>TBE · DSL / TIK</B><BR ALIGN="CENTER"/>Tensor Boost Engine</TD></TR></TABLE>>];
+  ace [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>(b) 计算执行层 Execution Layer</B><BR ALIGN="CENTER"/>昇腾计算执行器 ACE · Ascend Computing Engine</TD></TR></TABLE>>];
+  runtime [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>Runtime</B><BR ALIGN="CENTER"/>运行管理器</TD></TR></TABLE>>];
+  executor [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>Graph Executor</B><BR ALIGN="CENTER"/>图执行器</TD></TR></TABLE>>];
+  comm [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>HCCL</B><BR ALIGN="CENTER"/>通信库</TD></TR></TABLE>>];
+  aipp [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AIPP</B><BR ALIGN="CENTER"/>输入预处理</TD></TR></TABLE>>];
+  dvpp [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>DVPP</B><BR ALIGN="CENTER"/>视频图像处理</TD></TR></TABLE>>];
+  atc -> {graphc tbe};
+  ace -> {runtime executor comm aipp dvpp};
+  {graphc tbe} -> ace [style=invis];
+}

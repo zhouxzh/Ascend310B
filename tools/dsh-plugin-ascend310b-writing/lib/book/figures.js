@@ -20,6 +20,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { inspectTypography, stageColorIssues } from '../../skills/ascend310b-writing-dot/scripts/typography.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
@@ -244,6 +245,58 @@ function checkPrintCrops(target, attributes, file, line, findings) {
 	}
 }
 
+// Graphviz writes text in a common coordinate system. Only infer reading
+// order for a continuous numbered sequence, never from DOT declaration order.
+export function reversedStageRows(svg) {
+	const steps = [];
+	for (const [, attrs, label] of svg.matchAll(/<text\b([^>]*)>([^<]*)<\/text>/gu)) {
+		const num = /^\s*(\d{1,3})[.、．]\s*(?=[^\d\s])/u.exec(label);
+		const x = Number(/\bx="(-?[\d.]+)"/u.exec(attrs)?.[1]);
+		const y = Number(/\by="(-?[\d.]+)"/u.exec(attrs)?.[1]);
+		if (num && Number.isFinite(x) && Number.isFinite(y)) steps.push({ n: Number(num[1]), x, y });
+	}
+	steps.sort((a, b) => a.n - b.n);
+	if (steps.length < 4 || steps.some((s, i) => s.n !== i + 1)) return [];
+	const rows = [];
+	for (const step of steps) {
+		const row = rows.at(-1);
+		if (row && step.y < row[0].y - 2) return [];
+		if (!row || step.y > row[0].y + 2) rows.push([step]);
+		else row.push(step);
+	}
+	if (rows.filter(row => row.length > 1).length < 2) return [];
+	return rows.filter(row => row.some((step, i) => i > 0 && step.x < row[i - 1].x))
+		.map(row => row.map(step => step.n).join('、'));
+}
+
+function checkPanelReferences(target, file, index, text, findings) {
+	const dot = target.replace(/\.(png|svg)$/iu, '.dot');
+	if (dot === target || !existsSync(dot)) return;
+	const panels = [...readFileSync(dot, 'utf8').matchAll(/^\s*panel_([a-z])\s*\[([^\]]*)\]/gmu)];
+	if (!panels.length) return;
+	const warn = (rule, message) => findings.push({ rule, message, file, line: index + 1, severity: 'warning' });
+	const letters = panels.map((_, i) => String.fromCharCode(97 + i));
+	const titles = panels.map(([, , attrs]) => /\blabel\s*=\s*"([^"]*)"/u.exec(attrs)?.[1]?.trim() ?? '');
+	if (panels.length < 2 || panels.some(([, id], i) => id !== letters[i] ||
+		!titles[i].startsWith('（' + id + '）') || !titles[i].slice(3).trim())) {
+		warn('dot-panel-title', '按阅读顺序从（a）开始连续编号，每幅子图下方写出独立题名。');
+	}
+	const lines = text.split(/\r?\n/u);
+	const caption = lines.slice(index + 1, index + 5).find(s => s.trim());
+	const number = /^\s*\*{0,2}图\s*(\d+(?:[.-]\d+)*)\s+\S/u.exec(caption ?? '')?.[1];
+	if (!number) {
+		warn('dot-panel-caption', '组合图下方需要一个总图号和总图题。');
+		return;
+	}
+	const prose = lines.filter(s => !/^\s*(?:!\[|\**图\s*\d+\s+)/u.test(s)).join('\n');
+	const refs = [...prose.matchAll(/图\s*(\d+(?:[.-]\d+)*)\s*（([a-z])）/gu)]
+		.filter(m => m[1] === number).map(m => m[2]);
+	const byPosition = [...prose.matchAll(/图\s*(\d+(?:[.-]\d+)*)\s*(?:的)?[左右](?:侧|图|边)/gu)].some(m => m[1] === number);
+	if (byPosition || (refs.length && (refs.some(id => !letters.includes(id)) || letters.some(id => !refs.includes(id))))) {
+		warn('dot-panel-reference', '分别说明子图时请使用图' + number + '（a）等完整编号，核对各子图与正文的对应关系。');
+	}
+}
+
 function collectPrintFontFinding(root, file, line, target, attributes, layout, findings) {
 	if (!/\.(?:png|svg)$/iu.test(target)) return;
 	const dot = target.replace(/\.(?:png|svg)$/iu, '.dot');
@@ -289,6 +342,21 @@ export function collectFigureFindings({ root, settings }) {
 	const referenced = new Set();
 	const verifiedPrint = new Set();
 	const findings = [];
+	for (const [file, check] of [
+		['latex/book.tex', s => /\\usepackage\[[^\]]*\bfont\s*=\s*normalsize\b[^\]]*\]\{caption\}/u.test(s)
+			&& !/\\captionsetup(?:\[[^\]]*\])?\{[^}]*\bfont\s*=\s*(?:small|footnotesize|scriptsize)\b/u.test(s)],
+		['latex/textbook-captions.lua', s => {
+			const panel = /local function panel_column[\s\S]*?\nend/u.exec(s)?.[0] ?? '';
+			return (panel.match(/\\\\normalsize\b/gu) ?? []).length >= 2 &&
+				!/\\\\(?:small|footnotesize|scriptsize)\b/u.test(panel);
+		}]
+	]) {
+		const path = join(root, file);
+		if (existsSync(path) && !check(readFileSync(path, 'utf8'))) {
+			findings.push({rule:'caption-body-size', severity:'warning', file, line:1,
+				message:'核对主模板图题、表题和组合图子图题及编号，均应使用正文 normalsize。'});
+		}
+	}
 	const layout = printLayout(root);
 	const catalog = 'scripts/textbook-image-sources.json';
 	const retained = new Set();
@@ -393,6 +461,7 @@ export function collectFigureFindings({ root, settings }) {
 				if (originals.get(absolute.toLowerCase()) === file) originals.delete(absolute.toLowerCase());
 				if (/^src\/(?:book|experiment|appendix)\//u.test(file)) {
 					checkPrintCrops(absolute, match[2] ?? '', file, index + 1, findings);
+					checkPanelReferences(absolute, file, index, text, findings);
 					if (collectPrintFontFinding(root, file, index + 1, absolute, match[2] ?? '', layout, findings)) {
 						verifiedPrint.add(absolute.toLowerCase());
 					}
@@ -507,6 +576,26 @@ export function collectFigureFindings({ root, settings }) {
 		}
 		const png = file.replace(/\.dot$/iu, '.png');
 		const published = [png, file.replace(/\.dot$/iu, '.svg')].some(path => referenced.has(resolve(path).toLowerCase()));
+		const stageSvg = file.replace(/\.dot$/iu, '.svg');
+		if (published && existsSync(stageSvg) && statSync(stageSvg).mtimeMs >= statSync(file).mtimeMs) {
+			const svg = readFileSync(stageSvg, 'utf8');
+			const palette = stageColorIssues(svg);
+			if (palette.length) findings.push({ rule: 'dot-stage-palette', severity: 'warning', file: rel, line: 1,
+				message: palette.join('、') });
+			const reversed = reversedStageRows(svg);
+			const blocks = inspectTypography(svg);
+			for (const [rule, keys, hint] of [
+				['dot-line-spacing', ['loose', 'tight'], '核对单倍行距及字形碰撞'],
+				['dot-text-center', ['horizontal', 'vertical'], '核对逐行水平居中和整块垂直居中'],
+				['dot-box-padding', ['padding'], '核对能否缩减多行框上下留白']
+			]) {
+				const hits = blocks.filter(v => v.issues.some(k => keys.includes(k)));
+				if (hits.length) findings.push({ rule, severity: 'warning', file: rel, line: 1,
+					message: hint + '（' + hits.length + ' 个候选框）。例如 ' + hits[0].labels.join(' / ') });
+			}
+			if (reversed.length) findings.push({ rule: 'dot-stage-order', severity: 'warning', file: rel, line: 1,
+				message: '步骤 ' + reversed.join(' / ') + ' 向左排列。请核对是否为线性流程，阶段从上到下，阶段内从左到右。' });
+		}
 		if (!published && archived.has(rel) && !existsSync(png)) continue;
 		if (published && /label\s*=\s*"[^"]*[\w-]\.(?:py|bt|csv|sh|jsonl?|c5raw|txt|om|onnx)\b/iu.test(text)) {
 			findings.push({ rule: 'dot-label-filename', severity: 'warning', file: rel, line: 1,
@@ -548,13 +637,13 @@ export function collectFigureFindings({ root, settings }) {
 		// Graphviz size is a bounding box, not the output dimensions. The
 		// image pass already checks actual PNGs. Estimate only without a raster.
 		const renderedSize = existsSync(png) ? imageSize(png) : null;
-		if (!renderedSize && sizeMatch === null) {
+		if (sizeMatch === null) {
 			findings.push({
 				rule: 'dot-size-missing',
 				severity: 'warning',
 				file: rel,
 				line: 1,
-				message: 'DOT 没有显式 graph size；生成结果不可按教材/课件画布验收'
+				message: 'DOT 缺少显式 graph size。请独立核对成品尺寸，补充源图画布上限后重新渲染。'
 			});
 		} else if (!renderedSize) {
 			const dpiMatch = /\bdpi\s*=\s*([0-9]+)/u.exec(text);

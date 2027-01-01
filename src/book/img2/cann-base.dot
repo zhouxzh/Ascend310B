@@ -1,15 +1,14 @@
 digraph cann_base {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
-  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
-  upper [label="执行层与运行时",fillcolor="#fbe8e7"];
-  base [label="计算基础层",fillcolor="#ecedf6"];
-  os [label="系统适配\nOS / 驱动"];
-  memory [label="内存管理\n共享虚拟内存等"];
-  comm [label="主机—设备通信\nHDC 等"];
-  virtual [label="设备虚拟化\n视产品支持情况"];
-  hardware [label="主机与昇腾设备",fillcolor="#e8eefb"];
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.22, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  upper [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>执行层与运行时</B></TD></TR></TABLE>>,fillcolor="#EEF2F6"];
+  base [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算基础层</B></TD></TR></TABLE>>,fillcolor="#E5EFFA"];
+  os [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>系统适配</B><BR ALIGN="CENTER"/>OS / 驱动</TD></TR></TABLE>>];
+  memory [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>内存管理</B><BR ALIGN="CENTER"/>共享虚拟内存等</TD></TR></TABLE>>];
+  comm [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>主机—设备通信</B><BR ALIGN="CENTER"/>HDC 等</TD></TR></TABLE>>];
+  virtual [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>设备虚拟化</B><BR ALIGN="CENTER"/>视产品支持情况</TD></TR></TABLE>>];
+  hardware [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>主机与昇腾设备</B></TD></TR></TABLE>>,fillcolor="#EEF2F6"];
   upper -> base;
   base -> {os memory comm virtual};
   {os memory comm virtual} -> hardware;

@@ -1,0 +1,22 @@
+digraph CANN_Service {
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="8.0,4.5", dpi=144, pad=0.04, nodesep=0.23, ranksep=0.21, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  rankdir=LR;
+  nodesep=0.12;
+  ranksep=0.54;
+  service [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算服务层</B><BR ALIGN="CENTER"/>Service Layer</TD></TR></TABLE>>];
+  adapter [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>框架适配器</B><BR ALIGN="CENTER"/>Framework Adaptor</TD></TR></TABLE>>];
+  libs [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>昇腾算子库</B><BR ALIGN="CENTER"/>AOL</TD></TR></TABLE>>];
+  aoe [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>调优引擎</B><BR ALIGN="CENTER"/>AOE</TD></TR></TABLE>>];
+  math [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算与通信</B><BR ALIGN="CENTER"/>NN 库、BLAS 库、HCCL 库</TD></TR></TABLE>>];
+  media [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>媒体与预处理</B><BR ALIGN="CENTER"/>DVPP 库、AIPP 库</TD></TR></TABLE>>];
+  fusion [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>算子融合引擎</B><BR ALIGN="CENTER"/>Fusion Engine</TD></TR></TABLE>>];
+  opat [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>OPAT 算子调优</B><BR ALIGN="CENTER"/>Operator Auto Tune</TD></TR></TABLE>>];
+  amct [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AMCT 模型压缩</B><BR ALIGN="CENTER"/>Model Compression</TD></TR></TABLE>>];
+  sgat [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>SGAT 子图调优</B><BR ALIGN="CENTER"/>SubGraph Auto Tune</TD></TR></TABLE>>];
+  gdat [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>GDAT 梯度调优</B><BR ALIGN="CENTER"/>Gradient Auto Tune</TD></TR></TABLE>>];
+  service -> {adapter libs aoe};
+  libs -> {math media fusion};
+  aoe -> {opat amct sgat gdat};
+}

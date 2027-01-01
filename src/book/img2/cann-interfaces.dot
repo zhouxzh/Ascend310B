@@ -1,15 +1,14 @@
 digraph cann_interfaces {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
-  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
-  app [label="推理应用",fillcolor="#e8eefb"];
-  acl [label="AscendCL API",fillcolor="#e5f2fb"];
-  device [label="运行资源管理\n设备 / 上下文 / 流"];
-  memory [label="内存管理\n申请 / 拷贝 / 释放"];
-  model [label="模型与算子\n加载 / 执行 / 卸载"];
-  media [label="媒体处理接口\n解码 / 缩放等"];
-  runtime [label="下层执行能力",fillcolor="#fbe8e7"];
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.22, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  app [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>推理应用</B></TD></TR></TABLE>>,fillcolor="#EEF2F6"];
+  acl [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AscendCL API</B></TD></TR></TABLE>>,fillcolor="#E5EFFA"];
+  device [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>运行资源管理</B><BR ALIGN="CENTER"/>设备/上下文/流</TD></TR></TABLE>>];
+  memory [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>内存管理</B><BR ALIGN="CENTER"/>申请/拷贝/释放</TD></TR></TABLE>>];
+  model [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>模型与算子</B><BR ALIGN="CENTER"/>加载/执行/卸载</TD></TR></TABLE>>];
+  media [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>媒体处理接口</B><BR ALIGN="CENTER"/>解码/缩放等</TD></TR></TABLE>>];
+  runtime [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>下层执行能力</B></TD></TR></TABLE>>,fillcolor="#DFF3EA"];
   app -> acl;
   acl -> {device memory model media};
   {device memory model media} -> runtime;

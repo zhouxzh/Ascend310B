@@ -110,6 +110,59 @@ import { resolveRoot } from '../mcp/operations.js';
 
 const plugin = fileURLToPath(new URL('../', import.meta.url));
 
+test('网页图中文字按实际宽度折算并区分栏宽不足', async () => {
+  const { fontRange, checkWidth } = await import('../skills/ascend310b-writing-dot/scripts/audit-web-font.mjs');
+  const range = fontRange('<svg viewBox="0 0 800 600"><g class="graph" transform="scale(2 2)"><text font-size="16">准备</text></g></svg>');
+  assert.equal(checkWidth(range, 544, 16, 600).ideal, 400);
+  for (const [width, status] of [[350,'small'],[375,'pass'],[400,'pass'],[425,'pass'],[544,'large']])
+    assert.equal(checkWidth(range, width, 16, 600).status, status);
+  assert.equal(checkWidth(range, 350, 16, 350).status, 'constrained');
+  assert.equal(checkWidth(range, 400, 16, 350).status, 'overflow');
+  assert.equal(checkWidth({min:0.03,max:0.05}, 400, 16, 600).status, 'mixed');
+  assert.throws(() => fontRange('<svg/>'));
+});
+
+test('阶段图检查配色、明暗对比和灰度下的编号，普通图不触发', async () => {
+  const { stageColorIssues, inspectTypography } = await import('../skills/ascend310b-writing-dot/scripts/typography.mjs');
+  const svg = '<g class="node stage&#45;prepare"><title>prepare</title><path fill="#f3f8fe"/>'+
+    '<text fill="#214f79">准备</text><polygon fill="#e3effb" stroke="black" points="0,0 80,0 80,42 0,42 0,0"/>'+
+    '<text x="40" y="17" font-size="16" fill="#19364b">1. 输入</text><text x="40" y="33" font-size="16">2. 转换</text></g>';
+  assert.deepEqual(stageColorIssues(svg), []);
+  assert.equal(inspectTypography(svg).length, 1);
+  assert.ok(stageColorIssues(svg.replace('#e3effb','#ffffff')).length);
+  assert.ok(stageColorIssues(svg.replace('#19364b','#eeeeee')).length);
+  assert.ok(stageColorIssues(svg.replace('1. 输入','输入')).length);
+  assert.deepEqual(stageColorIssues(svg.replace(' stage&#45;prepare','').replace('#19364b','#eeeeee')), []);
+});
+
+test('文本框单倍行距、整体居中和分栏边界', async () => {
+  const { inspectTypography } = await import('../skills/ascend310b-writing-dot/scripts/typography.mjs');
+  const box = '<polygon stroke="black" points="0,0 60,0 60,30 0,30 0,0"/>';
+  const label = (x,y) => '<text x="'+x+'" y="'+y+'" font-size="10" text-anchor="middle">步骤</text>';
+  const check = (content, frame=box) => inspectTypography('<g class="node"><title>n</title>'+frame+content+'</g>');
+  assert.deepEqual(check(label(30,14)+label(30,24))[0].issues, []);
+  assert.ok(check(label(30,11)+label(30,26))[0].issues.includes('loose'));
+  assert.ok(check(label(30,12)+label(30,20))[0].issues.includes('tight'));
+  assert.ok(check(label(30,9)+label(30,19))[0].issues.includes('vertical'));
+  assert.ok(check(label(20,14)+label(30,24))[0].issues.includes('horizontal'));
+  assert.deepEqual(check(label(10,14)+label(40,14)), []);
+  const cells = box+'<polygon stroke="black" points="60,0 120,0 120,30 60,30 60,0"/>';
+  assert.equal(check(label(30,14)+label(30,24)+label(90,14)+label(90,24), cells).length, 2);
+});
+
+test('多阶段线性图按渲染坐标检查方向，不依赖节点声明顺序', async () => {
+  for (const host of ['chatgpt', 'dsh']) {
+    const { reversedStageRows } = await import('../../' + host + '-plugin-ascend310b-writing/lib/book/figures.js');
+    const svg = order => order.map((n, i) =>
+      '<text x="' + (i % 2) * 100 + '" y="' + Math.floor(i / 2) * 60 + '">' + n + '. 操作</text>'
+    ).reverse().join('');
+    assert.deepEqual(reversedStageRows(svg([1, 2, 4, 3, 5, 6, 8, 7])), ['3、4', '7、8']);
+    assert.deepEqual(reversedStageRows(svg([1, 2, 3, 4, 5, 6, 7, 8])), []);
+    assert.deepEqual(reversedStageRows(svg([1, 2, 2, 1])), []);
+    assert.deepEqual(reversedStageRows(svg([1, 2, 4, 3]).replaceAll('. 操作', '.25')), []);
+  }
+});
+
 test('出版空格、图表、列表和课件密度按读者看到的内容检查', async () => {
   const parent = resolve(plugin, '../../tmp');
   mkdirSync(parent, { recursive: true });
@@ -162,7 +215,18 @@ test('出版空格、图表、列表和课件密度按读者看到的内容检�
         return collectFigureFindings({ root, settings }).findings.map(f => f.rule);
       };
       const single = figures('![甲](a.png)');
-      assert.ok(!single.includes('image-duplicate') && !single.includes('dot-size-missing'));
+      assert.ok(!single.includes('image-duplicate') && single.includes('dot-size-missing'));
+      writeFileSync(join(root, 'src/book/a.dot'), 'digraph a { graph [size="7.2,4.2"]; a -> b }');
+      assert.ok(!figures('![甲](a.png)').includes('dot-size-missing'));
+      const panelSource = 'digraph a {\n panel_a [label="（a）模型编译"];\n panel_b [label="（b）算子编译"];\n}';
+      writeFileSync(join(root, 'src/book/a.dot'), panelSource);
+      const caption = '![甲](a.png)\n\n*图7　编译方式*\n\n';
+      assert.ok(!figures(caption + '如图7（a）和图7（b）所示。').some(r => r.startsWith('dot-panel-')));
+      assert.ok(figures(caption + '图7左侧是模型。').includes('dot-panel-reference'));
+      assert.ok(figures(caption + '见图7（c）。').includes('dot-panel-reference'));
+      assert.ok(figures('![甲](a.png)').includes('dot-panel-caption'));
+      writeFileSync(join(root, 'src/book/a.dot'), panelSource.replace('（b）', '（c）'));
+      assert.ok(figures(caption).includes('dot-panel-title'));
       assert.ok(figures('![甲](a.png)\n![乙](b.png)').includes('image-duplicate'));
       assert.ok(figures('![甲](a.png){pdf-details="0,300,0,110"}').includes('pdf-crop-invalid'));
       assert.ok(!figures('![甲](a.png){pdf-details="0,300,0,90"}').includes('pdf-crop-invalid'));

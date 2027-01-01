@@ -1,32 +1,42 @@
 digraph alexnet {
-  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=18,size="6.15,3.9",dpi=240,pad=0.08,nodesep=0.23,ranksep=0.28,splines=ortho,bgcolor="white"];
-  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.15,0.09",color="#58788F",fillcolor="#EDF4F8"];
-  edge [fontname="Microsoft YaHei",fontsize=13,color="#536B7D",penwidth=1.2,arrowsize=0.72];
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=210, pad=0.04, nodesep=0.21, ranksep=0.16, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", margin="0.08,0.05"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.64];
+  input [group="a", color="#47749E", fillcolor="#E3EFFB", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>CIFAR-10　32×32 → 224×224</B><BR ALIGN="CENTER"/>RGB 标准化后 3×224×224</TD></TR></TABLE>>];
+  conv1 [group="a", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>卷积 1　11×11　步长 4　填充 1</B><BR ALIGN="CENTER"/>ReLU 后 96×54×54</TD></TR></TABLE>>];
+  pool1 [group="a", color="#47749E", fillcolor="#E3EFFB", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>平均池化　3×3，步长 2</B><BR ALIGN="CENTER"/>输出 96×26×26</TD></TR></TABLE>>];
+  conv2 [group="a", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>卷积 2　5×5　步长 1　填充 2</B><BR ALIGN="CENTER"/>ReLU 后 256×26×26</TD></TR></TABLE>>];
+  pool2 [group="a", color="#47749E", fillcolor="#E3EFFB", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>平均池化　3×3，步长 2</B><BR ALIGN="CENTER"/>输出 256×12×12</TD></TR></TABLE>>];
+  conv3 [group="a", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>卷积 3　3×3　步长 1　填充 1</B><BR ALIGN="CENTER"/>ReLU 后 384×12×12</TD></TR></TABLE>>];
+  conv4 [group="a", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>卷积 4　3×3　步长 1　填充 1</B><BR ALIGN="CENTER"/>ReLU 后 384×12×12</TD></TR></TABLE>>];
+  conv5 [group="a", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>卷积 5　3×3　步长 1　填充 1</B><BR ALIGN="CENTER"/>ReLU 后 256×12×12</TD></TR></TABLE>>];
+  pool5 [group="a", color="#47749E", fillcolor="#E3EFFB", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>平均池化　3×3，步长 2</B><BR ALIGN="CENTER"/>输出 256×5×5</TD></TR></TABLE>>];
+  features [group="b", color="#35776D", fillcolor="#DDF3EE", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>图（a）输出</B><BR ALIGN="CENTER"/>256×5×5</TD></TR></TABLE>>];
+  flatten [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>展平</B><BR ALIGN="CENTER"/>256×5×5 → 6400</TD></TR></TABLE>>];
+  fc6 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>全连接层 6</B><BR ALIGN="CENTER"/>6400 → 4096</TD></TR></TABLE>>];
+  relu6 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>ReLU 激活</B><BR ALIGN="CENTER"/>输出 4096 维</TD></TR></TABLE>>];
+  drop6 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>Dropout　p = 0.5</B><BR ALIGN="CENTER"/>输出 4096 维</TD></TR></TABLE>>];
+  fc7 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>全连接层 7</B><BR ALIGN="CENTER"/>4096 → 4096</TD></TR></TABLE>>];
+  relu7 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>ReLU 激活</B><BR ALIGN="CENTER"/>输出 4096 维</TD></TR></TABLE>>];
+  drop7 [group="b", color="#78639A", fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>Dropout　p = 0.5</B><BR ALIGN="CENTER"/>输出 4096 维</TD></TR></TABLE>>];
+  fc8 [group="b", color="#427647", fillcolor="#DCF2DF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>全连接层 8</B><BR ALIGN="CENTER"/>4096 → 10 个 logits</TD></TR></TABLE>>];
 
-  input [label="CIFAR-10：32×32 彩色图像\n缩放后输入：3×224×224"];
-  features [shape=plain,label=<
-    <TABLE BORDER="1" COLOR="#58788F" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7">
-      <TR><TD BGCOLOR="#DCECF8"><B>卷积特征提取</B></TD></TR>
-      <TR><TD ALIGN="LEFT">卷积 1：96 通道 + ReLU + 平均池化</TD></TR>
-      <TR><TD ALIGN="LEFT" BGCOLOR="#EDF4F8">卷积 2：256 通道 + ReLU + 平均池化</TD></TR>
-      <TR><TD ALIGN="LEFT">卷积 3：384 通道 + ReLU</TD></TR>
-      <TR><TD ALIGN="LEFT" BGCOLOR="#EDF4F8">卷积 4：384 通道 + ReLU</TD></TR>
-      <TR><TD ALIGN="LEFT">卷积 5：256 通道 + ReLU + 平均池化</TD></TR>
-    </TABLE>
-  >];
-  classifier [shape=plain,label=<
-    <TABLE BORDER="1" COLOR="#518267" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7">
-      <TR><TD BGCOLOR="#DCEDE1"><B>全连接分类</B></TD></TR>
-      <TR><TD ALIGN="LEFT">展平：256×5×5 → 6400</TD></TR>
-      <TR><TD ALIGN="LEFT" BGCOLOR="#EEF6F0">全连接 6：4096 + ReLU + Dropout</TD></TR>
-      <TR><TD ALIGN="LEFT">全连接 7：4096 + ReLU + Dropout</TD></TR>
-      <TR><TD ALIGN="LEFT" BGCOLOR="#EEF6F0">全连接 8：10</TD></TR>
-    </TABLE>
-  >];
-  output [label="10 个类别的 logits",color="#518267",fillcolor="#E7F3E9"];
+  input -> conv1 -> pool1 -> conv2 -> pool2 -> conv3 -> conv4 -> conv5 -> pool5;
+  features -> flatten -> fc6 -> relu6 -> drop6 -> fc7 -> relu7 -> drop7 -> fc8;
+  { rank=same; input; features; }
+  { rank=same; conv1; flatten; }
+  { rank=same; pool1; fc6; }
+  { rank=same; conv2; relu6; }
+  { rank=same; pool2; drop6; }
+  { rank=same; conv3; fc7; }
+  { rank=same; conv4; relu7; }
+  { rank=same; conv5; drop7; }
+  { rank=same; pool5; fc8; }
 
-  { rank=same; features; classifier; }
-  input -> features;
-  features:e -> classifier:w;
-  classifier -> output;
+  node [shape=plain, style="", width=0, height=0, margin=0];
+  panel_a [label="（a）卷积特征提取网络"];
+  panel_b [label="（b）全连接分类网络"];
+  { rank=same; panel_a; panel_b; }
+  pool5 -> panel_a [style=invis, weight=20];
+  fc8 -> panel_b [style=invis, weight=20];
 }

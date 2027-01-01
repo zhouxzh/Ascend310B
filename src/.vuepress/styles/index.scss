@@ -10,6 +10,60 @@
   margin-right: auto;
 }
 
+// Caption size follows the reading text, including inside compact tables.
+.vp-page #markdown-content :is(figcaption, caption, .textbook-panel-title, .textbook-panel-letter) {
+  font-size: 1rem;
+  text-align: center;
+  line-height: 1.5;
+
+  :is(code, em, strong, a, .katex) {
+    font-size: inherit;
+  }
+}
+
+// For embedded labels, width in rem = SVG viewBox width / graph scale / label size.
+@media screen {
+  #markdown-content {
+    img[id="fig:architecture"] { width: min(100%, 26.825rem); }
+    img[id="fig:cann_interfaces"] { width: min(100%, 32.4788rem); }
+    img[id="fig:cann_service"] { width: min(100%, 34.135rem); }
+    img[id="fig:cann_compilation"] { width: min(100%, 21.75rem); }
+    img[id="fig:cann_execution"] { width: min(100%, 27.4054rem); }
+    img[id="fig:cann_base"] { width: min(100%, 31.35rem); }
+    img[id="fig:atc_flow"] { width: min(100%, 32.85374rem); }
+    img[id="fig:msprof_workflow"] { width: min(100%, 25.8835rem); }
+    img[id="fig:linear_network"] { width: min(100%, 20.21395rem); }
+    img[id="fig:mlp_network"] { width: min(100%, 24.38019rem); }
+    img[id="fig:alexnet"] { width: min(100%, 26.31476rem); }
+    figure:has(> img.pytorch-network) { margin-inline: 0; }
+    img.pytorch-network { height: auto; }
+    img[id="fig:atc"] { --panel-width: 32.30007rem; }
+    img[id="fig:case1-face-encoder"] { --panel-width: 37.682rem; }
+    img[id="fig:ssd_flow"] { --panel-width: 38.96rem; }
+    img[id="fig:smart-car-fault-recovery-flow"] { --panel-width: 38.231rem; }
+
+    figure:has(> img:is([id="fig:atc"], [id="fig:case1-face-encoder"], [id="fig:ssd_flow"], [id="fig:smart-car-fault-recovery-flow"])) {
+      margin-inline: 0;
+
+      > img {
+        width: min(100%, var(--panel-width));
+        height: auto;
+      }
+    }
+  }
+}
+
+// Keep the chapter 2 diagrams at reading size beside the tablet navigation.
+@media screen and (min-width: 768px) and (max-width: 894px) {
+  .theme-container:has(#markdown-content img.cann-detail) {
+    --chapter-sidebar: clamp(12rem, 100vw - 36rem, 16rem);
+
+    .vp-sidebar { width: var(--chapter-sidebar); }
+    .vp-page { padding-inline-start: var(--chapter-sidebar); }
+    .vp-page > :has(> #markdown-content) { padding-inline: 0.875rem; }
+  }
+}
+
 .vp-page figure.textbook-figure-group {
   max-width: 38rem;
   margin: 1.25rem auto 2rem;
@@ -95,7 +149,6 @@
   .textbook-panel-letter {
     grid-area: 2 / 1;
     align-self: center;
-    font-size: 0.9rem;
   }
 
   .textbook-panel-title {
@@ -111,7 +164,6 @@
 .vp-page .textbook-figure-panel > .textbook-panel-title {
   margin: 0.5rem 0 0;
   text-align: center;
-  font-size: 0.9rem;
   line-height: 1.4;
 }
 
@@ -188,7 +240,6 @@ figure:has(> .cann-detail) {
 
 .vp-page:has(.case6-benchmark-chart) figure figcaption {
   text-align: center;
-  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -234,7 +285,6 @@ img.appendix7-figure[src*="ros2-transform-tree"] {
 
 figure:has(> img.appendix7-figure) figcaption {
   text-align: center;
-  font-size: 0.875rem;
   line-height: 1.5;
 }
 

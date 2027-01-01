@@ -142,11 +142,11 @@ local function panel_column(image, index, compact)
   return table.concat({
     ('\\begin{minipage}[t]{%.2f\\linewidth}'):format(width / 100),
     '\\vspace{0pt}',
-    compact and '' or '\\noindent{\\small\\bfseries (' .. label .. ')}\\par\\smallskip',
+    compact and '' or '\\noindent{\\normalsize\\bfseries (' .. label .. ')}\\par\\smallskip',
     '\\centering',
     picture,
     '\\par\\smallskip',
-    '{\\small ' .. (compact and '(' .. label .. ') ' or '') .. name .. '\\par}',
+    '{\\normalsize ' .. (compact and '(' .. label .. ') ' or '') .. name .. '\\par}',
     '\\end{minipage}',
   }, '\n')
 end

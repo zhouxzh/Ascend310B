@@ -20,7 +20,7 @@
 \usepackage{indentfirst}
 \usepackage[protrusion=true,expansion=false]{microtype}
 % \usepackage{xeCJK} % 中日韩文字支持
-\usepackage[font=small,labelfont=bf,labelsep=quad]{caption}
+\usepackage[font=normalsize,labelfont=bf,labelsep=quad,justification=centering]{caption}
 \captionsetup[table]{position=top,justification=centering}
 \renewcommand{\thefigure}{\arabic{figure}}
 \renewcommand{\thetable}{\arabic{table}}
@@ -317,6 +317,8 @@
 
 \renewcommand{\BookPart}{理论教程}
 \part{理论教程}
+% Lua 输出的就地图片沿用各部分 Markdown 的相对路径。
+\graphicspath{{../src/book/}}
 
 % 第一章
 \chapter{边缘计算基础}
@@ -356,16 +358,13 @@
 
 % 第十章
 \chapter{AI项目工程化与交付}
-\begingroup
-% 就地排版的图使用 Markdown 中的相对路径。
-\graphicspath{{../src/book/}}
 \input{chapters/chapter10.tex}
-\endgroup
 
 \setpartpreamble[uc][0.88\textwidth]{\vspace{2em}\raggedright\input{manual-cases-guide.tex}\par}
 \clearpage
 \renewcommand{\BookPart}{实践案例}
 \part{实践案例}
+\graphicspath{{../src/experiment/}}
 % 案例标题自带编号。
 \renewcommand{\chapterformat}{}
 \renewcommand{\chaptermarkformat}{}
@@ -411,6 +410,7 @@
 \clearpage
 \renewcommand{\BookPart}{附录}
 \addpart{附录}
+\graphicspath{{../src/appendix/}}
 
 \renewcommand*{\chapterformat}{\BookNumber{附录~\thechapter}}
 \renewcommand*{\chaptermarkformat}{附录~\thechapter\autodot\enskip}

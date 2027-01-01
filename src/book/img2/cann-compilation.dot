@@ -1,7 +1,15 @@
 digraph cann_compilation {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
-  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
-  source [label="输入模型\n如 ONNX 计算图",fillcolor="#e8eefb"]; params [label="ATC 参数\n输入形状 / 芯片 / 精度",fillcolor="#e8eefb"]; atc [label="ATC 模型转换",fillcolor="#fff1d7"]; graphc [label="图编译\n图优化 / 依赖与内存规划"]; op [label="算子编译\n算子实现与 TBE"]; om [label="目标芯片的 OM 模型",fillcolor="#fbe8e7"]; {rank=same;source;params} source -> atc; params -> atc; atc -> {graphc op}; {graphc op} -> om;
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.22, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  source [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>输入模型</B><BR ALIGN="CENTER"/>如 ONNX 计算图</TD></TR></TABLE>>,fillcolor="#EEF2F6"];
+  params [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>ATC 参数</B><BR ALIGN="CENTER"/>输入形状 / 芯片 / 精度</TD></TR></TABLE>>,fillcolor="#EEF2F6"];
+  atc [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>ATC 模型转换</B></TD></TR></TABLE>>,fillcolor="#E5EFFA"];
+  graphc [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>图编译</B><BR ALIGN="CENTER"/>图优化 / 依赖与内存规划</TD></TR></TABLE>>];
+  op [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>算子编译</B><BR ALIGN="CENTER"/>算子实现与 TBE</TD></TR></TABLE>>];
+  om [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>目标芯片的 OM 模型</B></TD></TR></TABLE>>,fillcolor="#DFF3EA"];
+  {rank=same;source;params} source -> atc;
+  params -> atc;
+  atc -> {graphc op};
+  {graphc op} -> om;
 }

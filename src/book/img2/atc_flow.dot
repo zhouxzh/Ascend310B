@@ -1,16 +1,21 @@
 digraph atc_flow {
-  graph [rankdir=TB,fontname="Microsoft YaHei",fontsize=18,size="6.15,3.9",dpi=240,pad=0.08,nodesep=0.23,ranksep=0.28,splines=ortho,bgcolor="white"];
-  node [shape=box,style="rounded,filled",fontname="Microsoft YaHei",fontsize=17,margin="0.15,0.09",color="#58788F",fillcolor="#EDF4F8"];
-  edge [fontname="Microsoft YaHei",fontsize=13,color="#536B7D",penwidth=1.2,arrowsize=0.72];
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.22, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
 
-  environment [label="CANN 环境\n确认 ATC 可用"];
-  model [label="模型文件\n或单算子 JSON"];
-  parameters [label="转换参数\n目标芯片和输入规格"];
-  aipp [label="AIPP 配置\n按需提供",style="rounded,filled,dashed",fillcolor="#FFF0D9",color="#A47D46"];
-  compile [label="ATC 解析、优化与编译",fillcolor="#DCECF8"];
-  output [label="生成 OM 文件",fillcolor="#E7F3E9",color="#518267"];
+  environment [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>CANN 环境</B><BR ALIGN="CENTER"/>确认 ATC 可用</TD></TR></TABLE>>, fillcolor="#EEF2F6"];
+  model [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>模型文件</B><BR ALIGN="CENTER"/>或单算子 JSON</TD></TR></TABLE>>, fillcolor="#EEF2F6"];
+  parameters [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>转换参数</B><BR ALIGN="CENTER"/>目标芯片和输入规格</TD></TR></TABLE>>, fillcolor="#EEF2F6"];
+  aipp [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AIPP 配置</B><BR ALIGN="CENTER"/>按需提供</TD></TR></TABLE>>,style="rounded,filled,dashed",fillcolor="#EEF2F6"];
+  compile [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>ATC 解析、优化与编译</B></TD></TR></TABLE>>,fillcolor="#E5EFFA"];
+  output [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>生成 OM 文件</B></TD></TR></TABLE>>,fillcolor="#DFF3EA"];
 
-  { rank=same; environment; model; parameters; aipp; }
+  { rank=same;
+  environment;
+  model;
+  parameters;
+  aipp;
+  }
   environment -> model -> parameters -> aipp [style=invis];
   { environment model parameters } -> compile;
   aipp -> compile [style=dashed];

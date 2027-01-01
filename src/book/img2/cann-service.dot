@@ -1,7 +1,16 @@
 digraph cann_service {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=160, pad=0.10, ranksep=0.28, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, margin="0.15,0.09"];
-  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
-  framework [label="框架 / 应用",fillcolor="#e8eefb"]; adapter [label="框架适配"]; libs [label="算子库"]; tune [label="调优与压缩工具"]; nn [label="NN / BLAS\n神经网络与线性代数"]; media [label="DVPP / AIPP\n媒体与输入预处理"]; hccl [label="HCCL\n集合通信"]; aoe [label="AOE / AMCT\n调优与模型压缩"]; framework -> {adapter libs tune}; libs -> {nn media hccl}; tune -> aoe;
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.29, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  framework [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="6"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>框架 / 应用</B></TD></TR></TABLE>>,fillcolor="#EEF2F6"];
+  adapter [width=1.40, margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>框架适配</B></TD></TR></TABLE>>];
+  libs [width=1.26, margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>算子库</B></TD></TR></TABLE>>];
+  tune [margin="0.10,0", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="8"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>调优与压缩工具</B></TD></TR></TABLE>>];
+  nn [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>NN / BLAS</B><BR ALIGN="CENTER"/>神经网络与线性代数</TD></TR></TABLE>>];
+  media [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>DVPP / AIPP</B><BR ALIGN="CENTER"/>媒体与输入预处理</TD></TR></TABLE>>];
+  hccl [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>HCCL</B><BR ALIGN="CENTER"/>集合通信</TD></TR></TABLE>>];
+  aoe [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AOE / AMCT</B><BR ALIGN="CENTER"/>调优与模型压缩</TD></TR></TABLE>>];
+  framework -> {adapter libs tune};
+  libs -> {nn media hccl};
+  tune -> aoe;
 }

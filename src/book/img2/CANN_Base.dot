@@ -1,0 +1,14 @@
+digraph CANN_Base {
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="8.0,4.5", dpi=144, pad=0.04, nodesep=0.23, ranksep=0.21, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  ranksep=0.46;
+  abl [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算基础层 Base Layer</B><BR ALIGN="CENTER"/>ABL · 昇腾基础层</TD></TR></TABLE>>];
+  os [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>OS</B><BR ALIGN="CENTER"/>操作系统适配</TD></TR></TABLE>>];
+  svm [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>SVM</B><BR ALIGN="CENTER"/>共享虚拟内存</TD></TR></TABLE>>];
+  vm [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>VM</B><BR ALIGN="CENTER"/>设备虚拟化</TD></TR></TABLE>>];
+  hdc [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>HDC</B><BR ALIGN="CENTER"/>主机与设备通信</TD></TR></TABLE>>];
+  chips [fillcolor="#DFF3EA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>昇腾处理器 Processors</B><BR ALIGN="CENTER"/>Ascend310、Ascend710、Ascend910</TD></TR></TABLE>>];
+  abl -> {os svm vm hdc};
+  {os svm vm hdc} -> chips [arrowhead=none];
+}

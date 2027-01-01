@@ -1,10 +1,19 @@
 digraph cann_execution {
-  graph [rankdir=LR, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.15, ranksep=0.18, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", margin="0.10,0.06"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536c7c", arrowsize=0.65];
-  app [label="AscendCL 应用\n加载 OM\n准备输入", fillcolor="#e8eefb"];
-  exec [label="计算执行层\n图执行 → Runtime\n设备、流与任务\n媒体处理：DVPP / AIPP"];
-  base [label="计算基础层\n设备资源\n与通信", fillcolor="#ecedf6"];
-  device [label="昇腾处理器\n执行计算\n与处理任务"];
-  app -> exec -> base -> device;
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.23, ranksep=0.32, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  app [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AscendCL 应用</B><BR ALIGN="CENTER"/>加载 OM，准备输入</TD></TR></TABLE>>];
+  exec [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算执行层</B><BR ALIGN="CENTER"/>图执行器按依赖组织计算</TD></TR></TABLE>>];
+  rt [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>Runtime 运行时</B><BR ALIGN="CENTER"/>管理设备、流与任务</TD></TR></TABLE>>];
+  media [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>按需预处理</B><BR ALIGN="CENTER"/>DVPP 媒体处理与 AIPP 输入预处理</TD></TR></TABLE>>];
+  base [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>计算基础层</B><BR ALIGN="CENTER"/>提供设备资源、内存与通信支持</TD></TR></TABLE>>];
+  device [fillcolor="#DFF3EA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>昇腾处理器</B><BR ALIGN="CENTER"/>执行计算与处理任务</TD></TR></TABLE>>];
+  result [fillcolor="#DFF3EA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>AscendCL 应用</B><BR ALIGN="CENTER"/>读取推理结果</TD></TR></TABLE>>];
+  app -> exec;
+  exec -> rt;
+  exec -> media [style=dashed, color="#227568"];
+  {rank=same; rt; media;}
+  rt -> base;
+  media -> base [style=dashed, color="#227568"];
+  base -> device -> result;
 }

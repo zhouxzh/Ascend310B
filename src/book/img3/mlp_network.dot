@@ -1,10 +1,30 @@
-digraph MLP {
-  graph [rankdir=LR, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.25, ranksep=0.26, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#58788F", fillcolor="#EDF4F8", margin="0.12,0.10"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536B7D", arrowsize=0.7];
-  features [label="输入 x（8 维）\n经度、纬度\n房龄中位数、房间总数\n卧室总数、人口\n家庭数、收入中位数"];
-  hidden [label="全连接隐藏层\nReLU 激活\nh₁、h₂、…、hᵢ、…、hₙ\n偏置 b₁", fillcolor="#E7F3E9", color="#518267"];
-  prediction [label="输出层\n房价中位数 ŷ\n偏置 b₂", fillcolor="#FFF0D9", color="#A47D46"];
-  features -> hidden;
-  hidden -> prediction;
+digraph mlp_network {
+  graph [rankdir=LR, bgcolor="white", fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.05, nodesep=0.11, ranksep=0.62, splines=line];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#47749E", fillcolor="#E3EFFB", height=0.39, width=2.15, margin="0.06,0.025"];
+  edge [color="#637F97", arrowsize=0.5, penwidth=0.9];
+
+  { rank=same;
+    x1 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₁</FONT>  收入中位数</TD></TR></TABLE>>];
+    x2 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₂</FONT>  房龄中位数</TD></TR></TABLE>>];
+    x3 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₃</FONT>  每户平均房间数</TD></TR></TABLE>>];
+    x4 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₄</FONT>  每户平均卧室数</TD></TR></TABLE>>];
+    x5 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₅</FONT>  人口总数</TD></TR></TABLE>>];
+    x6 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₆</FONT>  每户平均人数</TD></TR></TABLE>>];
+    x7 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₇</FONT>  纬度</TD></TR></TABLE>>];
+    x8 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD HEIGHT="5"></TD></TR><TR><TD ALIGN="CENTER" VALIGN="MIDDLE"><FONT FACE="Cambria Math">x₈</FONT>  经度</TD></TR></TABLE>>];
+    x1 -> x2 -> x3 -> x4 -> x5 -> x6 -> x7 -> x8 [style=invis, weight=100];
+  }
+  { rank=same;
+    node [fontname="Cambria Math", shape=circle, width=0.53, height=0.53, margin=0, fillcolor="#DDF3EE", color="#35776D"];
+    h1 [label="h₁"];
+    h2 [label="h₂"];
+    more [label="⋮", shape=plain, style=""];
+    h64 [label="h₆₄"];
+    h1 -> h2 -> more -> h64 [style=invis, weight=100];
+  }
+  out [fontname="Cambria Math", label="ŷ", shape=circle, width=0.58, height=0.58, margin=0, fillcolor="#DCF2DF", color="#427647"];
+  edge [tailport=e, headport=w, arrowhead=none];
+  { x1 x2 x3 x4 x5 x6 x7 x8 } -> { h1 h2 h64 };
+  { h1 h2 h64 } -> out [headport="_", arrowhead=normal, arrowsize=0.35];
+  graph [labelloc=b, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER">隐藏层：64 个单元，权重 <FONT FACE="Cambria Math">W₁</FONT>，偏置 <FONT FACE="Cambria Math">b₁</FONT>，ReLU 激活<BR ALIGN="CENTER"/>输出层：权重 <FONT FACE="Cambria Math">W₂</FONT>，偏置 <FONT FACE="Cambria Math">b₂</FONT>，预测房价中位数</TD></TR></TABLE>>];
 }

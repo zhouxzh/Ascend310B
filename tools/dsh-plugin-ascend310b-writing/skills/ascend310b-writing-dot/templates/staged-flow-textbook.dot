@@ -1,0 +1,31 @@
+digraph staged_flow {
+  graph [rankdir=TB, splines=ortho, bgcolor="white", pad=0.04, ranksep=0.21,
+         size="7.2,4.2", dpi=180, fontname="Noto Sans CJK SC", fontsize=16];
+  node [shape=box, style="rounded,filled", color="#94ADBF", fillcolor="#F5F8FA",
+        margin="0.03,0.01", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#19364B"];
+  edge [color="#45657C", penwidth=1.5, arrowsize=0.8, fontname="Noto Sans CJK SC", fontsize=16];
+
+  prepare [class="stage-prepare", color="#47749E", fillcolor="#F3F8FE", label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="4" CELLPADDING="0">
+      <TR><TD COLSPAN="3" ALIGN="CENTER" VALIGN="MIDDLE" CELLPADDING="0"><FONT COLOR="#214F79"><B>输入准备</B></FONT></TD></TR>
+      <TR>
+        <TD WIDTH="182"  BORDER="1" COLOR="#47749E" BGCOLOR="#E3EFFB" ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER" CELLPADDING="4"><B>1. 读取图像</B><BR ALIGN="CENTER"/>检查文件是否完整</TD>
+        <TD WIDTH="24">→</TD>
+        <TD WIDTH="182"  BORDER="1" COLOR="#47749E" BGCOLOR="#E3EFFB" ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER" CELLPADDING="4"><B>2. 处理图像</B><BR ALIGN="CENTER"/>调整尺寸与通道顺序</TD>
+      </TR>
+    </TABLE>
+  >];
+
+  inference [class="stage-verify", color="#35776D", fillcolor="#F0FAF8", label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="4" CELLPADDING="0">
+      <TR><TD COLSPAN="3" ALIGN="CENTER" VALIGN="MIDDLE" CELLPADDING="0"><FONT COLOR="#165E55"><B>模型推理</B></FONT></TD></TR>
+      <TR>
+        <TD WIDTH="182"  BORDER="1" COLOR="#35776D" BGCOLOR="#DDF3EE" ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER" CELLPADDING="4"><B>3. 执行推理</B><BR ALIGN="CENTER"/>提交输入张量</TD>
+        <TD WIDTH="24">→</TD>
+        <TD WIDTH="182"  BORDER="1" COLOR="#427647" BGCOLOR="#DCF2DF" ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER" CELLPADDING="4"><B>4. 读取输出</B><BR ALIGN="CENTER"/>核对输出形状</TD>
+      </TR>
+    </TABLE>
+  >];
+
+  prepare -> inference;
+}

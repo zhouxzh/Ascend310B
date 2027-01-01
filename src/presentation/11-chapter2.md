@@ -77,13 +77,51 @@ ATC成功、OM存在、推理成功是三项独立检查。任何一项没有记
 
 <!-- _class: visual -->
 
-## 应用通过AscendCL调用CANN，运行时负责提交任务
+## 从推理与训练应用到昇腾处理器
 
-![CANN异构计算软件栈与生态层次图](../book/img2/CANN_Architecture.png)
+![异构AI应用通过AscendCL使用CANN五层能力](../book/img2/CANN_Architecture.png)
 
 
 <!--
 从上到下带读：应用、AscendCL、服务层、编译层、执行层和基础层。强调 ATC 只属于编译层，不负责应用服务和运行时资源生命周期。
+这里的处理器名称用于说明架构层次。实际转换应使用目标设备对应的SoC版本。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 计算服务层如何支持框架接入、算子调用与调优？
+
+![框架适配器、昇腾算子库和调优引擎及其分支](../book/img2/CANN_Service.png)
+
+<!--
+沿算子库分支区分神经网络计算、线性代数、集合通信和媒体处理。沿调优分支比较算子、子图、梯度调优与模型压缩。各组件按架构中的用途归类，实际可用工具随版本变化。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## ATC负责编译，执行器负责运行模型
+
+![计算编译层的图编译与TBE，以及计算执行层的运行管理、图执行、通信和预处理](../book/img2/CANN_CompileExecute.png)
+
+<!--
+图（a）区分图编译和算子编译。图（b）说明运行时怎样与图执行器、通信库和预处理组件协作。
+原架构图另有 ACE → exec_ext 的连线，未注明该标识的含义，不据此推断组件职能。
+-->
+
+---
+
+<!-- _class: visual -->
+
+## 计算基础层如何为执行任务提供资源？
+
+![昇腾基础层的操作系统适配、共享虚拟内存、设备虚拟化和主机设备通信](../book/img2/CANN_Base.png)
+
+<!--
+请从主机提交输入、设备计算和主机取回结果三个动作说明内存与通信的作用。图中处理器为架构示例，设备虚拟化能力取决于产品和软件版本。
 -->
 
 ---
@@ -164,13 +202,13 @@ command -v msprof
 
 ---
 
-## ATC流程：从统一图到离线模型
+## ATC如何编译完整模型和单个算子？
 
-<div class="split"><figure><img src="../book/img2/atc.png" alt="ATC 流程与图优化示意图"><figcaption>ATC将框架模型解析为统一IR，再经图优化生成OM。</figcaption></figure><div><ol><li>环境准备并确认目标SoC。</li><li>解析ONNX，形成统一IR Graph。</li><li>执行图准备、拆分、融合与编译。</li><li>生成离线模型，交给运行时执行。</li></ol></div></div>
+<div class="split" style="grid-template-columns: 63% 1fr"><figure><img src="../book/img2/atc.png" alt="（a）完整模型编译，（b）单算子编译"><figcaption>ATC模型转换框架</figcaption></figure><div><ol><li>先确定目标芯片和验证范围。</li><li>图（a）中，ATC解析计算图，优化并编译模型。</li><li>图（b）中，ATC读取JSON描述，单独编译该算子。</li><li>在设备上加载对应的OM文件，核对输出。</li></ol></div></div>
 
 
 <!--
-图中左侧是模型输入，右侧是单算子路径；下方汇入 OM。课堂强调 ATC 是编译阶段，不是运行时服务。
+子图（a）展示完整模型编译，子图（b）展示单算子编译。两路分别生成 OM 文件。课堂强调 ATC 是编译阶段，不是运行时服务。
 -->
 
 ---

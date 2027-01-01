@@ -39,8 +39,8 @@ function Figure(el)
   force_next_figure_here = false
   local latex = pandoc.write(pandoc.Pandoc({ el }), 'latex')
   latex = latex:gsub('\\begin{figure}', '\\begin{figure}[H]', 1)
-  latex = latex:gsub('%./img3/', 'cases/img3/')
-  latex = latex:gsub('%./img6/', 'cases/img6/')
+  -- Raw figures bypass --extract-media. Keep their original relative paths
+  -- for the part-specific graphicspath in book.tex.
   return pandoc.RawBlock('latex', latex)
 end
 

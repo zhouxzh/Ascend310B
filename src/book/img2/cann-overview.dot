@@ -1,14 +1,14 @@
 digraph cann_overview {
-  graph [fontsize=16]; node [fontsize=16]; edge [fontsize=16];
-  graph [fontsize=16,rankdir=TB, splines=ortho, size="7.0,3.8", dpi=260, pad=0.10, ranksep=0.13, nodesep=0.20, bgcolor="white", fontname="Noto Sans CJK SC"];
-  node [shape=box, style="rounded,filled", color="#62748b", fillcolor="#e5f4e9", fontcolor="#17253a", fontname="Noto Sans CJK SC", fontsize=16, width=5.3, height=0.42, margin="0.12,0.06"];
-  edge [fontsize=16,color="#536c7c", arrowsize=0.65];
-  app [label="应用与框架 · 推理应用、深度学习框架",fillcolor="#e8eefb"];
-  acl [label="计算语言接口 · AscendCL API",fillcolor="#e5f2fb"];
-  service [label="计算服务层 · 算子库、媒体处理与调优",fillcolor="#e5f4e9"];
-  compile [label="计算编译层 · 图编译与算子编译",fillcolor="#fff1d7"];
-  execution [label="计算执行层 · 图执行与运行时",fillcolor="#fbe8e7"];
-  base [label="计算基础层 · 系统适配、内存与通信",fillcolor="#ecedf6"];
-  chip [label="昇腾处理器及计算资源",fillcolor="#e6eef7"];
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.20, ranksep=0.12, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", margin="0.13,0.08"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  node [width=5.3, height=0.38, margin="0.08,0.02"];
+  app [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">应用与框架</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">推理应用与深度学习框架</TD></TR></TABLE>>, fillcolor="#EEF2F6"];
+  acl [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">计算语言接口</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">通过 AscendCL API 调用 CANN</TD></TR></TABLE>>];
+  service [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">计算服务层</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">算子库、媒体处理与调优工具</TD></TR></TABLE>>];
+  compile [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">计算编译层</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">图编译与算子编译</TD></TR></TABLE>>];
+  execution [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">计算执行层</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">图执行与运行时任务调度</TD></TR></TABLE>>];
+  base [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">计算基础层</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">系统适配、内存与设备通信</TD></TR></TABLE>>];
+  chip [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD COLSPAN="2" HEIGHT="6"></TD></TR><TR><TD WIDTH="132" ALIGN="CENTER" VALIGN="MIDDLE">昇腾处理器</TD><TD WIDTH="280" ALIGN="CENTER" VALIGN="MIDDLE">提供计算资源，执行计算任务</TD></TR></TABLE>>, fillcolor="#EEF2F6"];
   app -> acl -> service -> compile -> execution -> base -> chip [arrowhead=none];
 }

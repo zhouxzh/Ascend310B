@@ -1,16 +1,24 @@
-digraph ATC_Flow {
-  graph [rankdir=TB, fontname="Microsoft YaHei", dpi=180, size="7.2,4.2", pad=0.08, nodesep=0.18, ranksep=0.20, bgcolor="white"];
-  node [shape=box, style="rounded,filled", fontname="Microsoft YaHei", fontsize=15, color="#62748b", fillcolor="#e8eefb", fontcolor="#17253a", margin="0.10,0.06"];
-  edge [fontname="Microsoft YaHei", fontsize=15, color="#536c7c", arrowsize=0.65];
-  models [label="框架模型\nMindSpore / TensorFlow\nONNX / Caffe"];
-  desc [label="Ascend IR\n单算子描述文件", fillcolor="#dff7f0", color="#59a88d"];
-  ir [label="解析器与统一 IR Graph"];
-  op [label="单算子编译", fillcolor="#dff7f0", color="#59a88d"];
-  optimize [label="Graph Optimizer\n图准备 → 拆分 → 优化 → 编译", fillcolor="#fff0cc", color="#a88144"];
-  om [label="离线模型（.om）", fillcolor="#fff0cc", color="#a88144"];
-  infer [label="执行推理", fillcolor="#e5f4e9"];
-  verify [label="单算子验证", fillcolor="#e5f4e9"];
-  models -> ir -> optimize -> om;
-  desc -> op -> om;
-  om -> infer; om -> verify;
+digraph atc {
+  graph [rankdir=TB, fontname="Noto Sans CJK SC", fontsize=16, size="7.2,4.2", dpi=180, pad=0.04, nodesep=0.23, ranksep=0.21, splines=ortho, bgcolor="white"];
+  node [shape=box, style="rounded,filled", fontname="Noto Sans CJK SC", fontsize=16, fontcolor="#17253A", color="#58788F", fillcolor="#E5EFFA", height=0.36, margin="0.10,0.06"];
+  edge [fontname="Noto Sans CJK SC", fontsize=16, color="#526B80", arrowsize=0.7];
+  model [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>框架模型</B><BR ALIGN="CENTER"/>MindSpore、TensorFlow、ONNX、Caffe</TD></TR></TABLE>>];
+  desc [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>单算子描述</B><BR ALIGN="CENTER"/>Ascend IR 格式的 JSON</TD></TR></TABLE>>];
+  ir [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>模型解析器</B><BR ALIGN="CENTER"/>生成统一中间表示 IR Graph</TD></TR></TABLE>>];
+  op [fillcolor="#E5EFFA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>读取算子描述</B><BR ALIGN="CENTER"/>确定输入、输出与属性</TD></TR></TABLE>>];
+  optimize [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>图优化器 Graph Optimizer</B><BR ALIGN="CENTER"/>图准备、拆分、优化与编译</TD></TR></TABLE>>];
+  compile [fillcolor="#DCF3EF", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>单算子编译</B><BR ALIGN="CENTER"/>编译指定算子</TD></TR></TABLE>>];
+  network [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>离线模型</B><BR ALIGN="CENTER"/>生成模型 OM 文件</TD></TR></TABLE>>];
+  single [fillcolor="#EEE8FA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>离线算子</B><BR ALIGN="CENTER"/>生成单算子 OM 文件</TD></TR></TABLE>>];
+  infer [fillcolor="#DFF3EA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>执行推理</B><BR ALIGN="CENTER"/>通过 AscendCL 加载并执行模型</TD></TR></TABLE>>];
+  verify [fillcolor="#DFF3EA", label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD ALIGN="CENTER" VALIGN="MIDDLE" BALIGN="CENTER"><B>单算子验证</B><BR ALIGN="CENTER"/>核对功能与精度</TD></TR></TABLE>>];
+  model -> ir -> optimize -> network -> infer;
+  desc -> op -> compile -> single -> verify;
+  {rank=same; model; desc;}
+  node [shape=plain, style="", width=0, height=0, margin=0];
+  panel_a [label="（a）完整模型编译"];
+  panel_b [label="（b）单算子编译"];
+  {rank=same; panel_a; panel_b;}
+  infer -> panel_a [style=invis, weight=20];
+  verify -> panel_b [style=invis, weight=20];
 }

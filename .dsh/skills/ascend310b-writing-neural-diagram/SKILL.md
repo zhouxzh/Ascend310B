@@ -6,6 +6,8 @@ compatibility: 需要 Python 3 和本套件的 ascend310b_writing_neural_diagram
 
 # 昇腾310B神经网络框图连线检查
 
+改图必须先按 [DOT 教学信息核对要求](../ascend310b-writing-dot/SKILL.md#改图前后逐项核对教学信息) 对照原图和依据逐项检查。禁止为减少留白、适应半页或投影尺寸而删减信息。版面检查与内容验收分开记录。
+
 本技能仅适用于Ascend310仓库或用户明确指定的昇腾310B相关任务。在其他项目中不自动加载或套用本技能的规则。
 
 Use `ascend310b_writing_neural_diagram_audit` after changing a TikZ neural-network diagram. The audit is geometry-first: it does not infer intent from appearance and it does not certify a figure merely because LaTeX compiles.

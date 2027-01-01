@@ -30,7 +30,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![应用、CANN五层软件架构与昇腾处理器](img2/cann-overview.png){#fig:architecture .center .cann-detail width=91.3mm}
+![应用、CANN五层软件架构与昇腾处理器](img2/cann-overview.png){#fig:architecture .center .cann-detail width=99mm}
 
 *图1　CANN软件栈五层架构总览*
 
@@ -40,7 +40,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![AscendCL接口提供资源、内存、模型与媒体处理能力](img2/cann-interfaces.png){#fig:cann_interfaces .center .cann-detail width=138.8mm}
+![AscendCL接口提供资源、内存、模型与媒体处理能力](img2/cann-interfaces.png){#fig:cann_interfaces .center .cann-detail width=119.9mm}
 
 *图2　AscendCL接口及主要能力*
 
@@ -50,7 +50,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算服务层的框架适配、算子库与调优工具](img2/cann-service.png){#fig:cann_service .center .cann-detail width=134.5mm}
+![计算服务层的框架适配、算子库与调优工具](img2/cann-service.png){#fig:cann_service .center .cann-detail width=126mm}
 
 *图3　计算服务层的主要组件*
 
@@ -60,7 +60,7 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![ONNX模型、转换参数和目标芯片算子实现参与ATC图编译，生成OM文件](img2/cann-compilation.png){#fig:cann_compilation .center .cann-detail .cann-compilation width=85.5mm}
+![ONNX模型、转换参数和目标芯片算子实现参与ATC图编译，生成OM文件](img2/cann-compilation.png){#fig:cann_compilation .center .cann-detail .cann-compilation width=80.3mm}
 
 *图4　CANN模型编译与OM文件生成*
 
@@ -70,17 +70,17 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![计算执行层使用基础层服务，将推理任务下发到设备并回传结果](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=84.4%}
+![图执行器和Runtime通过基础层使用设备资源，虚线表示按需使用的媒体处理与输入预处理](img2/cann-execution.png){#fig:cann_execution .center .cann-detail .cann-execution width=101.1mm}
 
 *图5　CANN计算执行层*
 
-加载OM文件后，计算执行层负责把应用提交的推理请求交给设备。Runtime管理执行流和任务，图执行器按模型中的依赖关系组织计算，预处理和通信等组件按应用需要参与执行。计算基础层提供操作系统适配、共享虚拟内存、设备虚拟化以及主机与设备通信等基础能力。沿着ResNet50的调用顺序看，准备输入和取回输出需要内存与通信支持，模型中的算子则由设备执行。
+图5中的实线表示从提交任务到读取结果的主要路径，虚线表示按需使用的预处理功能。DVPP可对图像进行解码和缩放，AIPP可在模型输入端完成色域转换或归一化。加载OM文件后，计算执行层负责把应用提交的推理请求交给设备。Runtime管理执行流和任务，图执行器按模型中的依赖关系组织计算，预处理和通信等组件按应用需要参与执行。计算基础层提供操作系统适配、共享虚拟内存、设备虚拟化以及主机与设备通信等基础能力。沿着ResNet50的调用顺序看，准备输入和取回输出需要内存与通信支持，模型中的算子则由设备执行。
 
 #### 计算基础层
 
 <!-- pdf-figure-here -->
 
-![计算基础层提供系统适配、内存和主机设备通信等能力](img2/cann-base.png){#fig:cann_base .center .cann-detail width=124.2mm}
+![计算基础层提供系统适配、内存和主机设备通信等能力](img2/cann-base.png){#fig:cann_base .center .cann-detail width=115.7mm}
 
 *图6　CANN计算基础层*
 
@@ -152,11 +152,13 @@ CANN软件栈可按职责分为计算语言接口、计算服务层、计算编�
 
 <!-- pdf-figure-here -->
 
-![ATC框架图](img2/atc.png){#fig:atc .center width=56.3%}
+![ATC模型转换框架：（a）完整模型编译，（b）单算子编译](img2/atc.png){#fig:atc .center width=119.2mm}
 
 *图7　ATC模型转换框架*
 
-从上面的流程图我们可以看到，ATC工具聚焦模型到设备可执行体的“转换即优化”闭环：一方面，它能够将开源框架导出的网络模型解析为中间态IR Graph，经由图准备、拆分与融合、形状推理、内存复用与算子选型等编译步骤，生成适配昇腾处理器的离线模型（OM），并在板端通过AscendCL接口加载执行，从语义到性能实现端到端落地；另一方面，ATC也支持基于Ascend IR的单算子JSON直接编译为离线OM，用于在设备侧进行算子级功能验证与精度对齐，帮助开发者快速定位与迭代关键算子实现，在图级与算子级两条路径上形成统一的工程化编译能力。
+以ONNX模型为例，完整模型的编译过程如图7（a）所示。ATC先将计算图解析为统一的中间表示（IR Graph），再由图优化器完成图准备、形状推理、图拆分与融合、内存复用和算子选型，最终生成面向目标芯片的离线模型（OM）。推理时，应用通过AscendCL加载并执行该模型。
+
+如图7（b）所示，单独验证某个算子时，可以将算子的输入、输出和属性写入Ascend IR格式的JSON文件。ATC根据这份描述编译出单算子OM文件，供开发者在设备上核对算子的功能和精度。
 
 #### onnx格式介绍 {#src-book-chapter2-h10}
 ONNX（Open Neural Network Exchange）是一种针对深度学习所设计的开放式文件格式，用于存储训练好的模型。它使得不同的人工智能框架（如PyTorch、TensorFlow、mindspore等）可以采用相同格式存储模型数据并交互。ONNX的规范包含计算图模型的定义，以及内置运算符的定义和标准数据类型。
@@ -270,7 +272,7 @@ V2还提供`mixed_bfloat16`、`mixed_hif8`和`cube_hif8`等取值，但BF16和HI
 
 <!-- pdf-figure-here -->
 
-![模型与转换参数经ATC编译生成OM文件](img2/atc_flow.png){#fig:atc_flow .center width=86.7%}
+![模型与转换参数经ATC编译生成OM文件](img2/atc_flow.png){#fig:atc_flow .center .cann-detail width=121.2mm}
 
 *图8　ATC模型转换流程*
 
@@ -598,11 +600,11 @@ CANN提供`msprof`，是因为通用Linux性能工具虽然能够看到进程、
 
 <!-- pdf-figure-here -->
 
-![msprof性能实验流程](img2/msprof_workflow.png){#fig:msprof_workflow .center width=113.8mm}
+![msprof性能实验依次完成转换准备、功能验证、性能采集和性能分析](img2/msprof_workflow.png){#fig:msprof_workflow .center .cann-detail width=95.5mm}
 
 *图10　msprof性能实验流程*
 
-流程先固定ONNX来源与SHA-256，在目标SoC完成ATC转换，并保存ATC日志和OM摘要。随后暂时不启用`msprof`，单独执行一次PyACL烟测；只有模型加载、H2D、推理、D2H和资源释放均正常，才进入性能采集。采集阶段需要固定输入、warmup和循环次数，并保留原始`PROF_XXX`目录、应用摘要和完整运行命令。最后应依据设备端Timeline、API和算子统计定位瓶颈；应用侧单次计时只用于补充说明，不能替代算子分析。
+流程先固定ONNX来源与SHA-256，在目标SoC完成ATC转换，并保存ATC日志和OM摘要。随后暂时不启用`msprof`，单独执行一次PyACL冒烟测试；只有模型加载、H2D、推理、D2H和资源释放均正常，才进入性能采集。采集阶段需要固定输入、warmup和循环次数，并保留原始`PROF_XXX`目录、应用摘要和完整运行命令。最后应依据设备端Timeline、API和算子统计定位瓶颈；应用侧单次计时只用于补充说明，不能替代算子分析。
 
 最小调用形式如下：
 

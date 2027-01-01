@@ -16,6 +16,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 import { listPartFiles } from './audit-core.js';
+import { collectEditionFindings } from './edition.js';
 
 const SKIP_DIRS = new Set(['node_modules']);
 
@@ -212,6 +213,9 @@ export function collectSiteFindings({ root, settings }) {
 	}
 
 	// --- delivery metadata --------------------------------------------------
+	if (existsSync(join(root, 'scripts/site-config.mjs'))) {
+		findings.push(...collectEditionFindings(root, dist));
+	}
 	for (const meta of ['sitemap.xml', 'robots.txt']) {
 		if (fileSet.has(meta)) continue;
 		findings.push({

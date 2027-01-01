@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { siteConfig, sites } from "./site-config.mjs";
 import { presentationCatalog } from "../src/presentation/catalog.mjs";
+import { collectEditionFindings } from "../tools/chatgpt-plugin-ascend310b-writing/lib/book/edition.js";
 
 export function checkSite(id) {
   const { hostname, base, output, allowPublicationDownloads } = siteConfig(id);
@@ -10,6 +11,9 @@ export function checkSite(id) {
   const read = file => readFileSync(path.join(output, file), "utf8");
   const pages = new Map();
   const errors = new Set();
+  for (const issue of collectEditionFindings(process.cwd(), output)) {
+    errors.add(issue.file + " " + issue.message);
+  }
   let links = 0;
   const publicationFile = /(?:\.pdf|(?:^|\/)chapter-pdfs\.zip)$/i;
   const downloadableFile = /\.(?:pdf|zip|7z|rar|tar|gz)$/i;

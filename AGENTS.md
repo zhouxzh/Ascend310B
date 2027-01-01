@@ -229,6 +229,24 @@ Both sites serve from `/`. The canonical domains and build targets are in
 - Preserve the textbook's first year (2025) in the footer. Use the current
   calendar year in Asia/Shanghai as the end year on both sites.
 
+### Current edition credits and article dates
+
+- On both sites, every existing VuePress 贡献者 field must show only 周贤中.
+  Keep the homepage and author profile without that field. Preserve the
+  complete Git history, contributor identities, and repository acknowledgments.
+  Revisit this display policy only when the author requests a new edition.
+- Keep the display override in `src/.vuepress/config.ts`. Derive publication
+  and update times from the earliest and latest Git author timestamps for
+  each source, following renames (`git log --follow --format=%at -- <file>`).
+  Use Asia/Shanghai for visible dates and times and the same instants in HTML
+  metadata. Do not use manual dates, file mtimes or build time as substitutes.
+- Keep `fetch-depth: 0` in the Pages workflow and full history on the local
+  builder. Never truncate the history in a subsequent fetch. Both builds
+  must pass the edition checks in `scripts/check-site.mjs`. Before release
+  compare both outputs against Git. After deployment repeat the checks on
+  the public pages of both sites, including section indexes. Verify the
+  redirect separately. Marp slides have their own attribution conventions.
+
 - The domestic site `310b.cn` is an online reading site. Its filing does not
   allow file download services. Do not host downloadable publication files
   there, serve them through redirects or proxies, or add buttons or direct

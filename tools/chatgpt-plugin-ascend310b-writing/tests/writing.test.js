@@ -35,6 +35,31 @@ test('复核短命令、密集短标识、表格用语和标题数量，区分�
   }
 });
 
+test('本版贡献者和上海时区日期由两套插件一致核对', async () => {
+  const first = Date.parse('2025-07-16T16:30:00Z');
+  const last = Date.parse('2026-12-31T16:04:00Z');
+  const meta = '<meta property="article:published_time" content="2025-07-16T16:30:00Z">' +
+    '<meta property="article:modified_time" content="2026-12-31T16:04:00Z">';
+  const dates = '<span data-allow-mismatch="text">2025/7/17</span>' +
+    '<time class="vp-meta-info" datetime="2026-12-31T16:04:00Z">2027/1/1 00:04</time>';
+  const person = '<span class="vp-meta-info">周贤中</span>';
+  const credit = '<div class="contributors"><span class="vp-meta-label">贡献者</span>' + person + '</div>';
+  for (const host of ['chatgpt', 'dsh']) {
+    const { editionErrors } = await import('../../' + host + '-plugin-ascend310b-writing/lib/book/edition.js');
+    const rules = (html, show = true) => editionErrors(html, first, last, show).map(([key]) => key);
+    const page = meta + dates + credit;
+    assert.deepEqual(rules(page), []);
+    assert.deepEqual(rules(meta, false), []);
+    assert.deepEqual(rules(meta + credit, false), ['site-edition-credit']);
+    assert.deepEqual(rules(meta + dates), ['site-edition-credit']);
+    assert.deepEqual(rules(page.replace('周贤中', 'zhouxzh')), ['site-edition-credit']);
+    assert.deepEqual(rules(page.replace(person, person + person.replace('周贤中', '其他人'))), ['site-edition-credit']);
+    assert.deepEqual(rules(page.replace('2025/7/17', '2025/7/16')), ['site-visible-date']);
+    assert.deepEqual(rules(page.replace('00:04', '16:04')), ['site-visible-date']);
+    assert.deepEqual(rules(page.replace('2025-07-16', '2026-12-31')), ['site-git-time']);
+  }
+});
+
 test('正文混排按自然段核对，保留短命令对照与独立示例', async () => {
   for (const host of ['chatgpt', 'dsh']) {
     const { inlineLayoutFindings } = await import('../../' + host + '-plugin-ascend310b-writing/lib/book/audit-core.js');

@@ -38,7 +38,7 @@ description: 昇腾310B专用。仅在Ascend310仓库或用户明确指定昇腾
 当前站点必须保持：
 
 ```text
-base: 由 scripts/site-config.mjs 选择，github 使用 /Ascend310B/，310b 使用 /
+base: 由 scripts/site-config.mjs 选择，github 和 310b 均使用 /
 lang: zh-CN
 title: 昇腾310B实战
 theme: vuepress-theme-hope
@@ -89,11 +89,18 @@ title: 案例 9：智能聊天机器人
 
 ## 本地网页与人工校验
 
-站点外壳改动必须让用户在浏览器里看首页、侧栏、目标路由和移动宽度。HMR、HTTP 200 和自动审计不能代替这次检查。
+站点外壳改动交用户在浏览器中核对首页、侧栏和目标路由。检查桌面及平板横竖屏效果，保留人工审核环节。
+
+## 本版署名与文章日期
+
+- 两个站点的贡献者栏都只显示“周贤中”。由 `src/.vuepress/config.ts` 统一设置。首页和作者简介保持不显示贡献者栏，Marp放映页不套用该栏。保留Git中的其他贡献者及仓库致谢，后续再版时由作者决定是否调整。
+- 使用完整Git历史。Pages检出保留 `fetch-depth: 0`，后续不得再以浅拉取截断历史。用 `git log --follow --format=%at -- <稿件路径>` 追溯改名前的记录，最早和最晚的提交作者时间分别对应首发与最近更新。网页使用上海时区，HTML元数据保留相同时间点。不得用手填日期、文件时间或构建时间覆盖。
+- 运行 `pnpm docs:build:all`，逐页检查两套构建的署名、可见日期、更新时间和文章时间元数据。两个站点即使彼此相同，也须与Git比对。出现错误时先修正构建配置。开发预览可能缺少Git信息，须以正式构建为准。
+- 发布后核对 `310b.cn` 和 `310b.asia` 的实际页面，包括各分区目录。另查 `310b.com.cn` 的302跳转是否保留路径和查询参数。版权起始年为2025，结束年按上海当前年份计算。
 
 ## 双站构建与发布
 
-- `pnpm docs:build:github` 生成 `dist/github/`，预览入口为 `http://127.0.0.1:8181/Ascend310B/`。
+- `pnpm docs:build:github` 生成 `dist/github/`，预览入口为 `http://127.0.0.1:8181/`。
 - `pnpm docs:build:310b` 生成 `dist/310b/`，预览入口为 `http://127.0.0.1:8182/`。
 - `pnpm docs:build` 保留原单站构建。GitHub Actions 只发布 `github`。`310b` 使用独立部署配置，未经用户明确授权不推送或部署。
 

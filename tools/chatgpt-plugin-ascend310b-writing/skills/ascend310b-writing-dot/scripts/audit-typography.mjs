@@ -25,12 +25,21 @@ async function measureInk({blocks,transform,uri,w,h}){
     const lum=i=>(data[i]*3+data[i+1]*6+data[i+2])/10
     // Restrict pixel estimates to dark text on light backgrounds.
     if(lum(4*Math.floor(width/2))<170)continue
+    // The rectangular inset still intersects dark rounded corners. Exclude
+    // the actual Graphviz outline before finding the glyph bounds.
+    const outline=block.outline?new Path2D(block.outline):null
+    ctx.lineWidth=2*inset/scale
     const rows=[]
     let l=width,r=-1,u=height,b=-1
     for(let y=0;y<height;y++){
       let first=width,last=-1
       for(let x=0;x<width;x++){
-        if(lum(4*(y*width+x))<100){first=Math.min(first,x);last=x}
+        if(lum(4*(y*width+x))>=100)continue
+        if(outline){
+          const gx=(x+left+inset+0.5)/scale-dx,gy=(y+top+inset+0.5)/scale-dy
+          if(!ctx.isPointInPath(outline,gx,gy)||ctx.isPointInStroke(outline,gx,gy))continue
+        }
+        first=Math.min(first,x);last=x
       }
       if(last<first)continue
       l=Math.min(l,first);r=Math.max(r,last);u=Math.min(u,y);b=y
@@ -80,6 +89,9 @@ try{
       const uri='data:image/png;base64,'+fs.readFileSync(png,'base64')
       measured=await page.evaluate(measureInk,{blocks,transform:transform.slice(1).map(Number),uri,w:+box[1],h:+box[2]})
     }
-    console.log(JSON.stringify({file,status:measured?'paired':'svg-only',blocks:measured||blocks}))
+    const result=measured||blocks
+    const measuredCount=result.filter(b=>b.ink).length
+    const status=!result.length?'no-boxes':!measuredCount?'svg-only':measuredCount===result.length?'paired':'partial'
+    console.log(JSON.stringify({file,status,measuredCount,blocks:result}))
   }
 }finally{await browser.close()}

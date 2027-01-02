@@ -1,0 +1,80 @@
+% Reference: Krizhevsky et al., NeurIPS 2012, Fig. 2 (p. 5).
+% Architecture: samples/chapter3/AlexNet/alexnet_npu.py and src/book/chapter3.md.
+% In tmp/, stage this file with HarisIqbal88/PlotNeuralNet (MIT) at
+% e96bc852189c2089dd500527a0a01a5a36e8977e in a sibling PlotNeuralNet/ directory.
+% xelatex -no-shell-escape -halt-on-error alexnet.tex
+% pdftoppm -singlefile -scale-to 3600 -png alexnet.pdf alexnet
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[UTF8,fontset=windows]{ctex}
+\usepackage{import}
+\subimport{PlotNeuralNet/layers/}{init}
+\definecolor{ink}{HTML}{18334A}
+\definecolor{conv}{HTML}{7FB4E4}
+\definecolor{act}{HTML}{225994}
+\definecolor{pool}{HTML}{21AB92}
+\definecolor{fc}{HTML}{AC91D8}
+\definecolor{purple}{HTML}{593D89}
+\definecolor{flat}{HTML}{F1AE48}
+\definecolor{score}{HTML}{6BB782}
+\begin{document}
+\sffamily\fontsize{15}{17}\selectfont
+\begin{tikzpicture}[z={(-.32cm,-.22cm)},text=ink,draw=ink,line join=round,flow/.style={-{Stealth[length=2.6mm]},line width=.85pt,draw=ink}]
+
+\fill[act!10,rounded corners=3pt] (-1.665000000000001,3.26) rectangle (18.915,4.04);
+\node[align=center,inner sep=0pt,text=act] at (8.625,3.65){\bfseries 卷积特征提取};
+\fill[purple!10,rounded corners=3pt] (19.035,3.26) rectangle (32.715,4.04);
+\node[align=center,inner sep=0pt,text=purple] at (25.875,3.65){\bfseries 全连接分类};
+\pic[draw=ink,line width=.52pt] at (-0.08,0,0) {Box={name=rgb,scale=1,width=0.16,height=3.83,depth=3.83,fill=conv,opacity=.66}};
+\node[align=center,inner sep=0pt,text=act] at (0.0,2.78){\bfseries 输入};
+\node[align=center,inner sep=0pt,text=act] at (0.0,-2.76){\bfseries 3×224×224};
+\pic[draw=ink,line width=.52pt] at (2.6350000000000002,0,0) {RightBandedBox={name=conv1,scale=1,width=0.49,height=2.88,depth=2.88,fill=conv,opacity=.66,bandfill=act,bandopacity=.78}};
+\draw[flow] (rgb-fareast |- rgb-east) -- (conv1-nearwest |- conv1-west);
+\node[align=center,inner sep=0pt,text=ink] at (3.45,2.13){11×11};
+\pic[draw=ink,line width=.52pt] at (4.3500000000000005,0,0) {Box={name=pool1,scale=1,width=0.24,height=2.05,depth=2.05,fill=pool,opacity=.66}};
+\draw[flow] (conv1-fareast |- conv1-east) -- (pool1-nearwest |- pool1-west);
+\node[align=center,inner sep=0pt,text=pool!62!black] at (3.45,-3.44){\bfseries 96×26×26};
+\node[align=center,inner sep=0pt,text=act] at (3.45,2.78){\bfseries 卷积块 1};
+\node[align=center,inner sep=0pt,text=act] at (3.45,-2.76){\bfseries 96×54×54};
+\pic[draw=ink,line width=.52pt] at (5.885,0,0) {RightBandedBox={name=conv2,scale=1,width=0.89,height=2.05,depth=2.05,fill=conv,opacity=.66,bandfill=act,bandopacity=.78}};
+\draw[flow] (pool1-fareast |- pool1-east) -- (conv2-nearwest |- conv2-west);
+\node[align=center,inner sep=0pt,text=ink] at (6.9,2.13){5×5};
+\pic[draw=ink,line width=.52pt] at (7.8,0,0) {Box={name=pool2,scale=1,width=0.24,height=1.45,depth=1.45,fill=pool,opacity=.66}};
+\draw[flow] (conv2-fareast |- conv2-east) -- (pool2-nearwest |- pool2-west);
+\node[align=center,inner sep=0pt,text=pool!62!black] at (6.9,-3.44){\bfseries 256×12×12};
+\node[align=center,inner sep=0pt,text=act] at (6.9,2.78){\bfseries 卷积块 2};
+\node[align=center,inner sep=0pt,text=act] at (6.9,-2.76){\bfseries 256×26×26};
+\pic[draw=ink,line width=.52pt] at (9.685000000000002,0,0) {RightBandedBox={name=conv3,scale=1,width=1.33,height=1.45,depth=1.45,fill=conv,opacity=.66,bandfill=act,bandopacity=.78}};
+\draw[flow] (pool2-fareast |- pool2-east) -- (conv3-nearwest |- conv3-west);
+\node[align=center,inner sep=0pt,text=ink] at (10.350000000000001,2.13){3×3};
+\node[align=center,inner sep=0pt,text=act] at (10.350000000000001,2.78){\bfseries 卷积块 3};
+\node[align=center,inner sep=0pt,text=act] at (10.350000000000001,-2.76){\bfseries 384×12×12};
+\pic[draw=ink,line width=.52pt] at (13.135000000000002,0,0) {RightBandedBox={name=conv4,scale=1,width=1.33,height=1.45,depth=1.45,fill=conv,opacity=.66,bandfill=act,bandopacity=.78}};
+\draw[flow] (conv3-fareast |- conv3-east) -- (conv4-nearwest |- conv4-west);
+\node[align=center,inner sep=0pt,text=ink] at (13.8,2.13){3×3};
+\node[align=center,inner sep=0pt,text=act] at (13.8,2.78){\bfseries 卷积块 4};
+\node[align=center,inner sep=0pt,text=act] at (13.8,-2.76){\bfseries 384×12×12};
+\pic[draw=ink,line width=.52pt] at (16.235,0,0) {RightBandedBox={name=conv5,scale=1,width=0.89,height=1.45,depth=1.45,fill=conv,opacity=.66,bandfill=act,bandopacity=.78}};
+\draw[flow] (conv4-fareast |- conv4-east) -- (conv5-nearwest |- conv5-west);
+\node[align=center,inner sep=0pt,text=ink] at (17.25,2.13){3×3};
+\pic[draw=ink,line width=.52pt] at (18.15,0,0) {Box={name=pool5,scale=1,width=0.24,height=0.97,depth=0.97,fill=pool,opacity=.66}};
+\draw[flow] (conv5-fareast |- conv5-east) -- (pool5-nearwest |- pool5-west);
+\node[align=center,inner sep=0pt,text=pool!62!black] at (17.25,-3.44){\bfseries 256×5×5};
+\node[align=center,inner sep=0pt,text=act] at (17.25,2.78){\bfseries 卷积块 5};
+\node[align=center,inner sep=0pt,text=act] at (17.25,-2.76){\bfseries 256×12×12};
+\pic[draw=ink,line width=.52pt] at (20.575000000000003,0,0) {Box={name=vector,scale=1,width=0.25,height=3.7,depth=0.42,fill=flat,opacity=.66}};
+\draw[flow] (pool5-fareast |- pool5-east) -- (vector-nearwest |- vector-west);
+\node[align=center,inner sep=0pt,text=flat!55!black] at (20.700000000000003,2.78){\bfseries 展平};
+\node[align=center,inner sep=0pt,text=flat!55!black] at (20.700000000000003,-2.76){\bfseries 6400};
+\pic[draw=ink,line width=.52pt] at (23.935000000000002,0,0) {Box={name=fc6,scale=1,width=0.43,height=3.02,depth=0.53,fill=fc,opacity=.66}};
+\draw[flow] (vector-fareast |- vector-east) -- (fc6-nearwest |- fc6-west);
+\node[align=center,inner sep=0pt,text=purple] at (24.150000000000002,2.78){\bfseries 全连接 6};
+\node[align=center,inner sep=0pt,text=purple] at (24.150000000000002,-2.76){\bfseries 4096};
+\pic[draw=ink,line width=.52pt] at (27.385,0,0) {Box={name=fc7,scale=1,width=0.43,height=3.02,depth=0.53,fill=fc,opacity=.66}};
+\draw[flow] (fc6-fareast |- fc6-east) -- (fc7-nearwest |- fc7-west);
+\node[align=center,inner sep=0pt,text=purple] at (27.6,2.78){\bfseries 全连接 7};
+\node[align=center,inner sep=0pt,text=purple] at (27.6,-2.76){\bfseries 4096};
+\pic[draw=ink,line width=.52pt] at (30.835,0,0) {Box={name=fc8,scale=1,width=0.43,height=1.06,depth=0.53,fill=score,opacity=.66}};
+\draw[flow] (fc7-fareast |- fc7-east) -- (fc8-nearwest |- fc8-west);
+\node[align=center,inner sep=0pt,text=score!55!black] at (31.05,2.78){\bfseries 全连接 8};
+\node[align=center,inner sep=0pt,text=score!55!black] at (31.05,-2.76){\bfseries 10};
+\end{tikzpicture}\end{document}

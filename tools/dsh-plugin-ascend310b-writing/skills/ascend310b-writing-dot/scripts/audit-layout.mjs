@@ -1,6 +1,7 @@
 // Run from the textbook root. No site assets are written.
 import fs from 'node:fs'
 import {inspectTypography,stageColorIssues} from './typography.mjs'
+import {checkContent,countRows} from './content.mjs'
 import path from 'node:path'
 import {createRequire} from 'node:module'
 import {spawnSync} from 'node:child_process'
@@ -18,7 +19,8 @@ function geometry(svg){
  const title=e=>e.querySelector('title')?.textContent||''
  const nodes=$('g.node').map(e=>{
   const shape=e.querySelector('polygon,ellipse,path,rect'),box=shape?.getBBox()
-  return {name:title(e),shape,box,lines:e.querySelectorAll('text').length,fill:shape?.getAttribute('fill'),decision:shape?.tagName==='polygon'&&shape.points.length===5&&Math.abs(shape.points[0].x-shape.points[2].x)<.1&&Math.abs(shape.points[1].y-shape.points[3].y)<.1}
+  const baselines=[...e.querySelectorAll('text')].filter(t=>t.textContent.trim()).map(t=>Number(t.getAttribute('y')))
+  return {name:title(e),shape,box,baselines,grouped:e.classList.contains('layer-group'),fill:shape?.getAttribute('fill'),decision:shape?.tagName==='polygon'&&shape.points.length===5&&Math.abs(shape.points[0].x-shape.points[2].x)<.1&&Math.abs(shape.points[1].y-shape.points[3].y)<.1}
  })
  const edges=$('g.edge'),issues={},texts=[],sizes=[],families=new Set(),colors=new Set()
  function flag(key,what){(issues[key]??=new Set()).add(what)}
@@ -57,7 +59,6 @@ function geometry(svg){
  }
  for(const [i,n] of nodes.entries()){
   if(n.fill)colors.add(n.fill)
-  if(n.lines>2&&!stages.includes(n))flag('lines',n.name+' '+n.lines)
   if(n.box)for(const m of nodes.slice(i+1))if(m.box&&hits(n.box,m.box,2))flag('boxes',n.name+' / '+m.name)
   if(n.decision){
    // Graphviz renders dir=back at the first endpoint; an unmarked
@@ -122,7 +123,7 @@ function geometry(svg){
    adjacency.delete(key)
   }
  }
- const panels=texts.filter(t=>/^panel_[a-z]$/.test(t.name))
+ const panels=nodes.filter(n=>/^panel_[a-z]$/.test(n.name)).map(n=>texts.find(t=>t.name===n.name)).filter(Boolean)
  if(components.length>1&&panels.length!==components.length)flag('panelReview',components.join(' / '))
  for(const [i,t] of panels.entries()){
   for(const other of panels.slice(i+1)){
@@ -156,7 +157,8 @@ function geometry(svg){
    if(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0)flag('cross',[k,l].sort().join(' / '))
   }
  }
- return {w,h,scale,minimum:Math.min(...sizes),maximum:Math.max(...sizes),fonts:[...families],colors:[...colors],nodes:nodes.length,edges:edges.length,diamonds:nodes.filter(n=>n.decision).length,issues:Object.fromEntries(Object.entries(issues).map(([k,v])=>[k,[...v]]))}
+ const rows=nodes.filter(n=>!stages.includes(n)).map(({name,baselines,grouped})=>({name,baselines,grouped}))
+ return {w,h,scale,rows,minimum:Math.min(...sizes),maximum:Math.max(...sizes),fonts:[...families],colors:[...colors],nodes:nodes.length,edges:edges.length,diamonds:nodes.filter(n=>n.decision).length,issues:Object.fromEntries(Object.entries(issues).map(([k,v])=>[k,[...v]]))}
 }
 
 function* files(p){
@@ -186,6 +188,20 @@ try{
    continue
   }
   const report=await page.evaluate(geometry,result.stdout)
+  for(const {name,baselines,grouped} of report.rows){
+   const lines=countRows(baselines)
+   if(lines>(grouped?3:2))(report.issues.lines??=[]).push(name+' '+lines)
+  }
+  delete report.rows
+  const spec=file.slice(0,-4)+'.figure.json'
+  report.content='manual-review'
+  if(fs.existsSync(spec)){
+   let problems
+   try{problems=checkContent(result.stdout,JSON.parse(fs.readFileSync(spec,'utf8')))}
+   catch(e){problems=[e.message]}
+   report.content=problems.length?'review':'listed-facts-match'
+   if(problems.length){report.issues.content=problems;process.exitCode=1}
+  }
   const typography=inspectTypography(result.stdout)
   const palette=stageColorIssues(result.stdout)
   if(palette.length)report.issues.stagePalette=palette

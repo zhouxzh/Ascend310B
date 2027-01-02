@@ -64,18 +64,7 @@ async function audit(preview) {
       while(pages.length){
         const md=pages.shift(), page=md.replace(/\.md$/,'.html')
         const images=diagrams('src/'+md)
-        const response=await p.goto(new URL(page,base).href,{waitUntil:'load'})
-        if(!response.ok()) throw Error(page+' HTTP '+response.status())
-        await p.evaluate(async stems=>{
-          const targets=[...document.querySelectorAll('#markdown-content img')].filter(img=>{
-            const name=decodeURIComponent(new URL(img.src).pathname.split('/').pop()).replace(/\.\w+$/,'')
-            return stems.some(s=>name===s||name.startsWith(s+'-'))
-          })
-          await Promise.race([Promise.allSettled(targets.map(img=>{
-            img.loading='eager'
-            return img.decode()
-          })),new Promise(resolve=>setTimeout(resolve,10000))])
-        },images.map(i=>i.stem))
+        if(!images.length){results.push({page,items:[]});continue}
         const items=images.map(({dot,asset,id,stem})=>{
           try{
             const svg=dot.replace(/\.dot$/,'.svg')
@@ -85,7 +74,22 @@ async function audit(preview) {
         })
         for(const [width,height] of [[1440,1000],[1024,768],[768,1024]]){
           await p.setViewport({width,height})
-          await new Promise(resolve=>setTimeout(resolve,550))
+          // Load at the actual target width. Resizing a hydrated VuePress page
+          // can retain sidebar state from a different breakpoint.
+          const url=new URL(page,base).href
+          const response=p.url()===url?await p.reload({waitUntil:'load'}):await p.goto(url,{waitUntil:'load'})
+          if(!response.ok()&&response.status()!==304) throw Error(page+' HTTP '+response.status())
+          await p.evaluate(async stems=>{
+            const targets=[...document.querySelectorAll('#markdown-content img')].filter(img=>{
+              const name=decodeURIComponent(new URL(img.src).pathname.split('/').pop()).replace(/\.\w+$/,'')
+              return stems.some(s=>name===s||name.startsWith(s+'-'))
+            })
+            await Promise.race([Promise.allSettled(targets.map(img=>{
+              img.loading='eager'
+              return img.decode()
+            })),new Promise(resolve=>setTimeout(resolve,10000))])
+          },images.map(i=>i.stem))
+          await new Promise(resolve=>setTimeout(resolve,650))
           const sizes=await p.evaluate(async images=>{
             await document.fonts.ready
             const root=document.querySelector('#markdown-content')

@@ -21,6 +21,7 @@
 
 import { createHash } from 'node:crypto';
 import { inspectTypography, stageColorIssues } from '../../skills/ascend310b-writing-dot/scripts/typography.mjs';
+import { checkContent } from '../../skills/ascend310b-writing-dot/scripts/content.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
@@ -288,11 +289,13 @@ function checkPanelReferences(target, file, index, text, findings) {
 		warn('dot-panel-caption', '组合图下方需要一个总图号和总图题。');
 		return;
 	}
-	const prose = lines.filter(s => !/^\s*(?:!\[|\**图\s*\d+\s+)/u.test(s)).join('\n');
+	const prose = text.replace(/^ *(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1 *\r?$/gmu, '')
+		.replace(/<!--[\s\S]*?-->/gu, '').split(/\r?\n/u)
+		.filter(s => !/^\s*(?:!\[|\**图\s*\d+\s+)/u.test(s)).join('\n');
 	const refs = [...prose.matchAll(/图\s*(\d+(?:[.-]\d+)*)\s*（([a-z])）/gu)]
 		.filter(m => m[1] === number).map(m => m[2]);
 	const byPosition = [...prose.matchAll(/图\s*(\d+(?:[.-]\d+)*)\s*(?:的)?[左右](?:侧|图|边)/gu)].some(m => m[1] === number);
-	if (byPosition || (refs.length && (refs.some(id => !letters.includes(id)) || letters.some(id => !refs.includes(id))))) {
+	if (byPosition || refs.some(id => !letters.includes(id)) || letters.some(id => !refs.includes(id))) {
 		warn('dot-panel-reference', '分别说明子图时请使用图' + number + '（a）等完整编号，核对各子图与正文的对应关系。');
 	}
 }
@@ -577,6 +580,19 @@ export function collectFigureFindings({ root, settings }) {
 		const png = file.replace(/\.dot$/iu, '.png');
 		const published = [png, file.replace(/\.dot$/iu, '.svg')].some(path => referenced.has(resolve(path).toLowerCase()));
 		const stageSvg = file.replace(/\.dot$/iu, '.svg');
+		const specPath = file.replace(/\.dot$/iu, '.figure.json');
+		if (published && existsSync(specPath)) {
+			let issues;
+			try {
+				if (!existsSync(stageSvg) || statSync(stageSvg).mtimeMs < statSync(file).mtimeMs)
+					throw Error('缺少最新同源 SVG，无法核对图中信息');
+				issues = checkContent(readFileSync(stageSvg, 'utf8'), JSON.parse(readFileSync(specPath, 'utf8')));
+			} catch (error) {
+				issues = [error.message];
+			}
+			if (issues.length) findings.push({ rule: 'dot-content-review', severity: 'error', file: rel, line: 1,
+				message: issues.join('、') });
+		}
 		if (published && existsSync(stageSvg) && statSync(stageSvg).mtimeMs >= statSync(file).mtimeMs) {
 			const svg = readFileSync(stageSvg, 'utf8');
 			const palette = stageColorIssues(svg);

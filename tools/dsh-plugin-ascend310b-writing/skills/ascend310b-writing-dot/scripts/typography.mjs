@@ -19,7 +19,7 @@ export function inspectTypography(svg) {
       const xs=xy.filter((_,i)=>!(i%2)), ys=xy.filter((_,i)=>i%2);
       if(tag==='polygon' && (new Set(xs).size!==2 || new Set(ys).size!==2)) continue;
       const l=Math.min(...xs), r=Math.max(...xs), t=Math.min(...ys), b=Math.max(...ys);
-      boxes.push({l,r,t,b,area:(r-l)*(b-t),lines:[]});
+      boxes.push({l,r,t,b,area:(r-l)*(b-t),lines:[],outline:tag==='path'?a.d:undefined});
     }
     boxes.sort((a,b)=>a.area-b.area);
     if(boxes.length===1 && bands>1) continue;
@@ -51,7 +51,7 @@ export function inspectTypography(svg) {
       if(dx!==null && dx>0.15) issues.push('horizontal');
       if(Math.abs(dy)>0.15) issues.push('vertical');
       if(lines.length>1 && spare>1.5) issues.push('padding');
-      records.push({id,labels:lines.map(v=>v.text),gaps,dx,dy,spare,issues,bounds:[l,t,r,b],size});
+      records.push({id,labels:lines.map(v=>v.text),gaps,dx,dy,spare,issues,bounds:[l,t,r,b],size,outline:box.outline});
     }
   }
   return records;

@@ -4,6 +4,21 @@ import { readdirSync, readFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, 
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { checkContent, countRows } from '../skills/ascend310b-writing-dot/scripts/content.mjs';
+
+test('图中文字按基线计行，技术信息必须留在指定节点，保留连接顺序', () => {
+  assert.equal(countRows([20,4,4.1,20]),2);
+  assert.equal(countRows([4,20,36]),3);
+  const spec={sources:['教材模型定义'],nodes:{a:'卷积1 96', b:'池化 3×3'},paths:[['a','b']]};
+  const svg='<g class="node layer-group"><title>a</title><text>卷积 1</text><text>96</text></g>'+
+    '<g class="node"><title>b</title><text>池化 3×3</text></g>'+
+    '<g class="edge"><title>a&#45;&gt;b</title><path d="M0 0L1 1"/></g>';
+  assert.deepEqual(checkContent(svg,spec),[]);
+  assert.equal(checkContent(svg.replace('96','').replace('池化','96池化'),spec).length,2);
+  assert.equal(checkContent(svg.replace('3×3','2×2'),spec).length,1);
+  assert.equal(checkContent(svg.replace('a&#45;&gt;b','b&#45;&gt;a'),spec).length,1);
+  assert.throws(()=>checkContent(svg,{}));
+});
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
@@ -223,6 +238,8 @@ test('出版空格、图表、列表和课件密度按读者看到的内容检�
       const caption = '![甲](a.png)\n\n*图7　编译方式*\n\n';
       assert.ok(!figures(caption + '如图7（a）和图7（b）所示。').some(r => r.startsWith('dot-panel-')));
       assert.ok(figures(caption + '图7左侧是模型。').includes('dot-panel-reference'));
+      assert.ok(figures(caption).includes('dot-panel-reference'));
+      assert.ok(figures(caption + '图7（a）\n~~~\n图7（b）\n~~~').includes('dot-panel-reference'));
       assert.ok(figures(caption + '见图7（c）。').includes('dot-panel-reference'));
       assert.ok(figures('![甲](a.png)').includes('dot-panel-caption'));
       writeFileSync(join(root, 'src/book/a.dot'), panelSource.replace('（b）', '（c）'));

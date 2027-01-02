@@ -34,7 +34,7 @@
     img[id="fig:msprof_workflow"] { width: min(100%, 25.8835rem); }
     img[id="fig:linear_network"] { width: min(100%, 20.21395rem); }
     img[id="fig:mlp_network"] { width: min(100%, 24.38019rem); }
-    img[id="fig:alexnet"] { width: min(100%, 26.31476rem); }
+    img[id="fig:alexnet"] { width: 100%; }
     figure:has(> img.pytorch-network) { margin-inline: 0; }
     img.pytorch-network { height: auto; }
     img[id="fig:atc"] { --panel-width: 32.30007rem; }

@@ -1137,7 +1137,7 @@ AlexNet是由Alex Krizhevsky、Ilya Sutskever和Geoffrey Hinton在2012年提出�
 
 与LeNet相比，AlexNet的层数更多，卷积层的通道数也更多。AlexNet有8个带可学习权重的层，包括5个卷积层和3个全连接层。卷积层逐步提取图像特征，全连接层根据这些特征计算各类别的得分。训练时，修正线性单元（ReLU）有助于加快收敛，随机裁剪、水平翻转等数据增强方法和全连接层中的Dropout有助于减轻过拟合。
 
-受单块GPU显存容量的限制，Krizhevsky等人使用两块GTX 580 GPU并行训练。[原论文图2](https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf#page=5)用上下两路表示两块GPU分别承担的计算。原网络在前两层卷积的ReLU之后加入局部响应归一化，并在第1、2、5层使用最大池化。池化窗口为 $3 \times 3$，步长为2，水平或竖直方向上相邻的窗口有一列或一行重叠。原论文的实验中，这种重叠池化略微减轻了过拟合。
+受单块GPU显存容量的限制，Krizhevsky等人使用两块GTX 580 GPU并行训练。[原论文](https://proceedings.neurips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html)第5页的图2用上下两路表示两块GPU分别承担的计算。原网络在前两层卷积的ReLU之后加入局部响应归一化，并在第1、2、5层使用最大池化。池化窗口为 $3 \times 3$，步长为2，水平或竖直方向上相邻的窗口有一列或一行重叠。原论文的实验中，这种重叠池化略微减轻了过拟合。
 
 原网络面向ImageNet的1000类分类任务，训练集约有128万张图像。为了在昇腾310B开发板上验证模型迁移，本例改用CIFAR-10。该数据集包含10类、共60000张 $32 \times 32$ 的彩色图像。
 
